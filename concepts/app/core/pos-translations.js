@@ -69,6 +69,7 @@ export const POS_AR = {
   '{price}, before VAT': '{price} قبل الضريبة',
   '{price}, VAT included': '{price} شامل الضريبة',
   Size: 'الحجم',
+  'Clothing size': 'المقاس',
   Colour: 'اللون',
   '{count} left': 'متبقي {count}',
   'Add-ons': 'الإضافات',
