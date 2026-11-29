@@ -140,10 +140,15 @@ const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-sc
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
 
-export function createPos({t, locale, formatCurrency, formatDate = value => value, toast, trapFocus, releaseFocus, listInstance, ordersListInstance}) {
+export function createPos({t, locale, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
+  // A message never covers the screen's main action (the sticky Pay bar on
+  // a narrow screen, Take or Refund, New order): the flag group lifts above
+  // whichever of them is shown when the flag is placed.
+  const mainAction = () => [...root.querySelectorAll('[data-pos-paybar], #pos-pay-take, #pos-new-order')].find(node => node.offsetWidth)
+  const toast = options => showToast({avoid: mainAction, ...options})
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-pos-live></p>
     <header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-pos-strip></header>
@@ -978,7 +983,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           .join('')}</fieldset>`
       : ''
     const sizeGroup = sizes.length
-      ? `<fieldset class="m-0 grid gap-2 border-0 p-0 ${store ? 'grid-cols-2' : ''}"><legend class="${SECTION_TITLE_CLASS}">${esc(t('Size'))}</legend>${sizes
+      ? `<fieldset class="m-0 grid gap-2 border-0 p-0 ${store ? 'grid-cols-2' : ''}"><legend class="${SECTION_TITLE_CLASS}">${esc(store ? t('Clothing size', 'Size') : t('Size'))}</legend>${sizes
           .map(size =>
             store
               ? optionRow({type: 'radio', name: 'pos-size', value: size.id, checked: size.id === dialog.size, label: size.label, disabled: !left(size), extra: esc(stockText(left(size)))})
@@ -1639,7 +1644,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           }
         </div>
       </aside>
-      <div class="sticky bottom-0 flex items-center gap-3 rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] md:hidden">
+      <div class="sticky bottom-0 flex items-center gap-3 rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] md:hidden" data-pos-paybar>
         <a href="#pos-order-panel" class="min-w-0 flex-1 text-body text-accent">${esc(tr('{count} items', {count: totals.count}))} · <strong class="tabular-nums">${esc(signed(totals.total))}</strong></a>
         <button type="button" class="lbtn pri min-h-11 justify-center" data-action="pay"${empty ? ' disabled' : ''}>${esc(returning && totals.total < 0 ? t('Refund') : returning && totals.total === 0 ? t('Complete exchange') : t('Pay'))}</button>
       </div>
