@@ -39,6 +39,7 @@ import {
   setFieldError,
   switchInput,
   textarea,
+  textInput,
 } from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {belowQuery} from '../../core/breakpoints.js'
@@ -126,6 +127,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   const points = POS_POINTS.map(point => ({...point}))
   const orders = POS_SEED_ORDERS.map(seed => seededOrder(seed, seed.minutesAgo))
+  const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
   let nextNumber = 1044
   const state = {
     screen: 'points',
@@ -200,9 +202,13 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   }
 
   // An order nobody added an item to is not kept when the cashier leaves it.
+  // If it seated a booking, the booking goes back on its table.
   function dropEmptyOrder() {
     const current = order()
-    if (current && current.status === 'open' && !current.lines.length) orders.splice(orders.indexOf(current), 1)
+    if (current && current.status === 'open' && !current.lines.length) {
+      orders.splice(orders.indexOf(current), 1)
+      if (current.booking) tablePlan.find(table => table.id === current.booking.table).reservation = current.booking.reservation
+    }
     if (!order()) state.orderNumber = null
   }
 
@@ -294,11 +300,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     render({focus: searchFocus()})
   }
 
-  // A table with an order opens that order. A free table starts one, or
-  // seats the current dine-in order that has no table yet.
-  async function chooseTable(id) {
+  // A table with an order opens that order. A reserved table shows its
+  // booking first. A free table starts an order, or seats the current
+  // dine-in order that has no table yet.
+  function chooseTable(id) {
     if (state.moving) return moveOrderTo(id)
-    const table = POS_TABLE_PLAN.find(entry => entry.id === id)
+    const table = tablePlan.find(entry => entry.id === id)
     const existing = tableOrder(id)
     if (existing && existing.pointId !== state.pointId) {
       toast({tone: 'info', title: 'This table is open at another POS point', body: id})
@@ -310,23 +317,23 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       Object.assign(state, {orderNumber: existing.number, screen: 'order', tableError: false})
       return render({focus: searchFocus()})
     }
-    if (table.reserved) {
-      const ok = await confirm({
-        title: 'Table reserved',
-        body: tr('{table} is reserved at {time}. Seat the guests here anyway?', {table: id, time: table.reserved}),
-        confirmLabel: 'Seat guests',
-      })
-      if (!ok) return
-    }
-    const current = order()
-    if (current && current.status === 'open' && current.type === 'dine-in' && !current.table && current.lines.length) {
-      current.table = id
+    if (table.reservation) return openReservation(id)
+    seatAt(id)
+  }
+
+  function seatAt(id, {customer, guests} = {}) {
+    let seated = order()
+    if (seated && seated.status === 'open' && seated.type === 'dine-in' && !seated.table && seated.lines.length) {
+      seated.table = id
       Object.assign(state, {screen: 'order', tableError: false})
     } else {
       dropEmptyOrder()
       startOrder('dine-in', id)
+      seated = order()
     }
+    if (customer) Object.assign(seated, {customer, guests})
     render({focus: searchFocus()})
+    return seated
   }
 
   function openOrderFromList(id) {
@@ -398,7 +405,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const current = order()
     if (!current?.table) return
     state.moving = current.number
-    state.floor = POS_TABLE_PLAN.find(table => table.id === current.table)?.floor || state.floor
+    state.floor = tablePlan.find(table => table.id === current.table)?.floor || state.floor
     state.screen = 'tables'
     render({focus: 'move-cancel'})
   }
@@ -411,12 +418,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   async function moveOrderTo(id) {
     const moving = orders.find(entry => entry.number === state.moving)
-    const table = POS_TABLE_PLAN.find(entry => entry.id === id)
+    const table = tablePlan.find(entry => entry.id === id)
     if (!moving || !table || tableOrder(id)) return
-    if (table.reserved) {
+    if (table.reservation) {
       const ok = await confirm({
         title: 'Table reserved',
-        body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: table.reserved}),
+        body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: table.reservation.time}),
         confirmLabel: 'Move here',
       })
       if (!ok) return
@@ -426,6 +433,69 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     Object.assign(state, {moving: null, orderNumber: moving.number, screen: 'order', tableError: false})
     toast({tone: 'ok', title: tr('Order #{number} moved from {from} to {to}', {number: moving.number, from, to: id})})
     render({focus: 'move-table'})
+  }
+
+  /* ---------- reservations ---------- */
+
+  // One booking per table for the day. A new one goes on a table with no
+  // order and no booking, chosen in the dialog, so tapping a free table
+  // still starts an order at once.
+  const reservableTables = () => tablePlan.filter(table => !table.reservation && !tableOrder(table.id))
+  const bookingLine = (id, booking) => tr('{table} at {time} for {name}', {table: id, time: booking.time, name: booking.name})
+
+  function nextHalfHour() {
+    const date = new Date(Math.ceil(Date.now() / 1800000) * 1800000)
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  }
+
+  function openNewReservation() {
+    state.dialog = {kind: 'reserve'}
+    renderDialog()
+  }
+
+  function saveReservation() {
+    const value = id => dialogHost.querySelector(`#${id}`)?.value.trim() || ''
+    const tableId = value('pos-res-table')
+    const booking = {name: value('pos-res-name'), time: value('pos-res-time'), guests: value('pos-res-guests'), phone: value('pos-res-phone'), note: value('pos-res-note')}
+    const checks = [
+      ['pos-res-table', tableId ? '' : 'Choose a table.'],
+      ['pos-res-time', booking.time ? '' : 'Enter the time.'],
+      ['pos-res-name', booking.name ? '' : 'Enter the name of the booking.'],
+    ]
+    checks.forEach(([id, message]) => setFieldError(dialogHost, id, message))
+    const invalid = checks.find(([, message]) => message)
+    if (invalid) return dialogHost.querySelector(`#${invalid[0]}`)?.focus()
+    const table = tablePlan.find(entry => entry.id === tableId)
+    table.reservation = booking
+    state.floor = table.floor
+    closeDialog()
+    toast({tone: 'ok', title: 'Table reserved', body: bookingLine(tableId, booking)})
+    renderWork({focus: `table-${tableId}`})
+  }
+
+  function openReservation(id) {
+    state.dialog = {kind: 'reservation', table: id, confirmCancel: false}
+    renderDialog()
+  }
+
+  // "Guests arrived" seats the booking's guests and ends the booking;
+  // "Seat other guests" keeps it for later.
+  function seatReservation(arrived) {
+    const table = tablePlan.find(entry => entry.id === state.dialog.table)
+    const booking = table.reservation
+    closeDialog()
+    if (arrived) table.reservation = null
+    const seated = seatAt(table.id, arrived ? {customer: booking.name, guests: booking.guests} : {})
+    if (arrived && !seated.lines.length) seated.booking = {table: table.id, reservation: booking}
+  }
+
+  function cancelReservation() {
+    const table = tablePlan.find(entry => entry.id === state.dialog.table)
+    const line = bookingLine(table.id, table.reservation)
+    table.reservation = null
+    closeDialog()
+    toast({tone: 'ok', title: 'Reservation cancelled', body: line})
+    renderWork({focus: `table-${table.id}`})
   }
 
   function goToPayment() {
@@ -656,7 +726,9 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   function renderDialog() {
     if (!state.dialog) return
-    const markup = {held: heldDialogMarkup, cancel: cancelDialogMarkup}[state.dialog.kind] || itemDialogMarkup
+    const markup =
+      {held: heldDialogMarkup, cancel: cancelDialogMarkup, reserve: reserveDialogMarkup, reservation: reservationDialogMarkup}[state.dialog.kind] ||
+      itemDialogMarkup
     dialogHost.innerHTML = markup()
     trapFocus?.(dialogHost.querySelector('.dlg'))
   }
@@ -680,6 +752,69 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       body,
       footer,
       tone: 'danger',
+    })
+  }
+
+  function reserveDialogMarkup() {
+    const tables = [
+      ['', 'Choose a table'],
+      ...reservableTables().map(table => [
+        table.id,
+        `${table.id} · ${t(POS_FLOORS.find(floor => floor.id === table.floor).label)} · ${tr('{count} seats', {count: table.seats})}`,
+      ]),
+    ]
+    const body = `<div class="grid gap-3 [.pos-touch_&_:is(input,select)]:min-h-11">
+        ${field({id: 'pos-res-table', label: 'Table', required: true, control: selectInput({id: 'pos-res-table', options: tables})})}
+        <div class="grid grid-cols-2 gap-3">
+          ${field({id: 'pos-res-time', label: 'Time', required: true, control: textInput({id: 'pos-res-time', type: 'time', value: nextHalfHour(), required: true, extra: {dir: 'ltr'}})})}
+          ${field({id: 'pos-res-guests', label: 'Guests', required: true, control: selectInput({id: 'pos-res-guests', value: '2', options: GUESTS.map(count => [count, count])})})}
+        </div>
+        ${field({id: 'pos-res-name', label: 'Name', required: true, control: textInput({id: 'pos-res-name', required: true, extra: {autocomplete: 'off'}})})}
+        ${field({id: 'pos-res-phone', label: 'Phone', control: textInput({id: 'pos-res-phone', type: 'tel', placeholder: t('Optional'), extra: {autocomplete: 'off', dir: 'ltr'}})})}
+        ${field({id: 'pos-res-note', label: 'Note', control: textarea({id: 'pos-res-note', rows: 2, placeholder: t('Optional')})})}
+      </div>`
+    const footer = `<span class="ms-auto flex gap-2">
+        <button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Cancel'))}</button>
+        <button type="button" class="lbtn pri ${TOUCH}" data-action="reserve-save">${esc(t('Save reservation'))}</button>
+      </span>`
+    return dialogShell({title: esc(t('New reservation')), subtitle: esc(t('One booking per table for today.')), body, footer})
+  }
+
+  function reservationDialogMarkup() {
+    const dialog = state.dialog
+    const table = tablePlan.find(entry => entry.id === dialog.table)
+    const booking = table.reservation
+    if (dialog.confirmCancel)
+      return dialogShell({
+        title: esc(t('Cancel this reservation?')),
+        subtitle: esc(bookingLine(table.id, booking)),
+        body: `<p class="m-0 text-body text-muted">${esc(t('The table becomes free for other guests.'))}</p>`,
+        footer: `<span class="ms-auto flex flex-wrap gap-2">
+            <button type="button" class="lbtn out ${TOUCH}" data-action="reservation-keep">${esc(t('Keep reservation'))}</button>
+            <button type="button" class="lbtn pri ${TOUCH}" data-action="reservation-cancel-confirm">${esc(t('Cancel reservation'))}</button>
+          </span>`,
+        tone: 'danger',
+      })
+    const facts = [
+      ['Name', booking.name],
+      ['Time', booking.time],
+      ['Guests', booking.guests],
+      ['Phone', booking.phone],
+      ['Note', booking.note],
+    ].filter(([, value]) => value)
+    const body = `<dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3">${facts
+      .map(([label, value]) => `<div class="min-w-0${label === 'Note' ? ' col-span-2' : ''}"><dt class="text-small text-muted">${esc(t(label))}</dt><dd class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${label === 'Phone' ? `<span dir="ltr">${esc(value)}</span>` : esc(value)}</dd></div>`)
+      .join('')}</dl>`
+    const footer = `<button type="button" class="lbtn out danger ${TOUCH}" data-action="reservation-cancel">${icon('i-x', 14)}${esc(t('Cancel reservation'))}</button>
+      <span class="ms-auto flex flex-wrap gap-2">
+        <button type="button" class="lbtn out ${TOUCH}" data-action="reservation-seat">${esc(t('Seat other guests'))}</button>
+        <button type="button" class="lbtn pri ${TOUCH}" data-action="reservation-arrived">${esc(t('Guests arrived'))}</button>
+      </span>`
+    return dialogShell({
+      title: esc(tr('Table {table}', {table: table.id})),
+      subtitle: esc(tr('Reserved at {time}', {time: booking.time})),
+      body,
+      footer,
     })
   }
 
@@ -785,14 +920,14 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   function tableTile(table) {
     const open = tableOrder(table.id)
-    const status = open ? 'occupied' : table.reserved ? 'reserved' : 'free'
+    const status = open ? 'occupied' : table.reservation ? 'reserved' : 'free'
     const own = Boolean(state.moving) && open?.number === state.moving
     const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved'}[status])
     const seatsLabel = tr('{count} seats', {count: table.seats})
     const detail = open
       ? `${tr('Order #{number}', {number: open.number})} · ${money(totalsOf(open).total)}`
-      : table.reserved
-        ? tr('Reserved at {time}', {time: table.reserved})
+      : table.reservation
+        ? `${tr('Reserved at {time}', {time: table.reservation.time})} · ${table.reservation.name}`
         : ''
     return {
       ...table,
@@ -806,7 +941,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   }
 
   function tablesScreenMarkup() {
-    const tiles = POS_TABLE_PLAN.filter(table => table.floor === state.floor).map(tableTile)
+    const tiles = tablePlan.filter(table => table.floor === state.floor).map(tableTile)
     const count = status => tiles.filter(tile => tile.status === status).length
     const floor = POS_FLOORS.find(entry => entry.id === state.floor)
     const otherTypes = currentPoint().orderTypes.filter(type => type !== 'dine-in')
@@ -816,9 +951,11 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       : ''
     const action = moving
       ? `<button type="button" class="lbtn out ${TOUCH}" data-action="move-cancel" data-fk="move-cancel">${icon('i-x', 14)}${esc(t('Cancel move'))}</button>`
-      : otherTypes.length
-        ? `<button type="button" class="lbtn out ${TOUCH}" data-action="no-table" data-type="${otherTypes[0]}" data-fk="no-table">${icon(ORDER_TYPE_ICON[otherTypes[0]], 14)}${esc(t(POS_ORDER_TYPES.find(type => type.id === otherTypes[0]).label))}</button>`
-        : ''
+      : `${
+          otherTypes.length
+            ? `<button type="button" class="lbtn out ${TOUCH}" data-action="no-table" data-type="${otherTypes[0]}" data-fk="no-table">${icon(ORDER_TYPE_ICON[otherTypes[0]], 14)}${esc(t(POS_ORDER_TYPES.find(type => type.id === otherTypes[0]).label))}</button>`
+            : ''
+        }<button type="button" class="lbtn out ${TOUCH}" data-action="reserve-new" data-fk="reserve-new"${reservableTables().length ? '' : ' disabled'}>${icon('i-cal', 14)}${esc(t('New reservation'))}</button>`
     return tablesMarkup({
       view: tablesView(),
       floorTabs: POS_FLOORS.map(entry => [entry.id, entry.label]),
@@ -982,8 +1119,9 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const dineIn = current.type === 'dine-in'
     const tables = [
       ['', 'Choose a table'],
-      ...POS_TABLE_PLAN.filter(table => table.id === current.table || !tableOrder(table.id)).map(table => [table.id, table.id]),
+      ...tablePlan.filter(table => table.id === current.table || !tableOrder(table.id)).map(table => [table.id, table.id]),
     ]
+    const customers = POS_CUSTOMERS.includes(current.customer) ? POS_CUSTOMERS : [...POS_CUSTOMERS, current.customer]
     return `<div class="grid gap-3 border-b border-line p-3">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="m-0 text-heading font-semibold text-ink" id="pos-order-title">${esc(tr('Order #{number}', {number: current.number}))}</h2>
@@ -991,7 +1129,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       </div>
       ${types.length > 1 ? `<div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [.pos-touch_&_button]:min-h-11">${segmented({label: 'Order type', views: types, current: current.type, dataAttr: 'data-pos-order-type'})}</div>` : `<p class="m-0 inline-flex items-center gap-1.5 text-body text-ink">${icon(types[0][2], 14)}${esc(t(types[0][1]))}</p>`}
       <div class="grid gap-3 [.pos-touch_&_select]:h-11">
-        ${field({id: 'pos-customer', label: 'Customer', control: selectInput({id: 'pos-customer', value: current.customer, options: POS_CUSTOMERS.map(name => [name, name])})})}
+        ${field({id: 'pos-customer', label: 'Customer', control: selectInput({id: 'pos-customer', value: current.customer, options: customers.map(name => [name, name])})})}
         ${
           dineIn
             ? `<div class="grid grid-cols-2 gap-3">
@@ -1302,6 +1440,15 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (action === 'dialog-close') return closeDialog()
     if (action === 'dialog-save') return saveItemDialog()
     if (action === 'cancel-confirm') return confirmCancel()
+    if (action === 'reserve-new') return openNewReservation()
+    if (action === 'reserve-save') return saveReservation()
+    if (action === 'reservation-arrived') return seatReservation(true)
+    if (action === 'reservation-seat') return seatReservation(false)
+    if (action === 'reservation-cancel-confirm') return cancelReservation()
+    if (action === 'reservation-cancel' || action === 'reservation-keep') {
+      state.dialog.confirmCancel = action === 'reservation-cancel'
+      return renderDialog()
+    }
     if (action === 'dialog-qty') {
       state.dialog.qty = Math.max(1, state.dialog.qty + Number(delta))
       return syncDialogTotals()
@@ -1365,6 +1512,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       dialogHost.querySelector('input[name="pos-cancel-reason"]:checked')?.focus()
       return
     }
+    if (state.dialog?.kind === 'reserve') return setFieldError(dialogHost, target.id, '')
     if (state.dialog?.kind === 'item') {
       if (target.name === 'pos-size') state.dialog.size = target.value
       else if (target.name === 'pos-addon')
@@ -1393,6 +1541,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   }
 
   function onInput(event) {
+    if (state.dialog?.kind === 'reserve') return setFieldError(dialogHost, event.target.id, '')
     if (event.target.id === 'pos-item-note' && state.dialog) state.dialog.note = event.target.value
     if (event.target.id === 'pos-cancel-note' && state.dialog?.kind === 'cancel') {
       state.dialog.note = event.target.value
@@ -1407,6 +1556,10 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   }
 
   function onKeydown(event) {
+    if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
+      event.preventDefault()
+      return saveReservation()
+    }
     if (!mounted || state.dialog || document.querySelector('#collab-confirm.open')) return
     if (event.target.closest?.('.dscrim, [role="dialog"]') && !root.contains(event.target)) return
     const typing = event.target.matches?.('input, textarea, select')

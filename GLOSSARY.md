@@ -57,6 +57,10 @@ _Avoid_: Room, hall, zone
 A place where a dine-in **Order** is served. It is Free, Occupied (an order is open or held on it) or Reserved (booked for a time).
 _Avoid_: Seat, spot
 
+**Reservation**:
+A booking of one **Table** for a time today, with a name, number of guests, and optionally a phone and a note. A table has at most one. It ends when its guests arrive or it is cancelled.
+_Avoid_: Booking (in UI copy), appointment
+
 **Walk-in customer**:
 The customer of an **Order** when no named customer is chosen.
 _Avoid_: Guest, anonymous customer

@@ -51,7 +51,8 @@ export const POS_ORDER_STATUSES = {
 }
 
 /* The restaurant floors. A table spans `w` columns and `h` rows of the
-   8-column floor grid. `reserved` is the time of a booking, if any. */
+   8-column floor grid. `reservation` is today's booking, if any: one per
+   table. */
 export const POS_FLOORS = [
   {id: 'first', label: '1st floor'},
   {id: 'second', label: '2nd floor'},
@@ -67,12 +68,12 @@ export const POS_TABLE_PLAN = [
   {id: 'A6', floor: 'first', col: 2, row: 2, w: 2, h: 1, seats: 4},
   {id: 'A7', floor: 'first', col: 4, row: 2, w: 2, h: 1, seats: 4},
   {id: 'A8', floor: 'first', col: 6, row: 2, w: 1, h: 1, seats: 2},
-  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reserved: '20:30'},
+  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reservation: {name: 'Heba Mostafa', time: '20:30', guests: '6', phone: '0100 234 5678', note: 'Birthday, a cake at 21:00'}},
   {id: 'A10', floor: 'first', col: 1, row: 3, w: 2, h: 1, seats: 4},
   {id: 'A11', floor: 'first', col: 3, row: 3, w: 1, h: 2, seats: 6},
   {id: 'A12', floor: 'first', col: 4, row: 3, w: 2, h: 1, seats: 4},
   {id: 'B1', floor: 'second', col: 1, row: 1, w: 2, h: 1, seats: 4},
-  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reserved: '21:00'},
+  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Karim Adel', time: '21:00', guests: '4', phone: '', note: ''}},
   {id: 'B3', floor: 'second', col: 5, row: 1, w: 2, h: 1, seats: 4},
   {id: 'B4', floor: 'second', col: 1, row: 2, w: 1, h: 2, seats: 6},
   {id: 'B5', floor: 'second', col: 3, row: 2, w: 2, h: 1, seats: 4},
