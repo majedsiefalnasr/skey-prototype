@@ -1,5 +1,6 @@
 import {COLLAB_AR} from './collaboration-translations.js'
 import {DELIVERY_AR} from './delivery-translations.js'
+import {POS_AR} from './pos-translations.js'
 // Shared locale facility — extracted verbatim from the single-file legacy
 // application script (concepts/app/legacy-app.js). Owns the Arabic
 // translation dictionary, the encodeHtml() sanitizer, and date/currency
@@ -45,6 +46,7 @@ export function createLocale() {
         const I18N = {
           ...COLLAB_AR,
           ...DELIVERY_AR,
+          ...POS_AR,
           // Customer record
           Customer: 'العميل',
           'Customer No.': 'رقم العميل',

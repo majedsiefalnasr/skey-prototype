@@ -99,6 +99,7 @@ export const DATA_LIST_VALID_VIEWS = {
   journal: ['list', 'responsive'],
   notifications: ['list', 'cards'],
   notificationDetail: ['list'],
+  pos: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
   orgDbSessions: ['list'],
@@ -130,12 +131,12 @@ function defaultStatisticsVisible() {
  * @param {string} context
  * @param {string[]} defaultOrder
  */
-function resolveSavedLayout(storage, context, defaultOrder) {
+function resolveSavedLayout(storage, context, defaultOrder, defaultView = 'list') {
   const fallback = {
     columnOrder: defaultOrder,
     hiddenColumns: [],
     groupBy: [],
-    view: 'list',
+    view: defaultView,
     statisticsVisible: defaultStatisticsVisible(),
     statisticsConcept: '',
   }
@@ -159,7 +160,7 @@ function resolveSavedLayout(storage, context, defaultOrder) {
     columnOrder,
     hiddenColumns: Array.isArray(stored?.hiddenColumns) ? stored.hiddenColumns : [],
     groupBy: Array.isArray(stored?.groupBy) ? stored.groupBy : [],
-    view: typeof stored?.view === 'string' ? stored.view : 'list',
+    view: typeof stored?.view === 'string' ? stored.view : defaultView,
     statisticsVisible:
       typeof stored?.statisticsVisible === 'boolean'
         ? stored.statisticsVisible
@@ -182,10 +183,11 @@ function resolveSavedLayout(storage, context, defaultOrder) {
  */
 function createInitialState(config, rows, storage, context) {
   const defaultOrder = config.columns.map(column => column.key)
-  const saved = resolveSavedLayout(storage, context, defaultOrder)
+  const defaultView = config.defaultView || 'list'
+  const saved = resolveSavedLayout(storage, context, defaultOrder, defaultView)
   const savedView = (DATA_LIST_VALID_VIEWS[context] || ['list']).includes(saved.view)
     ? saved.view
-    : 'list'
+    : defaultView
   const savedHiddenColumns = saved.hiddenColumns.filter(columnKey => defaultOrder.includes(columnKey))
   const savedGroupBy = saved.groupBy.filter(
     (columnKey, index, keys) => defaultOrder.includes(columnKey) && keys.indexOf(columnKey) === index
@@ -304,6 +306,7 @@ export function createListModel({config, rows, storage, context = config.singula
         if (state.filter === 'unread' && !row.unread) return false
         if (state.filter === 'read' && row.unread) return false
       }
+      if (context === 'pos' && state.filter !== 'all' && row.status !== state.filter) return false
       return state.fieldFilters.every(filter =>
         rowMatchesFieldFilter(row, filter, config.filterFields.find(field => field.key === filter.key))
       )

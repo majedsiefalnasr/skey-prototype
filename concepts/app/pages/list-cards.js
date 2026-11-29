@@ -4,6 +4,7 @@ import {renderDataListRowActionMenu as renderSharedDataListRowActionMenu} from '
 import {encodeHtml} from '../core/locale.js'
 import {renderCustomerAvatar} from './customers/images.js'
 import {notificationActionButtons} from '../components/notifications/actions.js'
+import {renderPosPointCard} from './pos/point-card.js'
 
 export const DATA_RECORD_CARD_CLASS =
   "data-record-card data-record-card-snapshot-layout relative grid min-w-0 gap-5 rounded-lg border border-line bg-surface p-3 transition-[border-color,box-shadow,transform] duration-150 ease-in-out hover:[box-shadow:var(--shadow-1)] [&[aria-selected='true']]:border-accent [&[aria-selected='true']]:bg-[var(--accent-soft)] [&[aria-selected='true']_.data-record-card-select]:bg-surface [body.density-compact_&]:gap-2 [body.density-compact_&]:p-2 [body.density-comfortable_&]:gap-8 [body.density-comfortable_&]:p-4"
@@ -214,6 +215,12 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
     if (context === 'customer') return renderCustomerSnapshotCard(row, config, listState)
     if (context === 'geo') return renderGeoSnapshotCard(row, config, listState)
     if (context === 'notifications') return renderNotificationCard(row, config, listState)
+    if (context === 'pos')
+      return renderPosPointCard(row, {
+        dataListIcon,
+        cardClass: DATA_RECORD_CARD_CLASS,
+        identityClass: DATA_RECORD_CARD_IDENTITY_CLASS,
+      })
     return renderInvoiceSnapshotCard(row, config, listState)
   }
 

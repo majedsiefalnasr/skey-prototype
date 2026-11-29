@@ -1,0 +1,71 @@
+# Point of Sale prototype
+
+Status: first slice, for design review. The sample business is a restaurant.
+Reached from the sidebar leaf POS System Management > Point of Sale (`/pos-system-management/point-of-sale`).
+Terms (Branch, Point of sale, Shift, Order, Order type, Held order, Touch mode) are defined in `GLOSSARY.md`.
+
+## References
+
+- Square Point of Sale, Shopify POS and Odoo POS: the point is chosen before selling, the menu sits on the start side and the order on the end side, and Pay is the largest action.
+- The restaurant reference screens shared for this slice (Select POS, Menu, Payment): a "Where are you selling from?" screen with branch tabs and a continue card, a category column beside the item grid, an order panel with customer, table and guests, and a payment screen with the bill beside a keypad and quick amounts.
+- The references set layout and flow only. Look and tokens follow `DESIGN.md` and ADS (ADR 0001): shared `lbtn`, `ibtn` and `badge` atoms, the data-list component, the shared field helpers (`segmented`, `searchBox`, `switchInput`, `field`, `selectInput`, `emptyState`) and the shell dialog structure. No new component was added.
+
+## Screens
+
+1. **POS points.** Breadcrumb and title, a "Continue at" card for the cashier's own open shift, branch tabs, then the points in the shared data-list (cards by default, list view available). Each card shows status, allowed order types, cashier, last closing date and cash balance, with Start selling or Continue selling. A point in another cashier's shift or closed says why it cannot be opened.
+2. **Order.** A top strip (back to points, point, cashier, shift, held orders, connection, Touch mode, Full screen), then the menu (search, a category column, items as tiles in touch mode or rows in keyboard mode) and the order panel (number, time, order type, customer, table and guests for dine in, lines, totals, Pay, Hold, Cancel order).
+3. **Item options.** A dialog for items with sizes or add-ons: size, add-ons, a note for the kitchen, quantity and a live item total.
+4. **Payment.** The bill (lines, order discount, totals, payments taken) beside the payment area (Cash, Card, E-wallet, amount, keypad, quick amounts, change).
+5. **Done.** Paid total and change, an offline note when needed, Print receipt and a large New order.
+
+## Placement of primary actions
+
+- Pay sits at the bottom of the order panel, under the total, full width and taller than every other button. The eye reads the total, then lands on Pay. It stays in place while the order grows (sticky footer), so the hand learns one position.
+- Hold and Cancel order sit under Pay, smaller and split in two. Cancel order uses the danger style and asks for confirmation, because it removes every line.
+- Removing one line is not confirmed. It shows a toast with Undo instead, which is faster for a frequent, recoverable action.
+- In payment, the take or complete action sits under the keypad on the same side as the hand that types; Back to order is beside it and secondary.
+- Quick amounts (Full, 50, 100, 200, 500) sit in a column beside the keypad, so the common cash case is one tap.
+- On narrow screens the order panel moves below the menu, and a sticky bar keeps the item count, total and Pay on screen.
+
+## States
+
+- **Default:** empty order shows an empty state with the next step (tap an item, or F2 then Enter). Pay, Hold and Cancel order are disabled.
+- **Active:** a selected category, order type and payment method use the accent-soft pressed style. An item already in the order shows its count on the tile.
+- **Error:** Pay on a dine-in order without a table marks the table field with a field error. A declined card shows an error and keeps the order open. An amount larger than the remainder for card or e-wallet is refused with a reason.
+- **Offline:** the connection badge turns to Offline with the number of orders waiting to sync. Card and E-wallet are disabled with the reason; cash still works. The done screen says the order is saved on this device. Going back online sends the waiting orders and confirms with a toast.
+
+## Input: touch and keyboard
+
+- Both are supported. Touch mode is a switch in the top strip, shown only on a device that supports touch. Turning it on enlarges controls to at least 44px and shows tiles instead of rows.
+- Keyboard: F2 focuses item search, Enter adds the first match, F12 pays. In payment, digits, `.`, Backspace, Enter, F12 and Escape work without touching the screen.
+- The keypad keeps 1-2-3 left to right in RTL, like a physical keypad.
+- After removing a line, focus returns to search in keyboard mode and nowhere in touch mode, so the on-screen keyboard does not open.
+
+## Decisions
+
+- Prices are before VAT; VAT 14% is added and shown as its own line.
+- Full screen is a toggle in the top strip: press to fill the screen, press again to return. It hides the app shell, not the browser chrome.
+- Dine in requires a table before payment.
+- Partial payments split the bill across methods. The order discount locks after the first payment, and Back to order is disabled once a payment is taken.
+- Resuming a held order holds the current one if it has items.
+
+## Prototype controls
+
+Under Point of Sale: Device has a touch screen, Touch mode, Offline and Card is declined. The panel starts hidden behind its pill so screens and screenshots are not covered.
+
+## UX and CX laws applied
+
+- Fitts's law: Pay is the largest target and sits under the total; touch targets are at least 44px.
+- Hick's law: one category at a time, and payment asks one question at a time (method, amount, take).
+- Jakob's law: the layout follows common POS products, so cashiers meet a familiar pattern.
+- Recognition over recall: options, notes and quantity are visible on every line; quick amounts remove typing.
+- Visibility of system status: connection, waiting-to-sync count, remaining amount and change are always visible.
+- Error prevention: Pay is disabled for an empty order, the table is required for dine in, and cancelling an order is confirmed.
+- Peak-end rule: a sale ends on a clear done screen with change and one large New order.
+
+## Known limits
+
+- Data is sample data in memory; nothing is saved, printed or synced.
+- Restaurant only. Retail and clothing (barcode scanning, sizes and colours) are later slices, as are tables on a floor plan, the orders list and the kitchen.
+- Deep links to a page do not sync prototype-control groups on first load. This applies to every page, for example `/customers/list`, and is not fixed here.
+- Cashier and customer names are sample names and are not translated; the UI copy and menu are.

@@ -96,6 +96,15 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
+    // A POS point opens its order screen (pages/pos), not a record.
+    pos: () => ({
+      openRecord: key => {
+        document.dispatchEvent(new CustomEvent('pos:open-point', {detail: {id: key}}))
+        return true
+      },
+      newRecord: () => {},
+      run: () => false,
+    }),
     // Organization Center's 5 contexts are the same shape too — their
     // Revoke/Terminate actions are cell content (renderers.js), not
     // engine-native row actions, so nothing here needs to do anything.

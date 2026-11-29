@@ -52,6 +52,7 @@ const AREA_VIEW_BY_PATH = {
   '/help-screens/people-data': 'people',
   '/help-screens/email': 'email',
   '/help-screens/notifications': 'notifications',
+  '/pos-system-management/point-of-sale': 'pos',
 }
 
 /** Placeholder screens nest under their owning app: `<app base>/unavailable`
@@ -82,13 +83,14 @@ export const PATH_BY_VIEW = {
   'people-record': '/help-screens/people-data',
   email: '/help-screens/email',
   notifications: '/help-screens/notifications',
+  pos: '/pos-system-management/point-of-sale',
   profile: '/system/profile',
   organization: '/system/organization',
   signin: '/signin',
 }
 
 /** Emitted as `<path>/index.html` route folders by scripts/build.mjs.
- *  20 app bases + 9 inner paths + 3 shell paths + 20 placeholder paths = 52. */
+ *  20 app bases + 10 inner paths + 3 shell paths + 20 placeholder paths = 53. */
 export const ROUTE_PATHS = [
   ...new Set([
     ...Object.values(APP_PATH_BY_LABEL),

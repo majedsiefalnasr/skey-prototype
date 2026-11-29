@@ -137,6 +137,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       Activities: 'activities',
       Notes: 'notes',
       'People Data': 'people',
+      'Point of Sale': 'pos',
       ...ACCOUNT_VIEW_BY_LABEL,
     }
     /* A row with no screen opens the "not in this prototype" placeholder

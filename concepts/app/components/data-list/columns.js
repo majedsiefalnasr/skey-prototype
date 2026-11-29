@@ -470,6 +470,37 @@ export const DATA_LIST_CONFIG = {
     filters: [{key: 'all', label: 'All', icon: 'i-doc'}],
     filterFields: [],
   },
+  // Point of Sale points. Rows are set by pages/pos before each render
+  // (the branch tab filters them), with display labels already
+  // translated so search matches what the cashier reads.
+  pos: {
+    label: 'POS points',
+    singular: 'POS point',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'name', label: 'POS point'},
+      {key: 'branchLabel', label: 'Branch'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'orderTypesLabel', label: 'Order types'},
+      {key: 'cashier', label: 'Cashier'},
+      {key: 'lastClosing', label: 'Last closing date'},
+      {key: 'cashBalanceLabel', label: 'Cash balance'},
+    ],
+    filters: [
+      {key: 'all', label: 'All statuses', icon: 'i-grid'},
+      {key: 'available', label: 'Available', icon: 'i-check'},
+      {key: 'mine', label: 'Your shift', icon: 'i-user'},
+      {key: 'in-use', label: 'In use', icon: 'i-lock'},
+      {key: 'closed', label: 'Closed', icon: 'i-x'},
+    ],
+    filterFields: [
+      {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
+      {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+    ],
+  },
 }
 
 export const DATA_LIST_STATISTICS_CONCEPT_OPTIONS = [
