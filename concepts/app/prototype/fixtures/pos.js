@@ -88,7 +88,16 @@ export const POS_SEED_ORDERS = [
   {number: 1041, pointId: 'main-hall', type: 'dine-in', table: 'A3', guests: '4', customer: 'Walk-in customer', status: 'open', minutesAgo: 35, lines: [{itemId: 'kofta', size: 'regular', addons: ['rice'], qty: 2}, {itemId: 'lemon-mint', size: 'large', addons: [], qty: 2}]},
   {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
   {number: 1043, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Ahmed Samir', status: 'hold', minutesAgo: 8, lines: [{itemId: 'koshari', size: 'regular', addons: ['crispy-onion'], qty: 1}, {itemId: 'water', size: '', addons: [], qty: 1}]},
-  {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
+  {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, cancelReason: 'changed-mind', lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
+]
+
+// Why an order was cancelled. "Other" asks for a note.
+export const POS_CANCEL_REASONS = [
+  {id: 'changed-mind', label: 'Customer changed their mind'},
+  {id: 'wrong-order', label: 'Order entered by mistake'},
+  {id: 'long-wait', label: 'Waited too long'},
+  {id: 'unavailable', label: 'Item not available'},
+  {id: 'other', label: 'Other'},
 ]
 
 export const POS_CUSTOMERS = ['Walk-in customer', 'Ahmed Samir', 'Nour El-Din', 'Heba Mostafa']

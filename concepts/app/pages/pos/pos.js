@@ -11,6 +11,7 @@
 // stick to the bottom.
 import {
   POS_BRANCHES,
+  POS_CANCEL_REASONS,
   POS_CATEGORIES,
   POS_CURRENT_CASHIER,
   POS_CUSTOMERS,
@@ -63,7 +64,7 @@ function seededOrder(seed, minutesAgo) {
     lines,
     discount: {type: 'percent', value: 0},
     sale: null,
-    canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER} : null,
+    canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
   }
 }
 
@@ -142,6 +143,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     payment: null,
     sale: null,
     dialog: null,
+    moving: null,
   }
   let mounted = false
   let unsubscribeLocale = null
@@ -207,6 +209,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   // to the menu for a takeaway or delivery point.
   function goStart() {
     dropEmptyOrder()
+    state.moving = null
     state.orderNumber = null
     state.payment = null
     state.sale = null
@@ -293,6 +296,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   // A table with an order opens that order. A free table starts one, or
   // seats the current dine-in order that has no table yet.
   async function chooseTable(id) {
+    if (state.moving) return moveOrderTo(id)
     const table = POS_TABLE_PLAN.find(entry => entry.id === id)
     const existing = tableOrder(id)
     if (existing && existing.pointId !== state.pointId) {
@@ -363,21 +367,64 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     render()
   }
 
-  async function cancelOrder() {
+  // Cancelling asks for a reason, as Square does: the order stays listed
+  // as cancelled with who, when and why, for cash control.
+  function cancelOrder() {
     const current = order()
     if (!current.lines.length) return
-    const ok = await confirm({
-      title: 'Cancel this order?',
-      body: 'The order stays in the orders list as cancelled, with your name and the time.',
-      confirmLabel: 'Cancel order',
-      tone: 'danger',
-    })
-    if (!ok) return
+    state.dialog = {kind: 'cancel', reason: '', note: ''}
+    renderDialog()
+  }
+
+  function confirmCancel() {
+    const {reason, note} = state.dialog
+    if (!cancelReady()) return
+    const current = order()
     current.status = 'canceled'
-    current.canceled = {time: Date.now(), by: currentPoint().cashier || POS_CURRENT_CASHIER}
+    current.canceled = {time: Date.now(), by: currentPoint().cashier || POS_CURRENT_CASHIER, reason, note: note.trim()}
+    closeDialog()
     toast({tone: 'ok', title: 'Order cancelled'})
     goStart()
     render()
+  }
+
+  const cancelReady = () => Boolean(state.dialog?.reason) && (state.dialog.reason !== 'other' || Boolean(state.dialog.note.trim()))
+
+  // Moving an order reuses the tables screen: only free tables can be
+  // chosen, a reserved one asks first, and the cashier lands back on the
+  // order.
+  function startMove() {
+    const current = order()
+    if (!current?.table) return
+    state.moving = current.number
+    state.floor = POS_TABLE_PLAN.find(table => table.id === current.table)?.floor || state.floor
+    state.screen = 'tables'
+    render({focus: 'move-cancel'})
+  }
+
+  function cancelMove() {
+    state.moving = null
+    state.screen = 'order'
+    render({focus: 'move-table'})
+  }
+
+  async function moveOrderTo(id) {
+    const moving = orders.find(entry => entry.number === state.moving)
+    const table = POS_TABLE_PLAN.find(entry => entry.id === id)
+    if (!moving || !table || tableOrder(id)) return
+    if (table.reserved) {
+      const ok = await confirm({
+        title: 'Table reserved',
+        body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: num(table.reserved)}),
+        confirmLabel: 'Move here',
+      })
+      if (!ok) return
+    }
+    const from = moving.table
+    moving.table = id
+    Object.assign(state, {moving: null, orderNumber: moving.number, screen: 'order', tableError: false})
+    toast({tone: 'ok', title: tr('Order #{number} moved from {from} to {to}', {number: moving.number, from, to: id})})
+    render({focus: 'move-table'})
   }
 
   function goToPayment() {
@@ -540,15 +587,15 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     </div>`
   }
 
-  function dialogShell({title, subtitle, body, footer}) {
+  function dialogShell({title, subtitle, body, footer, tone = 'default'}) {
     return `<div class="dscrim open fixed inset-0 z-[140] flex items-center justify-center bg-[var(--scrim)] p-4 backdrop-blur-[4px]" data-pos-dialog-scrim>
-      <div class="dlg flex w-[min(480px,96vw)] flex-col overflow-hidden rounded-xl" role="dialog" aria-modal="true" aria-labelledby="pos-dialog-title">
+      <div class="dlg flex w-[min(480px,96vw)] flex-col overflow-hidden rounded-xl" role="dialog" aria-modal="true" aria-labelledby="pos-dialog-title" data-tone="${tone}">
         <div class="dhd flex items-start gap-3">
           <div class="min-w-0"><h3 id="pos-dialog-title">${title}</h3>${subtitle ? `<p class="dhd-subtitle">${subtitle}</p>` : ''}</div>
           <button type="button" class="ibtn ms-auto ${TOUCH_ICON}" data-action="dialog-close" aria-label="${esc(t('Close'))}">${icon('i-x', 15)}</button>
         </div>
         <div class="dlg-inner flex min-h-0 flex-col overflow-auto">
-          <div class="dbody grid gap-4 p-4">${body}</div>
+          <div class="dbody grid content-start gap-4 p-4">${body}</div>
           ${footer ? `<div class="dfoot flex flex-wrap items-center gap-2 border-t border-line p-4">${footer}</div>` : ''}
         </div>
       </div>
@@ -608,8 +655,31 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   function renderDialog() {
     if (!state.dialog) return
-    dialogHost.innerHTML = state.dialog.kind === 'held' ? heldDialogMarkup() : itemDialogMarkup()
+    const markup = {held: heldDialogMarkup, cancel: cancelDialogMarkup}[state.dialog.kind] || itemDialogMarkup
+    dialogHost.innerHTML = markup()
     trapFocus?.(dialogHost.querySelector('.dlg'))
+  }
+
+  function cancelDialogMarkup() {
+    const dialog = state.dialog
+    const current = order()
+    const other = dialog.reason === 'other'
+    const body = `<p class="m-0 text-body text-muted">${esc(t('The order stays in the orders list as cancelled, with your name, the time and the reason.'))}</p>
+      <fieldset class="m-0 grid gap-2 border-0 p-0"><legend class="${SECTION_TITLE_CLASS}">${esc(t('Reason'))} <span aria-hidden="true" class="text-[color:var(--danger)]">*</span></legend>${POS_CANCEL_REASONS.map(reason =>
+        optionRow({type: 'radio', name: 'pos-cancel-reason', value: reason.id, checked: reason.id === dialog.reason, label: reason.label})
+      ).join('')}</fieldset>
+      ${field({id: 'pos-cancel-note', label: 'Note', required: other, control: textarea({id: 'pos-cancel-note', value: dialog.note, rows: 2, placeholder: t(other ? 'Say why the order is cancelled' : 'Optional')})})}`
+    const footer = `<span class="ms-auto flex gap-2">
+        <button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Keep order'))}</button>
+        <button type="button" class="lbtn pri ${TOUCH}" id="pos-cancel-confirm" data-action="cancel-confirm"${cancelReady() ? '' : ' disabled'}>${esc(t('Cancel order'))}</button>
+      </span>`
+    return dialogShell({
+      title: esc(t('Cancel this order?')),
+      subtitle: esc(`${tr('Order #{number}', {number: current.number})} · ${money(totalsOf(current).total)}`),
+      body,
+      footer,
+      tone: 'danger',
+    })
   }
 
   function syncDialogTotals() {
@@ -715,7 +785,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function tableTile(table) {
     const open = tableOrder(table.id)
     const status = open ? 'occupied' : table.reserved ? 'reserved' : 'free'
-    const statusLabel = t({free: 'Free', occupied: 'Occupied', reserved: 'Reserved'}[status])
+    const own = Boolean(state.moving) && open?.number === state.moving
+    const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved'}[status])
     const seatsLabel = tr('{count} seats', {count: table.seats})
     const detail = open
       ? `${tr('Order #{number}', {number: open.number})} · ${money(totalsOf(open).total)}`
@@ -728,6 +799,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       statusLabel,
       seatsLabel,
       detail,
+      disabled: Boolean(state.moving) && status === 'occupied',
       ariaLabel: [table.id, statusLabel, seatsLabel, detail].filter(Boolean).join(', '),
     }
   }
@@ -737,6 +809,15 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const count = status => tiles.filter(tile => tile.status === status).length
     const floor = POS_FLOORS.find(entry => entry.id === state.floor)
     const otherTypes = currentPoint().orderTypes.filter(type => type !== 'dine-in')
+    const moving = state.moving && orders.find(entry => entry.number === state.moving)
+    const notice = moving
+      ? `<aside role="note" class="flex items-start gap-3 rounded-md bg-[var(--info-soft-bg)] p-3 text-ink"><span class="mt-0.5 flex-none text-[var(--info-soft-ink)]">${icon('i-location', 17)}</span><p class="m-0 text-body">${esc(tr('Choose a free table for order #{number}. It is at {table} now.', {number: moving.number, table: moving.table}))}</p></aside>`
+      : ''
+    const action = moving
+      ? `<button type="button" class="lbtn out ${TOUCH}" data-action="move-cancel" data-fk="move-cancel">${icon('i-x', 14)}${esc(t('Cancel move'))}</button>`
+      : otherTypes.length
+        ? `<button type="button" class="lbtn out ${TOUCH}" data-action="no-table" data-type="${otherTypes[0]}" data-fk="no-table">${icon(ORDER_TYPE_ICON[otherTypes[0]], 14)}${esc(t(POS_ORDER_TYPES.find(type => type.id === otherTypes[0]).label))}</button>`
+        : ''
     return tablesMarkup({
       view: tablesView(),
       floorTabs: POS_FLOORS.map(entry => [entry.id, entry.label]),
@@ -747,10 +828,9 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
         {status: 'reserved', text: tr('Reserved: {count}', {count: count('reserved')})},
       ],
       tiles,
-      labels: {title: t('Tables'), plan: tr('Tables on {floor}', {floor: t(floor.label)})},
-      action: otherTypes.length
-        ? `<button type="button" class="lbtn out ${TOUCH}" data-action="no-table" data-type="${otherTypes[0]}" data-fk="no-table">${icon(ORDER_TYPE_ICON[otherTypes[0]], 14)}${esc(t(POS_ORDER_TYPES.find(type => type.id === otherTypes[0]).label))}</button>`
-        : '',
+      labels: {title: moving ? tr('Move order #{number}', {number: moving.number}) : t('Tables'), plan: tr('Tables on {floor}', {floor: t(floor.label)})},
+      action,
+      notice,
     })
   }
 
@@ -919,6 +999,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
               </div>`
             : ''
         }
+        ${dineIn && current.table && current.lines.length ? `<button type="button" class="lbtn out justify-center ${TOUCH}" data-action="move-table" data-fk="move-table">${icon('i-location', 14)}${esc(t('Move to another table'))}</button>` : ''}
       </div>
     </div>`
   }
@@ -969,7 +1050,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const type = POS_ORDER_TYPES.find(entry => entry.id === current.type)
     const facts = [
       [t('Order type'), t(type.label)],
-      ...(current.type === 'dine-in' ? [[t('Table'), current.table], [t('Guests'), current.guests]] : []),
+      ...(current.type === 'dine-in' ? [[t('Table'), current.table], [t('Guests'), num(current.guests)]] : []),
       [t('Customer'), t(current.customer)],
     ]
     const payments = state.payment?.payments || state.sale?.payments || []
@@ -1084,6 +1165,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   }
 
   function canceledMarkup(current) {
+    const reason = POS_CANCEL_REASONS.find(entry => entry.id === current.canceled.reason)
     return `<div class="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       ${billMarkup(current, {editable: false})}
       <section class="${PANEL} grid content-start gap-4 p-4" aria-labelledby="pos-done-title">
@@ -1092,6 +1174,11 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           <h2 class="m-0 text-heading font-semibold text-ink" id="pos-done-title">${esc(t('Order cancelled'))}</h2>
           <p class="m-0 text-body text-muted">${esc(tr('Cancelled at {time} by {name}', {time: clock(current.canceled.time), name: current.canceled.by}))}</p>
         </div>
+        <dl class="m-0 grid gap-1 rounded-lg border border-line p-3">
+          <dt class="text-small text-muted">${esc(t('Reason'))}</dt>
+          <dd class="m-0 text-body font-semibold text-ink">${esc(t(reason?.label || 'Other'))}</dd>
+          ${current.canceled.note ? `<dd class="m-0 text-body text-ink">${esc(current.canceled.note)}</dd>` : ''}
+        </dl>
         <button type="button" class="lbtn pri min-h-12 w-full justify-center text-heading" id="pos-new-order" data-action="new-order" data-fk="pos-new-order">${esc(t('New order'))}</button>
       </section>
     </div>`
@@ -1177,6 +1264,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       const refocus = attr => root.querySelector(`[${attr}] button[data-value="${CSS.escape(segment.dataset.value)}"]`)?.focus()
       if (group.hasAttribute('data-pos-sections')) {
         const section = segment.dataset.value
+        state.moving = null
         if (section === 'order') return openMenu()
         dropEmptyOrder()
         state.payment = null
@@ -1212,6 +1300,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const {action, id, key, delta, value, number} = control.dataset
     if (action === 'dialog-close') return closeDialog()
     if (action === 'dialog-save') return saveItemDialog()
+    if (action === 'cancel-confirm') return confirmCancel()
     if (action === 'dialog-qty') {
       state.dialog.qty = Math.max(1, state.dialog.qty + Number(delta))
       return syncDialogTotals()
@@ -1220,6 +1309,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (action === 'open-point') return openPoint(id)
     if (action === 'points') {
       dropEmptyOrder()
+      state.moving = null
       state.screen = 'points'
       return render({focus: 'continue'})
     }
@@ -1245,6 +1335,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (action === 'pay') return goToPayment()
     if (action === 'hold') return holdOrder()
     if (action === 'cancel-order') return cancelOrder()
+    if (action === 'move-table') return startMove()
+    if (action === 'move-cancel') return cancelMove()
     if (action === 'method') return selectMethod(id)
     if (action === 'key') pressKey(key)
     else if (action === 'quick') quickAmount(value)
@@ -1265,6 +1357,13 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function onChange(event) {
     const target = event.target
     if (target.id === 'pos-touch-switch') return setTouchMode(target.checked)
+    if (state.dialog?.kind === 'cancel') {
+      if (target.name !== 'pos-cancel-reason') return
+      state.dialog.reason = target.value
+      renderDialog()
+      dialogHost.querySelector('input[name="pos-cancel-reason"]:checked')?.focus()
+      return
+    }
     if (state.dialog?.kind === 'item') {
       if (target.name === 'pos-size') state.dialog.size = target.value
       else if (target.name === 'pos-addon')
@@ -1279,8 +1378,11 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (target.id === 'pos-customer') current.customer = target.value
     else if (target.id === 'pos-guests') current.guests = target.value
     else if (target.id === 'pos-table') {
+      const from = current.table
       current.table = target.value
       state.tableError = state.tableError && !target.value
+      if (from && target.value && current.lines.length)
+        toast({tone: 'ok', title: tr('Order #{number} moved from {from} to {to}', {number: current.number, from, to: target.value})})
       renderWork()
     } else if (target.id === 'pos-discount') {
       current.discount.value = Math.max(0, Number(target.value) || 0)
@@ -1291,6 +1393,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   function onInput(event) {
     if (event.target.id === 'pos-item-note' && state.dialog) state.dialog.note = event.target.value
+    if (event.target.id === 'pos-cancel-note' && state.dialog?.kind === 'cancel') {
+      state.dialog.note = event.target.value
+      const confirmButton = dialogHost.querySelector('#pos-cancel-confirm')
+      if (confirmButton) confirmButton.disabled = !cancelReady()
+      return
+    }
     if (event.target.id !== 'pos-item-search') return
     state.query = event.target.value
     const items = root.querySelector('[data-pos-items]')
@@ -1301,6 +1409,10 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (!mounted || state.dialog || document.querySelector('#collab-confirm.open')) return
     if (event.target.closest?.('.dscrim, [role="dialog"]') && !root.contains(event.target)) return
     const typing = event.target.matches?.('input, textarea, select')
+    if (state.screen === 'tables' && state.moving && event.key === 'Escape') {
+      event.preventDefault()
+      return cancelMove()
+    }
     if (state.screen === 'order') {
       if (event.key === 'F2') {
         event.preventDefault()

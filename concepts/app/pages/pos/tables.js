@@ -8,6 +8,7 @@ import {escapeHtml as esc, icon, segmented} from '../../components/collab/fields
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
 const TOUCH = '[.pos-touch_&]:min-h-11'
+const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-55'
 const TILE_TONE = {
   free: 'border-line bg-surface text-ink hover:border-[var(--accent-line)]',
   occupied: 'border-[var(--st-pend-ink)] bg-[var(--st-pend-bg)] text-ink',
@@ -21,21 +22,21 @@ const LEGEND_DOT = {
 }
 
 function planTile(tile) {
-  return `<button type="button" class="flex h-full min-h-0 w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border-2 p-1 text-center ${FOCUS_RING} ${TOUCH} ${TILE_TONE[tile.status]}" style="grid-column:${tile.col} / span ${tile.w};grid-row:${tile.row} / span ${tile.h}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}">
+  return `<button type="button" class="flex h-full min-h-0 w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border-2 p-1 text-center ${FOCUS_RING} ${TOUCH} ${DISABLED} ${TILE_TONE[tile.status]}" style="grid-column:${tile.col} / span ${tile.w};grid-row:${tile.row} / span ${tile.h}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
     <span class="text-body font-semibold tabular-nums">${esc(tile.id)}</span>
     <span class="hidden truncate text-caption text-muted md:block">${esc(tile.statusLabel)}</span>
   </button>`
 }
 
 function gridTile(tile) {
-  return `<li class="min-w-0"><button type="button" class="flex min-h-24 w-full flex-col items-start justify-between gap-2 rounded-lg border p-3 text-start ${FOCUS_RING} ${TOUCH} ${TILE_TONE[tile.status]}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}">
+  return `<li class="min-w-0"><button type="button" class="flex min-h-24 w-full flex-col items-start justify-between gap-2 rounded-lg border p-3 text-start ${FOCUS_RING} ${TOUCH} ${DISABLED} ${TILE_TONE[tile.status]}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
     <span class="flex w-full items-center justify-between gap-2"><span class="text-heading font-semibold tabular-nums">${esc(tile.id)}</span><span class="badge ${BADGE_TONE[tile.status]}">${esc(tile.statusLabel)}</span></span>
     <span class="inline-flex items-center gap-1.5 text-small text-muted">${icon('i-user', 14)}${esc(tile.seatsLabel)}</span>
     ${tile.detail ? `<span class="text-body tabular-nums text-ink">${esc(tile.detail)}</span>` : ''}
   </button></li>`
 }
 
-export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, action = ''}) {
+export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, action = '', notice = ''}) {
   const body =
     view === 'plan'
       ? `<div class="grid min-w-0 grid-cols-8 gap-2 overflow-hidden rounded-lg border border-line bg-[var(--bg)] p-3 [grid-auto-rows:4.5rem] [.pos-touch_&]:[grid-auto-rows:5.5rem]" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
@@ -54,6 +55,7 @@ export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, act
         <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap [.pos-touch_&_button]:min-h-11">${segmented({label: 'Table view', views: [['plan', 'Floor plan'], ['grid', 'Grid']], current: view, dataAttr: 'data-pos-table-view'})}</div>
       </div>
     </div>
+    ${notice}
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap [.pos-touch_&_button]:min-h-11">${segmented({label: 'Floor', views: floorTabs, current: floor, dataAttr: 'data-pos-floor'})}</div>
       <p class="m-0 flex flex-wrap gap-3">${legendMarkup}</p>

@@ -96,8 +96,15 @@ export const POS_AR = {
   'Resuming an order holds the current one if it has items.': 'عند استئناف طلب، يُعلَّق الطلب الحالي إذا كان فيه أصناف.',
   'Cancel order': 'إلغاء الطلب',
   'Cancel this order?': 'إلغاء هذا الطلب؟',
-  'The order stays in the orders list as cancelled, with your name and the time.':
-    'سيبقى الطلب في قائمة الطلبات بحالة ملغي، مع اسمك ووقت الإلغاء.',
+  'The order stays in the orders list as cancelled, with your name, the time and the reason.':
+    'سيبقى الطلب في قائمة الطلبات بحالة ملغي، مع اسمك ووقت الإلغاء وسببه.',
+  'Customer changed their mind': 'العميل غيّر رأيه',
+  'Order entered by mistake': 'الطلب أُدخل بالخطأ',
+  'Waited too long': 'الانتظار طال',
+  'Item not available': 'صنف غير متوفر',
+  'Say why the order is cancelled': 'اكتب سبب إلغاء الطلب',
+  Optional: 'اختياري',
+  'Keep order': 'الإبقاء على الطلب',
   'Order cancelled': 'تم إلغاء الطلب',
 
   // Sections, tables and the orders list
@@ -113,6 +120,14 @@ export const POS_AR = {
   'Out area': 'المنطقة الخارجية',
   'Tables on {floor}': 'طاولات {floor}',
   Free: 'فارغة',
+  'This order': 'هذا الطلب',
+  'Move to another table': 'نقل إلى طاولة أخرى',
+  'Move order #{number}': 'نقل الطلب رقم {number}',
+  'Choose a free table for order #{number}. It is at {table} now.': 'اختر طاولة فارغة للطلب رقم {number}. الطلب الآن على الطاولة {table}.',
+  'Cancel move': 'إلغاء النقل',
+  '{table} is reserved at {time}. Move the order here anyway?': 'الطاولة {table} محجوزة الساعة {time}. هل تنقل الطلب إليها رغم ذلك؟',
+  'Move here': 'انقل هنا',
+  'Order #{number} moved from {from} to {to}': 'نُقل الطلب رقم {number} من {from} إلى {to}',
   Occupied: 'مشغولة',
   Reserved: 'محجوزة',
   'Free: {count}': 'فارغة: {count}',

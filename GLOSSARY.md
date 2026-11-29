@@ -46,7 +46,7 @@ An **Order** set aside before payment, to be resumed later.
 _Avoid_: Parked order, suspended order, saved order
 
 **Order status**:
-Where an **Order** stands: In progress, Held, Paid or Cancelled. A cancelled order is kept with who cancelled it and when.
+Where an **Order** stands: In progress, Held, Paid or Cancelled. A cancelled order is kept with who cancelled it, when and why.
 _Avoid_: Order state, stage
 
 **Floor**:

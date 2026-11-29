@@ -24,7 +24,7 @@ Terms (Branch, Point of sale, Shift, Order, Order type, Order status, Held order
 ## Placement of primary actions
 
 - Pay sits at the bottom of the order panel, under the total, full width and taller than every other button. The eye reads the total, then lands on Pay. It stays in place while the order grows (sticky footer), so the hand learns one position.
-- Hold and Cancel order sit under Pay, smaller and split in two. Cancel order uses the danger style and asks for confirmation, because it ends the order.
+- Hold and Cancel order sit under Pay, smaller and split in two. Cancel order uses the danger style and opens a danger dialog that asks for a reason (a short list, as Square does). "Other" requires a note, and the dialog's Cancel order stays disabled until the reason is complete. Keep order is the safe way out.
 - Removing one line is not confirmed. It shows a toast with Undo instead, which is faster for a frequent, recoverable action.
 - In payment, the take or complete action sits under the keypad on the same side as the hand that types; Back to order is beside it and secondary.
 - Quick amounts (Full, 50, 100, 200, 500) sit in a column beside the keypad, so the common cash case is one tap.
@@ -56,8 +56,9 @@ Terms (Branch, Point of sale, Shift, Order, Order type, Order status, Held order
 - A reserved table can still be seated, after a confirmation that shows the booking time.
 - A held order keeps its table, so the table stays occupied.
 - An order the cashier leaves without adding an item is not kept.
-- A cancelled order stays in the orders list with the Cancelled status, the cashier's name and the time, as in Odoo and Square. This keeps cancellations visible for cash control. It frees its table.
+- A cancelled order stays in the orders list with the Cancelled status, the cashier's name, the time and the reason, as in Odoo and Square. This keeps cancellations visible for cash control. It frees its table.
 - The table field in the order panel only offers tables without another order.
+- Move to another table sits under the table field once a seated order has items. It opens the tables screen in a move mode (the pattern of Odoo's Transfer): a note names the order and its table, the order's own table reads "This order" and occupied tables are disabled, and a reserved table asks first. Choosing a free table moves the order, shows "Order #n moved from A3 to A5" and returns to the order. Cancel move or Escape returns without a change. Changing the table field of a seated order moves it too, with the same message.
 - Digits follow the UI language: in Arabic, order numbers, amounts, quantities and times use Arabic-Indic digits through the shared `formatNumber`. Table codes (A3) keep Latin characters, because they are printed on the tables.
 
 ## Prototype controls
@@ -71,14 +72,13 @@ Under Point of Sale: Device has a touch screen, Touch mode, Offline and Card is 
 - Jakob's law: the layout follows common POS products, so cashiers meet a familiar pattern.
 - Recognition over recall: options, notes and quantity are visible on every line; quick amounts remove typing.
 - Visibility of system status: connection, waiting-to-sync count, remaining amount and change are always visible.
-- Error prevention: Pay is disabled for an empty order, the table is required for dine in, and cancelling an order is confirmed.
+- Error prevention: Pay is disabled for an empty order, the table is required for dine in, cancelling an order needs a reason, and a move only offers free tables.
 - Peak-end rule: a sale ends on a clear done screen with change and one large New order.
 
 ## Known limits
 
 - Data is sample data in memory; nothing is saved, printed or synced.
 - Restaurant only. Retail and clothing (barcode scanning, sizes and colours) are later slices, as is the kitchen (sending orders, ready status).
-- The floor plan is hand-placed sample data on an 8-column grid. Editing the layout, joining tables and moving an order to another table are not modelled.
+- The floor plan is hand-placed sample data on an 8-column grid. Editing the layout and joining or merging tables are not modelled.
 - Reservations are shown only; they cannot be made or cancelled here.
-- A cancellation has no reason field yet.
 - Cashier and customer names are sample names and are not translated; the UI copy and menu are.
