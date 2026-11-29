@@ -668,25 +668,17 @@ export function createLocale() {
           else [day, month, year] = isoOrSlashDate.split('/')
           if (appLocale !== 'ar') return isoOrSlashDate
           const monthName = ARABIC_MONTHS[Number(month) - 1] || month
-          const arabicDigits = String(Number(day)).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])
-          const arabicYear = year.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])
-          return `${arabicDigits} ${monthName} ${arabicYear}`
+          return `${Number(day)} ${monthName} ${year}`
         }
         function formatLocaleCurrency(amount, currencyCode = 'EGP') {
           const value = Number(amount) || 0
           if (appLocale === 'ar')
-            return new Intl.NumberFormat('ar-EG', {
+            return new Intl.NumberFormat(intlLocale(appLocale), {
               style: 'currency',
               currency: currencyCode,
               currencyDisplay: 'code',
             }).format(value)
           return `${value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${currencyCode}`
-        }
-        // Counts, order numbers and clock times ("20:30") in the digits of the
-        // UI language, like formatLocaleDate and formatLocaleCurrency.
-        function formatLocaleNumber(value) {
-          const text = String(value ?? '')
-          return appLocale === 'ar' ? text.replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]) : text
         }
 
   const subscribers = new Set()
@@ -710,12 +702,16 @@ export function createLocale() {
     t,
     formatDate: formatLocaleDate,
     formatCurrency: formatLocaleCurrency,
-    formatNumber: formatLocaleNumber,
     getLocale,
     setLocale,
     subscribe,
   }
 }
+
+// Intl locale for dates, times and amounts. Digits are Latin (0-9) in every
+// UI language: keypads, scanners, receipts and card terminals use them, and
+// one script on a screen keeps typed and shown numbers alike.
+export const intlLocale = locale => (locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')
 
 export const encodeHtml = value =>
   String(value ?? '').replace(

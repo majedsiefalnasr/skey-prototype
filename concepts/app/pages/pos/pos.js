@@ -42,6 +42,7 @@ import {
 } from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {belowQuery} from '../../core/breakpoints.js'
+import {intlLocale} from '../../core/locale.js'
 import {orderTotals, paidAmount, remainingAmount, round, takePayment, unitPrice} from './order-math.js'
 import {tablesMarkup} from './tables.js'
 
@@ -153,9 +154,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   const narrow = window.matchMedia(belowQuery('sm'))
 
   const esc = value => escapeHtml(String(value ?? ''))
-  const num = value => (locale.formatNumber ? locale.formatNumber(value) : String(value))
   const tr = (key, values = {}) =>
-    Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, typeof value === 'number' ? num(value) : value), t(key))
+    Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
   const money = value => formatCurrency(value)
   const touchActive = () => state.touchDevice && state.touchMode
   const itemById = id => POS_ITEMS.find(item => item.id === id)
@@ -171,7 +171,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   const tablesView = () => state.tablesView ?? (narrow.matches ? 'grid' : 'plan')
   const searchFocus = () => (touchActive() ? null : 'pos-item-search')
   const clock = time =>
-    new Date(time).toLocaleTimeString(locale.getLocale?.() === 'ar' ? 'ar-EG' : 'en-GB', {hour: '2-digit', minute: '2-digit'})
+    new Date(time).toLocaleTimeString(intlLocale(locale.getLocale?.()), {hour: '2-digit', minute: '2-digit'})
   const vatLabel = () => tr('VAT {rate}', {rate: `${Math.round(POS_VAT_RATE * 100)}%`})
   const announce = message => {
     live.textContent = ''
@@ -313,7 +313,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (table.reserved) {
       const ok = await confirm({
         title: 'Table reserved',
-        body: tr('{table} is reserved at {time}. Seat the guests here anyway?', {table: id, time: num(table.reserved)}),
+        body: tr('{table} is reserved at {time}. Seat the guests here anyway?', {table: id, time: table.reserved}),
         confirmLabel: 'Seat guests',
       })
       if (!ok) return
@@ -416,7 +416,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (table.reserved) {
       const ok = await confirm({
         title: 'Table reserved',
-        body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: num(table.reserved)}),
+        body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: table.reserved}),
         confirmLabel: 'Move here',
       })
       if (!ok) return
@@ -583,7 +583,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function stepper({label, value, decrease, increase, min = 1}) {
     return `<div class="inline-flex items-center gap-1" role="group" aria-label="${esc(label)}">
       <button type="button" class="ibtn border border-line ${TOUCH_ICON}" ${decrease} aria-label="${esc(t('Decrease quantity'))}"${value <= min ? ' disabled' : ''}>${icon('i-minus', 14)}</button>
-      <span class="min-w-8 text-center text-body font-semibold tabular-nums" data-pos-stepper-value>${num(value)}</span>
+      <span class="min-w-8 text-center text-body font-semibold tabular-nums" data-pos-stepper-value>${value}</span>
       <button type="button" class="ibtn border border-line ${TOUCH_ICON}" ${increase} aria-label="${esc(t('Increase quantity'))}">${icon('i-plus', 14)}</button>
     </div>`
   }
@@ -687,7 +687,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const price = dialogHost.querySelector('[data-pos-dialog-price]')
     if (price) price.textContent = money(dialogPrice())
     const value = dialogHost.querySelector('[data-pos-stepper-value]')
-    if (value) value.textContent = num(state.dialog.qty)
+    if (value) value.textContent = state.dialog.qty
     const decrease = dialogHost.querySelector('[data-action="dialog-qty"][data-delta="-1"]')
     if (decrease) decrease.disabled = state.dialog.qty <= 1
   }
@@ -708,8 +708,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     return `<div class="flex flex-wrap items-center gap-x-5 gap-y-2 ${PANEL} px-3 py-2">
       ${selling ? `<button type="button" class="lbtn out ${TOUCH}" data-action="points" data-fk="points">${BACK_ICON}${esc(t('POS points'))}</button>${section('POS point', esc(t(selling.name)))}` : ''}
       ${section('Cashier', esc(POS_CURRENT_CASHIER))}
-      ${section('Shift', point?.shiftStart ? esc(tr('Since {time}', {time: num(point.shiftStart)})) : '—')}
-      ${selling ? `<button type="button" class="lbtn out ${TOUCH}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${esc(t('Held orders'))}<span class="badge ${heldCount ? 'fix' : 'gray'}">${num(heldCount)}</span></button>` : ''}
+      ${section('Shift', point?.shiftStart ? esc(tr('Since {time}', {time: point.shiftStart})) : '—')}
+      ${selling ? `<button type="button" class="lbtn out ${TOUCH}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${esc(t('Held orders'))}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>` : ''}
       <div class="flex min-w-0 flex-col" role="status"><span class="text-caption text-muted">${esc(t('Connection'))}</span>${connection}</div>
       <span class="ms-auto flex flex-wrap items-center gap-3">
         ${state.touchDevice ? switchInput({id: 'pos-touch-switch', label: 'Touch mode', checked: state.touchMode}) : ''}
@@ -751,7 +751,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           <span class="grid size-10 flex-none place-items-center rounded-full bg-surface text-accent">${icon('i-clock', 18)}</span>
           <div class="min-w-0 flex-1">
             <h2 class="m-0 text-body font-semibold text-ink" id="pos-continue-title">${esc(tr('Continue at {point}', {point: t(mine.name)}))}</h2>
-            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(tr('Your shift since {time}', {time: num(mine.shiftStart)}))}</p>
+            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(tr('Your shift since {time}', {time: mine.shiftStart}))}</p>
           </div>
           <button type="button" class="lbtn pri ${TOUCH}" data-action="open-point" data-id="${esc(mine.id)}" data-fk="continue">${esc(t('Continue selling'))}</button>
         </section>`
@@ -792,7 +792,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const detail = open
       ? `${tr('Order #{number}', {number: open.number})} · ${money(totalsOf(open).total)}`
       : table.reserved
-        ? tr('Reserved at {time}', {time: num(table.reserved)})
+        ? tr('Reserved at {time}', {time: table.reserved})
         : ''
     return {
       ...table,
@@ -845,7 +845,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       type: entry.type,
       typeLabel: t(POS_ORDER_TYPES.find(type => type.id === entry.type).label),
       place: entry.type === 'dine-in' ? (entry.table ? tr('Table {table}', {table: entry.table}) : t('No table yet')) : t(entry.customer),
-      items: num(totals.count),
+      items: totals.count,
       total: money(totals.total),
       time: clock(entry.time),
       status: entry.status,
@@ -886,7 +886,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function categoriesMarkup() {
     return POS_CATEGORIES.map(
       category => `<button type="button" class="${PICK_CLASS} flex-none px-3 py-2 md:min-h-16 md:flex-col md:items-start md:justify-center md:gap-1 ${TOUCH}" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" aria-pressed="${state.category === category.id}">
-        ${icon(category.icon, 16)}<span>${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${num(categoryCount(category.id))}</span>
+        ${icon(category.icon, 16)}<span>${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${categoryCount(category.id)}</span>
       </button>`
     ).join('')
   }
@@ -906,7 +906,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function itemTile(item) {
     const count = qtyInOrder(item.id)
     return `<li class="min-w-0"><button type="button" id="pos-item-${item.id}" class="flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-lg border p-3 text-start hover:border-[var(--accent-line)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} [.pos-touch_&]:min-h-28 ${count ? 'border-[var(--accent-line)] bg-[var(--accent-soft)]' : 'border-line bg-surface'}" data-action="item" data-id="${item.id}"${item.soldOut ? ' disabled' : ''}>
-      <span class="flex items-start justify-between gap-2"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${count ? `<span class="badge fix flex-none">×${num(count)}</span>` : ''}</span>
+      <span class="flex items-start justify-between gap-2"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${count ? `<span class="badge fix flex-none">×${count}</span>` : ''}</span>
       <span class="flex flex-wrap items-center justify-between gap-1.5"><span class="text-body text-ink tabular-nums">${esc(itemPrice(item))}</span>${itemTag(item)}</span>
     </button></li>`
   }
@@ -919,7 +919,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       ${itemTag(item)}
       <span class="hidden w-28 truncate text-small text-muted sm:block">${esc(t(category.label))}</span>
       <span class="w-32 text-end text-body tabular-nums">${esc(itemPrice(item))}</span>
-      <span class="w-10 text-end">${count ? `<span class="badge fix">×${num(count)}</span>` : ''}</span>
+      <span class="w-10 text-end">${count ? `<span class="badge fix">×${count}</span>` : ''}</span>
     </button></li>`
   }
 
@@ -947,7 +947,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-[var(--line-2)] px-3 py-2">
       <div class="inline-flex items-center gap-0.5" role="group" aria-label="${esc(tr('Quantity of {item}', {item: name}))}">
         <button type="button" class="ibtn ${TOUCH_ICON}" data-action="qty" data-key="${key}" data-delta="-1" data-fk="dec-${key}" aria-label="${esc(t('Decrease quantity'))}">${icon('i-minus', 14)}</button>
-        <span class="min-w-6 text-center text-body font-semibold tabular-nums">${num(line.qty)}</span>
+        <span class="min-w-6 text-center text-body font-semibold tabular-nums">${line.qty}</span>
         <button type="button" class="ibtn ${TOUCH_ICON}" data-action="qty" data-key="${key}" data-delta="1" data-fk="inc-${key}" aria-label="${esc(t('Increase quantity'))}">${icon('i-plus', 14)}</button>
       </div>
       <div class="min-w-0 pt-1">
@@ -996,7 +996,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           dineIn
             ? `<div class="grid grid-cols-2 gap-3">
                 ${field({id: 'pos-table', label: 'Table', required: true, control: selectInput({id: 'pos-table', value: current.table, options: tables})})}
-                ${field({id: 'pos-guests', label: 'Guests', control: selectInput({id: 'pos-guests', value: current.guests, options: GUESTS.map(count => [count, num(count)])})})}
+                ${field({id: 'pos-guests', label: 'Guests', control: selectInput({id: 'pos-guests', value: current.guests, options: GUESTS.map(count => [count, String(count)])})})}
               </div>`
             : ''
         }
@@ -1051,7 +1051,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const type = POS_ORDER_TYPES.find(entry => entry.id === current.type)
     const facts = [
       [t('Order type'), t(type.label)],
-      ...(current.type === 'dine-in' ? [[t('Table'), current.table], [t('Guests'), num(current.guests)]] : []),
+      ...(current.type === 'dine-in' ? [[t('Table'), current.table], [t('Guests'), current.guests]] : []),
       [t('Customer'), t(current.customer)],
     ]
     const payments = state.payment?.payments || state.sale?.payments || []
@@ -1085,7 +1085,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       <ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${current.lines
         .map(line => {
           const details = lineDetails(line)
-          return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${num(line.qty)}×</span><span class="min-w-0"><span class="block text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}</span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}${line.note ? `<span class="block text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</span>` : ''}</span><span class="tabular-nums">${esc(money(line.unit * line.qty))}</span></li>`
+          return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${line.qty}×</span><span class="min-w-0"><span class="block text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}</span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}${line.note ? `<span class="block text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</span>` : ''}</span><span class="tabular-nums">${esc(money(line.unit * line.qty))}</span></li>`
         })
         .join('')}</ul>
       ${discountControl}

@@ -59,7 +59,7 @@ Terms (Branch, Point of sale, Shift, Order, Order type, Order status, Held order
 - A cancelled order stays in the orders list with the Cancelled status, the cashier's name, the time and the reason, as in Odoo and Square. This keeps cancellations visible for cash control. It frees its table.
 - The table field in the order panel only offers tables without another order.
 - Move to another table sits under the table field once a seated order has items. It opens the tables screen in a move mode (the pattern of Odoo's Transfer): a note names the order and its table, the order's own table reads "This order" and occupied tables are disabled, and a reserved table asks first. Choosing a free table moves the order, shows "Order #n moved from A3 to A5" and returns to the order. Cancel move or Escape returns without a change. Changing the table field of a seated order moves it too, with the same message.
-- Digits follow the UI language: in Arabic, order numbers, amounts, quantities and times use Arabic-Indic digits through the shared `formatNumber`. Table codes (A3) keep Latin characters, because they are printed on the tables.
+- Digits are Latin (0-9) in both languages, as the rest of the app (see Digits in `DESIGN.md`). Order numbers, amounts, quantities, times and table codes (A3) read the same on the screen, the keypad, the receipt and the table.
 
 ## Prototype controls
 
