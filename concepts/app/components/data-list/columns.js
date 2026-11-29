@@ -501,6 +501,37 @@ export const DATA_LIST_CONFIG = {
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
     ],
   },
+  // Point of Sale orders of the current point. Rows are set by pages/pos
+  // before each render, with labels already translated, like `pos`.
+  posOrders: {
+    label: 'POS orders',
+    singular: 'POS order',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Order'},
+      {key: 'typeLabel', label: 'Order type'},
+      {key: 'place', label: 'Table or customer'},
+      {key: 'items', label: 'Items'},
+      {key: 'total', label: 'Total'},
+      {key: 'time', label: 'Time'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'cashier', label: 'Cashier'},
+    ],
+    filters: [
+      {key: 'all', label: 'All orders', icon: 'i-grid'},
+      {key: 'open', label: 'In progress', icon: 'i-clock'},
+      {key: 'hold', label: 'Held', icon: 'i-lock'},
+      {key: 'paid', label: 'Paid', icon: 'i-check'},
+      {key: 'canceled', label: 'Cancelled', icon: 'i-x'},
+    ],
+    filterFields: [
+      {key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'},
+      {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+    ],
+  },
 }
 
 export const DATA_LIST_STATISTICS_CONCEPT_OPTIONS = [

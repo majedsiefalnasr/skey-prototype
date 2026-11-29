@@ -40,7 +40,56 @@ export const POS_POINTS = [
   {id: 'delivery-desk', name: 'Delivery desk', branch: 'alexandria', status: 'available', cashier: '', shiftStart: '', orderTypes: ['delivery'], lastClosing: '2026-11-28', cashBalance: 500, offline: false, unsynced: 0},
 ]
 
-export const POS_TABLES = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12']
+/* Order statuses: open (in progress), hold (held, keeps its table), paid and
+   canceled. A cancelled order stays listed, with who cancelled it and when,
+   so a manager can review it. Badge tones are the shared `.badge` variants. */
+export const POS_ORDER_STATUSES = {
+  open: {label: 'In progress', tone: 'fix'},
+  hold: {label: 'Held', tone: 'warn'},
+  paid: {label: 'Paid', tone: 'ok'},
+  canceled: {label: 'Cancelled', tone: 'danger'},
+}
+
+/* The restaurant floors. A table spans `w` columns and `h` rows of the
+   8-column floor grid. `reserved` is the time of a booking, if any. */
+export const POS_FLOORS = [
+  {id: 'first', label: '1st floor'},
+  {id: 'second', label: '2nd floor'},
+  {id: 'out', label: 'Out area'},
+]
+
+export const POS_TABLE_PLAN = [
+  {id: 'A1', floor: 'first', col: 1, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'A2', floor: 'first', col: 4, row: 1, w: 1, h: 1, seats: 2},
+  {id: 'A3', floor: 'first', col: 5, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'A4', floor: 'first', col: 7, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'A5', floor: 'first', col: 1, row: 2, w: 1, h: 1, seats: 2},
+  {id: 'A6', floor: 'first', col: 2, row: 2, w: 2, h: 1, seats: 4},
+  {id: 'A7', floor: 'first', col: 4, row: 2, w: 2, h: 1, seats: 4},
+  {id: 'A8', floor: 'first', col: 6, row: 2, w: 1, h: 1, seats: 2},
+  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reserved: '20:30'},
+  {id: 'A10', floor: 'first', col: 1, row: 3, w: 2, h: 1, seats: 4},
+  {id: 'A11', floor: 'first', col: 3, row: 3, w: 1, h: 2, seats: 6},
+  {id: 'A12', floor: 'first', col: 4, row: 3, w: 2, h: 1, seats: 4},
+  {id: 'B1', floor: 'second', col: 1, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reserved: '21:00'},
+  {id: 'B3', floor: 'second', col: 5, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'B4', floor: 'second', col: 1, row: 2, w: 1, h: 2, seats: 6},
+  {id: 'B5', floor: 'second', col: 3, row: 2, w: 2, h: 1, seats: 4},
+  {id: 'B6', floor: 'second', col: 6, row: 2, w: 2, h: 2, seats: 8},
+  {id: 'O1', floor: 'out', col: 1, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'O2', floor: 'out', col: 4, row: 1, w: 1, h: 1, seats: 2},
+  {id: 'O3', floor: 'out', col: 1, row: 2, w: 2, h: 1, seats: 4},
+  {id: 'O4', floor: 'out', col: 4, row: 2, w: 2, h: 1, seats: 4},
+]
+
+/* Orders that are already open when the prototype starts, for the main hall. */
+export const POS_SEED_ORDERS = [
+  {number: 1041, pointId: 'main-hall', type: 'dine-in', table: 'A3', guests: '4', customer: 'Walk-in customer', status: 'open', minutesAgo: 35, lines: [{itemId: 'kofta', size: 'regular', addons: ['rice'], qty: 2}, {itemId: 'lemon-mint', size: 'large', addons: [], qty: 2}]},
+  {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
+  {number: 1043, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Ahmed Samir', status: 'hold', minutesAgo: 8, lines: [{itemId: 'koshari', size: 'regular', addons: ['crispy-onion'], qty: 1}, {itemId: 'water', size: '', addons: [], qty: 1}]},
+  {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
+]
 
 export const POS_CUSTOMERS = ['Walk-in customer', 'Ahmed Samir', 'Nour El-Din', 'Heba Mostafa']
 

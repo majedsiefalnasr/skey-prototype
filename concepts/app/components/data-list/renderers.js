@@ -1,6 +1,6 @@
 import {encodeHtml} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
-import {POS_POINT_STATUSES} from '../../prototype/fixtures/pos.js'
+import {POS_ORDER_STATUSES, POS_POINT_STATUSES} from '../../prototype/fixtures/pos.js'
 import {notificationActionButtons} from '../notifications/actions.js'
 import {renderDataListRowActions as renderSharedDataListRowActions, renderDataListAdaptiveFooterActions as renderSharedDataListAdaptiveFooterActions, renderDataListHeader as renderSharedDataListHeader, renderDataListRecordRows as renderSharedDataListRecordRows, renderDataListBody as renderSharedDataListBody, renderDataListCards as renderSharedDataListCards, renderDataListAdaptiveRecord as renderSharedDataListAdaptiveRecord, dataListDetailsId as sharedDataListDetailsId} from './views.js'
 import {renderDataListSelectionActions as sharedRenderDataListSelectionActions, DATA_MENU_POPOVER_CLASS} from './list.js'
@@ -127,6 +127,12 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       const status = POS_POINT_STATUSES[row.status]
       const offline = row.offline ? ` <span class="badge warn">${encodeHtml(row.offlineLabel)}</span>` : ''
       return `<span class="badge ${status.tone}">${encodeHtml(String(value))}</span>${offline}`
+    }
+    if (context === 'posOrders' && column.key === 'number') {
+      return `<button type="button" class="border-0 bg-transparent p-0 text-start font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${encodeHtml(String(value))}</button>`
+    }
+    if (context === 'posOrders' && column.key === 'statusLabel') {
+      return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>`
     }
     return encodeHtml(String(value ?? ''))
   }

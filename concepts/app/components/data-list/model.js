@@ -100,6 +100,7 @@ export const DATA_LIST_VALID_VIEWS = {
   notifications: ['list', 'cards'],
   notificationDetail: ['list'],
   pos: ['cards', 'list'],
+  posOrders: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
   orgDbSessions: ['list'],
@@ -306,7 +307,7 @@ export function createListModel({config, rows, storage, context = config.singula
         if (state.filter === 'unread' && !row.unread) return false
         if (state.filter === 'read' && row.unread) return false
       }
-      if (context === 'pos' && state.filter !== 'all' && row.status !== state.filter) return false
+      if ((context === 'pos' || context === 'posOrders') && state.filter !== 'all' && row.status !== state.filter) return false
       return state.fieldFilters.every(filter =>
         rowMatchesFieldFilter(row, filter, config.filterFields.find(field => field.key === filter.key))
       )

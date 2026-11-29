@@ -1,19 +1,22 @@
 # Point of Sale prototype
 
-Status: first slice, for design review. The sample business is a restaurant.
+Status: second slice (tables and the orders list), for design review. The sample business is a restaurant.
 Reached from the sidebar leaf POS System Management > Point of Sale (`/pos-system-management/point-of-sale`).
-Terms (Branch, Point of sale, Shift, Order, Order type, Held order, Touch mode) are defined in `GLOSSARY.md`.
+Terms (Branch, Point of sale, Shift, Order, Order type, Order status, Held order, Floor, Table, Touch mode) are defined in `GLOSSARY.md`.
 
 ## References
 
 - Square Point of Sale, Shopify POS and Odoo POS: the point is chosen before selling, the menu sits on the start side and the order on the end side, and Pay is the largest action.
-- The restaurant reference screens shared for this slice (Select POS, Menu, Payment): a "Where are you selling from?" screen with branch tabs and a continue card, a category column beside the item grid, an order panel with customer, table and guests, and a payment screen with the bill beside a keypad and quick amounts.
+- The restaurant reference screens shared for these slices (Select POS, Menu, Payment, Tables, Orders): a "Where are you selling from?" screen with branch tabs and a continue card, a category column beside the item grid, an order panel with customer, table and guests, a payment screen with the bill beside a keypad and quick amounts, tables as a floor plan or a grid with floor tabs and a free, occupied and reserved legend, and orders as cards filtered by status.
 - The references set layout and flow only. Look and tokens follow `DESIGN.md` and ADS (ADR 0001): shared `lbtn`, `ibtn` and `badge` atoms, the data-list component, the shared field helpers (`segmented`, `searchBox`, `switchInput`, `field`, `selectInput`, `emptyState`) and the shell dialog structure. No new component was added.
 
 ## Screens
 
 1. **POS points.** Breadcrumb and title, a "Continue at" card for the cashier's own open shift, branch tabs, then the points in the shared data-list (cards by default, list view available). Each card shows status, allowed order types, cashier, last closing date and cash balance, with Start selling or Continue selling. A point in another cashier's shift or closed says why it cannot be opened.
 2. **Order.** A top strip (back to points, point, cashier, shift, held orders, connection, Touch mode, Full screen), then the menu (search, a category column, items as tiles in touch mode or rows in keyboard mode) and the order panel (number, time, order type, customer, table and guests for dine in, lines, totals, Pay, Hold, Cancel order).
+   Inside a point, a section row under the strip moves between Tables (dine-in points only), Menu and Orders.
+   - **Tables.** Floor tabs, a legend with counts, and the tables of that floor as a floor plan (default on wide screens) or a grid (default below the `sm` breakpoint). Each table says its status in text as well as colour: Free, Occupied (with its order number and total) or Reserved (with the booking time). A point that also takes away or delivers shows that order type as a button, for an order without a table.
+   - **Orders.** The point's orders in the shared data-list (cards by default, list view available), filtered by status: All orders, In progress, Held, Paid, Cancelled. An order in progress or held opens on the menu; a paid order opens its bill; a cancelled order opens a read-only bill with who cancelled it and when. New order starts where a new order starts at this point.
 3. **Item options.** A dialog for items with sizes or add-ons: size, add-ons, a note for the kitchen, quantity and a live item total.
 4. **Payment.** The bill (lines, order discount, totals, payments taken) beside the payment area (Cash, Card, E-wallet, amount, keypad, quick amounts, change).
 5. **Done.** Paid total and change, an offline note when needed, Print receipt and a large New order.
@@ -21,7 +24,7 @@ Terms (Branch, Point of sale, Shift, Order, Order type, Held order, Touch mode) 
 ## Placement of primary actions
 
 - Pay sits at the bottom of the order panel, under the total, full width and taller than every other button. The eye reads the total, then lands on Pay. It stays in place while the order grows (sticky footer), so the hand learns one position.
-- Hold and Cancel order sit under Pay, smaller and split in two. Cancel order uses the danger style and asks for confirmation, because it removes every line.
+- Hold and Cancel order sit under Pay, smaller and split in two. Cancel order uses the danger style and asks for confirmation, because it ends the order.
 - Removing one line is not confirmed. It shows a toast with Undo instead, which is faster for a frequent, recoverable action.
 - In payment, the take or complete action sits under the keypad on the same side as the hand that types; Back to order is beside it and secondary.
 - Quick amounts (Full, 50, 100, 200, 500) sit in a column beside the keypad, so the common cash case is one tap.
@@ -48,6 +51,14 @@ Terms (Branch, Point of sale, Shift, Order, Order type, Held order, Touch mode) 
 - Dine in requires a table before payment.
 - Partial payments split the bill across methods. The order discount locks after the first payment, and Back to order is disabled once a payment is taken.
 - Resuming a held order holds the current one if it has items.
+- A dine-in point opens on its tables; a takeaway or delivery point opens on the menu. After Hold, Cancel order or New order, the cashier returns to that same start.
+- A table with an open or held order opens that order instead of starting a new one. A free table starts a dine-in order, or seats the current dine-in order that has items but no table yet.
+- A reserved table can still be seated, after a confirmation that shows the booking time.
+- A held order keeps its table, so the table stays occupied.
+- An order the cashier leaves without adding an item is not kept.
+- A cancelled order stays in the orders list with the Cancelled status, the cashier's name and the time, as in Odoo and Square. This keeps cancellations visible for cash control. It frees its table.
+- The table field in the order panel only offers tables without another order.
+- Digits follow the UI language: in Arabic, order numbers, amounts, quantities and times use Arabic-Indic digits through the shared `formatNumber`. Table codes (A3) keep Latin characters, because they are printed on the tables.
 
 ## Prototype controls
 
@@ -66,6 +77,8 @@ Under Point of Sale: Device has a touch screen, Touch mode, Offline and Card is 
 ## Known limits
 
 - Data is sample data in memory; nothing is saved, printed or synced.
-- Restaurant only. Retail and clothing (barcode scanning, sizes and colours) are later slices, as are tables on a floor plan, the orders list and the kitchen.
-- Deep links to a page do not sync prototype-control groups on first load. This applies to every page, for example `/customers/list`, and is not fixed here.
+- Restaurant only. Retail and clothing (barcode scanning, sizes and colours) are later slices, as is the kitchen (sending orders, ready status).
+- The floor plan is hand-placed sample data on an 8-column grid. Editing the layout, joining tables and moving an order to another table are not modelled.
+- Reservations are shown only; they cannot be made or cancelled here.
+- A cancellation has no reason field yet.
 - Cashier and customer names are sample names and are not translated; the UI copy and menu are.

@@ -682,6 +682,12 @@ export function createLocale() {
             }).format(value)
           return `${value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${currencyCode}`
         }
+        // Counts, order numbers and clock times ("20:30") in the digits of the
+        // UI language, like formatLocaleDate and formatLocaleCurrency.
+        function formatLocaleNumber(value) {
+          const text = String(value ?? '')
+          return appLocale === 'ar' ? text.replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]) : text
+        }
 
   const subscribers = new Set()
 
@@ -704,6 +710,7 @@ export function createLocale() {
     t,
     formatDate: formatLocaleDate,
     formatCurrency: formatLocaleCurrency,
+    formatNumber: formatLocaleNumber,
     getLocale,
     setLocale,
     subscribe,

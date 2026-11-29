@@ -818,7 +818,7 @@ const forYou = createForYou({t})
 /* "Not in this prototype": what a nav row, quick-list entry or search
    result without a screen opens. */
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-const pos = createPos({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos})
+const pos = createPos({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session
    control through the same change event a manual toggle produces, so the

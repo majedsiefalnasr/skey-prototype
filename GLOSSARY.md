@@ -45,6 +45,18 @@ _Avoid_: Service type, channel
 An **Order** set aside before payment, to be resumed later.
 _Avoid_: Parked order, suspended order, saved order
 
+**Order status**:
+Where an **Order** stands: In progress, Held, Paid or Cancelled. A cancelled order is kept with who cancelled it and when.
+_Avoid_: Order state, stage
+
+**Floor**:
+One area of a restaurant with its own tables, such as the 1st floor or the out area.
+_Avoid_: Room, hall, zone
+
+**Table**:
+A place where a dine-in **Order** is served. It is Free, Occupied (an order is open or held on it) or Reserved (booked for a time).
+_Avoid_: Seat, spot
+
 **Walk-in customer**:
 The customer of an **Order** when no named customer is chosen.
 _Avoid_: Guest, anonymous customer
