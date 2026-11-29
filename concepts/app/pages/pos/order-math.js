@@ -1,6 +1,7 @@
 // Point of Sale money rules, kept free of the DOM so they can be tested:
-// line prices from options, order totals (order discount, then VAT on top)
-// and payments (several methods, partial amounts, cash change).
+// line prices from options, line discounts, order totals (order discount,
+// then VAT on top or VAT inside a shelf price) and payments (several
+// methods, partial amounts, cash change).
 
 export const round = value => Math.round((Number(value) + Number.EPSILON) * 100) / 100
 
@@ -22,12 +23,21 @@ export function discountAmount(subtotal, discount) {
   return round(Math.min(amount, subtotal))
 }
 
-/** Totals for a list of {unit, qty} lines. VAT is charged after the discount. */
-export function orderTotals(lines, {discount = null, vatRate = 0} = {}) {
-  const subtotal = round(lines.reduce((sum, line) => sum + line.unit * line.qty, 0))
+/** One line after its own discount, if it has one. */
+export function lineTotal(line) {
+  const gross = round(line.unit * line.qty)
+  return round(gross - discountAmount(gross, line.discount))
+}
+
+/** Totals for a list of {unit, qty, discount?} lines. Line discounts come
+ *  first, then the order discount. VAT is charged on what is left, or, when
+ *  prices include VAT, is the part of the total that is VAT. */
+export function orderTotals(lines, {discount = null, vatRate = 0, vatIncluded = false} = {}) {
+  const subtotal = round(lines.reduce((sum, line) => sum + lineTotal(line), 0))
   const off = discountAmount(subtotal, discount)
-  const vat = round((subtotal - off) * vatRate)
-  const total = round(subtotal - off + vat)
+  const net = round(subtotal - off)
+  const vat = vatIncluded ? round(net - net / (1 + vatRate)) : round(net * vatRate)
+  const total = vatIncluded ? net : round(net + vat)
   const count = lines.reduce((sum, line) => sum + line.qty, 0)
   return {subtotal, discount: off, vat, total, count}
 }

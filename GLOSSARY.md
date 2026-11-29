@@ -25,6 +25,10 @@ _Avoid_: Store, location, outlet
 One cashier station in a **Branch**, where **Orders** are taken and paid.
 _Avoid_: POS machine, terminal, till, device
 
+**Business type**:
+What a **Point of sale** sells: restaurant or retail. A retail point has no **Tables**, sells **Variants** with **Stock**, and its prices include VAT.
+_Avoid_: Industry, vertical, store type
+
 **Point of sale status**:
 Available (no open **Shift**), Your shift (a **Shift** open under you), In use (a **Shift** open under another cashier) or Closed (stopped by an administrator). Being offline is shown beside the status, not as a status.
 _Avoid_: Idle, In progress, Current, Needs attention
@@ -38,8 +42,24 @@ One sale at a **Point of sale**, taken during a **Shift**, with its items and pa
 _Avoid_: Sale, ticket, check, visit, bill
 
 **Order type**:
-How an **Order** is served: Dine in, Takeaway or Delivery. Each **Point of sale** allows some of them.
+How an **Order** is served: Dine in, Takeaway, Delivery or In store (retail). Each **Point of sale** allows some of them.
 _Avoid_: Service type, channel
+
+**Variant**:
+One colour and size of a retail product. It is what a **Barcode** names and what **Stock** is counted for.
+_Avoid_: SKU (in UI copy), option, model
+
+**Barcode**:
+The code printed on a **Variant**'s label. Scanning it adds that **Variant** to the **Order**.
+_Avoid_: Product code, EAN (in UI copy)
+
+**Stock**:
+How many of a **Variant** are left at the **Point of sale**. A **Variant** with no stock cannot be sold.
+_Avoid_: Inventory, quantity on hand (in UI copy)
+
+**Line discount**:
+A discount on one item line of an **Order**, as a percent or an amount. It comes before the order discount.
+_Avoid_: Item promo, markdown
 
 **Held order**:
 An **Order** set aside before payment, to be resumed later.

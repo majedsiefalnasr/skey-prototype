@@ -7,7 +7,7 @@
 import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {POS_POINT_STATUSES} from '../../prototype/fixtures/pos.js'
 
-const ORDER_TYPE_ICON = {'dine-in': 'i-bowl', takeaway: 'i-archive', delivery: 'i-location'}
+const ORDER_TYPE_ICON = {'dine-in': 'i-bowl', takeaway: 'i-archive', delivery: 'i-location', 'in-store': 'i-home'}
 
 export function renderPosPointCard(row, {dataListIcon, cardClass, identityClass}) {
   const {t} = uiLocale

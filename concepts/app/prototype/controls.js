@@ -505,7 +505,7 @@ export function createPrototypeControls({root, settings, pages, onRoleChange = (
     doc.getElementById('customer-mode-group').hidden = !customerRecord
     doc.getElementById('customer-layout-group')?.toggleAttribute('hidden', !customerRecord)
     doc.getElementById('pos-group-heading').hidden = !isPos
-    for (const id of ['pos-touch-device', 'pos-touch-mode', 'pos-offline', 'pos-card-decline'])
+    for (const id of ['pos-touch-device', 'pos-touch-mode', 'pos-offline', 'pos-card-decline', 'pos-scan'])
       doc.getElementById(`${id}-group`).hidden = !isPos
     doc.getElementById('profile-group-heading').hidden = !isProfile
     doc.getElementById('profile-card-style-group').hidden = !isProfile

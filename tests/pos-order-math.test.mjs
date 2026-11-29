@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {unitPrice, orderTotals, discountAmount, remainingAmount, takePayment} from '../concepts/app/pages/pos/order-math.js';
-import {POS_ITEMS, POS_VAT_RATE} from '../concepts/app/prototype/fixtures/pos.js';
+import {unitPrice, orderTotals, discountAmount, lineTotal, remainingAmount, takePayment} from '../concepts/app/pages/pos/order-math.js';
+import {POS_ITEMS, POS_RETAIL_ITEMS, POS_VAT_RATE, posVariants} from '../concepts/app/prototype/fixtures/pos.js';
 
 const kofta = POS_ITEMS.find(item => item.id === 'kofta');
 
@@ -35,4 +35,31 @@ test('cash may exceed the remaining amount and returns change; card and e-wallet
 test('partial payments leave the rest to pay', () => {
   assert.equal(remainingAmount(285, [{method: 'card', amount: 200}]), 85);
   assert.equal(remainingAmount(285, [{method: 'card', amount: 200}, {method: 'cash', amount: 85}]), 0);
+});
+
+test('a line discount comes off that line before the order discount', () => {
+  const line = {unit: 250, qty: 2, discount: {type: 'percent', value: 10}};
+  assert.equal(lineTotal(line), 450);
+  assert.equal(lineTotal({unit: 250, qty: 2, discount: {type: 'amount', value: 600}}), 0);
+  assert.equal(lineTotal({unit: 250, qty: 2}), 500);
+  const totals = orderTotals([line, {unit: 100, qty: 1}], {vatRate: POS_VAT_RATE, discount: {type: 'amount', value: 50}});
+  assert.equal(totals.subtotal, 550);
+  assert.equal(totals.discount, 50);
+  assert.equal(totals.total, 570);
+});
+
+test('a shelf price that includes VAT keeps the total and shows the VAT inside it', () => {
+  const totals = orderTotals([{unit: 650, qty: 1}, {unit: 250, qty: 2}], {vatRate: POS_VAT_RATE, vatIncluded: true});
+  assert.equal(totals.subtotal, 1150);
+  assert.equal(totals.total, 1150);
+  assert.equal(totals.vat, 141.23);
+});
+
+test('every retail variant has its own barcode and a stock count', () => {
+  const barcodes = POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => variant.barcode));
+  assert.equal(new Set(barcodes).size, barcodes.length);
+  assert.ok(barcodes.every(code => /^\d{13}$/.test(code)));
+  const oxford = posVariants(POS_RETAIL_ITEMS.find(item => item.id === 'oxford-shirt'));
+  assert.deepEqual(oxford.find(variant => variant.barcode === '6221001001024'), {color: 'sky-blue', size: 'XL', stock: 1, barcode: '6221001001024'});
+  assert.ok(oxford.every(variant => Number.isInteger(variant.stock)));
 });
