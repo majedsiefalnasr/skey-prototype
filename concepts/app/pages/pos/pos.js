@@ -1704,7 +1704,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
         })
         .join('')}</ul>
       ${discountControl}
-      <div class="border-t border-dashed border-line pt-3">${totalsMarkup(totals, {size: 'medium', vatIncluded: vatIncludedFor(current)})}</div>
+      <div class="border-t border-line pt-3 [--tw-border-style:dashed]">${totalsMarkup(totals, {size: 'medium', vatIncluded: vatIncludedFor(current)})}</div>
       ${methodList('Payments', payments, money)}
       ${methodList('Refunds', refunds, minus)}
     </section>`
