@@ -1,4 +1,5 @@
 import {uiLocale} from '../../core/locale.js'
+import {sectionMessage} from '../../components/collab/fields.js'
 const tableClass =
   'w-full border-collapse text-dense [&_th]:sticky [&_th]:top-0 [&_th]:z-[1] [&_th]:bg-[linear-gradient(var(--line-2),var(--line-2)),var(--surface)] [&_th]:px-3 [&_th]:py-2 [&_th]:text-start [&_th]:font-semibold [&_th]:text-muted [&_td]:border-t [&_td]:border-line [&_td]:px-3 [&_td]:py-2 [&_td]:align-middle'
 
@@ -36,9 +37,8 @@ function dataListMount(id) {
   return `<div class="canvas [overflow:visible]! mt-0!" id="organization-${id}-canvas"></div><div class="fnav fnav-list flex items-center gap-5 [padding:var(--ds-space-100)_0_0]" id="organization-${id}-fnav"></div>`
 }
 
-function sectionMessage(title, body, dataListIcon, icon = 'i-help') {
-  return `<aside data-organization-section-message role="note" class="mb-3 flex items-start gap-3 rounded-md bg-[var(--info-soft-bg)] p-3 text-ink"><span class="mt-0.5 flex size-6 flex-none items-center justify-center text-[var(--info-soft-ink)]">${dataListIcon(icon, 17)}</span><div class="min-w-0"><strong class="block text-body font-semibold" data-i18n="${title}">${title}</strong><p class="mt-1 mb-0 text-xs leading-5 text-muted" data-i18n="${body}">${body}</p></div></aside>`
-}
+const organizationMessage = (title, body, iconName = 'i-help') =>
+  sectionMessage({title, body, iconName, i18n: true, attrs: 'data-organization-section-message', className: 'mb-3'})
 
 /** Small rounded pill — a trend delta ("↑12%"), a live indicator, or a
     plain status chip. `tone` picks the pill's own background/ink
@@ -372,12 +372,12 @@ function renderUsers() {
   return dataListMount('users')
 }
 
-function renderApplicationSessions(dataListIcon) {
-  return `${sectionMessage('Session safety', 'IP addresses are masked. Revoking a session requires a reason and creates an audit event. Current and system sessions are protected.', dataListIcon, 'i-lock')}${dataListMount('app-sessions')}`
+function renderApplicationSessions() {
+  return `${organizationMessage('Session safety', 'IP addresses are masked. Revoking a session requires a reason and creates an audit event. Current and system sessions are protected.', 'i-lock')}${dataListMount('app-sessions')}`
 }
 
-function renderDatabaseSessions(dataListIcon) {
-  return `${sectionMessage('Privileged operation', 'Session details omit credentials, parameters, and full SQL. Termination requires an operational reason and is recorded in the audit log.', dataListIcon, 'i-lock')}${dataListMount('db-sessions')}`
+function renderDatabaseSessions() {
+  return `${organizationMessage('Privileged operation', 'Session details omit credentials, parameters, and full SQL. Termination requires an operational reason and is recorded in the audit log.', 'i-lock')}${dataListMount('db-sessions')}`
 }
 
 function renderAudit() {
@@ -523,8 +523,8 @@ function renderPerformance(health, services, role, encodeHtml, dataListIcon) {
   return `<div data-organization-performance-metrics class="mb-4 grid grid-cols-1 gap-3 [@media((min-width:theme(--breakpoint-legacy-1200)))]:grid-cols-[minmax(0,_1.05fr)_minmax(0,_1.2fr)] [@media((min-width:theme(--breakpoint-legacy-1200)))]:grid-rows-3">${metrics}</div>${renderStatusBanner(services)}${card('Service uptime', services.map(service => renderServiceUptime(service, encodeHtml)).join(''), 'mb-4')}${table(['Operation', 'Duration', 'State', 'Business area'], detailRows)}${scopeNote}`
 }
 
-function renderStaff(dataListIcon) {
-  return `${sectionMessage('How to read these measures', 'These are workflow outcomes, not an employee score. Compare workload, aging, quality, and process context together before acting.', dataListIcon)}${dataListMount('staff')}`
+function renderStaff() {
+  return `${organizationMessage('How to read these measures', 'These are workflow outcomes, not an employee score. Compare workload, aging, quality, and process context together before acting.')}${dataListMount('staff')}`
 }
 
 export function renderOrganizationSections({
@@ -543,11 +543,11 @@ export function renderOrganizationSections({
     overview: () => renderOverview(data, role, encodeHtml, dataListIcon),
     settings: () => renderSettings(data.details, encodeHtml),
     users: () => renderUsers(),
-    'application-sessions': () => renderApplicationSessions(dataListIcon),
-    'database-sessions': () => renderDatabaseSessions(dataListIcon),
+    'application-sessions': () => renderApplicationSessions(),
+    'database-sessions': () => renderDatabaseSessions(),
     audit: () => renderAudit(),
     performance: () => renderPerformance(data.health, data.services, role, encodeHtml, dataListIcon),
-    staff: () => renderStaff(dataListIcon),
+    staff: () => renderStaff(),
   }
   return sectionOrder
     .map(

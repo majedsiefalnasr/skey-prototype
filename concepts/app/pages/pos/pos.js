@@ -33,6 +33,7 @@ import {
   field,
   icon,
   searchBox,
+  sectionMessage,
   segmented,
   selectInput,
   setFieldError,
@@ -811,7 +812,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const otherTypes = currentPoint().orderTypes.filter(type => type !== 'dine-in')
     const moving = state.moving && orders.find(entry => entry.number === state.moving)
     const notice = moving
-      ? `<aside role="note" class="flex items-start gap-3 rounded-md bg-[var(--info-soft-bg)] p-3 text-ink"><span class="mt-0.5 flex-none text-[var(--info-soft-ink)]">${icon('i-location', 17)}</span><p class="m-0 text-body">${esc(tr('Choose a free table for order #{number}. It is at {table} now.', {number: moving.number, table: moving.table}))}</p></aside>`
+      ? sectionMessage({body: tr('Choose a free table for order #{number}. It is at {table} now.', {number: moving.number, table: moving.table}), iconName: 'i-location'})
       : ''
     const action = moving
       ? `<button type="button" class="lbtn out ${TOUCH}" data-action="move-cancel" data-fk="move-cancel">${icon('i-x', 14)}${esc(t('Cancel move'))}</button>`
