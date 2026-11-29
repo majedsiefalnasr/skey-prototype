@@ -48,13 +48,32 @@ export const POS_POINTS = [
 
 /* Order statuses: open (in progress), hold (held, keeps its table), paid and
    canceled. A cancelled order stays listed, with who cancelled it and when,
-   so a manager can review it. Badge tones are the shared `.badge` variants. */
+   so a manager can review it. A return is the record of a return or an
+   exchange, listed on its own. Badge tones are the shared `.badge` variants. */
 export const POS_ORDER_STATUSES = {
   open: {label: 'In progress', tone: 'fix'},
   hold: {label: 'Held', tone: 'warn'},
   paid: {label: 'Paid', tone: 'ok'},
   canceled: {label: 'Cancelled', tone: 'danger'},
+  return: {label: 'Return', tone: 'gray'},
 }
+
+/* A paid order with returned items reads Partly returned or Returned,
+   beside its Paid status, so the Paid filter still finds it. */
+export const POS_RETURN_STATES = {
+  partly: {label: 'Partly returned', tone: 'warn'},
+  full: {label: 'Returned', tone: 'gray'},
+}
+
+// Retail items can be returned for 14 days after payment, as Egyptian
+// consumer law allows. Why items are returned; "Other" asks for a note.
+export const POS_RETURN_DAYS = 14
+export const POS_RETURN_REASONS = [
+  {id: 'wrong-size', label: 'Wrong size'},
+  {id: 'defective', label: 'Defective'},
+  {id: 'changed-mind', label: 'Customer changed their mind'},
+  {id: 'other', label: 'Other'},
+]
 
 /* The restaurant floors. A table spans `w` columns and `h` rows of the
    8-column floor grid. `reservation` is today's booking, if any: one per
@@ -96,6 +115,13 @@ export const POS_SEED_ORDERS = [
   {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
   {number: 1043, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Ahmed Samir', status: 'hold', minutesAgo: 8, lines: [{itemId: 'koshari', size: 'regular', addons: ['crispy-onion'], qty: 1}, {itemId: 'water', size: '', addons: [], qty: 1}]},
   {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, cancelReason: 'changed-mind', lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
+  /* Paid orders of the clothing store, to return or exchange: by cash, by
+     card with an order discount, split over card and cash, and one paid
+     too long ago to return. Their items already left the stock counts. */
+  {number: 1036, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', minutesAgo: 120, lines: [{itemId: 'polo-shirt', color: 'navy', size: 'M', qty: 1}, {itemId: 'chino-trousers', color: 'beige', size: '32', qty: 1}], payments: [{method: 'card', amount: 700}, {method: 'cash', amount: 500}]},
+  {number: 1033, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'paid', daysAgo: 1, minutesAgo: 0, discount: {type: 'percent', value: 10}, lines: [{itemId: 'slim-jeans', color: 'denim', size: '32', qty: 1}, {itemId: 'cotton-socks', qty: 1}], payments: [{method: 'card', amount: 909}]},
+  {number: 1031, pointId: 'clothing-store', type: 'in-store', customer: 'Heba Mostafa', status: 'paid', daysAgo: 3, minutesAgo: 0, lines: [{itemId: 'oxford-shirt', color: 'white', size: 'M', qty: 1}, {itemId: 'basic-tee', color: 'black', size: 'L', qty: 2}], payments: [{method: 'cash', amount: 1150, tendered: 1200, change: 50}]},
+  {number: 1020, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', daysAgo: 20, minutesAgo: 0, lines: [{itemId: 'linen-shirt', color: 'beige', size: 'M', qty: 1}], payments: [{method: 'cash', amount: 720}]},
 ]
 
 // Why an order was cancelled. "Other" asks for a note.

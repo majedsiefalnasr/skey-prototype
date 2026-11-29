@@ -525,6 +525,7 @@ export const DATA_LIST_CONFIG = {
       {key: 'open', label: 'In progress', icon: 'i-clock'},
       {key: 'hold', label: 'Held', icon: 'i-lock'},
       {key: 'paid', label: 'Paid', icon: 'i-check'},
+      {key: 'return', label: 'Returns', icon: 'i-undo'},
       {key: 'canceled', label: 'Cancelled', icon: 'i-x'},
     ],
     filterFields: [

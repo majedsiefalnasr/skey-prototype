@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {unitPrice, orderTotals, discountAmount, lineTotal, remainingAmount, takePayment} from '../concepts/app/pages/pos/order-math.js';
-import {POS_ITEMS, POS_RETAIL_ITEMS, POS_VAT_RATE, posVariants} from '../concepts/app/prototype/fixtures/pos.js';
+import {unitPrice, orderTotals, discountAmount, lineTotal, remainingAmount, takePayment, lineShares, refundAmount, refundSplit, exchangeTotals} from '../concepts/app/pages/pos/order-math.js';
+import {POS_ITEMS, POS_POINTS, POS_PRICES_INCLUDE_VAT, POS_RETAIL_ITEMS, POS_SEED_ORDERS, POS_VAT_RATE, posVariants} from '../concepts/app/prototype/fixtures/pos.js';
 
 const kofta = POS_ITEMS.find(item => item.id === 'kofta');
 
@@ -62,4 +62,48 @@ test('every retail variant has its own barcode and a stock count', () => {
   const oxford = posVariants(POS_RETAIL_ITEMS.find(item => item.id === 'oxford-shirt'));
   assert.deepEqual(oxford.find(variant => variant.barcode === '6221001001024'), {color: 'sky-blue', size: 'XL', stock: 1, barcode: '6221001001024'});
   assert.ok(oxford.every(variant => Number.isInteger(variant.stock)));
+});
+
+test('line shares spread the order discount and add up to the total', () => {
+  const lines = [{unit: 100, qty: 1}, {unit: 100, qty: 1}, {unit: 100, qty: 1}];
+  const totals = orderTotals(lines, {vatRate: POS_VAT_RATE, vatIncluded: true, discount: {type: 'amount', value: 100}});
+  const shares = lineShares(lines, totals);
+  assert.deepEqual(shares, [66.67, 66.67, 66.66]);
+  assert.equal(shares.reduce((sum, share) => sum + share, 0), 200);
+});
+
+test('the refunds of every unit of a line add up to what the line cost', () => {
+  const refunds = [refundAmount(100, 3, 0, 1), refundAmount(100, 3, 1, 1), refundAmount(100, 3, 2, 1)];
+  assert.deepEqual(refunds, [33.33, 33.34, 33.33]);
+  assert.equal(refundAmount(100, 3, 0, 3), 100);
+  assert.equal(refundAmount(100, 3, 1, 2), 66.67);
+});
+
+test('a refund goes back to card first, then cash, up to what each paid', () => {
+  const payments = [{method: 'card', amount: 700}, {method: 'cash', amount: 500}];
+  assert.deepEqual(refundSplit(420, payments), [{method: 'card', amount: 420}]);
+  assert.deepEqual(refundSplit(1000, payments), [{method: 'card', amount: 700}, {method: 'cash', amount: 300}]);
+  assert.deepEqual(refundSplit(300, payments, [{method: 'card', amount: 700}]), [{method: 'cash', amount: 300}]);
+  assert.deepEqual(refundSplit(0, payments), []);
+});
+
+test('an exchange takes the refund off the new items, VAT included', () => {
+  const jeans = orderTotals([{unit: 890, qty: 1}], {vatRate: POS_VAT_RATE, vatIncluded: true});
+  const pays = exchangeTotals(jeans, 650, POS_VAT_RATE);
+  assert.equal(pays.returned, 650);
+  assert.equal(pays.total, 240);
+  assert.equal(pays.vat, 29.48);
+  const refunds = exchangeTotals(orderTotals([], {vatRate: POS_VAT_RATE, vatIncluded: true}), 650, POS_VAT_RATE);
+  assert.equal(refunds.total, -650);
+  assert.equal(refunds.vat, -79.82);
+});
+
+test('every paid sample order was paid in full', () => {
+  for (const seed of POS_SEED_ORDERS.filter(entry => entry.payments)) {
+    const business = POS_POINTS.find(point => point.id === seed.pointId).business;
+    const items = business === 'retail' ? POS_RETAIL_ITEMS : POS_ITEMS;
+    const lines = seed.lines.map(line => ({unit: unitPrice(items.find(item => item.id === line.itemId), line), qty: line.qty}));
+    const totals = orderTotals(lines, {vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business], discount: seed.discount});
+    assert.equal(seed.payments.reduce((sum, payment) => sum + payment.amount, 0), totals.total, `order ${seed.number}`);
+  }
 });

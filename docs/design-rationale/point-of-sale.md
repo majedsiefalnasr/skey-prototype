@@ -1,14 +1,15 @@
 # Point of Sale prototype
 
-Status: third slice (a clothing store beside the restaurant), for design review. Each point has a business type: restaurant or retail.
+Status: fourth slice (returns and exchanges at the clothing store), for design review. Each point has a business type: restaurant or retail.
 Reached from the sidebar leaf POS System Management > Point of Sale (`/pos-system-management/point-of-sale`).
-Terms (Branch, Point of sale, Business type, Shift, Order, Order type, Order status, Held order, Floor, Table, Variant, Barcode, Stock, Line discount, Touch mode) are defined in `GLOSSARY.md`.
+Terms (Branch, Point of sale, Business type, Shift, Order, Order type, Order status, Held order, Floor, Table, Variant, Barcode, Stock, Line discount, Return, Exchange, Return reason, Restock, Touch mode) are defined in `GLOSSARY.md`.
 
 ## References
 
 - Square Point of Sale, Shopify POS and Odoo POS: the point is chosen before selling, the menu sits on the start side and the order on the end side, and Pay is the largest action.
 - The restaurant reference screens shared for these slices (Select POS, Menu, Payment, Tables, Orders): a "Where are you selling from?" screen with branch tabs and a continue card, a category column beside the item grid, an order panel with customer, table and guests, a payment screen with the bill beside a keypad and quick amounts, tables as a floor plan or a grid with floor tabs and a free, occupied and reserved legend, and orders as cards filtered by status.
 - Retail: Shopify POS and Square for Retail add a scanned item at once and ask for size and colour only when the product is tapped; Odoo shows stock per variant and blocks what is out of stock. The clothing slice follows them.
+- Returns: Shopify POS, Square and Odoo start a return from the original order (found by number or by scanning the receipt), let the cashier pick items and quantities, ask for a reason, refund to the original payment method and restock by default. Shopify and Odoo let new items join the same transaction as an exchange.
 - The references set layout and flow only. Look and tokens follow `DESIGN.md` and ADS (ADR 0001): shared `lbtn`, `ibtn` and `badge` atoms, the data-list component, the shared field helpers (`segmented`, `searchBox`, `switchInput`, `field`, `selectInput`, `emptyState`) and the shell dialog structure. No new component was added.
 
 ## Screens
@@ -17,10 +18,12 @@ Terms (Branch, Point of sale, Business type, Shift, Order, Order type, Order sta
 2. **Order.** A top strip (back to points, point, cashier, shift, held orders, connection, Touch mode, Full screen), then the menu (search, a category column, items as tiles in touch mode or rows in keyboard mode) and the order panel (number, time, order type, customer, table and guests for dine in, lines, totals, Pay, Hold, Cancel order).
    Inside a point, a section row under the strip moves between Tables (dine-in points only), Menu and Orders.
    - **Tables.** Floor tabs, a legend with counts, and the tables of that floor as a floor plan (default on wide screens) or a grid (default below the `sm` breakpoint). Each table says its status in text as well as colour: Free, Occupied (with its order number and total) or Reserved (with the booking time and name). A point that also takes away or delivers shows that order type as a button, for an order without a table.
-   - **Orders.** The point's orders in the shared data-list (cards by default, list view available), filtered by status: All orders, In progress, Held, Paid, Cancelled. An order in progress or held opens on the menu; a paid order opens its bill; a cancelled order opens a read-only bill with who cancelled it and when. New order starts where a new order starts at this point.
+   - **Orders.** The point's orders in the shared data-list (cards by default, list view available), filtered by status: All orders, In progress, Held, Paid, Returns, Cancelled. An order in progress or held opens on the menu; a paid order opens its bill; a cancelled order opens a read-only bill with who cancelled it and when. A paid order with returns also shows Partly returned or Returned. Enter on an order number in the search (what a scanner types from a receipt) opens that order. New order starts where a new order starts at this point.
 3. **Item options.** A dialog for items with sizes or add-ons: size, add-ons, a note for the kitchen, quantity, an item discount and a live item total. At a retail point it shows colour (with a swatch) and size, each size with what is left, instead of add-ons and the kitchen note.
 4. **Payment.** The bill (lines, order discount, totals, payments taken) beside the payment area (Cash, Card, E-wallet, amount, keypad, quick amounts, change).
 5. **Done.** Paid total and change, an offline note when needed, Print receipt and a large New order.
+6. **Return items.** On the bill of a paid retail order, Return items opens a dialog: each line that still has units to return, with a stepper up to that count and its refund, a "Damaged, do not restock" box per chosen line, a required reason and a note. Continue creates the return as its own order ("Return #n for order #m") with the chosen lines as negative, read-only lines, and opens it on Products so new items can be added for an exchange.
+7. **Refund.** When the return or exchange owes the customer money, Pay becomes Refund and opens the bill beside the refund split: no keypad, one row per method with its amount. When the new items cost more, Pay takes the difference on the usual payment screen; when they cost the same, Complete exchange. The done screen shows what was refunded or paid, who did it and when, and the reason.
 
 A retail point uses the same order screen. It has no tables and no dine in, opens on Products, and its order types are In store and Delivery. Product tiles show their colours as dots and a stock badge when few are left.
 
@@ -40,6 +43,7 @@ A retail point uses the same order screen. It has no tables and no dine in, open
 - **Error:** Pay on a dine-in order without a table marks the table field with a field error. A declined card shows an error and keeps the order open. An amount larger than the remainder for card or e-wallet is refused with a reason.
 - **Stock:** a tile with 3 or fewer left says "Low stock: n"; a product with none left says "Out of stock" and cannot be tapped. In the dialog a size with none left is disabled, and + stops at what is left. A scanned barcode for a variant with none left adds nothing and says so under the search.
 - **Offline:** the connection badge turns to Offline with the number of orders waiting to sync. Card and E-wallet are disabled with the reason; cash still works. The done screen says the order is saved on this device. Going back online sends the waiting orders and confirms with a toast.
+- **Returns:** Continue stays disabled until at least one unit and a reason are chosen ("Other" also needs a note). An order paid more than 14 days ago keeps Return items, disabled, with the reason beside it. Offline, a refund that goes back to a card or e-wallet is disabled with the reason; a cash-only refund still works.
 
 ## Input: touch and keyboard
 
@@ -71,10 +75,18 @@ A retail point uses the same order screen. It has no tables and no dine in, open
 - Move to another table sits under the table field once a seated order has items. It opens the tables screen in a move mode (the pattern of Odoo's Transfer): a note names the order and its table, the order's own table reads "This order" and occupied tables are disabled, and a reserved table asks first. Choosing a free table moves the order, shows "Order #n moved from A3 to A5" and returns to the order. Cancel move or Escape returns without a change. Changing the table field of a seated order moves it too, with the same message.
 - Digits are Latin (0-9) in both languages, as the rest of the app (see Digits in `DESIGN.md`). Order numbers, amounts, quantities, times and table codes (A3) read the same on the screen, the keypad, the receipt and the table.
 - A discount amount is written with its minus by `Intl`, which keeps the sign next to the digits in Arabic (−130.00 EGP, not 130.00− EGP).
+- Returns are for retail points only and always start from the original order; there is no return without it.
+- The cashier picks lines and quantities. A line can be returned up to what was bought minus what was already returned, so one order can have several returns.
+- Returns are accepted for 14 days after payment (`POS_RETURN_DAYS`). This window is a placeholder that needs product confirmation.
+- The refund of a line is its share of what was paid, after line and order discounts. It goes back the way the order was paid: card and e-wallet first, then cash from the drawer, which lowers the point's cash balance. Store credit is not offered yet.
+- Returned items go back to stock unless marked "Damaged, do not restock".
+- The reason is required, as for cancelling an order: Wrong size, Defective, Customer changed their mind or Other (with a note).
+- An exchange is one transaction: the returned lines and the new items sit in the same order, and only the difference is paid or refunded.
+- A return is its own record in Orders with a negative total, the cashier and the time. The original order keeps its Paid status and adds Partly returned or Returned. No manager approval is asked in this slice.
 
 ## Prototype controls
 
-Under Point of Sale: Device has a touch screen, Touch mode, Offline, Card is declined, and on a retail point Scan a product (one known barcode after another) and Scan an unknown code. The panel starts hidden behind its pill so screens and screenshots are not covered.
+Under Point of Sale: Device has a touch screen, Touch mode, Offline, Card is declined, and on a retail point Scan a product (one known barcode after another), Scan an unknown code and Scan a receipt (opens, in turn, the paid orders that can still be returned, from the Orders section). The panel starts hidden behind its pill so screens and screenshots are not covered.
 
 ## UX and CX laws applied
 
@@ -83,14 +95,14 @@ Under Point of Sale: Device has a touch screen, Touch mode, Offline, Card is dec
 - Jakob's law: the layout follows common POS products, so cashiers meet a familiar pattern.
 - Recognition over recall: options, notes and quantity are visible on every line; quick amounts remove typing.
 - Visibility of system status: connection, waiting-to-sync count, remaining amount and change are always visible.
-- Error prevention: Pay is disabled for an empty order, the table is required for dine in, cancelling an order needs a reason, a move only offers free tables, and sizes or products with no stock cannot be chosen.
+- Error prevention: Pay is disabled for an empty order, the table is required for dine in, cancelling an order or returning items needs a reason, a move only offers free tables, sizes or products with no stock cannot be chosen, and a return cannot exceed what is left to return.
 - Peak-end rule: a sale ends on a clear done screen with change and one large New order.
 
 ## Known limits
 
 - Data is sample data in memory; nothing is saved, printed or synced.
 - Stock lives in memory and goes down when an order is paid. A held order does not reserve its items.
-- Returns and exchanges are a later slice, as is the kitchen (sending orders, ready status).
+- The kitchen (sending orders, ready status) is a later slice. Returns at restaurant points, store credit, returns without a receipt and manager approval are not modelled.
 - Retail categories other than All and Favorite have no icons.
 - The floor plan is hand-placed sample data on an 8-column grid. Editing the layout and joining or merging tables are not modelled.
 - One booking per table for the day: no timeline, no overlap check against the booking time, and no reminder when it comes. A booking on a table seated with other guests is not shown again until the table is free. A reservation can be made from the tables screen only, not changed after it is saved.

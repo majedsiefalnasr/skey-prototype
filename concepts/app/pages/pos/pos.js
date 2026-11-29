@@ -5,6 +5,11 @@
 // orders (the shared data-list). Payment ends on the paid bill.
 // A retail point sells products in colours and sizes with stock counts,
 // reads barcodes in the item search and has no tables.
+// A paid retail order can be returned for 14 days: Return items on its bill
+// opens a dialog of what comes back, then an order where the returned
+// items are negative lines and new items can be added (an exchange). It
+// ends on a payment for the difference or a refund to the methods the
+// order was paid with, and is listed as its own record.
 // Touch mode is a device setting: it only exists on a touch-capable
 // device and makes every control at least 44px. Keyboard use is always
 // on: F2 finds an item, Enter adds it, F12 pays.
@@ -26,6 +31,9 @@ import {
   POS_PRICES_INCLUDE_VAT,
   POS_RETAIL_CATEGORIES,
   POS_RETAIL_ITEMS,
+  POS_RETURN_DAYS,
+  POS_RETURN_REASONS,
+  POS_RETURN_STATES,
   POS_SEED_ORDERS,
   POS_TABLE_PLAN,
   POS_UNKNOWN_BARCODE,
@@ -52,7 +60,20 @@ import {
 import {createConfirm} from '../../components/collab/panel.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
-import {discountAmount, lineTotal, orderTotals, paidAmount, remainingAmount, round, takePayment, unitPrice} from './order-math.js'
+import {
+  discountAmount,
+  exchangeTotals,
+  lineShares,
+  lineTotal,
+  orderTotals,
+  paidAmount,
+  refundAmount,
+  refundSplit,
+  remainingAmount,
+  round,
+  takePayment,
+  unitPrice,
+} from './order-math.js'
 import {tablesMarkup} from './tables.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
@@ -60,26 +81,43 @@ const lineKey = spec => [spec.itemId, spec.color || '', spec.size, [...spec.addo
 const variantKey = (itemId, color = '', size = '') => `${itemId}|${color}|${size}`
 const LOW_STOCK = 3
 
-function seededOrder(seed, minutesAgo) {
+// A sample order; a paid one comes with its sale (totals and payments).
+function seededOrder(seed) {
+  const business = POS_POINTS.find(point => point.id === seed.pointId).business
   const lines = seed.lines.map(line => {
-    const spec = {itemId: line.itemId, color: '', size: line.size, addons: [...line.addons], note: ''}
-    const item = POS_ITEMS.find(entry => entry.id === line.itemId)
-    return {...spec, key: lineKey(spec), qty: line.qty, unit: unitPrice(item, spec)}
+    const spec = {itemId: line.itemId, color: line.color || '', size: line.size || '', addons: [...(line.addons || [])], note: ''}
+    const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
+    return {...spec, discount: null, key: lineKey(spec), qty: line.qty, unit: unitPrice(item, spec)}
   })
-  return {
+  const time = Date.now() - ((seed.daysAgo || 0) * 1440 + seed.minutesAgo) * 60000
+  const created = {
     pointId: seed.pointId,
     number: seed.number,
-    time: Date.now() - minutesAgo * 60000,
+    time,
     type: seed.type,
     customer: seed.customer,
-    table: seed.table,
-    guests: seed.guests,
+    table: seed.table || '',
+    guests: seed.guests || '1',
     status: seed.status,
     lines,
-    discount: {type: 'percent', value: 0},
+    discount: seed.discount ? {...seed.discount} : {type: 'percent', value: 0},
     sale: null,
     canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
   }
+  if (seed.payments) {
+    const payments = seed.payments.map(payment => ({tendered: payment.amount, change: 0, ...payment}))
+    created.sale = {
+      order: created,
+      totals: orderTotals(lines, {discount: created.discount, vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business]}),
+      payments,
+      refunds: [],
+      change: round(payments.reduce((sum, payment) => sum + payment.change, 0)),
+      offline: false,
+      time,
+      by: POS_CURRENT_CASHIER,
+    }
+  }
+  return created
 }
 
 const METHODS = [
@@ -137,11 +175,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   const live = root.querySelector('[data-pos-live]')
 
   const points = POS_POINTS.map(point => ({...point}))
-  const orders = POS_SEED_ORDERS.map(seed => seededOrder(seed, seed.minutesAgo))
+  const orders = POS_SEED_ORDERS.map(seededOrder)
   const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
   const onHand = new Map(POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => [variantKey(item.id, variant.color, variant.size), variant.stock])))
   const barcodes = new Map(POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => [variant.barcode, {itemId: item.id, color: variant.color, size: variant.size}])))
   let scanIndex = 0
+  let receiptIndex = 0
   let nextNumber = 1044
   const state = {
     screen: 'points',
@@ -177,6 +216,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   // Intl writes the sign with a direction mark, so it stays beside the
   // digits in Arabic; the minus sign itself is the typographic one.
   const minus = value => money(-value).replace('-', '−')
+  const signed = value => (value < 0 ? minus(-value) : money(value))
   const touchActive = () => state.touchDevice && state.touchMode
   const itemById = id => ALL_ITEMS.find(item => item.id === id)
   const pointById = id => points.find(point => point.id === id)
@@ -186,7 +226,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   const categories = () => (retail() ? POS_RETAIL_CATEGORIES : POS_CATEGORIES)
   const vatIncludedFor = current => POS_PRICES_INCLUDE_VAT[pointById(current.pointId)?.business || 'restaurant']
   const order = () => orders.find(entry => entry.number === state.orderNumber)
-  const totalsOf = current => orderTotals(current.lines, {discount: current.discount, vatRate: POS_VAT_RATE, vatIncluded: vatIncludedFor(current)})
+  // An exchange's total is its new items less the refund for what came back.
+  const totalsOf = current => {
+    const totals = orderTotals(current.lines, {discount: current.discount, vatRate: POS_VAT_RATE, vatIncluded: vatIncludedFor(current)})
+    if (!current.returned?.length) return totals
+    return exchangeTotals(totals, current.returned.reduce((sum, line) => sum + line.refund, 0), POS_VAT_RATE)
+  }
   const pointOrders = () => orders.filter(entry => entry.pointId === state.pointId)
   const pointHeld = () => pointOrders().filter(entry => entry.status === 'hold')
   const hasTables = point => point.orderTypes.includes('dine-in')
@@ -217,6 +262,97 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     requestAnimationFrame(() => (live.textContent = message))
   }
 
+  /* ---------- returns ---------- */
+
+  // Completed returns of a paid order, and how many of a line came back.
+  const orderByNumber = number => orders.find(entry => entry.number === number)
+  const returnsOf = original => orders.filter(entry => entry.returnOf === original.number && entry.status === 'return')
+  const returnedQty = (original, key) =>
+    returnsOf(original).reduce((sum, entry) => sum + entry.returned.filter(line => line.key === key).reduce((count, line) => count + line.qty, 0), 0)
+  const returnableQty = (original, line) => line.qty - returnedQty(original, line.key)
+  const returnState = entry =>
+    entry.status !== 'paid' || !returnsOf(entry).length ? '' : entry.lines.every(line => returnableQty(entry, line) <= 0) ? 'full' : 'partly'
+  const returnTitle = entry => tr(entry.lines.length ? 'Exchange #{number}' : 'Return #{number}', {number: entry.number})
+  const startOfDay = time => new Date(time).setHours(0, 0, 0, 0)
+  const daysSincePaid = entry => Math.round((startOfDay(Date.now()) - startOfDay(entry.sale?.time ?? entry.time)) / 86400000)
+  const paidAgo = days => (days === 0 ? t('Paid today') : days === 1 ? t('Paid yesterday') : tr('Paid {count} days ago', {count: days}))
+
+  // Why a paid order cannot be returned, or '' when it can.
+  function returnBlocked(entry) {
+    if (returnState(entry) === 'full') return t('Every item of this order was returned.')
+    if (daysSincePaid(entry) > POS_RETURN_DAYS) return tr('Returns are accepted for {count} days after payment.', {count: POS_RETURN_DAYS})
+    return ''
+  }
+
+  // Where the refund of a return goes: the original order's methods, less
+  // what earlier returns of that order already refunded to each.
+  function refundPlan(current) {
+    const original = orderByNumber(current.returnOf)
+    const refunded = returnsOf(original).flatMap(entry => entry.sale.refunds || [])
+    return refundSplit(Math.max(0, -totalsOf(current).total), original.sale.payments, refunded)
+  }
+
+  function openReturnDialog(number) {
+    const original = orderByNumber(number)
+    if (!original || returnBlocked(original)) return
+    const current = order()
+    const editing = current?.returnOf === number && current.status === 'open' ? current : null
+    const returned = editing?.returned || []
+    state.dialog = {
+      kind: 'return',
+      number,
+      qty: Object.fromEntries(returned.map(line => [line.key, line.qty])),
+      damaged: Object.fromEntries(returned.map(line => [line.key, !line.restock])),
+      reason: editing?.returnReason.reason || '',
+      note: editing?.returnReason.note || '',
+    }
+    renderDialog()
+  }
+
+  const returnReady = () => {
+    const dialog = state.dialog
+    return Object.values(dialog.qty).some(qty => qty > 0) && Boolean(dialog.reason) && (dialog.reason !== 'other' || Boolean(dialog.note.trim()))
+  }
+
+  // The return becomes an order of its own, on the order screen, where new
+  // items can be added for an exchange. Each returned line keeps its refund,
+  // worked out from what the customer paid for it.
+  function confirmReturn() {
+    if (!returnReady()) return
+    const dialog = state.dialog
+    const original = orderByNumber(dialog.number)
+    const shares = lineShares(original.lines, original.sale.totals)
+    const returned = original.lines.flatMap((line, index) => {
+      const qty = dialog.qty[line.key] || 0
+      if (!qty) return []
+      const refund = refundAmount(shares[index], line.qty, returnedQty(original, line.key), qty)
+      return [{key: line.key, itemId: line.itemId, color: line.color, size: line.size, addons: [...line.addons], qty, refund, restock: !dialog.damaged[line.key]}]
+    })
+    let current = order()
+    if (!(current?.returnOf === original.number && current.status === 'open')) {
+      dropEmptyOrder()
+      startOrder(original.type)
+      current = order()
+      current.customer = original.customer
+      current.returnOf = original.number
+    }
+    current.returned = returned
+    current.returnReason = {reason: dialog.reason, note: dialog.note.trim()}
+    closeDialog()
+    state.screen = 'order'
+    render({focus: 'pay'})
+  }
+
+  // Nothing moved yet, so a return in progress is simply dropped.
+  function cancelReturn() {
+    const current = order()
+    orders.splice(orders.indexOf(current), 1)
+    const original = orderByNumber(current.returnOf)
+    Object.assign(state, {orderNumber: original.number, sale: original.sale, payment: null, screen: 'done'})
+    toast({tone: 'info', title: 'Return cancelled'})
+    render({focus: 'return-start'})
+  }
+
   /* ---------- order state ---------- */
 
   function startOrder(type, table = '') {
@@ -239,12 +375,13 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   }
 
   // An order nobody added an item to is not kept when the cashier leaves it.
-  // If it seated a booking, the booking goes back on its table.
+  // If it seated a booking, the booking goes back on its table. A return
+  // the cashier leaves before it is complete is not kept either.
   function dropEmptyOrder() {
     const current = order()
-    if (current && current.status === 'open' && !current.lines.length) {
+    if (current && current.status === 'open' && (!current.lines.length || current.returnOf)) {
       orders.splice(orders.indexOf(current), 1)
-      if (current.booking) tablePlan.find(table => table.id === current.booking.table).reservation = current.booking.reservation
+      if (current.booking && !current.lines.length) tablePlan.find(table => table.id === current.booking.table).reservation = current.booking.reservation
     }
     if (!order()) state.orderNumber = null
   }
@@ -326,6 +463,23 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const codes = [...barcodes].filter(([, match]) => available(match.itemId, match.color, match.size)).map(([code]) => code)
     if (!codes.length) return scanBarcode(POS_UNKNOWN_BARCODE)
     scanBarcode(codes[scanIndex++ % codes.length])
+  }
+
+  // A receipt's barcode is its order number, so scanning it into the Orders
+  // search is Enter on that number. The prototype scans the paid orders that
+  // can still be returned, in turn.
+  function simulateReceiptScan() {
+    const receipts =
+      retail() && state.screen === 'orders'
+        ? pointOrders()
+            .filter(entry => entry.status === 'paid' && !returnBlocked(entry))
+            .sort((first, second) => second.time - first.time)
+        : []
+    if (!receipts.length) {
+      toast({tone: 'info', title: 'Open a retail point’s orders to scan a receipt'})
+      return
+    }
+    openOrderFromList(receipts[receiptIndex++ % receipts.length].number)
   }
 
   function removeLine(key) {
@@ -426,7 +580,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     dropEmptyOrder()
     state.orderNumber = found.number
     state.payment = null
-    if (found.status === 'paid' || found.status === 'canceled') {
+    if (found.status === 'paid' || found.status === 'canceled' || found.status === 'return') {
       state.sale = found.sale
       state.screen = 'done'
     } else {
@@ -450,7 +604,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const resumed = orders.find(entry => entry.number === number && entry.status === 'hold')
     if (!resumed) return
     const current = order()
-    if (current?.status === 'open' && current.lines.length) current.status = 'hold'
+    if (current?.status === 'open' && current.lines.length && !current.returnOf) current.status = 'hold'
     dropEmptyOrder()
     resumed.status = 'open'
     state.orderNumber = resumed.number
@@ -584,7 +738,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   function goToPayment() {
     const current = order()
-    if (state.screen !== 'order' || !current?.lines.length) return
+    if (state.screen !== 'order' || !(current?.lines.length || current?.returned?.length)) return
     if (current.type === 'dine-in' && !current.table) {
       state.tableError = true
       renderWork({focus: 'pos-table'})
@@ -598,6 +752,15 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   /* ---------- payment ---------- */
 
   const paymentRemaining = () => remainingAmount(totalsOf(order()).total, state.payment.payments)
+  // A return or an even exchange is settled by a refund, not a payment.
+  const refunding = () => Boolean(order()?.returnOf) && totalsOf(order()).total <= 0
+  const refundBlocked = plan => state.offline && plan.some(entry => entry.method !== 'cash')
+
+  function completeRefund() {
+    const plan = refundPlan(order())
+    if (refundBlocked(plan)) return
+    finishSale(plan)
+  }
 
   function selectMethod(method) {
     if (method !== 'cash' && state.offline) return
@@ -649,21 +812,28 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     finishSale()
   }
 
-  function finishSale() {
+  // Ends a sale, or a return: payments go into the drawer and cash refunds
+  // come out of it; sold items leave the stock and returned ones come back
+  // to it unless they are damaged.
+  function finishSale(refunds = []) {
     const current = order()
     const point = currentPoint()
     const payments = state.payment.payments
     const cash = payments.filter(entry => entry.method === 'cash')
-    point.cashBalance = round(point.cashBalance + paidAmount(cash))
+    const cashOut = paidAmount(refunds.filter(entry => entry.method === 'cash'))
+    point.cashBalance = round(point.cashBalance + paidAmount(cash) - cashOut)
     if (state.offline) point.unsynced += 1
     state.sale = {
       order: current,
       totals: totalsOf(current),
       payments,
+      refunds,
       change: round(cash.reduce((sum, entry) => sum + entry.change, 0)),
       offline: state.offline,
+      time: Date.now(),
+      by: point.cashier || POS_CURRENT_CASHIER,
     }
-    current.status = 'paid'
+    current.status = current.returnOf ? 'return' : 'paid'
     current.sale = state.sale
     current.lines
       .filter(line => tracked(itemById(line.itemId)))
@@ -671,8 +841,16 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
         const key = variantKey(line.itemId, line.color, line.size)
         onHand.set(key, Math.max(0, onHand.get(key) - line.qty))
       })
+    ;(current.returned || [])
+      .filter(line => line.restock && tracked(itemById(line.itemId)))
+      .forEach(line => {
+        const key = variantKey(line.itemId, line.color, line.size)
+        onHand.set(key, (onHand.get(key) || 0) + line.qty)
+      })
     state.screen = 'done'
-    toast({tone: 'ok', title: 'Payment complete'})
+    if (!current.returnOf) toast({tone: 'ok', title: 'Payment complete'})
+    else if (refunds.length) toast({tone: 'ok', title: 'Refund complete'})
+    else toast({tone: 'ok', title: 'Exchange complete'})
   }
 
   function setOffline(offline) {
@@ -863,10 +1041,78 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function renderDialog() {
     if (!state.dialog) return
     const markup =
-      {held: heldDialogMarkup, cancel: cancelDialogMarkup, reserve: reserveDialogMarkup, reservation: reservationDialogMarkup}[state.dialog.kind] ||
-      itemDialogMarkup
+      {
+        held: heldDialogMarkup,
+        cancel: cancelDialogMarkup,
+        reserve: reserveDialogMarkup,
+        reservation: reservationDialogMarkup,
+        return: returnDialogMarkup,
+      }[state.dialog.kind] || itemDialogMarkup
     dialogHost.innerHTML = markup()
     trapFocus?.(dialogHost.querySelector('.dlg'))
+  }
+
+  // What comes back: each line that still has units to return, with a
+  // stepper up to that count, its refund and a damaged box; then the reason,
+  // required, as when cancelling an order.
+  function returnDialogMarkup() {
+    const dialog = state.dialog
+    const original = orderByNumber(dialog.number)
+    const shares = lineShares(original.lines, original.sale.totals)
+    let refund = 0
+    const rows = original.lines
+      .map((line, index) => {
+        const left = returnableQty(original, line)
+        if (left <= 0) return ''
+        const qty = dialog.qty[line.key] || 0
+        const name = t(itemById(line.itemId).name)
+        const key = esc(line.key)
+        const amount = refundAmount(shares[index], line.qty, returnedQty(original, line.key), qty)
+        refund = round(refund + amount)
+        return `<li class="grid gap-2 border-b border-[var(--line-2)] py-3 first:pt-0 last:border-b-0 last:pb-0">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(name)}</p>
+              <p class="m-0 text-small text-muted">${esc([lineDetails(line), tr('{count} can be returned', {count: left})].filter(Boolean).join(' · '))}</p>
+            </div>
+            ${stepper({label: tr('Quantity of {item}', {item: name}), value: qty, min: 0, max: left, decrease: `data-action="return-qty" data-key="${key}" data-delta="-1"`, increase: `data-action="return-qty" data-key="${key}" data-delta="1"`})}
+          </div>
+          ${qty ? `<div class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">${optionRow({type: 'checkbox', name: 'pos-return-damaged', value: line.key, checked: Boolean(dialog.damaged[line.key]), label: 'Damaged, do not restock'})}<span class="text-body font-semibold tabular-nums">${esc(minus(amount))}</span></div>` : ''}
+        </li>`
+      })
+      .join('')
+    const other = dialog.reason === 'other'
+    const body = `<p class="m-0 text-body text-muted">${esc(t('Choose what comes back. Next you can add new items for an exchange, then refund or take the difference.'))}</p>
+      <ul class="m-0 list-none p-0" aria-label="${esc(t('Order items'))}">${rows}</ul>
+      <fieldset class="m-0 grid gap-2 border-0 p-0"><legend class="${SECTION_TITLE_CLASS}">${esc(t('Reason'))} <span aria-hidden="true" class="text-[color:var(--danger)]">*</span></legend>${POS_RETURN_REASONS.map(reason =>
+        optionRow({type: 'radio', name: 'pos-return-reason', value: reason.id, checked: reason.id === dialog.reason, label: reason.label})
+      ).join('')}</fieldset>
+      ${field({id: 'pos-return-note', label: 'Note', required: other, control: textarea({id: 'pos-return-note', value: dialog.note, rows: 2, placeholder: t(other ? 'Say why the items are returned' : 'Optional')})})}`
+    const footer = `<p class="m-0 text-body text-muted">${esc(t('Refund'))} <strong class="text-heading text-ink tabular-nums">${esc(money(refund))}</strong></p>
+      <span class="ms-auto flex gap-2">
+        <button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Cancel'))}</button>
+        <button type="button" class="lbtn pri ${TOUCH}" id="pos-return-confirm" data-action="return-confirm"${returnReady() ? '' : ' disabled'}>${esc(t('Continue'))}</button>
+      </span>`
+    return dialogShell({
+      title: esc(t('Return items')),
+      subtitle: esc(`${tr('Order #{number}', {number: original.number})} · ${paidAgo(daysSincePaid(original))}`),
+      body,
+      footer,
+    })
+  }
+
+  // A stepper re-renders the dialog; focus stays on the pressed button, or
+  // moves to the other one when the pressed one reached its limit.
+  function changeReturnQty(key, delta) {
+    const original = orderByNumber(state.dialog.number)
+    const line = original.lines.find(entry => entry.key === key)
+    const qty = Math.max(0, Math.min(returnableQty(original, line), (state.dialog.qty[key] || 0) + delta))
+    state.dialog.qty[key] = qty
+    if (!qty) delete state.dialog.damaged[key]
+    renderDialog()
+    const button = selectorDelta => dialogHost.querySelector(`[data-action="return-qty"][data-key="${CSS.escape(key)}"][data-delta="${selectorDelta}"]`)
+    const pressed = button(delta)
+    ;(pressed && !pressed.disabled ? pressed : button(-delta))?.focus()
   }
 
   function cancelDialogMarkup() {
@@ -1112,7 +1358,11 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   function orderRow(entry) {
     const totals = totalsOf(entry)
-    const label = tr('Order #{number}', {number: entry.number})
+    const returning = Boolean(entry.returnOf)
+    const label = returning
+      ? tr(entry.lines.length ? 'Exchange #{number} for order #{original}' : 'Return #{number} for order #{original}', {number: entry.number, original: entry.returnOf})
+      : tr('Order #{number}', {number: entry.number})
+    const returned = returnState(entry)
     return {
       id: String(entry.number),
       number: label,
@@ -1120,12 +1370,14 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       type: entry.type,
       typeLabel: t(POS_ORDER_TYPES.find(type => type.id === entry.type).label),
       place: entry.type === 'dine-in' ? (entry.table ? tr('Table {table}', {table: entry.table}) : t('No table yet')) : t(entry.customer),
-      items: totals.count,
-      total: money(totals.total),
+      items: totals.count + (entry.returned || []).reduce((sum, line) => sum + line.qty, 0),
+      total: signed(totals.total),
       time: clock(entry.time),
       status: entry.status,
-      statusLabel: t(POS_ORDER_STATUSES[entry.status].label),
-      cashier: currentPoint().cashier || POS_CURRENT_CASHIER,
+      statusLabel: t(returning && entry.lines.length ? 'Exchange' : POS_ORDER_STATUSES[entry.status].label),
+      returnState: returned,
+      returnStateLabel: returned ? t(POS_RETURN_STATES[returned].label) : '',
+      cashier: entry.sale?.by || currentPoint().cashier || POS_CURRENT_CASHIER,
     }
   }
 
@@ -1137,7 +1389,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function syncOrders() {
     if (!ordersListInstance) return
     const rows = pointOrders()
-      .filter(entry => entry.lines.length)
+      .filter(entry => entry.lines.length || entry.returned?.length)
       .sort((first, second) => second.time - first.time)
       .map(orderRow)
     ordersListInstance.setRows(rows)
@@ -1267,12 +1519,47 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function totalsMarkup(totals, {size = 'large', vatIncluded = false} = {}) {
     const row = (label, value) =>
       `<div class="flex items-center justify-between gap-3"><dt class="text-body text-muted">${esc(label)}</dt><dd class="m-0 text-body tabular-nums text-ink">${esc(value)}</dd></div>`
+    const owed = totals.total < 0
     return `<dl class="m-0 grid gap-1">
-      ${row(t('Subtotal'), money(totals.subtotal))}
+      ${totals.returned ? row(t('Returned items'), minus(totals.returned)) : ''}
+      ${!totals.returned || totals.subtotal ? row(t(totals.returned ? 'New items' : 'Subtotal'), money(totals.subtotal)) : ''}
       ${totals.discount ? row(t('Discount'), minus(totals.discount)) : ''}
-      ${row(vatLabel(vatIncluded), money(totals.vat))}
-      <div class="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2"><dt class="text-heading font-semibold text-ink">${esc(t('Total'))}</dt><dd class="m-0 ${size === 'large' ? 'text-page-title' : 'text-heading'} font-semibold tabular-nums text-ink">${esc(money(totals.total))}</dd></div>
+      ${row(vatLabel(vatIncluded), signed(totals.vat))}
+      <div class="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2"><dt class="text-heading font-semibold text-ink">${esc(t(owed ? 'Refund due' : 'Total'))}</dt><dd class="m-0 ${size === 'large' ? 'text-page-title' : 'text-heading'} font-semibold tabular-nums text-ink">${esc(money(Math.abs(totals.total)))}</dd></div>
     </dl>`
+  }
+
+  // A returned line of a return or an exchange: read-only, with its refund
+  // as a negative amount and whether it goes back to stock.
+  function returnedLineMarkup(line) {
+    const details = lineDetails(line)
+    return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-[var(--line-2)] px-3 py-2">
+      <span class="min-w-8 pt-1 text-center text-body font-semibold tabular-nums">${line.qty}×</span>
+      <div class="min-w-0 pt-1">
+        <p class="m-0 flex flex-wrap items-center gap-1.5 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}<span class="badge gray">${esc(t('Returned'))}</span></p>
+        ${details ? `<p class="m-0 text-small text-muted">${esc(details)}</p>` : ''}
+        <p class="m-0 text-small text-muted">${esc(t(line.restock ? 'Back to stock' : 'Damaged, not restocked'))}</p>
+      </div>
+      <span class="pt-1 text-body font-semibold tabular-nums">${esc(minus(line.refund))}</span>
+    </li>`
+  }
+
+  // The Pay button of an exchange says what happens: pay the difference,
+  // refund it, or complete an even exchange.
+  function payLabel(current, totals) {
+    if (!current.lines.length && !current.returned?.length) return t('Pay')
+    if (current.returnOf && totals.total < 0) return tr('Refund {amount}', {amount: money(-totals.total)})
+    if (current.returnOf && totals.total === 0) return t('Complete exchange')
+    return tr('Pay {total}', {total: money(totals.total)})
+  }
+
+  function returnHeaderMarkup(current) {
+    const reason = POS_RETURN_REASONS.find(entry => entry.id === current.returnReason.reason)
+    return `<div class="grid gap-2 rounded-lg bg-[var(--line-2)] p-3">
+      <p class="m-0 inline-flex items-center gap-1.5 text-body font-semibold text-ink">${icon('i-undo', 14)}${esc(tr('Return for order #{number}', {number: current.returnOf}))}</p>
+      <p class="m-0 text-small text-muted">${esc(tr('Reason: {reason}', {reason: reason.id === 'other' ? current.returnReason.note : t(reason.label)}))} · ${esc(t('Add items to make it an exchange.'))}</p>
+      <button type="button" class="lbtn out justify-center ${TOUCH}" data-action="return-edit" data-fk="return-edit">${esc(t('Change returned items'))}</button>
+    </div>`
   }
 
   function orderHeaderMarkup(current, point) {
@@ -1288,9 +1575,10 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const customers = POS_CUSTOMERS.includes(current.customer) ? POS_CUSTOMERS : [...POS_CUSTOMERS, current.customer]
     return `<div class="grid gap-3 border-b border-line p-3">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="m-0 text-heading font-semibold text-ink" id="pos-order-title">${esc(tr('Order #{number}', {number: current.number}))}</h2>
+        <h2 class="m-0 text-heading font-semibold text-ink" id="pos-order-title">${esc(current.returnOf ? returnTitle(current) : tr('Order #{number}', {number: current.number}))}</h2>
         <span class="text-small text-muted">${esc(clock(current.time))}</span>
       </div>
+      ${current.returnOf ? returnHeaderMarkup(current) : ''}
       ${types.length > 1 ? `<div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [.pos-touch_&_button]:min-h-11">${segmented({label: 'Order type', views: types, current: current.type, dataAttr: 'data-pos-order-type'})}</div>` : `<p class="m-0 inline-flex items-center gap-1.5 text-body text-ink">${icon(types[0][2], 14)}${esc(t(types[0][1]))}</p>`}
       <div class="grid gap-3 [.pos-touch_&_select]:h-11">
         ${field({id: 'pos-customer', label: 'Customer', control: selectInput({id: 'pos-customer', value: current.customer, options: customers.map(name => [name, name])})})}
@@ -1311,7 +1599,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const point = currentPoint()
     const current = order()
     const totals = totalsOf(current)
-    const empty = !current.lines.length
+    const returning = Boolean(current.returnOf)
+    const empty = !current.lines.length && !current.returned?.length
     const keyboardHints = touchActive()
       ? ''
       : `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted"><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">F2</kbd> ${esc(t(retail() ? 'Find a product or scan a barcode' : 'Find an item'))}</span><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">Enter</kbd> ${esc(t('Add the first match'))}</span><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">F12</kbd> ${esc(t('Pay'))}</span></p>`
@@ -1324,7 +1613,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
         : 'Find an item with F2, then press Enter.'
     const lines = empty
       ? emptyState({iconName: retail() ? 'i-archive' : 'i-bowl', title: 'No items yet', body: emptyBody})
-      : `<ul class="m-0 list-none p-0" aria-label="${esc(t('Order items'))}">${current.lines.map(lineMarkup).join('')}</ul>`
+      : `<ul class="m-0 list-none p-0" aria-label="${esc(t('Order items'))}">${(current.returned || []).map(returnedLineMarkup).join('')}${current.lines.map(lineMarkup).join('')}</ul>`
     return `<div class="grid flex-1 items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] md:items-stretch xl:grid-cols-[minmax(0,1fr)_400px]">
       <section class="${PANEL} flex min-w-0 flex-col gap-3 p-3" aria-labelledby="pos-menu-title">
         <h2 class="sr-only" id="pos-menu-title">${esc(t(retail() ? 'Products' : 'Menu'))}</h2>
@@ -1339,16 +1628,20 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
         <div class="flex-1">${lines}</div>
         <div class="sticky bottom-0 grid gap-3 rounded-b-lg border-t border-line bg-surface p-3">
           ${totalsMarkup(totals, {vatIncluded: vatIncludedFor(current)})}
-          <button type="button" class="lbtn pri min-h-12 w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(empty ? t('Pay') : tr('Pay {total}', {total: money(totals.total)}))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" class="lbtn out justify-center ${TOUCH}" data-action="hold" data-fk="hold"${empty ? ' disabled' : ''}>${icon('i-clock', 14)}${esc(t('Hold'))}</button>
-            <button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-order" data-fk="cancel-order"${empty ? ' disabled' : ''}>${icon('i-x', 14)}${esc(t('Cancel order'))}</button>
-          </div>
+          <button type="button" class="lbtn pri min-h-12 w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button>
+          ${
+            returning
+              ? `<button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-return" data-fk="cancel-return">${icon('i-x', 14)}${esc(t('Cancel return'))}</button>`
+              : `<div class="grid grid-cols-2 gap-2">
+                  <button type="button" class="lbtn out justify-center ${TOUCH}" data-action="hold" data-fk="hold"${empty ? ' disabled' : ''}>${icon('i-clock', 14)}${esc(t('Hold'))}</button>
+                  <button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-order" data-fk="cancel-order"${empty ? ' disabled' : ''}>${icon('i-x', 14)}${esc(t('Cancel order'))}</button>
+                </div>`
+          }
         </div>
       </aside>
       <div class="sticky bottom-0 flex items-center gap-3 rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] md:hidden">
-        <a href="#pos-order-panel" class="min-w-0 flex-1 text-body text-accent">${esc(tr('{count} items', {count: totals.count}))} · <strong class="tabular-nums">${esc(money(totals.total))}</strong></a>
-        <button type="button" class="lbtn pri min-h-11 justify-center" data-action="pay"${empty ? ' disabled' : ''}>${esc(t('Pay'))}</button>
+        <a href="#pos-order-panel" class="min-w-0 flex-1 text-body text-accent">${esc(tr('{count} items', {count: totals.count}))} · <strong class="tabular-nums">${esc(signed(totals.total))}</strong></a>
+        <button type="button" class="lbtn pri min-h-11 justify-center" data-action="pay"${empty ? ' disabled' : ''}>${esc(returning && totals.total < 0 ? t('Refund') : returning && totals.total === 0 ? t('Complete exchange') : t('Pay'))}</button>
       </div>
     </div>`
   }
@@ -1359,13 +1652,15 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const totals = totalsOf(current)
     const type = POS_ORDER_TYPES.find(entry => entry.id === current.type)
     const facts = [
+      ...(current.returnOf ? [[t('Original order'), tr('Order #{number}', {number: current.returnOf})]] : []),
       [t('Order type'), t(type.label)],
       ...(current.type === 'dine-in' ? [[t('Table'), current.table], [t('Guests'), current.guests]] : []),
       [t('Customer'), t(current.customer)],
     ]
     const payments = state.payment?.payments || state.sale?.payments || []
+    const refunds = current.sale?.refunds || []
     const discount = current.discount
-    const discountControl = editable
+    const discountControl = editable && !current.returnOf
       ? `<div class="grid gap-2">
           <span class="${SECTION_TITLE_CLASS} mb-0!">${esc(t('Order discount'))}</span>
           <div class="flex flex-wrap items-end gap-2 [.pos-touch_&_:is(input,button)]:min-h-11">
@@ -1375,36 +1670,48 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           ${payments.length ? `<p class="m-0 text-small text-muted">${esc(t('The discount is locked after the first payment.'))}</p>` : ''}
         </div>`
       : ''
-    const paymentList = payments.length
-      ? `<div class="grid gap-1 border-t border-line pt-3"><span class="${SECTION_TITLE_CLASS} mb-1!">${esc(t('Payments'))}</span>${payments
-          .map(
-            entry =>
-              `<div class="flex items-center justify-between gap-3 text-body"><span class="inline-flex items-center gap-1.5">${icon(METHODS.find(method => method.id === entry.method).icon, 14)}${esc(t(METHODS.find(method => method.id === entry.method).label))}</span><span class="tabular-nums">${esc(money(entry.amount))}</span></div>`
-          )
-          .join('')}</div>`
-      : ''
+    const methodList = (title, entries, amountOf) =>
+      entries.length
+        ? `<div class="grid gap-1 border-t border-line pt-3"><span class="${SECTION_TITLE_CLASS} mb-1!">${esc(t(title))}</span>${entries
+            .map(
+              entry =>
+                `<div class="flex items-center justify-between gap-3 text-body"><span class="inline-flex items-center gap-1.5">${icon(METHODS.find(method => method.id === entry.method).icon, 14)}${esc(t(METHODS.find(method => method.id === entry.method).label))}</span><span class="tabular-nums">${esc(amountOf(entry.amount))}</span></div>`
+            )
+            .join('')}</div>`
+        : ''
+    const returnedNote = line => {
+      const count = current.status === 'paid' ? returnedQty(current, line.key) : 0
+      return count ? `<span class="block text-small text-muted">${esc(tr('{count} returned', {count}))}</span>` : ''
+    }
     return `<section class="${PANEL} grid content-start gap-4 p-4" aria-labelledby="pos-bill-title">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="m-0 text-heading font-semibold text-ink" id="pos-bill-title">${esc(tr('Order #{number}', {number: current.number}))}</h2>
+        <h2 class="m-0 text-heading font-semibold text-ink" id="pos-bill-title">${esc(current.returnOf ? returnTitle(current) : tr('Order #{number}', {number: current.number}))}</h2>
         <span class="text-small text-muted">${esc(clock(current.time))}</span>
       </div>
       <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3 sm:grid-cols-4">${facts
         .map(([label, value]) => `<div class="min-w-0"><dt class="text-small text-muted">${esc(label)}</dt><dd class="m-0 truncate text-body font-semibold text-ink">${esc(value)}</dd></div>`)
         .join('')}</dl>
-      <ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${current.lines
+      <ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${(current.returned || [])
+        .map(line => {
+          const details = lineDetails(line)
+          return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${line.qty}×</span><span class="min-w-0"><span class="flex flex-wrap items-center gap-1.5 text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}<span class="badge gray">${esc(t('Returned'))}</span></span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}<span class="block text-small text-muted">${esc(t(line.restock ? 'Back to stock' : 'Damaged, not restocked'))}</span></span><span class="tabular-nums">${esc(minus(line.refund))}</span></li>`
+        })
+        .join('')}${current.lines
         .map(line => {
           const details = lineDetails(line)
           const discount = lineDiscountText(line)
-          return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${line.qty}×</span><span class="min-w-0"><span class="block text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}</span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}${line.note ? `<span class="block text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</span>` : ''}${discount ? `<span class="block text-small text-[var(--st-post-ink)] tabular-nums">${esc(discount)}</span>` : ''}</span><span class="tabular-nums">${esc(money(lineTotal(line)))}</span></li>`
+          return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${line.qty}×</span><span class="min-w-0"><span class="block text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}</span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}${line.note ? `<span class="block text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</span>` : ''}${discount ? `<span class="block text-small text-[var(--st-post-ink)] tabular-nums">${esc(discount)}</span>` : ''}${returnedNote(line)}</span><span class="tabular-nums">${esc(money(lineTotal(line)))}</span></li>`
         })
         .join('')}</ul>
       ${discountControl}
       <div class="border-t border-dashed border-line pt-3">${totalsMarkup(totals, {size: 'medium', vatIncluded: vatIncludedFor(current)})}</div>
-      ${paymentList}
+      ${methodList('Payments', payments, money)}
+      ${methodList('Refunds', refunds, minus)}
     </section>`
   }
 
   function paymentMarkup() {
+    if (refunding()) return refundMarkup()
     const current = order()
     const payment = state.payment
     const remaining = paymentRemaining()
@@ -1457,6 +1764,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const current = order()
     if (current?.status === 'canceled') return canceledMarkup(current)
     const sale = state.sale
+    if (sale.order.returnOf) return returnDoneMarkup(sale)
+    const returned = returnState(sale.order)
     return `<div class="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       ${billMarkup(sale.order, {editable: false})}
       <section class="${PANEL} grid content-start gap-4 p-4" aria-labelledby="pos-done-title">
@@ -1464,9 +1773,99 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
           <span class="grid size-12 place-items-center rounded-full bg-[var(--st-post-bg)] text-[var(--st-post-ink)]">${icon('i-check', 22)}</span>
           <h2 class="m-0 text-heading font-semibold text-ink" id="pos-done-title">${esc(t('Payment complete'))}</h2>
           <p class="m-0 text-page-title font-semibold tabular-nums text-ink">${esc(money(sale.totals.total))}</p>
+          ${returned ? `<span class="badge ${POS_RETURN_STATES[returned].tone}">${esc(t(POS_RETURN_STATES[returned].label))}</span>` : ''}
           ${sale.change ? `<p class="m-0 rounded-lg bg-[var(--st-post-bg)] px-4 py-2 text-heading font-semibold text-[var(--st-post-ink)]">${esc(tr('Change {amount}', {amount: money(sale.change)}))}</p>` : ''}
           ${sale.offline ? `<p class="m-0 text-small text-muted">${esc(t('Saved on this device. It will sync when the connection is back.'))}</p>` : ''}
         </div>
+        ${returnActionMarkup(sale.order)}
+        <div class="flex gap-2">
+          <button type="button" class="lbtn out min-h-12 justify-center" data-action="print" data-fk="print">${icon('i-print', 14)}${esc(t('Print receipt'))}</button>
+          <button type="button" class="lbtn pri min-h-12 flex-1 justify-center text-heading" id="pos-new-order" data-action="new-order" data-fk="pos-new-order">${esc(t('New order'))}</button>
+        </div>
+      </section>
+    </div>`
+  }
+
+  // Return items sits on the bill of a paid retail order. When the order
+  // cannot be returned the button stays, disabled, with the reason beside it.
+  function returnActionMarkup(entry) {
+    if (pointById(entry.pointId)?.business !== 'retail') return ''
+    const blocked = returnBlocked(entry)
+    const days = daysSincePaid(entry)
+    const left = POS_RETURN_DAYS - days
+    const note = blocked || (left ? tr('{count} days left to return items.', {count: left}) : t('Today is the last day to return items.'))
+    return `<div class="grid gap-1.5 border-t border-line pt-3">
+      <button type="button" class="lbtn out min-h-12 justify-center" data-action="return-start" data-fk="return-start" aria-describedby="pos-return-window"${blocked ? ' disabled' : ''}>${icon('i-undo', 14)}${esc(t('Return items'))}</button>
+      <p class="m-0 text-small text-muted" id="pos-return-window">${esc(`${paidAgo(days)}. ${note}`)}</p>
+    </div>`
+  }
+
+  const METHOD_REFUND_NOTE = {cash: 'Give it from the drawer', card: 'Back to the card it was paid with', wallet: 'Back to the e-wallet it was paid with'}
+
+  // The refund of a return or an exchange that costs less than what came
+  // back: no keypad, the money goes back the way it was paid.
+  function refundMarkup() {
+    const current = order()
+    const due = Math.max(0, -totalsOf(current).total)
+    const plan = refundPlan(current)
+    const blocked = refundBlocked(plan)
+    const rows = plan
+      .map(entry => {
+        const method = METHODS.find(option => option.id === entry.method)
+        return `<li class="flex items-center justify-between gap-3 rounded-lg border border-line p-3">
+          <span class="grid min-w-0"><span class="inline-flex items-center gap-1.5 text-body font-semibold text-ink">${icon(method.icon, 16)}${esc(t(method.label))}</span><span class="text-small text-muted">${esc(t(METHOD_REFUND_NOTE[entry.method]))}</span></span>
+          <span class="text-heading font-semibold tabular-nums text-ink">${esc(money(entry.amount))}</span>
+        </li>`
+      })
+      .join('')
+    return `<div class="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      ${billMarkup(current, {editable: false})}
+      <section class="${PANEL} grid content-start gap-4 p-4" aria-labelledby="pos-payment-title">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h2 class="m-0 text-heading font-semibold text-ink" id="pos-payment-title">${esc(t('Refund'))}</h2>
+          <div class="text-end" role="status"><span class="block text-small text-muted">${esc(t('Refund due'))}</span><span class="text-page-title font-semibold tabular-nums text-ink">${esc(money(due))}</span></div>
+        </div>
+        ${
+          due
+            ? `<div class="grid gap-2"><span class="${SECTION_TITLE_CLASS} mb-0!">${esc(t('Refund to'))}</span><ul class="m-0 grid list-none gap-2 p-0">${rows}</ul><p class="m-0 text-small text-muted">${esc(t('Refunds go back the way the order was paid: card and e-wallet first, then cash.'))}</p></div>`
+            : `<p class="m-0 text-body text-muted">${esc(t('No money changes hands: the new items cost what the returned ones did.'))}</p>`
+        }
+        ${blocked ? `<p class="m-0 rounded-md bg-[var(--danger-soft-bg)] p-2 text-body text-[color:var(--danger)]" id="pos-offline-reason">${esc(t('A card or e-wallet refund needs a connection. Refund when you are back online.'))}</p>` : ''}
+        <div class="flex gap-2">
+          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t('Back to order'))}</button>
+          <button type="button" class="lbtn pri min-h-12 flex-1 justify-center text-heading" id="pos-pay-take" data-action="refund" data-fk="pos-pay-take"${blocked ? ' disabled aria-describedby="pos-offline-reason"' : ''}>${esc(due ? tr('Refund {amount}', {amount: money(due)}) : t('Complete exchange'))}</button>
+        </div>
+      </section>
+    </div>`
+  }
+
+  // A completed return or exchange: what was refunded or paid, the cash to
+  // hand over, who did it and when, and why.
+  function returnDoneMarkup(sale) {
+    const current = sale.order
+    const refunded = paidAmount(sale.refunds)
+    const cashBack = paidAmount(sale.refunds.filter(entry => entry.method === 'cash'))
+    const paid = paidAmount(sale.payments)
+    const reason = POS_RETURN_REASONS.find(entry => entry.id === current.returnReason.reason)
+    const title = current.lines.length ? 'Exchange complete' : 'Refund complete'
+    const amount = refunded ? tr('Refunded {amount}', {amount: money(refunded)}) : paid ? tr('Paid {amount}', {amount: money(paid)}) : t('No money changed hands')
+    return `<div class="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      ${billMarkup(current, {editable: false})}
+      <section class="${PANEL} grid content-start gap-4 p-4" aria-labelledby="pos-done-title">
+        <div class="grid justify-items-center gap-2 py-4 text-center">
+          <span class="grid size-12 place-items-center rounded-full bg-[var(--st-post-bg)] text-[var(--st-post-ink)]">${icon('i-check', 22)}</span>
+          <h2 class="m-0 text-heading font-semibold text-ink" id="pos-done-title">${esc(t(title))}</h2>
+          <p class="m-0 text-page-title font-semibold tabular-nums text-ink">${esc(amount)}</p>
+          ${cashBack ? `<p class="m-0 rounded-lg bg-[var(--st-post-bg)] px-4 py-2 text-heading font-semibold text-[var(--st-post-ink)]">${esc(tr('Give {amount} in cash', {amount: money(cashBack)}))}</p>` : ''}
+          ${sale.change ? `<p class="m-0 rounded-lg bg-[var(--st-post-bg)] px-4 py-2 text-heading font-semibold text-[var(--st-post-ink)]">${esc(tr('Change {amount}', {amount: money(sale.change)}))}</p>` : ''}
+          <p class="m-0 text-body text-muted">${esc(tr('Return for order #{number}', {number: current.returnOf}))} · ${esc(tr('{time} by {name}', {time: clock(sale.time), name: sale.by}))}</p>
+          ${sale.offline ? `<p class="m-0 text-small text-muted">${esc(t('Saved on this device. It will sync when the connection is back.'))}</p>` : ''}
+        </div>
+        <dl class="m-0 grid gap-1 rounded-lg border border-line p-3">
+          <dt class="text-small text-muted">${esc(t('Reason'))}</dt>
+          <dd class="m-0 text-body font-semibold text-ink">${esc(t(reason.label))}</dd>
+          ${current.returnReason.note ? `<dd class="m-0 text-body text-ink">${esc(current.returnReason.note)}</dd>` : ''}
+        </dl>
         <div class="flex gap-2">
           <button type="button" class="lbtn out min-h-12 justify-center" data-action="print" data-fk="print">${icon('i-print', 14)}${esc(t('Print receipt'))}</button>
           <button type="button" class="lbtn pri min-h-12 flex-1 justify-center text-heading" id="pos-new-order" data-action="new-order" data-fk="pos-new-order">${esc(t('New order'))}</button>
@@ -1620,6 +2019,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (action === 'dialog-close') return closeDialog()
     if (action === 'dialog-save') return saveItemDialog()
     if (action === 'cancel-confirm') return confirmCancel()
+    if (action === 'return-confirm') return confirmReturn()
+    if (action === 'return-qty') return changeReturnQty(key, Number(delta))
     if (action === 'reserve-new') return openNewReservation()
     if (action === 'reserve-save') return saveReservation()
     if (action === 'reservation-arrived') return seatReservation(true)
@@ -1663,12 +2064,16 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     if (action === 'pay') return goToPayment()
     if (action === 'hold') return holdOrder()
     if (action === 'cancel-order') return cancelOrder()
+    if (action === 'cancel-return') return cancelReturn()
+    if (action === 'return-start') return openReturnDialog(order().number)
+    if (action === 'return-edit') return openReturnDialog(order().returnOf)
     if (action === 'move-table') return startMove()
     if (action === 'move-cancel') return cancelMove()
     if (action === 'method') return selectMethod(id)
     if (action === 'key') pressKey(key)
     else if (action === 'quick') quickAmount(value)
     else if (action === 'take') takePaymentNow()
+    else if (action === 'refund') completeRefund()
     else if (action === 'back-order') {
       state.screen = 'order'
       state.payment = null
@@ -1690,6 +2095,14 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       state.dialog.reason = target.value
       renderDialog()
       dialogHost.querySelector('input[name="pos-cancel-reason"]:checked')?.focus()
+      return
+    }
+    if (state.dialog?.kind === 'return') {
+      if (target.name === 'pos-return-reason') {
+        state.dialog.reason = target.value
+        renderDialog()
+        dialogHost.querySelector('input[name="pos-return-reason"]:checked')?.focus()
+      } else if (target.name === 'pos-return-damaged') state.dialog.damaged[target.value] = target.checked
       return
     }
     if (state.dialog?.kind === 'reserve') return setFieldError(dialogHost, target.id, '')
@@ -1745,6 +2158,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       if (confirmButton) confirmButton.disabled = !cancelReady()
       return
     }
+    if (event.target.id === 'pos-return-note' && state.dialog?.kind === 'return') {
+      state.dialog.note = event.target.value
+      const confirmButton = dialogHost.querySelector('#pos-return-confirm')
+      if (confirmButton) confirmButton.disabled = !returnReady()
+      return
+    }
     if (event.target.id !== 'pos-item-search') return
     state.query = event.target.value
     if (state.scanError) {
@@ -1767,6 +2186,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       event.preventDefault()
       return cancelMove()
     }
+    if (state.screen === 'orders' && event.key === 'Enter' && event.target.matches?.('[data-list-search]')) {
+      const found = pointOrders().find(entry => String(entry.number) === event.target.value.trim().replace(/^#/, ''))
+      if (!found) return
+      event.preventDefault()
+      return openOrderFromList(found.number)
+    }
     if (state.screen === 'order') {
       if (event.key === 'F2') {
         event.preventDefault()
@@ -1786,6 +2211,20 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       return
     }
     if (state.screen !== 'payment' || typing) return
+    if (refunding()) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        state.screen = 'order'
+        state.payment = null
+        return render({focus: 'pay'})
+      }
+      if (event.key === 'F12' || (event.key === 'Enter' && !event.target.matches('button'))) {
+        event.preventDefault()
+        completeRefund()
+        render({focus: 'pos-pay-take'})
+      }
+      return
+    }
     if (/^[0-9]$/.test(event.key) || event.key === '.') pressKey(event.key)
     else if (event.key === 'Backspace') pressKey('back')
     else if (event.key === 'Enter' && !event.target.matches('button')) takePaymentNow()
@@ -1843,6 +2282,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   })
   document.getElementById('pos-scan-item')?.addEventListener('click', () => mounted && simulateScan(false))
   document.getElementById('pos-scan-unknown')?.addEventListener('click', () => mounted && simulateScan(true))
+  document.getElementById('pos-scan-receipt')?.addEventListener('click', () => mounted && simulateReceiptScan())
 
   return {
     id: 'pos',

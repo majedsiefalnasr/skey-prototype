@@ -66,8 +66,24 @@ An **Order** set aside before payment, to be resumed later.
 _Avoid_: Parked order, suspended order, saved order
 
 **Order status**:
-Where an **Order** stands: In progress, Held, Paid or Cancelled. A cancelled order is kept with who cancelled it, when and why.
+Where an **Order** stands: In progress, Held, Paid, Cancelled or Return (the record of a **Return**). A cancelled order is kept with who cancelled it, when and why. A paid order with returned items also reads Partly returned or Returned.
 _Avoid_: Order state, stage
+
+**Return**:
+An **Order** that takes back items of one paid retail **Order**, within 14 days of its payment, and refunds them to the methods that order was paid with. It is listed on its own with a negative total, the cashier's name and the time. An order can have several returns until every item is back.
+_Avoid_: Refund (for the record), credit note, reverse order
+
+**Exchange**:
+A **Return** that also sells new items in the same **Order**. The customer pays the difference, or is refunded it.
+_Avoid_: Swap, replacement order
+
+**Return reason**:
+Why items are returned: Wrong size, Defective, Customer changed their mind, or Other with a note. Every **Return** has one.
+_Avoid_: Return cause, return code
+
+**Restock**:
+Putting a returned **Variant** back into **Stock**. Returned items are restocked unless the cashier marks them damaged.
+_Avoid_: Put away, re-inventory
 
 **Floor**:
 One area of a restaurant with its own tables, such as the 1st floor or the out area.

@@ -1,6 +1,6 @@
 import {encodeHtml} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
-import {POS_ORDER_STATUSES, POS_POINT_STATUSES} from '../../prototype/fixtures/pos.js'
+import {POS_ORDER_STATUSES, POS_POINT_STATUSES, POS_RETURN_STATES} from '../../prototype/fixtures/pos.js'
 import {notificationActionButtons} from '../notifications/actions.js'
 import {renderDataListRowActions as renderSharedDataListRowActions, renderDataListAdaptiveFooterActions as renderSharedDataListAdaptiveFooterActions, renderDataListHeader as renderSharedDataListHeader, renderDataListRecordRows as renderSharedDataListRecordRows, renderDataListBody as renderSharedDataListBody, renderDataListCards as renderSharedDataListCards, renderDataListAdaptiveRecord as renderSharedDataListAdaptiveRecord, dataListDetailsId as sharedDataListDetailsId} from './views.js'
 import {renderDataListSelectionActions as sharedRenderDataListSelectionActions, DATA_MENU_POPOVER_CLASS} from './list.js'
@@ -132,7 +132,8 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       return `<button type="button" class="border-0 bg-transparent p-0 text-start font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${encodeHtml(String(value))}</button>`
     }
     if (context === 'posOrders' && column.key === 'statusLabel') {
-      return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>`
+      const returned = row.returnState ? ` <span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
+      return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>${returned}`
     }
     return encodeHtml(String(value ?? ''))
   }
