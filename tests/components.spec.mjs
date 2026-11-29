@@ -207,8 +207,8 @@ test('Arabic locale switch updates direction and field formatting', async ({page
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
   await expect(netAmount).not.toHaveText(before);
-  // Arabic-Indic digits replace the Western digits once translated.
-  await expect(netAmount).toHaveText(/[٠-٩]/);
+  // Digits stay Latin in every locale; only the wording and direction change.
+  await expect(netAmount).toHaveText(/[0-9]/);
 });
 
 test('print dialog returns keyboard focus', async ({page}) => {
