@@ -1293,6 +1293,8 @@ const controls = createPrototypeControls({
   },
 })
 syncPrototypeControlsPage = controls.syncPage
+// Boot navigation runs before the controls exist, so replay it for deep links.
+if (contentHost.getCurrentContentViewName()) controls.syncPage(contentHost.getCurrentContentViewName())
 // The profile may already be rendered when the saved controls are replayed.
 appearanceControls.syncAppearanceControls()
 
