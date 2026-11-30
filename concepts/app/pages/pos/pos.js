@@ -99,42 +99,6 @@ const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 const lineKey = storeLineKey
 const variantKey = (itemId, color = '', size = '') => `${itemId}|${color}|${size}`
 const LOW_STOCK = 3
-  const business = POS_POINTS.find(point => point.id === seed.pointId).business
-  const lines = seed.lines.map(line => {
-    const spec = {itemId: line.itemId, color: line.color || '', size: line.size || '', addons: [...(line.addons || [])], note: ''}
-    const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
-    return {...spec, discount: null, key: lineKey(spec), qty: line.qty, unit: unitPrice(item, spec)}
-  })
-  const time = Date.now() - ((seed.daysAgo || 0) * 1440 + seed.minutesAgo) * 60000
-  const created = {
-    pointId: seed.pointId,
-    number: seed.number,
-    time,
-    type: seed.type,
-    customer: seed.customer,
-    table: seed.table || '',
-    guests: seed.guests || '1',
-    status: seed.status,
-    lines,
-    discount: seed.discount ? {...seed.discount} : {type: 'percent', value: 0},
-    sale: null,
-    canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
-  }
-  if (seed.payments) {
-    const payments = seed.payments.map(payment => ({tendered: payment.amount, change: 0, ...payment}))
-    created.sale = {
-      order: created,
-      totals: orderTotals(lines, {discount: created.discount, vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business]}),
-      payments,
-      refunds: [],
-      change: round(payments.reduce((sum, payment) => sum + payment.change, 0)),
-      offline: false,
-      time,
-      by: POS_CURRENT_CASHIER,
-    }
-  }
-  return created
-}
 
 const METHODS = [
   {id: 'cash', label: 'Cash', icon: 'i-cash'},
