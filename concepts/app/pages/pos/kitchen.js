@@ -10,7 +10,7 @@ import {
   getOrders,
   setLineKitchenStatus,
   onOrdersChange,
-  lineKey: storeLineKey,
+  lineKey as storeLineKey,
 } from './orders-store.js'
 import {
   ERROR_CLASS,
