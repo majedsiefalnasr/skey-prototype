@@ -85,13 +85,13 @@ import {
   addLineToOrder,
   removeLineFromOrder,
   completeOrder,
-  holdOrder: holdOrderStore,
-  resumeOrder: resumeOrderStore,
-  cancelOrder: cancelOrderStore,
+  holdOrder as holdOrderStore,
+  resumeOrder as resumeOrderStore,
+  cancelOrder as cancelOrderStore,
   dropOrder,
   getNextNumber,
   setNextNumber,
-  lineKey: storeLineKey,
+  lineKey as storeLineKey,
   onOrdersChange,
 } from './orders-store.js'
 
