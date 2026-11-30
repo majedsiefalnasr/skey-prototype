@@ -32,6 +32,7 @@ import {createEvents} from './pages/events/events.js'
 import {createPeople} from './pages/people/people.js'
 import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
+import {createKitchen} from './pages/pos/kitchen.js'
 import {createSignIn} from './pages/signin/signin.js'
 import {createOrganizationSessionActions} from './pages/organization/sessions.js'
 import {renderCustomerAvatar} from './pages/customers/images.js'
@@ -186,6 +187,7 @@ const NAV_ITEM_LABEL_BY_ID = {
   'people-record': 'People Data',
   email: 'Internal Mail',
   pos: 'Point of Sale',
+  kitchen: 'Kitchen Display',
 }
 /* Rows that exist in more than one group (Activities in CRM and Help
    Screens) need an owning group, or first-match lookup lights up the CRM
@@ -199,6 +201,7 @@ const NAV_GROUP_LABEL_BY_ID = {
   'people-record': 'Help Screens',
   email: 'Help Screens',
   pos: 'POS System Management',
+  kitchen: 'POS System Management',
 }
 let pendingBootId = bootPlan.kind === 'launchpad' ? 'record' : bootPlan.id
 /* Signed-out boot (persisted control, or a direct /signin entry) skips the
@@ -819,6 +822,7 @@ const forYou = createForYou({t})
    result without a screen opens. */
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
 const pos = createPos({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders})
+const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session
    control through the same change event a manual toggle produces, so the

@@ -53,6 +53,7 @@ const AREA_VIEW_BY_PATH = {
   '/help-screens/email': 'email',
   '/help-screens/notifications': 'notifications',
   '/pos-system-management/point-of-sale': 'pos',
+  '/pos-system-management/kitchen': 'kitchen',
 }
 
 /** Placeholder screens nest under their owning app: `<app base>/unavailable`
@@ -84,6 +85,7 @@ export const PATH_BY_VIEW = {
   email: '/help-screens/email',
   notifications: '/help-screens/notifications',
   pos: '/pos-system-management/point-of-sale',
+  kitchen: '/pos-system-management/kitchen',
   profile: '/system/profile',
   organization: '/system/organization',
   signin: '/signin',
