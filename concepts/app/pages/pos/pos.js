@@ -75,14 +75,30 @@ import {
   unitPrice,
 } from './order-math.js'
 import {tablesMarkup} from './tables.js'
+import {
+  getOrders,
+  getOrderByNumber,
+  getOrdersByPoint,
+  createOrder,
+  updateOrder,
+  setOrderStatus,
+  addLineToOrder,
+  removeLineFromOrder,
+  completeOrder,
+  holdOrder: holdOrderStore,
+  resumeOrder: resumeOrderStore,
+  cancelOrder: cancelOrderStore,
+  dropOrder,
+  getNextNumber,
+  setNextNumber,
+  lineKey: storeLineKey,
+  onOrdersChange,
+} from './orders-store.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
-const lineKey = spec => [spec.itemId, spec.color || '', spec.size, [...spec.addons].sort().join('+'), spec.note.trim()].join('|')
+const lineKey = storeLineKey
 const variantKey = (itemId, color = '', size = '') => `${itemId}|${color}|${size}`
 const LOW_STOCK = 3
-
-// A sample order; a paid one comes with its sale (totals and payments).
-function seededOrder(seed) {
   const business = POS_POINTS.find(point => point.id === seed.pointId).business
   const lines = seed.lines.map(line => {
     const spec = {itemId: line.itemId, color: line.color || '', size: line.size || '', addons: [...(line.addons || [])], note: ''}
@@ -180,13 +196,12 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   const live = root.querySelector('[data-pos-live]')
 
   const points = POS_POINTS.map(point => ({...point}))
-  const orders = POS_SEED_ORDERS.map(seededOrder)
+  const orders = getOrders()
   const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
   const onHand = new Map(POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => [variantKey(item.id, variant.color, variant.size), variant.stock])))
   const barcodes = new Map(POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => [variant.barcode, {itemId: item.id, color: variant.color, size: variant.size}])))
   let scanIndex = 0
   let receiptIndex = 0
-  let nextNumber = 1044
   const state = {
     screen: 'points',
     branch: 'all',
@@ -230,18 +245,18 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   const catalog = () => (retail() ? POS_RETAIL_ITEMS : POS_ITEMS)
   const categories = () => (retail() ? POS_RETAIL_CATEGORIES : POS_CATEGORIES)
   const vatIncludedFor = current => POS_PRICES_INCLUDE_VAT[pointById(current.pointId)?.business || 'restaurant']
-  const order = () => orders.find(entry => entry.number === state.orderNumber)
+  const order = () => getOrderByNumber(state.orderNumber)
   // An exchange's total is its new items less the refund for what came back.
   const totalsOf = current => {
     const totals = orderTotals(current.lines, {discount: current.discount, vatRate: POS_VAT_RATE, vatIncluded: vatIncludedFor(current)})
     if (!current.returned?.length) return totals
     return exchangeTotals(totals, current.returned.reduce((sum, line) => sum + line.refund, 0), POS_VAT_RATE)
   }
-  const pointOrders = () => orders.filter(entry => entry.pointId === state.pointId)
+  const pointOrders = () => getOrdersByPoint(state.pointId)
   const pointHeld = () => pointOrders().filter(entry => entry.status === 'hold')
   const hasTables = point => point.orderTypes.includes('dine-in')
   const tableOrder = id =>
-    orders.find(entry => entry.type === 'dine-in' && entry.table === id && (entry.status === 'open' || entry.status === 'hold'))
+    getOrders().find(entry => entry.type === 'dine-in' && entry.table === id && (entry.status === 'open' || entry.status === 'hold'))
   const tablesView = () => state.tablesView ?? (narrow.matches ? 'grid' : 'plan')
   const searchFocus = () => (touchActive() ? null : 'pos-item-search')
   const clock = time =>
@@ -270,8 +285,8 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   /* ---------- returns ---------- */
 
   // Completed returns of a paid order, and how many of a line came back.
-  const orderByNumber = number => orders.find(entry => entry.number === number)
-  const returnsOf = original => orders.filter(entry => entry.returnOf === original.number && entry.status === 'return')
+  const orderByNumber = number => getOrderByNumber(number)
+  const returnsOf = original => getOrders().filter(entry => entry.returnOf === original.number && entry.status === 'return')
   const returnedQty = (original, key) =>
     returnsOf(original).reduce((sum, entry) => sum + entry.returned.filter(line => line.key === key).reduce((count, line) => count + line.qty, 0), 0)
   const returnableQty = (original, line) => line.qty - returnedQty(original, line.key)
@@ -361,21 +376,16 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   /* ---------- order state ---------- */
 
   function startOrder(type, table = '') {
-    const created = {
+    const created = createOrder({
       pointId: state.pointId,
-      number: nextNumber++,
-      time: Date.now(),
       type,
-      customer: POS_CUSTOMERS[0],
       table,
       guests: '2',
-      status: 'open',
-      lines: [],
-      discount: {type: 'percent', value: 0},
-      sale: null,
-      canceled: null,
-    }
-    orders.push(created)
+    })
+    created.customer = POS_CUSTOMERS[0]
+    created.discount = {type: 'percent', value: 0}
+    created.sale = null
+    created.canceled = null
     Object.assign(state, {orderNumber: created.number, screen: 'order', payment: null, sale: null, tableError: false, scanError: '', category: 'all', query: ''})
   }
 
@@ -385,7 +395,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function dropEmptyOrder() {
     const current = order()
     if (current && current.status === 'open' && (!current.lines.length || current.returnOf)) {
-      orders.splice(orders.indexOf(current), 1)
+      dropOrder(current.number)
       if (current.booking && !current.lines.length) tablePlan.find(table => table.id === current.booking.table).reservation = current.booking.reservation
     }
     if (!order()) state.orderNumber = null
@@ -599,19 +609,19 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
   function holdOrder() {
     const current = order()
     if (!current.lines.length) return
-    current.status = 'hold'
+    holdOrderStore(current.number)
     toast({tone: 'ok', title: 'Order held', body: tr('Order #{number}', {number: current.number})})
     goStart()
     render()
   }
 
   function resumeOrder(number) {
-    const resumed = orders.find(entry => entry.number === number && entry.status === 'hold')
+    const resumed = getOrders().find(entry => entry.number === number && entry.status === 'hold')
     if (!resumed) return
     const current = order()
-    if (current?.status === 'open' && current.lines.length && !current.returnOf) current.status = 'hold'
+    if (current?.status === 'open' && current.lines.length && !current.returnOf) holdOrderStore(current.number)
     dropEmptyOrder()
-    resumed.status = 'open'
+    resumeOrderStore(resumed.number)
     state.orderNumber = resumed.number
     closeDialog()
     Object.assign(state, {screen: 'order', payment: null, sale: null, tableError: false, scanError: ''})
@@ -631,8 +641,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const {reason, note} = state.dialog
     if (!cancelReady()) return
     const current = order()
-    current.status = 'canceled'
-    current.canceled = {time: Date.now(), by: currentPoint().cashier || POS_CURRENT_CASHIER, reason, note: note.trim()}
+    cancelOrderStore(current.number, reason, note.trim())
     closeDialog()
     toast({tone: 'ok', title: 'Order cancelled'})
     goStart()
@@ -838,8 +847,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       time: Date.now(),
       by: point.cashier || POS_CURRENT_CASHIER,
     }
-    current.status = current.returnOf ? 'return' : 'paid'
-    current.sale = state.sale
+    completeOrder(current.number, state.sale)
     current.lines
       .filter(line => tracked(itemById(line.itemId)))
       .forEach(line => {

@@ -5,8 +5,13 @@ import {
   POS_POINTS,
   POS_ITEMS,
   POS_RETAIL_ITEMS,
-  POS_SEED_ORDERS,
 } from '../../prototype/fixtures/pos.js'
+import {
+  getOrders,
+  setLineKitchenStatus,
+  onOrdersChange,
+  lineKey: storeLineKey,
+} from './orders-store.js'
 import {
   ERROR_CLASS,
   escapeHtml,
@@ -17,46 +22,6 @@ import {intlLocale} from '../../core/locale.js'
 import {orderTotals} from './order-math.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
-
-function seededOrder(seed) {
-  const business = POS_POINTS.find(point => point.id === seed.pointId).business
-  const lines = seed.lines.map(line => {
-    const spec = {itemId: line.itemId, color: line.color || '', size: line.size || '', addons: [...(line.addons || [])], note: ''}
-    const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
-    return {...spec, discount: null, key: [spec.itemId, spec.color, spec.size, [...spec.addons].sort().join('+'), spec.note.trim()].join('|'), qty: line.qty, unit: item.price}
-  })
-  const time = Date.now() - ((seed.daysAgo || 0) * 1440 + seed.minutesAgo) * 60000
-  const created = {
-    pointId: seed.pointId,
-    number: seed.number,
-    time,
-    type: seed.type,
-    customer: seed.customer,
-    table: seed.table || '',
-    guests: seed.guests || '1',
-    status: seed.status,
-    lines,
-    discount: seed.discount ? {...seed.discount} : {type: 'percent', value: 0},
-    sale: null,
-    canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: 'Cashier', reason: seed.cancelReason || 'other', note: ''} : null,
-  }
-  if (seed.payments) {
-    const payments = seed.payments.map(payment => ({tendered: payment.amount, change: 0, ...payment}))
-    created.sale = {
-      order: created,
-      totals: orderTotals(lines, {discount: created.discount, vatRate: 0.14, vatIncluded: false}),
-      payments,
-      refunds: [],
-      change: Math.round(payments.reduce((sum, payment) => sum + payment.change, 0)),
-      offline: false,
-      time,
-      by: 'Cashier',
-    }
-  }
-  return created
-}
-
-const orders = POS_SEED_ORDERS.map(seededOrder)
 
 const TOUCH = '[.pos-touch_&]:min-h-11'
 const TOUCH_ICON = '[.pos-touch_&]:min-h-11 [.pos-touch_&]:min-w-11'
@@ -85,9 +50,7 @@ function pointById(id) {
   return POS_POINTS.find(point => point.id === id)
 }
 
-function lineKey(line) {
-  return [line.itemId, line.color || '', line.size || '', [...line.addons].sort().join('+'), line.note.trim()].join('|')
-}
+const lineKey = storeLineKey
 
 function clock(time) {
   return new Date(time).toLocaleTimeString(intlLocale(), {hour: '2-digit', minute: '2-digit'})
@@ -114,6 +77,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   }
   let mounted = false
   let unsubscribeLocale = null
+  let unsubscribeOrders = null
+  let keyAbort = null
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
@@ -121,12 +86,12 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
 
   // Get dine-in orders that are open/hold (not paid/canceled/return)
   function kitchenOrders() {
-    return orders
+    return getOrders()
       .filter(entry => {
         const point = pointById(entry.pointId)
         // Only restaurant points with dine-in orders
         if (!point || point.business !== 'restaurant') return false
-        if (!entry.type === 'dine-in') return false
+        if (entry.type !== 'dine-in') return false
         if (!['open', 'hold'].includes(entry.status)) return false
         return true
       })
@@ -195,43 +160,39 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     oscillator.stop(ctx.currentTime + 0.5)
   }
 
-  function advanceLineStatus(order, lineKey) {
-    const line = order.lines.find(l => lineKey(l) === lineKey)
+  function advanceLineStatus(order, lineKeyStr) {
+    const line = order.lines.find(l => lineKey(l) === lineKeyStr)
     if (!line) return
     const currentIndex = KITCHEN_STATUS_ORDER.indexOf(line.kitchenStatus)
     if (currentIndex < KITCHEN_STATUS_ORDER.length - 1) {
-      line.kitchenStatus = KITCHEN_STATUS_ORDER[currentIndex + 1]
-      line.kitchenStatusLabel = t(KITCHEN_STATUS_LABEL[line.kitchenStatus])
-      // Find the actual order in the orders array and update it
-      const realOrder = orders.find(o => o.number === order.number)
-      if (realOrder) {
-        const realLine = realOrder.lines.find(l => lineKey(l) === lineKey)
-        if (realLine) realLine.kitchenStatus = line.kitchenStatus
-      }
-      announce(tr('{item} is now {status}', {item: line.itemName, status: line.kitchenStatusLabel}))
+      const nextStatus = KITCHEN_STATUS_ORDER[currentIndex + 1]
+      // Update via shared store - this will notify all listeners (including POS if needed)
+      setLineKitchenStatus(order.number, lineKeyStr, nextStatus)
+      announce(tr('{item} is now {status}', {item: line.itemName, status: t(KITCHEN_STATUS_LABEL[nextStatus])}))
       playSound()
-      if (state.autoAdvance && order.lines.every(l => l.kitchenStatus === 'ready')) {
-        // All lines ready, order will show as ready on next render
-      }
-      render()
+      // Re-render will happen via store subscription
     }
   }
 
   function toggleOrderReady(order) {
-    const realOrder = orders.find(o => o.number === order.number)
+    const realOrder = getOrders().find(o => o.number === order.number)
     if (!realOrder) return
     const allReady = realOrder.lines.every(l => l.kitchenStatus === 'ready')
     if (allReady) {
       // Reset all to pending (for re-cook)
-      realOrder.lines.forEach(l => { l.kitchenStatus = 'pending' })
+      realOrder.lines.forEach(l => {
+        setLineKitchenStatus(realOrder.number, lineKey(l), 'pending')
+      })
       announce(tr('Order #{number} reset to pending', {number: order.number}))
     } else {
       // Mark all as ready
-      realOrder.lines.forEach(l => { l.kitchenStatus = 'ready' })
+      realOrder.lines.forEach(l => {
+        setLineKitchenStatus(realOrder.number, lineKey(l), 'ready')
+      })
       announce(tr('Order #{number} marked ready', {number: order.number}))
       playSound()
     }
-    render()
+    // Re-render will happen via store subscription
   }
 
   function lineDetails(line) {
@@ -361,6 +322,18 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     return `<div class="grid gap-3" role="list" aria-label="${esc(t('Kitchen orders'))}">${list.map(orderCard).join('')}</div>`
   }
 
+  // Keyboard handler (minimal for kitchen)
+  function onKeydown(event) {
+    // Close any open dialogs on Escape (future-proofing)
+    if (event.key === 'Escape') {
+      // No dialogs currently, but keep for consistency
+    }
+  }
+
+  function readControls() {
+    // Kitchen doesn't have prototype controls like POS
+  }
+
   function bindEvents() {
     // Strip events
     strip.addEventListener('click', e => {
@@ -387,15 +360,15 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       if (act === 'advance-line') {
         const orderNumber = Number(action.dataset.order)
         const lineKeyStr = action.dataset.line
-        const order = orders.find(o => o.number === orderNumber)
+        const order = getOrders().find(o => o.number === orderNumber)
         if (order) advanceLineStatus(order, lineKeyStr)
       } else if (act === 'ready-order') {
         const orderNumber = Number(action.dataset.order)
-        const order = orders.find(o => o.number === orderNumber)
+        const order = getOrders().find(o => o.number === orderNumber)
         if (order) toggleOrderReady(order)
       } else if (act === 'reset-order') {
         const orderNumber = Number(action.dataset.order)
-        const order = orders.find(o => o.number === orderNumber)
+        const order = getOrders().find(o => o.number === orderNumber)
         if (order) toggleOrderReady(order)
       }
     })
@@ -409,16 +382,44 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function mount() {
     if (mounted) return
     bindEvents()
+    // Subscribe to orders changes from POS
+    unsubscribeOrders = onOrdersChange(() => {
+      if (mounted) render()
+    })
     mounted = true
     unsubscribeLocale = locale.subscribe(render)
     render()
   }
 
-  function dispose() {
+  function deactivate() {
     if (!mounted) return
+    unsubscribeOrders?.()
     unsubscribeLocale?.()
+    keyAbort?.abort()
+    keyAbort = null
     mounted = false
+    root.remove()
   }
 
-  return {mount, dispose, root}
+  function dispose() {
+    deactivate()
+  }
+
+  return {
+    id: 'kitchen',
+    get roots() {
+      return mounted ? [root] : []
+    },
+    activate() {
+      readControls?.()
+      const pageContent = document.querySelector('.page-content')
+      if (!root.isConnected) pageContent.append(root)
+      root.hidden = false
+      mount()
+      keyAbort = new AbortController()
+      document.addEventListener('keydown', onKeydown, {signal: keyAbort.signal})
+    },
+    deactivate,
+    dispose,
+  }
 }

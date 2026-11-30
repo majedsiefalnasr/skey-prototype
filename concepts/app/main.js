@@ -1052,6 +1052,7 @@ const pageRegistry = new Map([
   ['people-record', peoplePage.recordPage],
   ['placeholder', placeholder],
   ['pos', pos],
+  ['kitchen', kitchen],
   ['signin', signin],
 ])
 
