@@ -500,6 +500,11 @@
         .profile-save-bar {
           padding-inline-end: 50px;
         }
+        /* The POS mobile pay bar ends in Pay, under the same launcher corner:
+           keep the button clear of it with the profile bar's 50px inset. */
+        [data-pos-paybar] {
+          padding-inline-end: 50px;
+        }
       }
       @media (prefers-reduced-motion: reduce) {
         #kit,
