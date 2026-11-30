@@ -25,6 +25,7 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       'people-record': '.people-record-view:not([hidden])',
       signin: '.signin-view:not([hidden])',
       notifications: '.notifications-list-view:not([hidden])',
+      reservations: '.reservations-view:not([hidden])',
     }
     const selector = selectors[currentContentViewName]
     return selector ? document.querySelector(selector) : null
@@ -64,6 +65,7 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       'people-record': '.people-record-view',
       signin: '.signin-view',
       notifications: '.notifications-list-view',
+      reservations: '.reservations-view',
     }
     const namedViews = Object.fromEntries(
       Object.entries(viewSelectors).map(([key, selector]) => {

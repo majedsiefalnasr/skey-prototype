@@ -85,6 +85,7 @@ export const NAV_TREE = [
     'POS System Management',
     'Point of Sale',
     'Kitchen Display',
+    'Reservations',
     'POS Invoice',
     'POS Return',
     'Cash Receipt Pos',
