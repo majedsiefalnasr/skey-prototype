@@ -403,7 +403,7 @@ export const POS_AR = {
 
   // Reservations screen
   'Reservations': 'الحجوزات',
-  \"Today's reservations\": 'حجوزات اليوم',
+  "Today's reservations": 'حجوزات اليوم',
   'All reservations': 'كل الحجوزات',
   Upcoming: 'القادمة',
   Arrived: 'وصل الضيوف',

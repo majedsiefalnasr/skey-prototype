@@ -304,4 +304,3 @@ export function createReservations({t, locale, toast}) {
     dispose,
   }
 }
-PYEOF
