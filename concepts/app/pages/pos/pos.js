@@ -605,7 +605,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     const {reason, note} = state.dialog
     if (!cancelReady()) return
     const current = order()
-    cancelOrderStore(current.number, reason, note.trim())
+    cancelOrderStore(current.number, reason, note.trim(), currentPoint().cashier || POS_CURRENT_CASHIER)
     closeDialog()
     toast({tone: 'ok', title: 'Order cancelled'})
     goStart()

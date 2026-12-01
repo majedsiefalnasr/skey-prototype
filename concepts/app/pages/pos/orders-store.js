@@ -6,8 +6,11 @@ import {
   POS_RETAIL_ITEMS,
   POS_SEED_ORDERS,
   POS_CUSTOMERS,
+  POS_VAT_RATE,
+  POS_PRICES_INCLUDE_VAT,
+  POS_CURRENT_CASHIER,
 } from '../../prototype/fixtures/pos.js'
-import {orderTotals} from './order-math.js'
+import {orderTotals, round} from './order-math.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 
@@ -31,19 +34,19 @@ function seededOrder(seed) {
     lines,
     discount: seed.discount ? {...seed.discount} : {type: 'percent', value: 0},
     sale: null,
-    canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: 'Cashier', reason: seed.cancelReason || 'other', note: ''} : null,
+    canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
   }
   if (seed.payments) {
     const payments = seed.payments.map(payment => ({tendered: payment.amount, change: 0, ...payment}))
     created.sale = {
       order: created,
-      totals: orderTotals(lines, {discount: created.discount, vatRate: 0.14, vatIncluded: false}),
+      totals: orderTotals(lines, {discount: created.discount, vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business]}),
       payments,
       refunds: [],
-      change: Math.round(payments.reduce((sum, payment) => sum + payment.change, 0)),
+      change: round(payments.reduce((sum, payment) => sum + payment.change, 0)),
       offline: false,
       time,
-      by: 'Cashier',
+      by: POS_CURRENT_CASHIER,
     }
   }
   return created
@@ -195,11 +198,11 @@ export function resumeOrder(number) {
   return order
 }
 
-export function cancelOrder(number, reason, note) {
+export function cancelOrder(number, reason, note, by = POS_CURRENT_CASHIER) {
   const order = orders.find(o => o.number === number)
   if (!order) return null
   order.status = 'canceled'
-  order.canceled = {time: Date.now(), by: 'Cashier', reason, note}
+  order.canceled = {time: Date.now(), by, reason, note}
   notify('canceled', {order, reason, note})
   return order
 }
