@@ -234,7 +234,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     }).join('')
 
     return `
-      <article class="${PANEL} flex flex-col overflow-hidden" data-order="${esc(order.number)}">
+      <article class="${PANEL} ${FOCUS_RING} flex flex-col overflow-hidden" data-order="${esc(order.number)}" tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
@@ -340,7 +340,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       if (act === 'filter') {
         state.filter = action.dataset.filter
         render()
-        strip.querySelector(`[data-filter="${state.filter}"]`).focus()
       } else if (act === 'sound') {
         state.sound = !state.sound
         render()
@@ -370,8 +369,25 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   }
 
   function render() {
+    const held = document.activeElement?.closest('[data-action], article[data-order]')
+    const byKeyboard = held?.matches(':focus-visible')
     strip.innerHTML = stripMarkup()
     ordersRegion.innerHTML = ordersMarkup()
+    if (held && !held.isConnected) restoreFocus(held.dataset, byKeyboard)
+  }
+
+  // Redrawing removes the focused control. Focus returns to it, else to its
+  // order card, else to the chosen filter, and never to another action.
+  // The page follows only for keyboard users.
+  function restoreFocus({action, filter, order, line}, byKeyboard) {
+    const same = [...root.querySelectorAll('[data-action]')].find(
+      ({dataset}) => dataset.action === action && dataset.filter === filter && dataset.order === order && dataset.line === line,
+    )
+    const target =
+      same ||
+      ordersRegion.querySelector(`article[data-order="${order}"]`) ||
+      strip.querySelector(`[data-filter="${state.filter}"]`)
+    target.focus({preventScroll: !byKeyboard})
   }
 
   function mount() {

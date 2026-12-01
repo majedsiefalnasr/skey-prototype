@@ -9,6 +9,12 @@ async function openKitchen(page) {
 const line = (page, index) => page.locator('.kitchen-view article[data-order="1041"] li').nth(index)
 const status = (page, index) => line(page, index).locator('.badge')
 const step = (page, index) => line(page, index).locator('[data-action="advance-line"]')
+const card = (page, number) => page.locator(`.kitchen-view article[data-order="${number}"]`)
+const pressWithKeyboard = async (page, control) => {
+  await control.focus()
+  await page.keyboard.press('Enter')
+}
+const scrolled = page => page.evaluate(() => Math.max(window.scrollY, ...Array.from(document.querySelectorAll('*'), element => element.scrollTop)))
 const missingIcons = page =>
   page.locator('.kitchen-view use').evaluateAll(uses => [...new Set(uses.map(use => use.getAttribute('href')).filter(href => !document.querySelector(href)))])
 
@@ -48,10 +54,58 @@ test('every icon is drawn, and the page names itself in English', async ({page})
 test('choosing a filter from the keyboard keeps focus on it', async ({page}) => {
   await openKitchen(page)
   const ready = page.locator('.kitchen-view [data-filter="ready"]')
-  await ready.focus()
-  await page.keyboard.press('Enter')
+  await pressWithKeyboard(page, ready)
   await expect(ready).toHaveAttribute('aria-pressed', 'true')
   await expect(ready).toBeFocused()
+})
+
+test('the sound switch keeps keyboard focus', async ({page}) => {
+  await openKitchen(page)
+  const sound = page.locator('.kitchen-view [data-action="sound"]')
+  await pressWithKeyboard(page, sound)
+  await expect(sound).toHaveAttribute('aria-pressed', 'false')
+  await expect(sound).toBeFocused()
+})
+
+test('a line button keeps focus until the line is ready, then its card takes it', async ({page}) => {
+  await openKitchen(page)
+  await pressWithKeyboard(page, step(page, 0))
+  await expect(status(page, 0)).toHaveText('Preparing')
+  await expect(step(page, 0)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(status(page, 0)).toHaveText('Ready')
+  await expect(card(page, 1041)).toBeFocused()
+})
+
+test('marking a whole order ready or resetting it leaves focus on its card, never on the opposite button', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 500})
+  await openKitchen(page)
+  await pressWithKeyboard(page, card(page, 1041).locator('[data-action="ready-order"]'))
+  await expect(card(page, 1041)).toBeFocused()
+  await expect(card(page, 1041)).toBeInViewport()
+  await pressWithKeyboard(page, card(page, 1041).locator('[data-action="reset-order"]'))
+  await expect(card(page, 1041)).toBeFocused()
+})
+
+test('focus moves to the chosen filter when the card leaves it', async ({page}) => {
+  await openKitchen(page)
+  const pending = page.locator('.kitchen-view [data-filter="pending"]')
+  await pending.click()
+  await pressWithKeyboard(page, card(page, 1041).locator('[data-action="ready-order"]'))
+  await expect(card(page, 1041)).toHaveCount(0)
+  await expect(pending).toBeFocused()
+})
+
+test('a pointer press neither scrolls after the card nor draws a focus ring', async ({page}) => {
+  await page.setViewportSize({width: 1280, height: 500})
+  await openKitchen(page)
+  const ready = card(page, 1041).locator('[data-action="ready-order"]')
+  await ready.scrollIntoViewIfNeeded()
+  const before = await scrolled(page)
+  await ready.click()
+  await expect(card(page, 1041).locator('[data-action="reset-order"]')).toBeVisible()
+  expect(await scrolled(page)).toBe(before)
+  expect(await page.evaluate(() => document.activeElement.matches(':focus-visible'))).toBe(false)
 })
 
 test('the chosen filter stays readable', async ({page}) => {

@@ -1,6 +1,6 @@
 # Point of Sale prototype
 
-Status: fifth slice (Kitchen Display and a Reservations screen) in progress, with open defects listed under Known defects. The fourth slice (returns and exchanges at the clothing store) is the last one written up for design review. Each point has a business type: restaurant or retail.
+Status: fifth slice (Kitchen Display and a Reservations screen) in progress. The fourth slice (returns and exchanges at the clothing store) is the last one written up for design review. Each point has a business type: restaurant or retail.
 Reached from the sidebar leaves under POS System Management: Point of Sale (`/pos-system-management/point-of-sale`), Kitchen Display (`/pos-system-management/kitchen`) and Reservations (`/pos-system-management/reservations`).
 Terms (Branch, Point of sale, Business type, Shift, Order, Order type, Order status, Held order, Floor, Table, Variant, Barcode, Stock, Line discount, Return, Exchange, Return reason, Restock, Touch mode) are defined in `GLOSSARY.md`.
 
@@ -32,6 +32,8 @@ A retail point uses the same order screen. It has no tables and no dine in, open
 One card per open or held dine-in order of a restaurant point, with table, guests, time, point, and each line with its options and kitchen note. A line goes Pending, Preparing, Ready, one step at a time, or the whole order is marked ready or reset. The strip counts orders per status, filters by status, and has a sound switch. A paid or cancelled order leaves the screen, whether or not its lines are ready.
 
 The Point of Sale and the Kitchen Display read the same in-memory orders (`concepts/app/pages/pos/orders-store.js`).
+
+Keyboard focus stays on the pressed button. If the button goes away (a ready line, Mark ready, Reset), focus moves to its order card, so a second Enter never triggers another action. If the card leaves the chosen filter, focus moves to that filter. A mouse or touch press does not scroll the screen after the card.
 
 ### Reservations
 
@@ -114,12 +116,6 @@ Under Point of Sale: Device has a touch screen, Touch mode, Offline, Card is dec
 - Visibility of system status: connection, waiting-to-sync count, remaining amount and change are always visible.
 - Error prevention: Pay is disabled for an empty order, the table is required for dine in, cancelling an order or returning items needs a reason, a move only offers free tables, sizes or products with no stock cannot be chosen, and a return cannot exceed what is left to return.
 - Peak-end rule: a sale ends on a clear done screen with change and one large New order.
-
-## Known defects
-
-Marked "from code" where not exercised in the browser.
-
-- **Kitchen button focus.** The sound switch and the buttons on order cards redraw their part of the screen, so keyboard focus leaves the button (from code).
 
 ## Known limits
 
