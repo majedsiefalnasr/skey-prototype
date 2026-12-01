@@ -45,6 +45,15 @@ test('every icon is drawn, and the page names itself in English', async ({page})
   expect(await missingIcons(page)).toEqual([])
 })
 
+test('choosing a filter from the keyboard keeps focus on it', async ({page}) => {
+  await openKitchen(page)
+  const ready = page.locator('.kitchen-view [data-filter="ready"]')
+  await ready.focus()
+  await page.keyboard.press('Enter')
+  await expect(ready).toHaveAttribute('aria-pressed', 'true')
+  await expect(ready).toBeFocused()
+})
+
 test('the chosen filter stays readable', async ({page}) => {
   await openKitchen(page)
   const contrast = () =>

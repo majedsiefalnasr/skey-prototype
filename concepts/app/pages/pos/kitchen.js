@@ -340,6 +340,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       if (act === 'filter') {
         state.filter = action.dataset.filter
         render()
+        strip.querySelector(`[data-filter="${state.filter}"]`).focus()
       } else if (act === 'sound') {
         state.sound = !state.sound
         render()

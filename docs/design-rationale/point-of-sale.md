@@ -119,7 +119,7 @@ Under Point of Sale: Device has a touch screen, Touch mode, Offline, Card is dec
 
 Marked "from code" where not exercised in the browser.
 
-- **Kitchen filter focus.** Choosing a filter redraws the strip, so keyboard focus leaves the filter (from code).
+- **Kitchen button focus.** The sound switch and the buttons on order cards redraw their part of the screen, so keyboard focus leaves the button (from code).
 
 ## Known limits
 
