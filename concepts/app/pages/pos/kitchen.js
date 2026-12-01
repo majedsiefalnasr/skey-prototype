@@ -32,9 +32,9 @@ const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4'
 // Status progression: pending → preparing → ready
 const KITCHEN_STATUS_ORDER = ['pending', 'preparing', 'ready']
 const KITCHEN_STATUS_LABEL = {
-  pending: 'قيد الانتظار',
-  preparing: 'قيد التحضير',
-  ready: 'جاهز',
+  pending: 'Pending',
+  preparing: 'Preparing',
+  ready: 'Ready',
 }
 const KITCHEN_STATUS_TONE = {
   pending: 'warn',
@@ -52,8 +52,8 @@ function pointById(id) {
 
 const lineKey = storeLineKey
 
-function clock(time) {
-  return new Date(time).toLocaleTimeString(intlLocale(), {hour: '2-digit', minute: '2-digit'})
+function clock(time, language) {
+  return new Date(time).toLocaleTimeString(intlLocale(language), {hour: '2-digit', minute: '2-digit'})
 }
 
 export function createKitchen({t, locale, formatDate = value => value, toast, trapFocus, releaseFocus}) {
@@ -73,7 +73,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     filter: 'all', // all, pending, preparing, ready
     station: 'all', // all, grill, fryer, cold, drinks
     sound: true,
-    autoAdvance: true, // auto-advance item status when all items in order are ready
   }
   let mounted = false
   let unsubscribeLocale = null
@@ -163,12 +162,12 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function advanceLineStatus(order, lineKeyStr) {
     const line = order.lines.find(l => lineKey(l) === lineKeyStr)
     if (!line) return
-    const currentIndex = KITCHEN_STATUS_ORDER.indexOf(line.kitchenStatus)
+    const currentIndex = KITCHEN_STATUS_ORDER.indexOf(line.kitchenStatus || 'pending')
     if (currentIndex < KITCHEN_STATUS_ORDER.length - 1) {
       const nextStatus = KITCHEN_STATUS_ORDER[currentIndex + 1]
       // Update via shared store - this will notify all listeners (including POS if needed)
       setLineKitchenStatus(order.number, lineKeyStr, nextStatus)
-      announce(tr('{item} is now {status}', {item: line.itemName, status: t(KITCHEN_STATUS_LABEL[nextStatus])}))
+      announce(tr('{item} is now {status}', {item: t(itemById(line.itemId).name), status: t(KITCHEN_STATUS_LABEL[nextStatus])}))
       playSound()
       // Re-render will happen via store subscription
     }
@@ -226,7 +225,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
             <span class="badge ${statusTone} whitespace-nowrap">${esc(statusLabel)}</span>
             ${canAdvance ? `
               <button type="button" class="lbtn pri ${TOUCH}" data-action="advance-line" data-order="${esc(order.number)}" data-line="${esc(key)}" aria-label="${esc(tr('Mark {item} as {nextStatus}', {item: line.itemName, nextStatus: t(KITCHEN_STATUS_LABEL[KITCHEN_STATUS_ORDER[KITCHEN_STATUS_ORDER.indexOf(status) + 1]])}))}">
-                ${icon(KITCHEN_STATUS_ORDER.indexOf(status) === 0 ? 'i-play' : 'i-check', 14)}
+                ${icon(KITCHEN_STATUS_ORDER.indexOf(status) === 0 ? 'i-flame' : 'i-check', 14)}
               </button>
             ` : ''}
           </div>
@@ -243,9 +242,9 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           </div>
           <div class="flex flex-wrap items-center gap-2 text-small text-muted">
             ${order.table ? `${icon('i-grid', 14)}${esc(tr('Table {table}', {table: order.table}))}` : ''}
-            ${order.guests ? `${icon('i-users', 14)}${esc(tr('{count} guests', {count: order.guests}))}` : ''}
-            ${icon('i-clock', 14)}${esc(clock(order.time))}
-            ${icon('i-map-pin', 14)}${esc(order.pointName)}
+            ${order.guests ? `${icon('i-user', 14)}${esc(tr('{count} guests', {count: order.guests}))}` : ''}
+            ${icon('i-clock', 14)}${esc(clock(order.time, locale.getLocale()))}
+            ${icon('i-location', 14)}${esc(order.pointName)}
           </div>
         </header>
         <ul class="m-0 list-none p-0 flex-1 overflow-auto" aria-label="${esc(tr('Items for order #{number}', {number: order.number}))}">
@@ -256,11 +255,11 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           <div class="flex items-center gap-2">
             ${order.status !== 'ready' ? `
               <button type="button" class="lbtn pri ${TOUCH}" data-action="ready-order" data-order="${esc(order.number)}" aria-label="${esc(tr('Mark order #{number} as ready', {number: order.number}))}">
-                ${icon('i-check-circle', 14)}${esc(t('Mark ready'))}
+                ${icon('i-check', 14)}${esc(t('Mark ready'))}
               </button>
             ` : `
               <button type="button" class="lbtn out ${TOUCH}" data-action="reset-order" data-order="${esc(order.number)}" aria-label="${esc(tr('Reset order #{number} to pending', {number: order.number}))}">
-                ${icon('i-rotate-ccw', 14)}${esc(t('Reset'))}
+                ${icon('i-undo', 14)}${esc(t('Reset'))}
               </button>
             `}
           </div>
@@ -275,17 +274,18 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const readyCount = kitchenOrders().filter(o => o.status === 'ready').length
     const soundLabel = t(state.sound ? 'Mute alerts' : 'Enable alerts')
     const soundIcon = state.sound ? 'i-bell' : 'i-bell-off'
-    const autoLabel = t(state.autoAdvance ? 'Auto-advance: on' : 'Auto-advance: off')
     return `
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2 ${PANEL} px-3 py-2">
-        <nav class="crumbs" aria-label="Breadcrumb">
-          <a href="/" data-home-link>${esc(t('Home'))}</a>
-          <span class="sep">›</span>
-          <span>${esc(t('POS System Management'))}</span>
-          <span class="sep">›</span>
-          <span aria-current="page">${esc(t('Kitchen Display'))}</span>
-        </nav>
-        <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Kitchen Display System'))}</h1>
+        <div class="min-w-0">
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="/" data-home-link>${esc(t('Home'))}</a>
+            <span class="sep">›</span>
+            <span>${esc(t('POS System Management'))}</span>
+            <span class="sep">›</span>
+            <span aria-current="page">${esc(t('Kitchen Display'))}</span>
+          </nav>
+          <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Kitchen Display System'))}</h1>
+        </div>
         <div class="ms-auto flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-2 text-small text-muted">
             <span class="badge warn">${pendingCount}</span>
@@ -294,16 +294,13 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           </div>
           <div class="flex items-center gap-2 [&_button]:whitespace-nowrap [.pos-touch_&_button]:min-h-11">
             ${['all', 'pending', 'preparing', 'ready'].map(f => `
-              <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} ${state.filter === f ? 'bg-[var(--accent)] text-accent border-[var(--accent)]' : ''}" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
+              <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
                 ${esc(t({all: 'All', pending: 'Pending', preparing: 'Preparing', ready: 'Ready'}[f]))}
               </button>
             `).join('')}
           </div>
           <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} ${TOUCH_ICON}" data-action="sound" aria-pressed="${state.sound}" aria-label="${esc(soundLabel)}">
             ${icon(soundIcon, 14)}
-          </button>
-          <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH}" data-action="auto-advance" aria-pressed="${state.autoAdvance}" aria-label="${esc(autoLabel)}">
-            ${icon('i-zap', 14)}${esc(autoLabel)}
           </button>
         </div>
       </div>
@@ -314,7 +311,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const list = filteredOrders()
     if (!list.length) {
       return sectionMessage({
-        iconName: 'i-check-circle',
+        iconName: 'i-check',
         title: t('All caught up'),
         body: t('No orders waiting in the kitchen.'),
       })
@@ -345,9 +342,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         render()
       } else if (act === 'sound') {
         state.sound = !state.sound
-        render()
-      } else if (act === 'auto-advance') {
-        state.autoAdvance = !state.autoAdvance
         render()
       }
     })
@@ -381,7 +375,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
 
   function mount() {
     if (mounted) return
-    bindEvents()
     // Subscribe to orders changes from POS
     unsubscribeOrders = onOrdersChange(() => {
       if (mounted) render()
@@ -404,6 +397,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function dispose() {
     deactivate()
   }
+
+  bindEvents()
 
   return {
     id: 'kitchen',
