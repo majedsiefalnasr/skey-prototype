@@ -44,7 +44,7 @@ export function holdFocus(box, onEscape) {
 
 export function createConfirm() {
   const root = () => document.getElementById('collab-confirm')
-  return function confirm({title, body = '', confirmLabel = 'Confirm', tone = 'default'}) {
+  return function confirm({title, body = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel', tone = 'default'}) {
     const dialog = root()
     if (!dialog) return Promise.resolve(false)
     const box = dialog.querySelector('[data-confirm-box]')
@@ -53,6 +53,8 @@ export function createConfirm() {
     dialog.querySelector('#collab-confirm-title').textContent = t(title)
     dialog.querySelector('#collab-confirm-body').textContent = t(body)
     ok.textContent = t(confirmLabel)
+    cancel.textContent = t(cancelLabel)
+    cancel.dataset.i18n = cancelLabel
     /* The shared popup shell tones itself from the .dlg's data-tone: a
        danger confirm repaints its border and the primary button. */
     box.dataset.tone = tone === 'danger' ? 'danger' : 'default'

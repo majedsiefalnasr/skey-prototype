@@ -6,6 +6,7 @@ import {
   POS_RETAIL_ITEMS,
   POS_SEED_ORDERS,
   POS_CUSTOMERS,
+  POS_TABLE_PLAN,
   POS_VAT_RATE,
   POS_PRICES_INCLUDE_VAT,
   POS_CURRENT_CASHIER,
@@ -70,6 +71,7 @@ function lineKey(line) {
 // Initialize with seed data
 let orders = POS_SEED_ORDERS.map(seededOrder)
 let nextNumber = Math.max(...orders.map(o => o.number)) + 1
+const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
 
 // Event system for real-time updates
 const listeners = new Set()
@@ -86,6 +88,10 @@ function subscribe(fn) {
 }
 
 // Public API
+export function getTablePlan() {
+  return tablePlan
+}
+
 export function getOrders() {
   return orders
 }

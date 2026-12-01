@@ -826,7 +826,7 @@ const forYou = createForYou({t})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
 const pos = createPos({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
-const reservations = createReservations({t, locale, toast})
+const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args)})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session
    control through the same change event a manual toggle produces, so the

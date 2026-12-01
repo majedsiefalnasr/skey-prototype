@@ -35,7 +35,6 @@ import {
   POS_RETURN_REASONS,
   POS_RETURN_STATES,
   POS_SEED_ORDERS,
-  POS_TABLE_PLAN,
   POS_UNKNOWN_BARCODE,
   POS_VAT_RATE,
   posVariants,
@@ -77,6 +76,7 @@ import {
 import {tablesMarkup} from './tables.js'
 import {
   getOrders,
+  getTablePlan,
   getOrderByNumber,
   getOrdersByPoint,
   createOrder,
@@ -161,7 +161,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   const points = POS_POINTS.map(point => ({...point}))
   const orders = getOrders()
-  const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
+  const tablePlan = getTablePlan()
   const onHand = new Map(POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => [variantKey(item.id, variant.color, variant.size), variant.stock])))
   const barcodes = new Map(POS_RETAIL_ITEMS.flatMap(item => posVariants(item).map(variant => [variant.barcode, {itemId: item.id, color: variant.color, size: variant.size}])))
   let scanIndex = 0
@@ -696,13 +696,42 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
 
   // "Guests arrived" seats the booking's guests and ends the booking;
   // "Seat other guests" keeps it for later.
-  function seatReservation(arrived) {
-    const table = tablePlan.find(entry => entry.id === state.dialog.table)
+  function seatReservation(arrived, id = state.dialog.table) {
+    const table = tablePlan.find(entry => entry.id === id)
     const booking = table.reservation
     closeDialog()
     if (arrived) table.reservation = null
     const seated = seatAt(table.id, arrived ? {customer: booking.name, guests: booking.guests} : {})
     if (arrived && !seated.lines.length) seated.booking = {table: table.id, reservation: booking}
+  }
+
+  // The Reservations screen hands over to the tables of a dine-in point: the
+  // one the cashier is selling at, else their own. A payment already taken
+  // keeps the cashier on it.
+  function enterTables() {
+    if (state.screen === 'payment' && state.payment.payments.length) {
+      render()
+      toast({tone: 'info', title: 'Payments were taken. Finish or remove them first.'})
+      return false
+    }
+    const point = [currentPoint(), ...points].find(entry => entry?.status === 'mine' && hasTables(entry))
+    dropEmptyOrder()
+    if (state.pointId !== point.id) state.orderNumber = null
+    Object.assign(state, {pointId: point.id, screen: 'tables', moving: null, payment: null, sale: null})
+    return true
+  }
+
+  function showTables() {
+    if (enterTables()) render({focus: 'reserve-new'})
+  }
+
+  // The booked guests get an order of their own, never one the cashier had
+  // open without a table.
+  function seatArrivingGuests(id) {
+    if (!enterTables()) return
+    state.orderNumber = null
+    state.floor = tablePlan.find(entry => entry.id === id).floor
+    seatReservation(true, id)
   }
 
   function cancelReservation() {
@@ -2266,7 +2295,7 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
     get roots() {
       return mounted ? [root] : []
     },
-    activate() {
+    activate(data) {
       readControls()
       const pageContent = document.querySelector('.page-content')
       if (!root.isConnected) pageContent.append(root)
@@ -2275,7 +2304,9 @@ export function createPos({t, locale, formatCurrency, formatDate = value => valu
       keyAbort = new AbortController()
       document.addEventListener('keydown', onKeydown, {signal: keyAbort.signal})
       stripSize.observe(strip)
-      render()
+      if (data?.seatTable) seatArrivingGuests(data.seatTable)
+      else if (data?.showTables) showTables()
+      else render()
       unsubscribeLocale ??= locale.subscribe(() => render())
     },
     deactivate() {
