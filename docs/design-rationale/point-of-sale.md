@@ -1,7 +1,7 @@
 # Point of Sale prototype
 
-Status: fourth slice (returns and exchanges at the clothing store), for design review. Each point has a business type: restaurant or retail.
-Reached from the sidebar leaf POS System Management > Point of Sale (`/pos-system-management/point-of-sale`).
+Status: fifth slice (Kitchen Display and a Reservations screen) in progress, with open defects listed under Known defects. The fourth slice (returns and exchanges at the clothing store) is the last one written up for design review. Each point has a business type: restaurant or retail.
+Reached from the sidebar leaves under POS System Management: Point of Sale (`/pos-system-management/point-of-sale`), Kitchen Display (`/pos-system-management/kitchen`) and Reservations (`/pos-system-management/reservations`).
 Terms (Branch, Point of sale, Business type, Shift, Order, Order type, Order status, Held order, Floor, Table, Variant, Barcode, Stock, Line discount, Return, Exchange, Return reason, Restock, Touch mode) are defined in `GLOSSARY.md`.
 
 ## References
@@ -26,6 +26,23 @@ Terms (Branch, Point of sale, Business type, Shift, Order, Order type, Order sta
 7. **Refund.** When the return or exchange owes the customer money, Pay becomes Refund and opens the bill beside the refund split: no keypad, one row per method with its amount. When the new items cost more, Pay takes the difference on the usual payment screen; when they cost the same, Complete exchange. The done screen shows what was refunded or paid, who did it and when, and the reason.
 
 A retail point uses the same order screen. It has no tables and no dine in, opens on Products, and its order types are In store and Delivery. Product tiles show their colours as dots and a stock badge when few are left.
+
+### Kitchen Display
+
+One card per open or held dine-in order of a restaurant point, with table, guests, time, point, and each line with its options and kitchen note. A line goes Pending, Preparing, Ready, one step at a time, or the whole order is marked ready or reset. The strip counts orders per status, filters by status, and has a sound switch. A paid or cancelled order leaves the screen, whether or not its lines are ready.
+
+The Point of Sale and the Kitchen Display read the same in-memory orders (`concepts/app/pages/pos/orders-store.js`).
+
+### Reservations
+
+One card per table booking, in time order, with table, time, guests, floor, name, phone and note. The strip filters by floor. A booking has no status of its own: it ends when its guests arrive or it is cancelled, as in `GLOSSARY.md`.
+
+- **Guests arrived** opens the Point of Sale and does what the same button does on a reserved table: a new order for that table with the booking's name and guest count, and the booking ends. The order opens at the dine-in point the cashier is selling at, else at their own. An order they had open without a table stays in Orders and is not given to the arriving guests. If a payment was already taken on the order being paid, the cashier stays on it and the booking is kept.
+- A booked table with an open order reads Occupied, and Guests arrived is disabled until the table is free.
+- **Cancel** asks in the shell confirm dialog.
+- A floor with no booking offers **Reserve table**, which opens the tables screen of the Point of Sale with New reservation focused. Bookings are made there only, so there is one booking form.
+
+The Point of Sale and the Reservations screen share one in-memory table plan (`getTablePlan()` in `orders-store.js`), so a booking made or cancelled in one shows in the other.
 
 ## Placement of primary actions
 
@@ -98,12 +115,18 @@ Under Point of Sale: Device has a touch screen, Touch mode, Offline, Card is dec
 - Error prevention: Pay is disabled for an empty order, the table is required for dine in, cancelling an order or returning items needs a reason, a move only offers free tables, sizes or products with no stock cannot be chosen, and a return cannot exceed what is left to return.
 - Peak-end rule: a sale ends on a clear done screen with change and one large New order.
 
+## Known defects
+
+Marked "from code" where not exercised in the browser.
+
+- **Kitchen filter focus.** Choosing a filter redraws the strip, so keyboard focus leaves the filter (from code).
+
 ## Known limits
 
 - Data is sample data in memory; nothing is saved, printed or synced.
 - Stock lives in memory and goes down when an order is paid. A held order does not reserve its items.
-- The kitchen (sending orders, ready status) is a later slice. Returns at restaurant points, store credit, returns without a receipt and manager approval are not modelled.
+- The kitchen has no explicit send step and does not report ready status back to the order screen. Returns at restaurant points, store credit, returns without a receipt and manager approval are not modelled.
 - Retail categories other than All and Favorite have no icons.
 - The floor plan is hand-placed sample data on an 8-column grid. Editing the layout and joining or merging tables are not modelled.
-- One booking per table for the day: no timeline, no overlap check against the booking time, and no reminder when it comes. A booking on a table seated with other guests is not shown again until the table is free. A reservation can be made from the tables screen only, not changed after it is saved.
+- One booking per table for the day: no timeline, no overlap check against the booking time, and no reminder when it comes. A booking on a table seated with other guests does not show on the tables screen until the table is free. A reservation can be made from the tables screen only, not changed after it is saved.
 - Cashier and customer names are sample names and are not translated; the UI copy and menu are.
