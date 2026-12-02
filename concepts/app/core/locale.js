@@ -671,13 +671,8 @@ export function createLocale() {
         }
         function formatLocaleCurrency(amount, currencyCode = 'EGP') {
           const value = Number(amount) || 0
-          if (appLocale === 'ar')
-            return new Intl.NumberFormat(intlLocale(appLocale), {
-              style: 'currency',
-              currency: currencyCode,
-              currencyDisplay: 'code',
-            }).format(value)
-          return `${value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${currencyCode}`
+          const text = `${value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${currencyCode}`
+          return appLocale === 'ar' ? `\u2066${text}\u2069` : text
         }
 
   const subscribers = new Set()

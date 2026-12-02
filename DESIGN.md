@@ -231,6 +231,10 @@ Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arab
 
 Why: keypads, barcode scanners, receipts, card terminals and e-invoices use Latin digits, so a cashier types and reads one script. Mixing scripts on one screen, such as an order number in Latin next to an amount in Arabic-Indic, is the defect to avoid; every localization guide checked agrees on one script per product. Use in the region is mixed: both scripts are used in Egypt and Saudi Arabia, with Latin growing in digital products. Odoo shows Arabic-Indic digits for some Arabic locales, and its users often ask how to switch them to Latin. Not measured with users.
 
+### Amounts
+
+Decided on 2026-12-02 (#74). An amount reads the same in English and Arabic: the number, then the currency code, with the minus sign on the left of the number (`-35.00 EGP`). In Arabic `formatCurrency` wraps the amount in a left-to-right isolate, so the page direction does not move the code to the left of the number. An amount written by hand must go through `formatCurrency`; the Invoices summary does so when the language changes. Invoices Statistics still writes `EGP 15,300.00` in English, with the code first, and is not changed here.
+
 ## Responsive breakpoints
 
 ADS breakpoints, from `UNSAFE_BREAKPOINTS_CONFIG` in `@atlaskit/primitives` 22.8.0:
