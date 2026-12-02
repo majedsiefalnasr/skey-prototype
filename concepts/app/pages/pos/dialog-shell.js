@@ -30,8 +30,8 @@ export function keypadMarkup(t, action, {decimal = true} = {}) {
     key === '.' && !decimal
       ? '<span aria-hidden="true"></span>'
       : key === 'back'
-      ? `<button type="button" class="lbtn out min-h-12 justify-center" data-action="${action}" data-key="back" data-fk="key-back" aria-label="${escapeHtml(t('Delete digit'))}">⌫</button>`
-      : `<button type="button" class="lbtn out min-h-12 justify-center text-heading tabular-nums" data-action="${action}" data-key="${key}" data-fk="key-${key}">${key}</button>`
+      ? `<button type="button" class="lbtn out lg justify-center" data-action="${action}" data-key="back" data-fk="key-back" aria-label="${escapeHtml(t('Delete digit'))}">⌫</button>`
+      : `<button type="button" class="lbtn out lg justify-center text-heading tabular-nums" data-action="${action}" data-key="${key}" data-fk="key-${key}">${key}</button>`
   ).join('')
   return `<div class="grid grid-cols-3 gap-2" dir="ltr" role="group" aria-label="${escapeHtml(t('Keypad'))}">${keys}</div>`
 }

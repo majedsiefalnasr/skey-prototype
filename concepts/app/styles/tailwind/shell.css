@@ -361,6 +361,15 @@
     background: var(--danger-soft-bg);
     border-color: var(--danger);
   }
+  /* The large size: 48px, on touch too. The touch rule sets every button to
+     44px, and this layer comes after the utilities, so a `min-h-*` class
+     loses to it. `.lbtn.lg` is in the same layer and, at (0,2,0), outranks
+     the touch rule, whose `:where()` has no specificity. Only the main
+     selling actions use it (Pay, Complete sale, the refund Take button and
+     the keypad keys, see DESIGN.md). */
+  .lbtn.lg {
+    min-height: var(--ds-space-600);
+  }
   /* Tooltips stay out of layout until they are shown: an absolutely
      positioned `.tip` that merely sits at `opacity: 0` still contributes
      to a scrollport's scroll height, so the last row/footer of a scrolling

@@ -104,14 +104,15 @@ test('a second tap after a part payment does not take the rest', async ({page}, 
 
 test('a wide screen holds the order screen, and the menu and the order scroll on their own', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'a wide window')
+  await page.setViewportSize({width: 1440, height: 760})
   await openOrder(page)
   for (let index = 0; index < 9; index++) await addItem(page, index)
   expect(await pageOverflow(page)).toBe(0)
   await expect(page.locator('#pos-pay')).toBeInViewport()
   await expect(page.locator('[data-pos-line]').last()).toBeInViewport()
   const items = page.locator('.pos-view [data-pos-items]')
-  const scrolled = await items.evaluate(node => (node.scrollTop = node.scrollHeight))
-  expect(scrolled).toBeGreaterThan(0)
+  expect(await items.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0)
+  await items.evaluate(node => (node.scrollTop = node.scrollHeight))
   await act(page, 'item').last().click()
   const save = page.locator('[data-pos-dialog] [data-action="dialog-save"]')
   if (await save.isVisible()) await save.click()
