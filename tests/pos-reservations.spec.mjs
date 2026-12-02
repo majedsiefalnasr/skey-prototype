@@ -1,12 +1,18 @@
 import {test, expect} from '@playwright/test'
+import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {restaurantScreen} from './support/restaurant-screen.mjs'
 
 async function openReservations(page) {
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  // A user who already has a PIN is not offered one on opening a shift.
+  await page.addInitScript(email => {
+    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
+  }, CURRENT_USER.email)
   await page.goto('/pos-system-management/reservations')
   await expect(page.locator('.reservations-view article').first()).toBeVisible()
 }
 
-const screen = (page, name) => page.getByRole('button', {name, exact: true}).click()
+const screen = (page, name) => (['Reservations', 'Chef display'].includes(name) ? restaurantScreen(page, name) : page.getByRole('button', {name, exact: true}).click())
 const booking = (page, table) => page.locator(`.reservations-view article[data-table="${table}"]`)
 const floor = page => page.locator('.reservations-view [data-action="floor"]')
 const arrive = (page, table) => booking(page, table).locator('[data-action="arrive"]').click()
@@ -36,7 +42,7 @@ test('the floor filter names its floor and moves one floor per press after retur
   await expect(floor(page)).toHaveText('Floor: All floors')
   await floor(page).click()
   await expect(floor(page)).toHaveText('Floor: 1st floor')
-  await screen(page, 'Kitchen Display')
+  await screen(page, 'Chef display')
   await screen(page, 'Reservations')
   await floor(page).click()
   await expect(floor(page)).toHaveText('Floor: 2nd floor')
@@ -76,7 +82,7 @@ test('guests arrived seats them in an order at the point of sale and ends the bo
   await arrive(page, 'A9')
   await expect(page).toHaveURL(/\/pos-system-management\/point-of-sale$/)
   await expect(page.locator('#pos-table')).toHaveValue('A9')
-  await expect(page.locator('#pos-customer')).toHaveValue('Heba Mostafa')
+  await expect(page.locator('#pos-customer option:checked')).toHaveText('Heba Mostafa')
   await expect(page.locator('#pos-guests')).toHaveValue('6')
   await screen(page, 'Reservations')
   await expect(booking(page, 'A9')).toHaveCount(0)
@@ -92,14 +98,27 @@ test('leaving the seated order without an item gives the booking back', async ({
   await expect(booking(page, 'A9')).toBeVisible()
 })
 
-test('guests arriving while selling at a shop opens the dine-in point', async ({page}) => {
+test('guests arriving while the shift is at a shop wait for a dine-in shift', async ({page}) => {
   await openReservations(page)
   await screen(page, 'Point of Sale')
+  // A cashier holds one open shift, so the seeded one is closed first.
+  await page.locator('[data-fk="close-mine"]').click()
+  await page.locator('[data-action="shift-transfer"]').click()
+  await expect(page.locator('[data-shift-amount]')).toBeFocused()
+  await page.keyboard.type('1500')
+  await page.locator('[data-action="shift-review"]').click()
+  await page.locator('[data-action="shift-confirm-count"]').click()
+  await page.locator('[data-action="shift-close"]').click()
   await page.locator('[data-list-open-record="clothing-store"]').filter({hasText: 'Start selling'}).click()
+  await expect(page.locator('[data-shift-amount]')).toBeFocused()
+  await page.keyboard.type('2000')
+  await page.locator('[data-action="shift-open-confirm"]').click()
+  await expect(page.locator('[data-pos-strip]')).toContainText('Clothing store')
   await screen(page, 'Reservations')
   await arrive(page, 'A9')
-  await expect(page.locator('[data-pos-strip]')).toContainText('Main hall')
-  await expect(page.locator('#pos-table')).toHaveValue('A9')
+  await expect(page.getByText('No open shift at a dine-in point')).toBeVisible()
+  await screen(page, 'Reservations')
+  await expect(booking(page, 'A9')).toBeVisible()
 })
 
 test('a payment already taken keeps the cashier on it and keeps the booking', async ({page}) => {

@@ -107,10 +107,10 @@ const CONTROL_IDS = [
   'statistics-concept',
   'customer-mode',
   'customer-layout',
-  'pos-touch-device',
-  'pos-touch-mode',
+  'input-device',
   'pos-offline',
   'pos-card-decline',
+  'pos-cash-denied',
   'journal-unbalanced',
   'settings-navigation-style',
   'profile-card-style',
@@ -504,8 +504,12 @@ export function createPrototypeControls({root, settings, pages, onRoleChange = (
     doc.getElementById('customer-group-heading').hidden = !customerRecord
     doc.getElementById('customer-mode-group').hidden = !customerRecord
     doc.getElementById('customer-layout-group')?.toggleAttribute('hidden', !customerRecord)
-    doc.getElementById('pos-group-heading').hidden = !isPos
-    for (const id of ['pos-touch-device', 'pos-touch-mode', 'pos-offline', 'pos-card-decline', 'pos-scan'])
+    // Paying a deferred refund needs a connection, so that screen has the
+    // offline switch too.
+    const isReturnPayments = viewName === 'pos-return-payments'
+    doc.getElementById('pos-group-heading').hidden = !isPos && !isReturnPayments
+    doc.getElementById('pos-offline-group').hidden = !isPos && !isReturnPayments
+    for (const id of ['pos-card-decline', 'pos-scan', 'pos-end-shift', 'pos-cash-denied', 'pos-lock-warning'])
       doc.getElementById(`${id}-group`).hidden = !isPos
     doc.getElementById('profile-group-heading').hidden = !isProfile
     doc.getElementById('profile-card-style-group').hidden = !isProfile

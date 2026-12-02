@@ -126,7 +126,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     if (context === 'pos' && column.key === 'statusLabel') {
       const status = POS_POINT_STATUSES[row.status]
       const offline = row.offline ? ` <span class="badge warn">${encodeHtml(row.offlineLabel)}</span>` : ''
-      return `<span class="badge ${status.tone}">${encodeHtml(String(value))}</span>${offline}`
+      return `<span class="badge ${row.blocked ? 'warn' : status.tone}">${encodeHtml(String(value))}</span>${offline}`
     }
     if (context === 'posOrders' && column.key === 'number') {
       return `<button type="button" class="border-0 bg-transparent p-0 text-start font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${encodeHtml(String(value))}</button>`
@@ -134,6 +134,12 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     if (context === 'posOrders' && column.key === 'statusLabel') {
       const returned = row.returnState ? ` <span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
       return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>${returned}`
+    }
+    if (context === 'posRefunds' && column.key === 'statusLabel') {
+      const pay = row.status === 'due'
+        ? ` <button type="button" class="lbtn out ms-2 touch:min-h-11" data-list-open-record="${encodeHtml(row.id)}" data-pos-pay-refund aria-label="${encodeHtml(`${row.payLabel}, ${row.number}`)}"${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`
+        : ''
+      return `<span class="badge ${row.status === 'due' ? 'warn' : 'ok'}">${encodeHtml(String(value))}</span>${pay}`
     }
     return encodeHtml(String(value ?? ''))
   }

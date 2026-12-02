@@ -362,8 +362,8 @@ export function createLocale() {
           "This workspace has more than one branch. Pick today's branch — you can switch after signing in.":
             'هذه المساحة لها أكثر من فرع. اختر فرع اليوم — يمكنك التبديل بعد تسجيل الدخول.',
           'Welcome back': 'مرحباً بعودتك',
-          'You saved this sign-in — enter your 6-digit PIN to continue.':
-            'لقد حفظت هذا الدخول — أدخل رمزك المكوّن من 6 أرقام للمتابعة.',
+          'You saved this sign-in — enter your PIN to continue.':
+            'لقد حفظت هذا الدخول — أدخل رمزك السري للمتابعة.',
           PIN: 'الرمز السري',
           'Sign in with PIN': 'تسجيل الدخول بالرمز السري',
           'Use password instead': 'استخدم كلمة المرور بدلاً منه',
@@ -374,16 +374,15 @@ export function createLocale() {
           'Create a 6-digit PIN to sign in faster next time.':
             'أنشئ رمزاً سرياً من 6 أرقام لدخول أسرع في المرة القادمة.',
           'Signing in as': 'مسجَّل الدخول باسم',
-          'Save this sign-in and next time a 6-digit PIN replaces your password on this device.':
-            'احفظ هذا الدخول وسيحل الرمز السري المكوّن من 6 أرقام محل كلمة المرور على هذا الجهاز في المرة القادمة.',
+          'Save this sign-in and next time a PIN replaces your password on this device.':
+            'احفظ هذا الدخول وسيحل الرمز السري محل كلمة المرور على هذا الجهاز في المرة القادمة.',
           'Confirm PIN': 'تأكيد الرمز السري',
-          'Six digits — you will use it instead of your password next time.':
-            'ستة أرقام — ستستخدمه بدلاً من كلمة المرور في المرة القادمة.',
+          '4 to 6 digits. You will use it instead of your password next time.':
+            'من 4 إلى 6 أرقام. ستستخدمه بدلاً من كلمة المرور في المرة القادمة.',
           'Not now': 'ليس الآن',
           'Create PIN': 'إنشاء رمز سري',
           'Create your PIN': 'أنشئ رمزك السري',
           'Save PIN': 'حفظ الرمز السري',
-          'PIN must be exactly 6 digits.': 'يجب أن يتكون الرمز السري من 6 أرقام بالضبط.',
           'PINs do not match.': 'الرمزان السريان غير متطابقين.',
           'PIN created — sign in with your PIN next time.':
             'تم إنشاء الرمز السري — سجّل الدخول برمزك السري في المرة القادمة.',

@@ -173,7 +173,7 @@
       padding: var(--ds-space-050) var(--ds-space-050);
     }
     body.density-compact .ef-row {
-      height: 30px;
+      height: var(--touch-min, 30px);
       padding-inline-start: var(--ds-space-100);
       gap: var(--ds-space-075);
     }
@@ -185,12 +185,14 @@
       margin-block: var(--ds-space-025);
     }
   }
-  @media (pointer: coarse) and (min-width: theme(--breakpoint-md)) {
-    .email-folders {
-      padding-inline: var(--ds-space-050);
-    }
-    .ef-row {
-      height: 44px;
+  @media (min-width: theme(--breakpoint-md)) {
+    :where(html[data-input='touch']) {
+      .email-folders {
+        padding-inline: var(--ds-space-050);
+      }
+      .ef-row {
+        height: 44px;
+      }
     }
   }
 }

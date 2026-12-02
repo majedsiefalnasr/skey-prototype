@@ -16,7 +16,7 @@ import {
 import {createConfirm} from '../../components/collab/panel.js'
 import {intlLocale} from '../../core/locale.js'
 
-const TOUCH = '[.pos-touch_&]:min-h-11'
+const TOUCH = 'touch:min-h-11'
 
 const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4'
 
@@ -117,7 +117,7 @@ export function createReservations({t, locale, toast, navigate}) {
         '<h1 class="mt-2 text-page-title font-semibold text-ink">' + esc(t('Reservations')) + '</h1>' +
       '</div>' +
       '<div class="ms-auto flex flex-wrap items-center gap-3">' +
-        '<div class="flex items-center gap-2 [&_button]:whitespace-nowrap [.pos-touch_&_button]:min-h-11">' +
+        '<div class="flex items-center gap-2 [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">' +
           '<button type="button" class="ibtn border border-line" data-action="floor">' + esc(tr('Floor: {floor}', {floor: state.floor === 'all' ? t('All floors') : floorLabel(state.floor)})) + '</button>' +
         '</div>' +
       '</div>' +

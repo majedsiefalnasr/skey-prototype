@@ -32,8 +32,15 @@ import {createEvents} from './pages/events/events.js'
 import {createPeople} from './pages/people/people.js'
 import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
+import {createInputMode} from './core/input-mode.js'
+import {createPinStore} from './core/pin-store.js'
+import {createLock} from './shell/lock.js'
+import {getShifts} from './pages/pos/shift-store.js'
 import {createKitchen} from './pages/pos/kitchen.js'
 import {createReservations} from './pages/pos/reservations.js'
+import {createClearance} from './pages/pos/clearance.js'
+import {createReturnPayments} from './pages/pos/return-payments.js'
+import {createPosSettings} from './pages/pos/settings.js'
 import {createSignIn} from './pages/signin/signin.js'
 import {createOrganizationSessionActions} from './pages/organization/sessions.js'
 import {renderCustomerAvatar} from './pages/customers/images.js'
@@ -143,6 +150,13 @@ function explainNoTour() {
   toast({tone: 'info', title: t('No guided tour for this page yet')})
 }
 const savedPrototypeState = readPrototypeState(sessionStorage)
+const inputMode = createInputMode()
+const pinStore = createPinStore({email: CURRENT_USER.email})
+// Wired before createPrototypeControls() restores the harness, so a saved
+// simulated device is replayed onto this listener.
+const inputDeviceControl = document.getElementById('input-device')
+inputDeviceControl?.addEventListener('change', () => inputMode.simulate(inputDeviceControl.value))
+inputMode.simulate(savedPrototypeState['input-device'])
 let activeRole = savedPrototypeState['active-role'] || 'administrator'
 let launchpadEnabled = savedPrototypeState.launchpad !== false
 const getLaunchpadEnabled = () => launchpadEnabled
@@ -188,8 +202,11 @@ const NAV_ITEM_LABEL_BY_ID = {
   'people-record': 'People Data',
   email: 'Internal Mail',
   pos: 'Point of Sale',
-  kitchen: 'Kitchen Display',
+  kitchen: 'Chef display',
   reservations: 'Reservations',
+  'pos-clearance': 'POS Sales Clearance',
+  'pos-return-payments': 'Cash payment for returns',
+  'pos-settings': 'POS Settings',
 }
 /* Rows that exist in more than one group (Activities in CRM and Help
    Screens) need an owning group, or first-match lookup lights up the CRM
@@ -205,6 +222,9 @@ const NAV_GROUP_LABEL_BY_ID = {
   pos: 'POS System Management',
   kitchen: 'POS System Management',
   reservations: 'POS System Management',
+  'pos-clearance': 'POS System Management',
+  'pos-return-payments': 'POS System Management',
+  'pos-settings': 'POS System Management',
 }
 let pendingBootId = bootPlan.kind === 'launchpad' ? 'record' : bootPlan.id
 /* Signed-out boot (persisted control, or a direct /signin entry) skips the
@@ -226,6 +246,7 @@ const routingEnabled = bootRoute !== null || location.pathname === '/'
 
 let booted = false
 let handlingPop = false
+let leavingForSignIn = false
 let suppressNextPop = false
 let routeIdx = 0
 let lastNavData
@@ -407,6 +428,7 @@ const topbar = createTopbar({
     if (lp && !lp.hidden) hideLaunchpad(frame)
   },
   onTakeTour: () => startTourForSurface(undefined, document.activeElement),
+  onLock: () => lock.lock(),
   onSignOut: () => {
     const toggle = document.getElementById('signed-in')
     if (toggle) {
@@ -516,7 +538,7 @@ const customize = createCustomize({
   renderSide: (...args) => sidebar.renderSide(...args)
 })
 
-const appearanceControls = createAppearanceControls({createAppearance, setLaunchpadEnabled})
+const appearanceControls = createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode})
 
 /* ---- collaboration suite: one panel, one confirm, one Related Items
    component shared by Notes, Activities, Events, People Data and Mail.
@@ -778,6 +800,7 @@ const profile = createProfile({
   toast,
   trapFocus: dialogFocus.trapFocus,
   releaseFocus: dialogFocus.releaseFocus,
+  pinStore,
   syncAppearanceControls: () => appearanceControls.syncAppearanceControls(),
   bindAppearanceSection: () => appearanceControls.bindAppearanceSection(),
   applyDataI18n: () => localeControls.applyDataI18n(),
@@ -824,17 +847,21 @@ const forYou = createForYou({t})
 /* "Not in this prototype": what a nav row, quick-list entry or search
    result without a screen opens. */
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-const pos = createPos({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders})
+const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args)})
+const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
+const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
+const posSettings = createPosSettings({t, locale, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session
    control through the same change event a manual toggle produces, so the
    gate, chrome, and persistence below all run identically. getElementById
    (not a module const) keeps this closure free of declaration-order
    coupling — it only ever runs on user action, long after boot. */
+const signInView = document.querySelector('.signin-view')
 const signin = createSignIn({
-  root: document.querySelector('.signin-view'),
+  root: signInView,
   t,
   toast,
   onSignIn: identity => {
@@ -1058,6 +1085,9 @@ const pageRegistry = new Map([
   ['pos', pos],
   ['kitchen', kitchen],
   ['reservations', reservations],
+  ['pos-clearance', clearance],
+  ['pos-return-payments', returnPayments],
+  ['pos-settings', posSettings],
   ['signin', signin],
 ])
 
@@ -1109,6 +1139,9 @@ const navigation = createNavigation({
      that throws or rejects counts as a refusal, so a broken hook can never
      let unsaved work be discarded or surface as an unhandled rejection. */
   requestLeave: async fromId => {
+    // The lock screen signs out without asking: nothing is discarded, and the
+    // question would sit under a screen that is about to be covered.
+    if (leavingForSignIn) return true
     try {
       return (
         (await listGuard.requestPageLeave(fromId)) && (await (pageRegistry.get(fromId)?.requestLeave?.() ?? true))
@@ -1123,6 +1156,7 @@ const navigation = createNavigation({
     contentHost.attachAndShowView(page.id)
   },
   onChange: (id, data) => {
+    if (id === 'signin') leavingForSignIn = false
     contentHost.onNavigationChange(id)
     syncUrl(id, data)
     syncRailToRoute(id, data)
@@ -1350,9 +1384,55 @@ applyTourEnabled()
    existing spec behave exactly as before. */
 let pendingRoutePlan = null
 const signedInToggle = document.getElementById('signed-in')
+/* The screen lock. Signing in again from it comes back to the same screen:
+   the POS keeps its order and shift in memory. */
+let leaveDestination = null
+const currentPlan = () => {
+  if (document.querySelector('.lp-view:not([hidden])')) return {kind: 'launchpad'}
+  const view = contentHost.getCurrentContentViewName()
+  const path = formatRouteUrl(view, lastNavData)
+  const url = path && new URL(path, location.origin)
+  const route = url && parseRouteUrl(url.pathname, url.search)
+  return route && !route.defaultEntry ? route : {id: view, data: {}}
+}
+// Screens that lock themselves when idle. Displays that people only watch
+// never do.
+const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-return-payments', 'pos-settings'])
+const IDLE_EXEMPT_VIEWS = new Set(['kitchen'])
+const lock = createLock({
+  t,
+  locale,
+  inputMode,
+  pinStore,
+  userName: CURRENT_USER.name,
+  signInView,
+  toast,
+  trapFocus,
+  releaseFocus,
+  isSignedIn: () => !document.body.classList.contains('signed-out'),
+  autoApplies: () => {
+    const view = contentHost.getCurrentContentViewName()
+    if (IDLE_EXEMPT_VIEWS.has(view)) return false
+    return IDLE_LOCK_VIEWS.has(view) || getShifts().some(shift => shift.cashier === CURRENT_USER.name && !shift.closedAt)
+  },
+  isOffline: () => !navigator.onLine || Boolean(document.getElementById('pos-offline')?.checked),
+  onSignIn: ({recover, another}) => {
+    if (!signedInToggle) return
+    if (recover) signin.startAtEmail({recoverEmail: CURRENT_USER.email})
+    else if (another) signin.startAtEmail()
+    leaveDestination = currentPlan()
+    leavingForSignIn = true
+    signedInToggle.checked = false
+    signedInToggle.dispatchEvent(new Event('change', {bubbles: true}))
+    leaveDestination = null
+  },
+})
+document.getElementById('pos-offline')?.addEventListener('change', () => lock.refresh())
+document.getElementById('pos-lock-warning')?.addEventListener('click', () => lock.warnNow())
 const applySignedIn = (on, {destination = null} = {}) => {
   document.body.classList.toggle('signed-out', !on)
   if (!on) {
+    lock.release()
     pendingRoutePlan = destination
     const frame = document.querySelector('.frame')
     const overlay = frame?.querySelector('.lp-view:not([hidden])')
@@ -1378,7 +1458,7 @@ const applySignedIn = (on, {destination = null} = {}) => {
     }
   }
 }
-signedInToggle?.addEventListener('change', () => applySignedIn(signedInToggle.checked !== false))
+signedInToggle?.addEventListener('change', () => applySignedIn(signedInToggle.checked !== false, {destination: leaveDestination}))
 // A direct /signin boot means business: arrive signed out even when the
 // persisted control says otherwise (replayed through change so kit
 // persistence records it like a manual toggle).
@@ -1394,6 +1474,8 @@ if (bootPlan && bootPlan.id === 'signin' && signedInToggle && signedInToggle.che
     destination: !on && bootPlan && bootPlan.id !== 'signin' ? bootPlan : null
   })
 }
+// A reload does not open a locked screen.
+lock.restore()
 
 /* ?tour=1 demo entry (?tour=<surface> forces one) — gated by the same
    kill switch, and never an auto-start: without the query param nothing

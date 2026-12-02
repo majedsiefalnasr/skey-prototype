@@ -34,6 +34,13 @@ const ESCAPE_CLOSES = '.dlg, .kbdsheet'
 const OPEN_POPUP = '[aria-haspopup]:not([aria-haspopup="dialog"])[aria-expanded="true"], details.data-menu[open], .mlist.open'
 
 const rendered = element => Boolean(element?.isConnected && element.getClientRects().length)
+// What Tab can really reach: nothing inside a closed <details>, and only the
+// checked radio of a group.
+const tabbable = (element, box) =>
+  element.offsetParent !== null &&
+  !element.closest('details:not([open]) > :not(summary)') &&
+  !(element.matches('input[type="radio"]:not(:checked)') &&
+    box.querySelector(`input[type="radio"][name="${CSS.escape(element.name)}"]:checked`))
 const isMenuItem = element =>
   element.matches('[role^="menuitem"]') || Boolean(element.parentElement?.closest(MENU))
 
@@ -144,9 +151,7 @@ export function createDialogFocus(document) {
     'keydown',
     e => {
       if (e.key !== 'Tab' || !trapped) return
-      const items = [...trapped.querySelectorAll(FOCUSABLE)].filter(
-        el => el.offsetParent !== null
-      )
+      const items = [...trapped.querySelectorAll(FOCUSABLE)].filter(el => tabbable(el, trapped))
       if (!items.length) return
       const first = items[0],
         last = items[items.length - 1]

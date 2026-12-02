@@ -23,6 +23,36 @@ export const POS_ORDER_TYPES = [
   {id: 'in-store', label: 'In store'},
 ]
 
+/* What a point can be missing. `blocks` is 'open' when no shift can start,
+   or the one payment method that is turned off. */
+export const POS_SETUP_ISSUES = {
+  'cash-box': {label: 'The cash box is not linked to EGP.', fix: 'An accountant links it in the cash box settings.', blocks: 'open'},
+  'no-items': {label: 'No items are assigned to this point.', fix: 'A system administrator assigns its items.', blocks: 'open'},
+  'wallet-account': {label: 'E-wallet has no EGP account.', fix: 'An accountant adds it. Cash and card still work.', blocks: 'wallet'},
+}
+
+/* Shifts before today's session: the cashier's open one at the main hall,
+   two waiting for clearance and one cleared. `methods` is what each shift
+   took by card, e-wallet and credit receipt, net of refunds; the cleared
+   shift also carries what the accountant received, as the clearance records it. */
+export const POS_SEED_SHIFTS = [
+  {pointId: 'main-hall', cashier: CURRENT_USER.name, openedMinutesAgo: 180, opening: 1500, cashIn: 0, cashOut: 0},
+  {pointId: 'terrace', cashier: 'Mona Hassan', closedDaysAgo: 2, opening: 900, cashIn: 150, cashOut: 0, counted: 1000, note: 'Change was given twice to one table.', methods: {card: 1240}},
+  {pointId: 'clothing-store', cashier: 'Salma Nabil', closedDaysAgo: 1, opening: 1500, cashIn: 500, cashOut: 0, counted: 2000, methods: {card: 3200, wallet: 450, credit: 300}},
+  {
+    pointId: 'sea-view',
+    cashier: 'Karim Adel',
+    closedDaysAgo: 4,
+    opening: 2800,
+    cashIn: 300,
+    cashOut: 0,
+    counted: 3100,
+    clearedBy: 'Hala Farouk',
+    methods: {card: 2150, wallet: 600},
+    byMethod: {card: {received: 2150, note: ''}, wallet: {received: 580, note: 'The wallet provider held back a 20 fee.'}},
+  },
+]
+
 /* A point is available (no open shift), mine (the current user's shift),
    in use (another cashier's shift) or closed (closed by a manager).
    Badge tones are the shared `.badge` variants. */
@@ -34,16 +64,16 @@ export const POS_POINT_STATUSES = {
 }
 
 export const POS_POINTS = [
-  {id: 'main-hall', name: 'Main hall', branch: 'cairo', business: 'restaurant', status: 'mine', cashier: POS_CURRENT_CASHIER, shiftStart: '08:30', orderTypes: ['dine-in', 'takeaway'], lastClosing: '2026-11-28', cashBalance: 1500, offline: false, unsynced: 0},
-  {id: 'terrace', name: 'Terrace', branch: 'cairo', business: 'restaurant', status: 'available', cashier: '', shiftStart: '', orderTypes: ['dine-in'], lastClosing: '2026-11-28', cashBalance: 1000, offline: false, unsynced: 0},
-  {id: 'takeaway-counter', name: 'Takeaway counter', branch: 'cairo', business: 'restaurant', status: 'in-use', cashier: 'Mona Hassan', shiftStart: '09:00', orderTypes: ['takeaway', 'delivery'], lastClosing: '2026-11-28', cashBalance: 2350, offline: false, unsynced: 0},
-  {id: 'cafe-bar', name: 'Café bar', branch: 'cairo', business: 'restaurant', status: 'closed', cashier: '', shiftStart: '', orderTypes: ['dine-in', 'takeaway'], lastClosing: '2026-11-26', cashBalance: 0, offline: false, unsynced: 0},
-  {id: 'drive-thru', name: 'Drive-thru', branch: 'october', business: 'restaurant', status: 'available', cashier: '', shiftStart: '', orderTypes: ['takeaway'], lastClosing: '2026-11-27', cashBalance: 800, offline: true, unsynced: 3},
-  {id: 'family-hall', name: 'Family hall', branch: 'october', business: 'restaurant', status: 'closed', cashier: '', shiftStart: '', orderTypes: ['dine-in', 'takeaway'], lastClosing: '2026-11-25', cashBalance: 0, offline: false, unsynced: 0},
-  {id: 'sea-view', name: 'Sea view', branch: 'alexandria', business: 'restaurant', status: 'in-use', cashier: 'Karim Adel', shiftStart: '11:00', orderTypes: ['dine-in', 'takeaway', 'delivery'], lastClosing: '2026-11-28', cashBalance: 3100, offline: false, unsynced: 0},
-  {id: 'delivery-desk', name: 'Delivery desk', branch: 'alexandria', business: 'restaurant', status: 'available', cashier: '', shiftStart: '', orderTypes: ['delivery'], lastClosing: '2026-11-28', cashBalance: 500, offline: false, unsynced: 0},
-  {id: 'clothing-store', name: 'Clothing store', branch: 'cairo', business: 'retail', status: 'available', cashier: '', shiftStart: '', orderTypes: ['in-store', 'delivery'], lastClosing: '2026-11-28', cashBalance: 2000, offline: false, unsynced: 0},
-  {id: 'outlet-store', name: 'Outlet store', branch: 'alexandria', business: 'retail', status: 'in-use', cashier: 'Salma Nabil', shiftStart: '10:00', orderTypes: ['in-store'], lastClosing: '2026-11-28', cashBalance: 1250, offline: false, unsynced: 0},
+  {id: 'main-hall', name: 'Main hall', branch: 'cairo', business: 'restaurant', status: 'mine', cashier: POS_CURRENT_CASHIER, shiftStart: '08:30', orderTypes: ['dine-in', 'takeaway'], lastClosing: '2026-11-28', lastCount: 1500, offline: false, unsynced: 0},
+  {id: 'terrace', name: 'Terrace', branch: 'cairo', business: 'restaurant', status: 'available', cashier: '', shiftStart: '', orderTypes: ['dine-in'], lastClosing: '2026-11-28', lastCount: 1000, offline: false, unsynced: 0, issues: ['wallet-account']},
+  {id: 'takeaway-counter', name: 'Takeaway counter', branch: 'cairo', business: 'restaurant', status: 'in-use', cashier: 'Mona Hassan', shiftStart: '09:00', orderTypes: ['takeaway', 'delivery'], lastClosing: '2026-11-28', lastCount: 2350, offline: false, unsynced: 0},
+  {id: 'cafe-bar', name: 'Café bar', branch: 'cairo', business: 'restaurant', status: 'closed', cashier: '', shiftStart: '', orderTypes: ['dine-in', 'takeaway'], lastClosing: '2026-11-26', lastCount: 0, offline: false, unsynced: 0},
+  {id: 'drive-thru', name: 'Drive-thru', branch: 'october', business: 'restaurant', status: 'available', cashier: '', shiftStart: '', orderTypes: ['takeaway'], lastClosing: '2026-11-27', lastCount: 800, offline: true, unsynced: 3, issues: ['no-items']},
+  {id: 'family-hall', name: 'Family hall', branch: 'october', business: 'restaurant', status: 'closed', cashier: '', shiftStart: '', orderTypes: ['dine-in', 'takeaway'], lastClosing: '2026-11-25', lastCount: 0, offline: false, unsynced: 0},
+  {id: 'sea-view', name: 'Sea view', branch: 'alexandria', business: 'restaurant', status: 'in-use', cashier: 'Karim Adel', shiftStart: '11:00', orderTypes: ['dine-in', 'takeaway', 'delivery'], lastClosing: '2026-11-28', lastCount: 3100, offline: false, unsynced: 0},
+  {id: 'delivery-desk', name: 'Delivery desk', branch: 'alexandria', business: 'restaurant', status: 'available', cashier: '', shiftStart: '', orderTypes: ['delivery'], lastClosing: '2026-11-28', lastCount: 500, offline: false, unsynced: 0, issues: ['cash-box']},
+  {id: 'clothing-store', name: 'Clothing store', branch: 'cairo', business: 'retail', status: 'available', cashier: '', shiftStart: '', orderTypes: ['in-store', 'delivery'], lastClosing: '2026-11-28', lastCount: 2000, offline: false, unsynced: 0},
+  {id: 'outlet-store', name: 'Outlet store', branch: 'alexandria', business: 'retail', status: 'in-use', cashier: 'Salma Nabil', shiftStart: '10:00', orderTypes: ['in-store'], lastClosing: '2026-11-28', lastCount: 1250, offline: false, unsynced: 0},
 ]
 
 /* Order statuses: open (in progress), hold (held, keeps its table), paid and
@@ -133,7 +163,51 @@ export const POS_CANCEL_REASONS = [
   {id: 'other', label: 'Other'},
 ]
 
+// Where a sent item is cooked. The Chef display can show one station at a
+// time; an item belongs to the station of its menu category.
+export const POS_STATIONS = [
+  {id: 'grill', label: 'Grill', categories: ['grills']},
+  {id: 'hot', label: 'Hot kitchen', categories: ['breakfast', 'mains']},
+  {id: 'cold', label: 'Cold and desserts', categories: ['desserts']},
+  {id: 'drinks', label: 'Drinks', categories: ['drinks']},
+]
+
 export const POS_CUSTOMERS = ['Walk-in customer', 'Ahmed Samir', 'Nour El-Din', 'Heba Mostafa']
+// Sample contact details, shown beside the bill during a payment.
+export const POS_CUSTOMER_DETAILS = {
+  'Ahmed Samir': {mobile: '0100 765 4321', address: '12 El Nozha Street, Heliopolis'},
+  'Nour El-Din': {mobile: '0101 555 0192'},
+  'Heba Mostafa': {mobile: '0100 234 5678'},
+}
+
+// Why cash is put into or taken out of the drawer outside a sale.
+export const POS_CASH_REASONS = {
+  in: [
+    {id: 'change', label: 'Change added to the drawer'},
+    {id: 'other', label: 'Other'},
+  ],
+  out: [
+    {id: 'expense', label: 'Expense'},
+    {id: 'safe', label: 'Moved to the safe'},
+    {id: 'other', label: 'Other'},
+  ],
+}
+
+// Why the cash of a return is paid later.
+export const POS_DEFER_REASONS = [
+  {id: 'no-cash', label: 'Not enough cash in the drawer'},
+  {id: 'customer-later', label: 'Customer collects it later'},
+  {id: 'other', label: 'Other'},
+]
+
+// A credit receipt from an earlier return, partly spent.
+export const POS_SEED_CREDIT_RECEIPTS = [{code: '290000000001', amount: 500, balance: 300, number: null}]
+
+// Refunds that were not paid at the return: one still to pay, one paid.
+export const POS_SEED_DEFERRED_REFUNDS = [
+  {number: 1014, original: 1006, customer: 'Nour El-Din', pointId: 'clothing-store', amount: 450, reason: 'no-cash', daysAgo: 1, by: 'Salma Nabil'},
+  {number: 1011, original: 1003, customer: 'Ahmed Samir', pointId: 'clothing-store', amount: 220, reason: 'customer-later', daysAgo: 3, by: 'Salma Nabil', paidDaysAgo: 2},
+]
 
 export const POS_CATEGORIES = [
   {id: 'all', label: 'All', icon: 'i-grid'},

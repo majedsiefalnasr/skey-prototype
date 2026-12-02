@@ -1,9 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {unitPrice, orderTotals, discountAmount, lineTotal, remainingAmount, takePayment, lineShares, refundAmount, refundSplit, exchangeTotals} from '../concepts/app/pages/pos/order-math.js';
+import {unitPrice, orderTotals, discountAmount, lineTotal, remainingAmount, takePayment, lineShares, refundAmount, refundSplit, exchangeTotals, cleanAmount, lineVat} from '../concepts/app/pages/pos/order-math.js';
 import {POS_ITEMS, POS_POINTS, POS_PRICES_INCLUDE_VAT, POS_RETAIL_ITEMS, POS_SEED_ORDERS, POS_VAT_RATE, posVariants} from '../concepts/app/prototype/fixtures/pos.js';
 
 const kofta = POS_ITEMS.find(item => item.id === 'kofta');
+
+test('a typed amount keeps digits and two decimals, in either numeral set', () => {
+  assert.equal(cleanAmount('1,250.5'), '1250.5');
+  assert.equal(cleanAmount('١٢٫٧٥'), '12.75');
+  assert.equal(cleanAmount('-8.129 EGP'), '8.12');
+  assert.equal(cleanAmount('abc'), '');
+});
+
+test('the VAT of every line adds up to the VAT of the order', () => {
+  const lines = [{unit: 33.33, qty: 1}, {unit: 33.33, qty: 1}, {unit: 10.01, qty: 3}];
+  for (const vatIncluded of [true, false]) {
+    const totals = orderTotals(lines, {vatRate: POS_VAT_RATE, vatIncluded, discount: {type: 'percent', value: 7}});
+    const each = lineVat(lines, totals, POS_VAT_RATE);
+    assert.equal(each.length, lines.length);
+    assert.equal(Math.round(each.reduce((sum, vat) => sum + vat, 0) * 100) / 100, totals.vat);
+  }
+});
 
 test('unit price adds the size difference and every add-on', () => {
   assert.equal(unitPrice(kofta), 185);

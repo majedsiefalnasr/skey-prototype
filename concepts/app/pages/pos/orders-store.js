@@ -1,4 +1,4 @@
-// Shared Orders Store for POS and Kitchen Display System
+// Shared Orders Store for POS and the Chef display
 // Single source of truth for all orders across POS points and kitchen displays.
 import {
   POS_POINTS,
@@ -20,7 +20,8 @@ function seededOrder(seed) {
   const lines = seed.lines.map(line => {
     const spec = {itemId: line.itemId, color: line.color || '', size: line.size || '', addons: [...(line.addons || [])], note: ''}
     const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
-    return {...spec, discount: null, key: [spec.itemId, spec.color, spec.size, [...spec.addons].sort().join('+'), spec.note.trim()].join('|'), qty: line.qty, unit: unitPrice(item, spec)}
+    const sent = business === 'restaurant' && seed.type === 'dine-in' ? line.qty : 0
+    return {...spec, discount: null, key: [spec.itemId, spec.color, spec.size, [...spec.addons].sort().join('+'), spec.note.trim()].join('|'), qty: line.qty, unit: unitPrice(item, spec), sent}
   })
   const time = Date.now() - ((seed.daysAgo || 0) * 1440 + seed.minutesAgo) * 60000
   const created = {
@@ -161,6 +162,33 @@ export function setLineKitchenStatus(orderNumber, lineKeyStr, kitchenStatus) {
   return true
 }
 
+// Units on the order the kitchen has not been told about yet.
+export const unsentUnits = order => order.lines.reduce((sum, line) => sum + Math.max(0, line.qty - (line.sent || 0)), 0)
+
+// Sends only what is new: a line already sent keeps its status, unless it was
+// ready, because the added units still need cooking.
+export function sendToKitchen(number) {
+  const order = orders.find(o => o.number === number)
+  const units = order ? unsentUnits(order) : 0
+  if (!units) return 0
+  order.lines.forEach(line => {
+    if (line.qty <= (line.sent || 0)) return
+    line.sent = line.qty
+    if (line.kitchenStatus === 'ready') line.kitchenStatus = 'pending'
+  })
+  notify('sent-to-kitchen', {order, units})
+  return units
+}
+
+// A sent item the cashier cancelled, kept so the kitchen sees what and why.
+export function recordVoid(number, entry) {
+  const order = orders.find(o => o.number === number)
+  if (!order) return false
+  order.voids = [...(order.voids || []), entry]
+  notify('line-voided', {order, entry})
+  return true
+}
+
 export function addLineToOrder(orderNumber, line) {
   const order = orders.find(o => o.number === orderNumber)
   if (!order) return false
@@ -221,15 +249,44 @@ export function dropOrder(number) {
   return true
 }
 
+// The kitchen has seen that an order was cancelled, so its notice goes away.
+export function acknowledgeCancel(number) {
+  const order = orders.find(o => o.number === number)
+  if (!order || order.status !== 'canceled') return false
+  order.kitchenAck = true
+  notify('cancel-acknowledged', {order})
+  return true
+}
+
 export function getNextNumber() {
   return nextNumber
+}
+
+// Orders a shift cannot close with: held or in progress, with items.
+export function getPendingOrders(pointId) {
+  return orders.filter(o => o.pointId === pointId && ['open', 'hold'].includes(o.status) && o.lines.length && !o.returnOf)
+}
+
+// Hands orders to the next shift at the same point, keeping who and when.
+export function transferOrders(numbers, {by, time = Date.now()}) {
+  for (const order of orders.filter(o => numbers.includes(o.number))) {
+    order.transfers = [...(order.transfers || []), {by, time, received: false}]
+    notify('transferred', {order})
+  }
+}
+
+// The orders waiting for the shift that now opens at a point.
+export function receiveTransfers(pointId) {
+  const waiting = getPendingOrders(pointId).filter(o => o.transfers?.at(-1)?.received === false)
+  waiting.forEach(o => (o.transfers.at(-1).received = true))
+  return waiting
 }
 
 export function setNextNumber(num) {
   nextNumber = num
 }
 
-// Subscribe to order changes (for Kitchen Display)
+// Subscribe to order changes (for the Chef display)
 export function onOrdersChange(fn) {
   return subscribe(fn)
 }

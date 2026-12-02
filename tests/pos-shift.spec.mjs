@@ -1,0 +1,245 @@
+import {test, expect} from '@playwright/test'
+import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+
+async function openPoints(page) {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  // A user who already has a PIN is not offered one on opening a shift.
+  await page.addInitScript(email => {
+    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
+  }, CURRENT_USER.email)
+  await page.goto('/pos-system-management/point-of-sale')
+  await expect(card(page, 'main-hall')).toBeVisible()
+}
+
+const screen = (page, name) => page.getByRole('button', {name, exact: true}).click()
+const card = (page, id) => page.locator(`.pos-view article[data-list-row-key="${id}"]`)
+const cardButton = (page, id) => card(page, id).locator('footer button')
+const dialog = page => page.locator('[data-pos-dialog] [role="dialog"]')
+const act = (page, action) => page.locator(`.pos-view [data-action="${action}"]`)
+const shift = (page, point) => page.locator(`.clearance-view article[data-point="${point}"]`)
+const setOffline = (page, on) =>
+  page.locator('#pos-offline').evaluate((control, checked) => {
+    control.checked = checked
+    control.dispatchEvent(new Event('change', {bubbles: true}))
+  }, on)
+
+async function typeCount(page, amount) {
+  await expect(page.locator('[data-shift-amount]')).toBeFocused()
+  await page.keyboard.type(amount)
+}
+
+async function closeMainHall(page, amount, note = '') {
+  await page.locator('[data-fk="close-mine"]').click()
+  await act(page, 'shift-transfer').click()
+  await typeCount(page, amount)
+  await act(page, 'shift-review').click()
+  await act(page, 'shift-confirm-count').click()
+  if (note) await page.locator('#pos-shift-note').fill(note)
+  await act(page, 'shift-close').click()
+}
+
+async function openPayment(page) {
+  await cardButton(page, 'main-hall').click()
+  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await page.locator('#pos-pay').click()
+}
+
+async function payPart(page, method, amount) {
+  await page.locator(`#pos-method-${method}`).click()
+  // Touch types on the keypad, a mouse into the amount field.
+  const field = page.locator('#pos-pay-amount')
+  if (await field.isVisible()) await field.fill(amount)
+  else {
+    for (let press = 0; press < 8; press++) await page.locator('[data-fk="key-back"]').click()
+    for (const key of amount) await page.locator(`[data-fk="key-${key}"]`).click()
+  }
+  await page.locator('#pos-pay-take').click()
+}
+
+test.describe('shifts at the point of sale', () => {
+  test.beforeEach(({}, info) => test.skip(!['desktop', 'mobile-touch'].includes(info.project.name), 'behaviour is the same in every appearance'))
+
+  test('points say what is missing and never show the drawer', async ({page}) => {
+    await openPoints(page)
+    await expect(card(page, 'delivery-desk')).toContainText('Not ready')
+    await expect(card(page, 'delivery-desk')).toContainText('The cash box is not linked to EGP.')
+    await expect(cardButton(page, 'delivery-desk')).toHaveCount(0)
+    await expect(card(page, 'drive-thru')).toContainText('No items are assigned to this point.')
+    await expect(card(page, 'terrace')).toContainText('E-wallet has no EGP account.')
+    await expect(card(page, 'terrace')).toContainText('Awaiting clearance for 2 days')
+    await expect(card(page, 'clothing-store')).toContainText('Awaiting clearance since yesterday')
+    await expect(cardButton(page, 'terrace')).toHaveText('Start selling')
+    await expect(page.locator('[data-pos-points]')).not.toContainText('Cash balance')
+  })
+
+  test('an opening count that differs is locked and needs a note', async ({page}) => {
+    await openPoints(page)
+    await closeMainHall(page, '1500')
+    await cardButton(page, 'terrace').click()
+    await expect(dialog(page)).not.toContainText('1,000')
+    await typeCount(page, '900')
+    await act(page, 'shift-open-confirm').click()
+    await expect(dialog(page)).toContainText('Short by')
+    await expect(act(page, 'shift-open-start')).toBeDisabled()
+    await act(page, 'dialog-close').click()
+    await expect(cardButton(page, 'terrace')).toHaveText('Finish opening')
+    await cardButton(page, 'terrace').click()
+    await expect(page.locator('[data-shift-amount]')).toHaveCount(0)
+    await page.locator('#pos-shift-note').fill('Float taken to the safe')
+    await act(page, 'shift-open-start').click()
+    await expect(page.locator('[data-pos-strip]')).toContainText('Terrace')
+    await page.getByRole('button', {name: /^A1, Free/}).click()
+    await page.locator('[data-pos-sections] button').filter({hasText: 'Menu'}).click()
+    await page.locator('[data-action="item"]').first().click()
+    const save = page.locator('[data-action="dialog-save"]')
+    if (await save.isVisible()) await save.click()
+    await page.locator('#pos-pay').click()
+    await expect(page.locator('#pos-method-wallet')).toBeDisabled()
+    await expect(page.locator('#pos-method-card')).toBeEnabled()
+    await expect(page.locator('#pos-setup-wallet')).toContainText('E-wallet has no EGP account.')
+  })
+
+  test('closing hands unpaid orders over, counts blind and locks the count', async ({page}) => {
+    await openPoints(page)
+    await page.locator('[data-fk="close-mine"]').click()
+    await expect(dialog(page).getByRole('listitem')).toHaveCount(3)
+    await act(page, 'shift-transfer').click()
+    await expect(dialog(page)).not.toContainText('1,500')
+    await typeCount(page, '1480')
+    await page.keyboard.press('Enter')
+    await expect(act(page, 'shift-recount')).toBeFocused()
+    await expect(dialog(page)).not.toContainText('1,500')
+    await act(page, 'shift-confirm-count').click()
+    await expect(dialog(page)).toContainText('1,500.00')
+    await expect(dialog(page)).toContainText('Short by')
+    await expect(act(page, 'shift-close')).toBeDisabled()
+    await act(page, 'dialog-close').click()
+    await expect(cardButton(page, 'main-hall')).toHaveText('Finish closing')
+    await cardButton(page, 'main-hall').click()
+    await expect(act(page, 'shift-recount')).toHaveCount(0)
+    await page.locator('#pos-shift-note').fill('Wrong change')
+    await act(page, 'shift-close').click()
+    await expect(page.locator('[data-pos-points-head]')).toContainText('Shift closed at Main hall')
+    await expect(card(page, 'main-hall')).toContainText('Awaiting clearance since today')
+    await cardButton(page, 'main-hall').click()
+    await typeCount(page, '1480')
+    await act(page, 'shift-open-confirm').click()
+    await expect(dialog(page)).toContainText('Orders from the last shift')
+    await expect(dialog(page).getByRole('listitem')).toHaveCount(3)
+    await expect(dialog(page)).toContainText('Transferred by')
+  })
+
+  test('a taken payment can be removed, a card one only after the machine cancelled it', async ({page}) => {
+    await openPoints(page)
+    await openPayment(page)
+    await payPart(page, 'cash', '100')
+    const remove = act(page, 'remove-payment')
+    await expect(remove).toHaveCount(1)
+    await remove.click()
+    await expect(remove).toHaveCount(0)
+    await page.getByRole('button', {name: 'Undo', exact: true}).click()
+    await expect(remove).toHaveCount(1)
+    await act(page, 'points').click()
+    await expect(page.getByText('Payments were taken. Finish or remove them first.').first()).toBeVisible()
+    await expect(page.locator('#pos-pay-take')).toBeVisible()
+    await payPart(page, 'card', '50')
+    await expect(remove).toHaveCount(2)
+    await remove.nth(1).click()
+    const confirm = page.locator('#collab-confirm')
+    await confirm.getByRole('button', {name: 'Keep payment'}).click()
+    await expect(remove).toHaveCount(2)
+    await remove.nth(1).click()
+    await confirm.getByRole('button', {name: 'Yes, remove it'}).click()
+    await expect(remove).toHaveCount(1)
+    await expect(page.locator('.pos-view')).toContainText('Removed payments')
+  })
+})
+
+test.describe('sales clearance', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'moves between screens through the desktop sidebar'))
+
+  test('the accountant corrects with a reason, then approves, oldest first', async ({page}) => {
+    await openPoints(page)
+    await screen(page, 'POS Sales Clearance')
+    await expect(page).toHaveURL(/\/pos-system-management\/sales-clearance$/)
+    await expect(page.locator('.clearance-view article')).toHaveCount(2)
+    await expect(page.locator('.clearance-view article').first()).toHaveAttribute('data-point', 'terrace')
+    await shift(page, 'terrace').locator('[data-action="correct"]').click()
+    const correction = page.locator('.clearance-view [role="dialog"]')
+    await page.keyboard.press('Escape')
+    await expect(correction).toHaveCount(0)
+    await shift(page, 'terrace').locator('[data-action="correct"]').click()
+    await correction.locator('[data-action="save-correction"]').click()
+    await expect(correction).toContainText('Enter the reason.')
+    await page.locator('#clearance-amount').fill('1050')
+    await page.locator('#clearance-reason').fill('Recounted with the cashier')
+    await correction.locator('[data-action="save-correction"]').click()
+    await expect(shift(page, 'terrace')).toContainText('Matches')
+    await expect(shift(page, 'terrace')).toContainText('Cashier counted')
+    await expect(shift(page, 'terrace')).toContainText('Recounted with the cashier')
+    await shift(page, 'terrace').locator('[data-action="approve"]').click()
+    const byMethod = page.locator('.clearance-view [role="dialog"]')
+    await expect(byMethod).toContainText('Card')
+    await expect(page.locator('#clearance-received-card')).toHaveValue('1240')
+    await byMethod.locator('[data-action="save-methods"]').click()
+    await expect(page.locator('.clearance-view article')).toHaveCount(1)
+    await page.locator('[data-clearance-views] button[data-value="cleared"]').click()
+    await expect(page.locator('.clearance-view article')).toHaveCount(2)
+    await expect(page.locator('.clearance-view [data-action="correct"]')).toHaveCount(0)
+    await screen(page, 'Point of Sale')
+    await expect(card(page, 'terrace')).not.toContainText('Awaiting clearance')
+  })
+
+  test('each payment method is checked on its own, and a difference needs a note', async ({page}) => {
+    await openPoints(page)
+    await screen(page, 'POS Sales Clearance')
+    await expect(shift(page, 'clothing-store')).toContainText('Other payment methods')
+    await shift(page, 'clothing-store').locator('[data-action="approve"]').click()
+    const byMethod = page.locator('.clearance-view [role="dialog"]')
+    await expect(byMethod.locator('[data-method]')).toHaveCount(3)
+    await expect(byMethod.locator('[data-method="credit"]')).toContainText('Credit receipts collected')
+    await expect(byMethod.locator('[data-method-note]:visible')).toHaveCount(0)
+
+    await page.locator('#clearance-received-wallet').fill('430')
+    await expect(byMethod.locator('[data-method-difference="wallet"]')).toHaveText(/Short by/)
+    await expect(page.locator('#clearance-note-wallet')).toBeVisible()
+    await page.locator('#clearance-received-credit').fill('abc')
+    await byMethod.locator('[data-action="save-methods"]').click()
+    await expect(byMethod).toContainText('Enter an amount, with up to two decimals.')
+    await page.locator('#clearance-received-credit').fill('300')
+    await byMethod.locator('[data-action="save-methods"]').click()
+    await expect(byMethod).toContainText('Say why it differs.')
+    await expect(page.locator('#clearance-note-wallet')).toBeFocused()
+
+    await page.locator('#clearance-note-wallet').fill('Provider fee')
+    await byMethod.locator('[data-action="save-methods"]').click()
+    await expect(byMethod).toHaveCount(0)
+    await page.locator('[data-clearance-views] button[data-value="cleared"]').click()
+    await expect(shift(page, 'clothing-store')).toContainText('Short by')
+    await expect(shift(page, 'clothing-store')).toContainText('Provider fee')
+  })
+
+  test('a cleared shift shows what was received against what was expected', async ({page}) => {
+    await openPoints(page)
+    await screen(page, 'POS Sales Clearance')
+    await page.locator('[data-clearance-views] button[data-value="cleared"]').click()
+    await expect(shift(page, 'sea-view')).toContainText('The wallet provider held back a 20 fee.')
+    await expect(shift(page, 'sea-view')).toContainText('Short by')
+    await expect(shift(page, 'sea-view')).toContainText('Matches')
+  })
+
+  test('a shift closed offline waits for the connection', async ({page}) => {
+    await openPoints(page)
+    await setOffline(page, true)
+    await closeMainHall(page, '1500')
+    await screen(page, 'POS Sales Clearance')
+    await expect(shift(page, 'main-hall')).toContainText('Provisional')
+    await expect(shift(page, 'main-hall').locator('[data-action="approve"]')).toBeDisabled()
+    await expect(shift(page, 'main-hall').locator('[data-action="correct"]')).toBeDisabled()
+    await screen(page, 'Point of Sale')
+    await setOffline(page, false)
+    await expect(page.getByText('Shifts synced')).toBeVisible()
+    await screen(page, 'POS Sales Clearance')
+    await expect(shift(page, 'main-hall').locator('[data-action="approve"]')).toBeEnabled()
+  })
+})

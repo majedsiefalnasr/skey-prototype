@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test'
+import {restaurantScreen} from './support/restaurant-screen.mjs'
 
 async function openKitchen(page) {
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
@@ -31,9 +32,9 @@ test('a line moves one step per press and the change is announced', async ({page
 test('a line still moves one step per press after leaving and returning', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'moves between screens through the desktop sidebar')
   await openKitchen(page)
-  await page.getByRole('button', {name: 'Reservations', exact: true}).click()
+  await restaurantScreen(page, 'Reservations')
   await expect(page.locator('.reservations-view')).toBeVisible()
-  await page.getByRole('button', {name: 'Kitchen Display', exact: true}).click()
+  await restaurantScreen(page, 'Chef display')
   await step(page, 1).click()
   await expect(status(page, 1)).toHaveText('Preparing')
 })
@@ -41,7 +42,7 @@ test('a line still moves one step per press after leaving and returning', async 
 test('every icon is drawn, and the page names itself in English', async ({page}) => {
   await openKitchen(page)
   expect(await missingIcons(page)).toEqual([])
-  await expect(page.locator('.kitchen-view [aria-current="page"]')).toHaveText('Kitchen Display')
+  await expect(page.locator('.kitchen-view [aria-current="page"]')).toHaveText('Chef display')
   expect(await page.locator('.kitchen-view').innerText()).not.toMatch(/[\u0600-\u06FF]/)
   await expect(page.locator('.kitchen-view [data-action="auto-advance"]')).toHaveCount(0)
   await page.locator('.kitchen-view [data-action="sound"]').click()

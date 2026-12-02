@@ -9,7 +9,7 @@ export const multiselect = ({id, label, options, selected = [], required = false
     const text = option ? option[1] : value
     return `<span class="inline-flex items-center gap-1 rounded-full bg-[var(--line-2)] px-2 py-0.5 text-xs text-ink">${escapeHtml(
       text
-    )}<button type="button" class="grid size-[15px] place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-ink [@media(pointer:coarse)]:size-6 [@media(pointer:coarse)]:min-h-0! [@media(pointer:coarse)]:min-w-0! [@media(pointer:coarse)]:-my-1" data-ms-off="${escapeHtml(
+    )}<button type="button" class="grid size-[15px] place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-ink touch:size-6 touch:min-h-0! touch:min-w-0! touch:-my-1" data-ms-off="${escapeHtml(
       value
     )}" aria-label="Remove ${escapeHtml(text)}">${icon('i-x', 10)}</button></span>`
   }
@@ -93,7 +93,7 @@ export function bindMultiselect(root) {
           'beforeend',
           `<span class="inline-flex items-center gap-1 rounded-full bg-[var(--line-2)] px-2 py-0.5 text-xs text-ink">${escapeHtml(
             labels.get(value) || value
-          )}<button type="button" class="grid size-[15px] place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-ink [@media(pointer:coarse)]:size-6 [@media(pointer:coarse)]:min-h-0! [@media(pointer:coarse)]:min-w-0! [@media(pointer:coarse)]:-my-1" data-ms-off="${escapeHtml(
+          )}<button type="button" class="grid size-[15px] place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-ink touch:size-6 touch:min-h-0! touch:min-w-0! touch:-my-1" data-ms-off="${escapeHtml(
             value
           )}" aria-label="Remove ${escapeHtml(labels.get(value) || value)}">${icon('i-x', 10)}</button></span>`
         )

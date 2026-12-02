@@ -17,8 +17,8 @@ export function renderPosOrderCard(row, {dataListIcon, cardClass, identityClass}
   const closed = ['paid', 'canceled', 'return'].includes(row.status)
   const actionLabel = row.status === 'paid' || row.status === 'return' ? 'View bill' : row.status === 'canceled' ? 'View order' : 'Open order'
   const returned = row.returnState ? `<span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
-  const action = `<button type="button" class="lbtn ${closed ? 'out ' : 'pri '}w-full justify-center [.pos-touch_&]:min-h-11" data-list-open-record="${id}">${encodeHtml(t(actionLabel))}</button>`
-  return `<article class="${cardClass} data-record-card-pos [.pos-touch_&]:gap-4" role="listitem" data-list-row-key="${id}" data-pos-status="${encodeHtml(row.status)}">
+  const action = `<button type="button" class="lbtn ${closed ? 'out ' : 'pri '}w-full justify-center touch:min-h-11" data-list-open-record="${id}">${encodeHtml(t(actionLabel))}</button>`
+  return `<article class="${cardClass} data-record-card-pos touch:gap-4" role="listitem" data-list-row-key="${id}" data-pos-status="${encodeHtml(row.status)}">
     <header class="data-record-card-header flex min-w-0 items-start gap-2">
       <button class="${identityClass}" type="button" data-list-open-record="${id}" aria-label="${encodeHtml(`${row.numberLabel}, ${row.statusLabel}`)}"><div><strong>${encodeHtml(row.numberLabel)}</strong><span>${encodeHtml(row.typeLabel)} · ${encodeHtml(row.time)}</span></div></button>
       <span class="ms-auto flex flex-none flex-wrap justify-end gap-1"><span class="badge ${status.tone}">${encodeHtml(row.statusLabel)}</span>${returned}</span>

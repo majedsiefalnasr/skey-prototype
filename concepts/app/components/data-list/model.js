@@ -101,6 +101,7 @@ export const DATA_LIST_VALID_VIEWS = {
   notificationDetail: ['list'],
   pos: ['cards', 'list'],
   posOrders: ['cards', 'list'],
+  posRefunds: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
   orgDbSessions: ['list'],
@@ -307,7 +308,7 @@ export function createListModel({config, rows, storage, context = config.singula
         if (state.filter === 'unread' && !row.unread) return false
         if (state.filter === 'read' && row.unread) return false
       }
-      if ((context === 'pos' || context === 'posOrders') && state.filter !== 'all' && row.status !== state.filter) return false
+      if (['pos', 'posOrders', 'posRefunds'].includes(context) && state.filter !== 'all' && row.status !== state.filter) return false
       return state.fieldFilters.every(filter =>
         rowMatchesFieldFilter(row, filter, config.filterFields.find(field => field.key === filter.key))
       )
@@ -316,6 +317,8 @@ export function createListModel({config, rows, storage, context = config.singula
     filteredRows = [...filteredRows].sort(
       (a, b) =>
         (context === 'notifications' ? Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) : 0) ||
+        // Refunds still to pay lead the default order, the oldest first.
+        (context === 'posRefunds' && state.sortKey === config.key ? Number(a.status === 'paid') - Number(b.status === 'paid') : 0) ||
         String(a[state.sortKey] ?? '').localeCompare(String(b[state.sortKey] ?? ''), undefined, {
           numeric: true,
           sensitivity: 'base',

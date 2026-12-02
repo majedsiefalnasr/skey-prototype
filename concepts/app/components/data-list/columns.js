@@ -487,7 +487,7 @@ export const DATA_LIST_CONFIG = {
       {key: 'orderTypesLabel', label: 'Order types'},
       {key: 'cashier', label: 'Cashier'},
       {key: 'lastClosing', label: 'Last closing date'},
-      {key: 'cashBalanceLabel', label: 'Cash balance'},
+      {key: 'setupLabel', label: 'Setup'},
     ],
     filters: [
       {key: 'all', label: 'All statuses', icon: 'i-grid'},
@@ -531,6 +531,36 @@ export const DATA_LIST_CONFIG = {
     filterFields: [
       {key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'},
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+    ],
+  },
+  // Refunds paid after the return. Rows are set by pages/pos before each
+  // render, with labels already translated, like `pos`.
+  posRefunds: {
+    label: 'refunds',
+    singular: 'refund',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Return'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'amount', label: 'Amount'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'original', label: 'Original order'},
+      {key: 'reason', label: 'Why it waits'},
+      {key: 'returned', label: 'Returned on'},
+      {key: 'point', label: 'POS point'},
+      {key: 'paidLabel', label: 'Paid'},
+    ],
+    filters: [
+      {key: 'all', label: 'All', icon: 'i-grid'},
+      {key: 'due', label: 'To pay', icon: 'i-clock'},
+      {key: 'paid', label: 'Paid', icon: 'i-check'},
+    ],
+    filterFields: [
+      {key: 'number', label: 'Return', icon: 'i-doc', type: 'text'},
+      {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
     ],
   },
 }

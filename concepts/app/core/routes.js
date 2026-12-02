@@ -55,6 +55,9 @@ const AREA_VIEW_BY_PATH = {
   '/pos-system-management/point-of-sale': 'pos',
   '/pos-system-management/kitchen': 'kitchen',
   '/pos-system-management/reservations': 'reservations',
+  '/pos-system-management/sales-clearance': 'pos-clearance',
+  '/pos-system-management/return-payments': 'pos-return-payments',
+  '/pos-system-management/settings': 'pos-settings',
 }
 
 /** Placeholder screens nest under their owning app: `<app base>/unavailable`
@@ -88,13 +91,16 @@ export const PATH_BY_VIEW = {
   pos: '/pos-system-management/point-of-sale',
   kitchen: '/pos-system-management/kitchen',
   reservations: '/pos-system-management/reservations',
+  'pos-clearance': '/pos-system-management/sales-clearance',
+  'pos-return-payments': '/pos-system-management/return-payments',
+  'pos-settings': '/pos-system-management/settings',
   profile: '/system/profile',
   organization: '/system/organization',
   signin: '/signin',
 }
 
 /** Emitted as `<path>/index.html` route folders by scripts/build.mjs.
- *  20 app bases + 10 inner paths + 3 shell paths + 20 placeholder paths = 53. */
+ *  20 app bases + 13 inner paths + 3 shell paths + 20 placeholder paths = 56. */
 export const ROUTE_PATHS = [
   ...new Set([
     ...Object.values(APP_PATH_BY_LABEL),

@@ -7,7 +7,7 @@ import {escapeHtml as esc, icon, segmented} from '../../components/collab/fields
 
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
-const TOUCH = '[.pos-touch_&]:min-h-11'
+const TOUCH = 'touch:min-h-11'
 const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-55'
 const TILE_TONE = {
   free: 'border-line bg-surface text-ink hover:border-[var(--accent-line)]',
@@ -39,7 +39,7 @@ function gridTile(tile) {
 export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, action = '', notice = ''}) {
   const body =
     view === 'plan'
-      ? `<div class="grid min-w-0 grid-cols-8 gap-2 overflow-hidden rounded-lg border border-line bg-[var(--bg)] p-3 [grid-auto-rows:4.5rem] [.pos-touch_&]:[grid-auto-rows:5.5rem]" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
+      ? `<div class="grid min-w-0 grid-cols-8 gap-2 overflow-hidden rounded-lg border border-line bg-[var(--bg)] p-3 [grid-auto-rows:4.5rem] touch:[grid-auto-rows:5.5rem]" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
       : `<ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2 p-0" aria-label="${esc(labels.plan)}">${tiles.map(gridTile).join('')}</ul>`
   const legendMarkup = legend
     .map(
@@ -52,12 +52,12 @@ export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, act
       <h2 class="m-0 text-heading font-semibold text-ink" id="pos-tables-title">${esc(labels.title)}</h2>
       <div class="flex flex-wrap items-center gap-2">
         ${action}
-        <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap [.pos-touch_&_button]:min-h-11">${segmented({label: 'Table view', views: [['plan', 'Floor plan'], ['grid', 'Grid']], current: view, dataAttr: 'data-pos-table-view'})}</div>
+        <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Table view', views: [['plan', 'Floor plan'], ['grid', 'Grid']], current: view, dataAttr: 'data-pos-table-view'})}</div>
       </div>
     </div>
     ${notice}
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap [.pos-touch_&_button]:min-h-11">${segmented({label: 'Floor', views: floorTabs, current: floor, dataAttr: 'data-pos-floor'})}</div>
+      <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Floor', views: floorTabs, current: floor, dataAttr: 'data-pos-floor'})}</div>
       <p class="m-0 flex flex-wrap gap-3">${legendMarkup}</p>
     </div>
     ${body}
