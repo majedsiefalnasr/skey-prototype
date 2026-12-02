@@ -38,13 +38,19 @@ export const POS_AR = {
   Online: 'متصل',
   Offline: 'غير متصل',
   'Cash only': 'نقدي فقط',
+  '{count} order waiting to sync': 'طلبات بانتظار المزامنة: {count}',
   '{count} orders waiting to sync': 'طلبات بانتظار المزامنة: {count}',
   'Held orders': 'الطلبات المعلقة',
   'Touch mode': 'وضع اللمس',
   'Full screen': 'ملء الشاشة',
   'Exit full screen': 'الخروج من ملء الشاشة',
-  'Orders synced': 'تمت مزامنة الطلبات',
-  '{count} orders were sent to the server.': 'الطلبات المرسلة إلى الخادم: {count}.',
+  'Synced with the server': 'تمت المزامنة مع الخادم',
+  '{count} order': 'الطلبات: {count}',
+  '{count} orders': 'الطلبات: {count}',
+  '{count} shift': 'الورديات: {count}',
+  '{count} shifts': 'الورديات: {count}',
+  '{count} customer': 'العملاء: {count}',
+  '{count} customers': 'العملاء: {count}',
 
   // Menu
   Menu: 'القائمة',
@@ -342,8 +348,6 @@ export const POS_AR = {
   'Enter the customer’s name.': 'أدخل اسم العميل.',
   'Enter a mobile number of 8 to 15 digits.': 'أدخل رقم محمول من 8 إلى 15 رقمًا.',
   'Customer added': 'تمت إضافة العميل',
-  'Customers synced': 'تمت مزامنة العملاء',
-  '{count} customers were sent to the server.': 'العملاء المرسلون إلى الخادم: {count}.',
   'Edit order details': 'تعديل بيانات الطلب',
 
   // Refund choices and credit receipts
@@ -619,8 +623,14 @@ export const POS_AR = {
   'Counted {amount}. Waiting for an accountant’s clearance.': 'المعدود {amount}. بانتظار مخالصة المحاسب.',
   'No open shift at a dine-in point': 'لا توجد وردية مفتوحة في نقطة بها صالة',
   'Start a shift at a dine-in point, then try again.': 'ابدأ وردية في نقطة بها صالة ثم حاول مرة أخرى.',
-  'Shifts synced': 'تمت مزامنة الورديات',
-  '{count} shifts were sent to the server.': 'الورديات المرسلة إلى الخادم: {count}',
+  'POS Invoice': 'فاتورة نقاط البيع',
+  'POS Return': 'مرتجع نقاط البيع',
+  'Cash Receipt Pos': 'سند قبض نقاط البيع',
+  'Cash Payment Pos': 'سند صرف نقاط البيع',
+  'Document Sync': 'مزامنة المستندات',
+  'Issue Documents': 'إصدار المستندات',
+  'Sync Logs': 'سجلات المزامنة',
+  'Skip to main content': 'تخطَّ إلى المحتوى الرئيسي',
 
   // Removing a taken payment
   'Remove {method} payment of {amount}': 'حذف دفعة {method} بقيمة {amount}',

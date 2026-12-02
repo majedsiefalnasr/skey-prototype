@@ -378,7 +378,7 @@ export function createHome({
     search.innerHTML =
       `<svg width="15" height="15" aria-hidden="true"><use href="#i-search"/></svg>` +
       `<span class="lp-search-label search-typing-label" data-search-static="Search apps and screens">${t('Search apps and screens')}</span>` +
-      '<span class="lp-keyboard-hint ms-auto shrink-0 rounded-md border border-line bg-[var(--line-2)] px-2 py-0.5 font-mono text-xs text-muted">⌘K</span>'
+      '<span class="lp-keyboard-hint ms-auto shrink-0 rounded-md border border-line bg-[var(--line-2)] px-2 py-0.5 font-mono text-xs text-muted"><bdi dir="ltr">⌘K</bdi></span>'
     search.setAttribute('aria-label', t('Search apps and screens'))
 
     const sections = document.createElement('div')

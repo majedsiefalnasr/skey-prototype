@@ -173,6 +173,7 @@ const ORDER_STATUS_FILTERS = [
   {id: 'return', label: 'Returns'},
   {id: 'canceled', label: 'Cancelled'},
 ]
+const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
 // The app's underline tab, as on a record (pages/invoices/templates.html).
@@ -187,7 +188,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   // a narrow screen, Take or Refund, New order): the flag group lifts above
   // whichever of them is shown when the flag is placed.
   const mainAction = () => [...root.querySelectorAll('[data-pos-paybar], #pos-pay-take, #pos-new-order')].find(node => node.offsetWidth)
-  const toast = options => showToast({avoid: mainAction, ...options})
+  const toast = options => showToast({avoid: mainAction, ...(options.tone === 'ok' ? {ms: CONFIRMATION_MS} : {}), ...options})
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-pos-live></p>
     <header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-pos-strip></header>
@@ -260,6 +261,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
     Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
+  const trCount = (one, other, count) => tr(count === 1 ? one : other, {count})
   const money = value => formatCurrency(value)
   // Intl writes the sign with a direction mark, so it stays beside the
   // digits in Arabic; the minus sign itself is the typographic one.
@@ -1316,14 +1318,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   function setOffline(offline) {
     state.offline = offline
     const point = currentPoint()
+    const sent = []
     if (!offline && point?.unsynced) {
-      toast({tone: 'ok', title: 'Orders synced', body: tr('{count} orders were sent to the server.', {count: point.unsynced})})
+      sent.push(trCount('{count} order', '{count} orders', point.unsynced))
       point.unsynced = 0
     }
     const synced = offline ? 0 : syncShifts()
-    if (synced) toast({tone: 'ok', title: 'Shifts synced', body: tr('{count} shifts were sent to the server.', {count: synced})})
+    if (synced) sent.push(trCount('{count} shift', '{count} shifts', synced))
     const added = offline ? 0 : syncCustomers()
-    if (added) toast({tone: 'ok', title: 'Customers synced', body: tr('{count} customers were sent to the server.', {count: added})})
+    if (added) sent.push(trCount('{count} customer', '{count} customers', added))
+    if (sent.length) toast({tone: 'ok', title: 'Synced with the server', body: sent.join(' · ')})
     if (offline && state.payment && state.payment.method !== 'cash') {
       Object.assign(state.payment, {method: 'cash', credit: null})
       prefillAmount()
@@ -1807,7 +1811,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const heldCount = selling ? pointHeld().length : 0
     const waiting = point?.unsynced || 0
     const connection = state.offline
-      ? `<span class="inline-flex flex-wrap items-center gap-1.5"><span class="badge warn">${esc(t('Offline'))}</span><span class="text-small font-normal text-muted">${esc(waiting ? tr('{count} orders waiting to sync', {count: waiting}) : t('Cash only'))}</span></span>`
+      ? `<span class="inline-flex flex-wrap items-center gap-1.5"><span class="badge warn">${esc(t('Offline'))}</span><span class="text-small font-normal text-muted">${esc(waiting ? trCount('{count} order waiting to sync', '{count} orders waiting to sync', waiting) : t('Cash only'))}</span></span>`
       : `<span class="badge ok">${esc(t('Online'))}</span>`
     const menuItem = (action, iconName, label, extra = '') =>
       `<button type="button" role="menuitem" class="${TOUCH}" data-action="${action}"${extra}>${icon(iconName, 14)}${esc(t(label))}</button>`
@@ -2212,7 +2216,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         ${line.note ? `<p class="m-0 text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</p>` : ''}
         ${discount ? `<p class="m-0 text-small text-[var(--st-post-ink)] tabular-nums">${esc(discount)}</p>` : ''}
         ${kitchenMarkup}
-        ${sent ? '' : `<button type="button" class="mt-0.5 border-0 bg-transparent p-0 text-small font-medium text-accent hover:underline ${FOCUS_RING} ${TOUCH}" data-action="edit-line" data-key="${key}" data-fk="edit-${key}" aria-label="${esc(tr('Edit {item}', {item: name}))}">${esc(t('Edit item'))}</button>`}
+        ${sent ? '' : `<button type="button" class="mt-0.5 min-h-8 border-0 bg-transparent p-0 text-body font-medium text-accent hover:underline ${FOCUS_RING} ${TOUCH}" data-action="edit-line" data-key="${key}" data-fk="edit-${key}" aria-label="${esc(tr('Edit {item}', {item: name}))}">${esc(t('Edit item'))}</button>`}
       </div>
       <div class="flex flex-col items-end gap-0.5">
         <span class="pt-1 text-body font-semibold tabular-nums">${esc(money(lineTotal(line)))}</span>
