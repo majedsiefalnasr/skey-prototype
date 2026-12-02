@@ -183,6 +183,9 @@ export function createLocaleControls({t, formatLocaleCurrency, getLocale, setLoc
       const lbl = btn.querySelector('.nc2-lbl')
       if (lbl) lbl.textContent = t(original)
     })
+    document.querySelectorAll('.nc3-title[data-label]').forEach(title => {
+      title.textContent = t(title.dataset.label)
+    })
     document.querySelectorAll('.nc-fav[data-label]').forEach(btn => {
       const lbl = btn.querySelector('span')
       if (lbl) lbl.textContent = t(btn.dataset.label)

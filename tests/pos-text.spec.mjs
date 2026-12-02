@@ -38,6 +38,12 @@ test('the Edit item link is 32px tall with a pointer and 44px on touch', async (
   await expect(link).toHaveCSS('min-height', info.project.name === 'desktop' ? '32px' : '44px')
 })
 
+test('the side navigation title is translated in Arabic', async ({page}) => {
+  await openOrder(page)
+  await rtl(page)
+  await expect(page.locator('.nc3-panel .nc3-title')).toHaveText('إدارة نظام نقاط البيع')
+})
+
 test('the skip link is the first Tab stop and moves focus to the page content that holds the order', async ({page}) => {
   await openOrder(page)
   await page.evaluate(() => { document.body.tabIndex = -1; document.body.focus() })
