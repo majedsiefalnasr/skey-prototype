@@ -320,6 +320,28 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  .rec-tab {
+    padding: var(--ds-space-075) var(--ds-space-100);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .rec-tab.on {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .rec-tab:hover:not(.on) {
+    color: var(--ink);
+    background: var(--line-2);
+  }
+  .rec-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
   .lbtn {
     color: var(--ink);
     display: inline-flex;
@@ -2368,7 +2390,6 @@
   }
   body.density-compact .rec-tab {
     padding: var(--ds-space-050) var(--ds-space-100);
-    font-size: 12.5px;
   }
   body.density-compact .lbtn {
     padding: var(--ds-space-050) var(--ds-space-100);
@@ -4339,5 +4360,20 @@
   body.signed-out .side,
   body.signed-out .lp-view {
     display: none !important;
+  }
+
+  /* Hide a button or menu item by width. They sit after every component
+     rule that sets `display` (.ibtn, .mlist button), so no `!important`
+     is needed; a Tailwind `hidden` utility loses to them because the
+     components layer comes after the utilities layer. */
+  @media (width < theme(--breakpoint-sm)) {
+    :is(.ibtn, .mlist button).hide-below-sm {
+      display: none;
+    }
+  }
+  @media (width >= theme(--breakpoint-sm)) {
+    :is(.ibtn, .mlist button).hide-sm-up {
+      display: none;
+    }
   }
 }

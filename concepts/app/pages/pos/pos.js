@@ -176,9 +176,6 @@ const ORDER_STATUS_FILTERS = [
 const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
-// The app's underline tab, as on a record (pages/invoices/templates.html).
-const TAB_CLASS =
-  'rec-tab whitespace-nowrap [padding:var(--ds-space-075)_var(--ds-space-100)] [font-size:13px]! font-medium! text-muted! bg-transparent! border-0! [border-bottom:2px_solid_transparent]! [cursor:pointer] [&.on]:text-accent! [&.on]:[border-bottom-color:var(--accent)]! [&:hover:not(.on)]:text-ink! [&:hover:not(.on)]:bg-[var(--line-2)]! [&:focus-visible]:[outline:2px_solid_var(--focus)] [&:focus-visible]:[outline-offset:-2px]'
 
 export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then()}) {
   const confirm = createConfirm()
@@ -1839,14 +1836,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       <span class="ms-auto flex items-center gap-2${selling ? ' max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1' : ''}">
         ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>` : ''}
         <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="lock" data-fk="lock">${icon('i-lock', 14)}${label('Lock')}</button>
-        <button type="button" class="ibtn max-sm:hidden! ${TOUCH_ICON}" data-action="fullscreen" data-fk="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 16)}</button>
+        <button type="button" class="ibtn hide-below-sm ${TOUCH_ICON}" data-action="fullscreen" data-fk="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 16)}</button>
         <span class="menu relative inline-flex flex-none">
           <button type="button" class="ibtn ${TOUCH_ICON}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('More actions'))}" data-fk="more">${icon('i-dots', 16)}</button>
           <div class="mlist mend" role="menu" aria-label="${esc(t('More actions'))}">
             ${selling ? `<div class="glbl sm:hidden">${esc(`${POS_CURRENT_CASHIER} · ${shift}`)}</div>` : ''}
             ${cashItem}
             ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
-            <button type="button" role="menuitem" class="${TOUCH} sm:hidden!" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
+            <button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
             ${menuItem('settings', 'i-gear', 'Settings')}
             <hr>
             <div role="group" aria-label="${esc(t('Input mode'))}">
@@ -1960,7 +1957,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return `<div class="flex gap-0.5 overflow-x-auto" role="tablist" aria-label="${esc(t('POS sections'))}" data-pos-sections>${views
       .map(([value, label]) => {
         const on = value === currentTab()
-        return `<button type="button" role="tab" class="${on ? 'on ' : ''}${TAB_CLASS} ${TOUCH}" id="pos-tab-${value}" data-value="${value}" aria-controls="pos-panel-${value === 'orders' ? 'orders' : 'work'}" aria-selected="${on}" tabindex="${on ? 0 : -1}">${esc(t(label))}</button>`
+        return `<button type="button" role="tab" class="${on ? 'on ' : ''}rec-tab whitespace-nowrap ${TOUCH}" id="pos-tab-${value}" data-value="${value}" aria-controls="pos-panel-${value === 'orders' ? 'orders' : 'work'}" aria-selected="${on}" tabindex="${on ? 0 : -1}">${esc(t(label))}</button>`
       })
       .join('')}</div>`
   }
