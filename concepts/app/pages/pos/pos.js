@@ -253,6 +253,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   let unsubscribeLocale = null
   let keyAbort = null
   const stripSize = new ResizeObserver(() => root.style.setProperty('--pos-strip-h', `${strip.offsetHeight}px`))
+  const syncFade = nav => {
+    const reach = Math.abs(nav.scrollLeft)
+    const room = nav.scrollWidth - nav.clientWidth
+    nav.toggleAttribute('data-more-start', reach > 1)
+    nav.toggleAttribute('data-more-end', reach < room - 1)
+  }
+  const fadeSize = new ResizeObserver(entries => entries.forEach(entry => syncFade(entry.target)))
   const narrow = window.matchMedia(belowQuery('sm'))
 
   const esc = value => escapeHtml(String(value ?? ''))
@@ -2377,7 +2384,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         <h2 class="sr-only" id="pos-menu-title">${esc(t(retail() ? 'Products' : 'Menu'))}</h2>
         <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p>${keyboardHints}</div>
         <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1">
-          <nav class="-m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
+          <nav class="scroll-fade-x -m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-fade data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
           <div class="min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
         </div>
       </section>
@@ -2851,6 +2858,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     restoreFocus(previous, state.screen === 'done' ? 'pos-new-order' : focus)
     revealAddedLine()
     syncPinned()
+    fadeSize.disconnect()
+    work.querySelectorAll('[data-pos-fade]').forEach(nav => {
+      fadeSize.observe(nav)
+      syncFade(nav)
+    })
   }
 
   // An added item comes into view in an order that scrolls on its own, below
@@ -3337,6 +3349,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     event.preventDefault()
     noteRoving(buttons[next])
     buttons[next].focus()
+    if (group.hasAttribute('data-pos-fade')) buttons[next].scrollIntoView({block: 'nearest', inline: 'nearest'})
     return true
   }
 
@@ -3454,6 +3467,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   root.addEventListener('change', onChange)
   root.addEventListener('input', onInput)
   work.addEventListener('scroll', syncPinned, {capture: true, passive: true})
+  work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
   document.addEventListener('pos:open-order', onOpenOrder)
   narrow.addEventListener('change', () => {
@@ -3506,6 +3520,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       keyAbort?.abort()
       keyAbort = null
       stripSize.disconnect()
+      fadeSize.disconnect()
       closeDialog()
       leaveEmptiedOrder()
       listInstance?.deactivate()
