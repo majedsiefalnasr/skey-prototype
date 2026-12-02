@@ -18,7 +18,7 @@ import {intlLocale} from '../../core/locale.js'
 
 const TOUCH = 'touch:min-h-11'
 
-const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4'
+const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 
 function clock(time) {
   return new Date(time).toLocaleTimeString(intlLocale(), {hour: '2-digit', minute: '2-digit'})
@@ -111,15 +111,13 @@ export function createReservations({t, locale, toast, navigate}) {
   }
 
   function stripMarkup() {
-    return '<div class="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-line bg-surface px-3 py-2">' +
-      '<div class="min-w-0">' +
+    return '<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">' +
+      '<div class="l min-w-0 flex-[1_1_20rem]">' +
         '<nav class="crumbs" aria-label="Breadcrumb"><a href="/" data-home-link>' + esc(t('Home')) + '</a><span class="sep">›</span><span>' + esc(t('POS System Management')) + '</span><span class="sep">›</span><span aria-current="page">' + esc(t('Reservations')) + '</span></nav>' +
-        '<h1 class="mt-2 text-page-title font-semibold text-ink">' + esc(t('Reservations')) + '</h1>' +
+        '<div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">' + esc(t('Reservations')) + '</h1></div>' +
       '</div>' +
-      '<div class="ms-auto flex flex-wrap items-center gap-3">' +
-        '<div class="flex items-center gap-2 [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">' +
-          '<button type="button" class="ibtn border border-line" data-action="floor">' + esc(tr('Floor: {floor}', {floor: state.floor === 'all' ? t('All floors') : floorLabel(state.floor)})) + '</button>' +
-        '</div>' +
+      '<div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5! [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">' +
+        '<button type="button" class="ibtn border border-line" data-action="floor">' + esc(tr('Floor: {floor}', {floor: state.floor === 'all' ? t('All floors') : floorLabel(state.floor)})) + '</button>' +
       '</div>' +
     '</div>'
   }

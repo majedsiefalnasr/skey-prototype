@@ -26,7 +26,7 @@ import {differenceText, waitingLabel} from './shift-views.js'
 import {approveClearance, correctCount, getShift, getShifts, nonCashMethods, standingCount, standingDifference, standingExpected} from './shift-store.js'
 import {round} from './order-math.js'
 
-const ROOT_CLASS = 'clearance-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4'
+const ROOT_CLASS = 'clearance-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const COUNT_LABELS = {opening: 'Opening count', closing: 'Closing count'}
 const METHOD_LABELS = {card: 'Card', wallet: 'E-wallet', credit: 'Credit receipt'}
 const RECEIVED_LABELS = {card: 'Card received', wallet: 'E-wallet received', credit: 'Credit receipts collected'}
@@ -75,12 +75,12 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       ['waiting', tr('Waiting ({count})', {count: waitingShifts().length})],
       ['cleared', tr('Cleared ({count})', {count: clearedShifts().length})],
     ]
-    return `<div class="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface px-3 py-2">
-      <div class="min-w-0">
+    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
+      <div class="l min-w-0 flex-[1_1_20rem]">
         <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Sales Clearance'))}</span></nav>
-        <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('POS Sales Clearance'))}</h1>
+        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Sales Clearance'))}</h1></div>
       </div>
-      <div class="ms-auto [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Clearance status', views, current: state.view, dataAttr: 'data-clearance-views'})}</div>
+      <div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5! [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Clearance status', views, current: state.view, dataAttr: 'data-clearance-views'})}</div>
     </div>`
   }
 

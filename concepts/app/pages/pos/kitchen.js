@@ -31,7 +31,7 @@ const TOUCH = 'touch:min-h-11'
 const TOUCH_ICON = 'touch:min-h-11 touch:min-w-11'
 const PANEL = 'rounded-lg border border-line bg-surface'
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
-const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4'
+const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 
 // Status progression: pending → preparing → ready
 const KITCHEN_STATUS_ORDER = ['pending', 'preparing', 'ready']
@@ -354,8 +354,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const soundLabel = t(state.sound ? 'Mute alerts' : 'Enable alerts')
     const soundIcon = state.sound ? 'i-bell' : 'i-bell-off'
     return `
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 ${PANEL} px-3 py-2">
-        <div class="min-w-0">
+      <div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
+        <div class="l min-w-0 flex-[1_1_20rem]">
           <nav class="crumbs" aria-label="Breadcrumb">
             <a href="/" data-home-link>${esc(t('Home'))}</a>
             <span class="sep">›</span>
@@ -363,9 +363,9 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
             <span class="sep">›</span>
             <span aria-current="page">${esc(t('Chef display'))}</span>
           </nav>
-          <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Chef display'))}</h1>
+          <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('Chef display'))}</h1></div>
         </div>
-        <div class="ms-auto flex flex-wrap items-center gap-3">
+        <div class="r flex flex-wrap items-center gap-3 [.d1_.phead_&]:mt-1.5!">
           <div class="flex items-center gap-2 text-small text-muted">
             <span class="badge warn">${pendingCount}</span>
             <span class="badge info">${preparingCount}</span>
@@ -382,14 +382,14 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
             ${icon(soundIcon, 14)}
           </button>
         </div>
-        <div class="flex basis-full flex-wrap items-center gap-2 border-t border-line pt-2 [&_button]:whitespace-nowrap touch:[&_button]:min-h-11" role="group" aria-label="${esc(t('Station'))}">
-          <span class="text-small text-muted" aria-hidden="true">${esc(t('Station'))}</span>
-          ${[{id: 'all', label: 'All stations'}, ...POS_STATIONS].map(station => `
-            <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
-              ${esc(t(station.label))}
-            </button>
-          `).join('')}
-        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 pb-3 [&_button]:whitespace-nowrap touch:[&_button]:min-h-11" role="group" aria-label="${esc(t('Station'))}">
+        <span class="text-small text-muted" aria-hidden="true">${esc(t('Station'))}</span>
+        ${[{id: 'all', label: 'All stations'}, ...POS_STATIONS].map(station => `
+          <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
+            ${esc(t(station.label))}
+          </button>
+        `).join('')}
       </div>
     `
   }

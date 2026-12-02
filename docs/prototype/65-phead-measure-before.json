@@ -1,0 +1,1602 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "widths": [
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "summary": {
+    "states": 56,
+    "errors": 0,
+    "withPhead": 16,
+    "framed": 32,
+    "sideways": 0
+  },
+  "results": [
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "reservations",
+      "text": "Reservations",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 113
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "clearance",
+      "text": "POS Sales Clearance",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 71,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 138
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "return-payments",
+      "text": "Cash payment for returns",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 71,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 132
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "settings",
+      "text": "POS Settings",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "kitchen",
+      "text": "Chef display",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 230
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people-reference",
+      "text": "People Data",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 182,
+        "width": 358
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "customers-reference",
+      "text": "Customers",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 142,
+        "width": 358
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "reservations",
+      "text": "الحجوزات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 113
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "clearance",
+      "text": "مخالصة مبيعات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 119
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "return-payments",
+      "text": "سداد نقدي للمرتجعات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 113
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "settings",
+      "text": "إعدادات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "kitchen",
+      "text": "شاشة الشيف",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 358,
+        "height": 230
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people-reference",
+      "text": "بيانات الأشخاص",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 182,
+        "width": 358
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "customers-reference",
+      "text": "العملاء",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 142,
+        "width": 358
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "reservations",
+      "text": "Reservations",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "clearance",
+      "text": "POS Sales Clearance",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "return-payments",
+      "text": "Cash payment for returns",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 93
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "settings",
+      "text": "POS Settings",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "kitchen",
+      "text": "Chef display",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 162
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people-reference",
+      "text": "People Data",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 104,
+        "width": 736
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "customers-reference",
+      "text": "Customers",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 84,
+        "width": 736
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "reservations",
+      "text": "الحجوزات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "clearance",
+      "text": "مخالصة مبيعات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "return-payments",
+      "text": "سداد نقدي للمرتجعات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 93
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "settings",
+      "text": "إعدادات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "kitchen",
+      "text": "شاشة الشيف",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 736,
+        "height": 122
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people-reference",
+      "text": "بيانات الأشخاص",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 104,
+        "width": 736
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "customers-reference",
+      "text": "العملاء",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 84,
+        "width": 736
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "reservations",
+      "text": "Reservations",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "clearance",
+      "text": "POS Sales Clearance",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "return-payments",
+      "text": "Cash payment for returns",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 93
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "settings",
+      "text": "POS Settings",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "kitchen",
+      "text": "Chef display",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 162
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people-reference",
+      "text": "People Data",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 104,
+        "width": 676
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "customers-reference",
+      "text": "Customers",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 84,
+        "width": 676
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "reservations",
+      "text": "الحجوزات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "clearance",
+      "text": "مخالصة مبيعات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "return-payments",
+      "text": "سداد نقدي للمرتجعات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 93
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "settings",
+      "text": "إعدادات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "kitchen",
+      "text": "شاشة الشيف",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 676,
+        "height": 122
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people-reference",
+      "text": "بيانات الأشخاص",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 104,
+        "width": 676
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "customers-reference",
+      "text": "العملاء",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 84,
+        "width": 676
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "reservations",
+      "text": "Reservations",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "clearance",
+      "text": "POS Sales Clearance",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "return-payments",
+      "text": "Cash payment for returns",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 93
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "settings",
+      "text": "POS Settings",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "kitchen",
+      "text": "Chef display",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 122
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people-reference",
+      "text": "People Data",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 104,
+        "width": 1092
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "customers-reference",
+      "text": "Customers",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 84,
+        "width": 1092
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "reservations",
+      "text": "الحجوزات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "clearance",
+      "text": "مخالصة مبيعات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 73
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "return-payments",
+      "text": "سداد نقدي للمرتجعات",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 93
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "settings",
+      "text": "إعدادات نقاط البيع",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 16,
+        "top": 43,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 16,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "kitchen",
+      "text": "شاشة الشيف",
+      "hasPhead": false,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "28px",
+        "weight": "600",
+        "inset": 29,
+        "top": 52,
+        "height": 28
+      },
+      "crumbs": {
+        "inset": 29,
+        "top": 25,
+        "fontSize": 13
+      },
+      "phead": null,
+      "framed": {
+        "tag": "div",
+        "left": 16,
+        "width": 1092,
+        "height": 122
+      },
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people-reference",
+      "text": "بيانات الأشخاص",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 24,
+        "lineHeight": "30px",
+        "weight": "600",
+        "inset": 16,
+        "top": 40,
+        "height": 30
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 14
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 104,
+        "width": 1092
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "customers-reference",
+      "text": "العملاء",
+      "hasPhead": true,
+      "h1": {
+        "fontSize": 23,
+        "lineHeight": "33.35px",
+        "weight": "600",
+        "inset": 16,
+        "top": 39,
+        "height": 33
+      },
+      "crumbs": {
+        "inset": 16,
+        "top": 12,
+        "fontSize": 13
+      },
+      "phead": {
+        "inset": 16,
+        "top": 0,
+        "height": 84,
+        "width": 1092
+      },
+      "framed": null,
+      "pageScrollsSideways": false,
+      "documentScrollsSideways": false
+    }
+  ]
+}

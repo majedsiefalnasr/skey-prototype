@@ -4,7 +4,7 @@
 import {escapeHtml, field, selectInput} from '../../components/collab/fields.js'
 import {AUTO_LOCK_RANGE, readAutoLockMinutes, saveAutoLockMinutes} from '../../core/auto-lock.js'
 
-const ROOT_CLASS = 'pos-settings-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4'
+const ROOT_CLASS = 'pos-settings-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const MINUTES = Array.from({length: AUTO_LOCK_RANGE.max - AUTO_LOCK_RANGE.min + 1}, (_, index) => AUTO_LOCK_RANGE.min + index)
 const MODE_NAMES = {touch: 'Touch', pointer: 'Mouse and keyboard'}
 
@@ -39,10 +39,12 @@ export function createPosSettings({t, locale, inputMode, toast, navigate}) {
       hint: 'Applies inside the Point of Sale and while a shift is open. A warning shows 30 seconds before.',
       control: selectInput({id: 'pos-auto-lock', value: String(minutes), options: MINUTES.map(value => [String(value), String(value)]), extra: {'aria-describedby': 'pos-auto-lock-hint'}}),
     })}</div>`
-    root.innerHTML = `<div>
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Settings'))}</span></nav>
-        <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('POS Settings'))}</h1>
-        <p class="text-body text-muted">${esc(t('Settings of this device. Point setup stays with the administrator.'))}</p>
+    root.innerHTML = `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
+        <div class="l min-w-0 flex-[1_1_20rem]">
+          <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Settings'))}</span></nav>
+          <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Settings'))}</h1></div>
+          <p class="mt-0.5 text-body text-muted">${esc(t('Settings of this device. Point setup stays with the administrator.'))}</p>
+        </div>
       </div>
       <div class="grid max-w-[720px] gap-3">${card('Input mode', input)}${card('Screen lock', lock)}</div>`
   }
