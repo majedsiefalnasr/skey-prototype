@@ -33,6 +33,10 @@ _Avoid_: Sign out, suspend
 The 4 to 6 digit code a user sets to end a **Lock**.
 _Avoid_: Password, passcode
 
+**Toast**:
+A short status message over the screen that says what just happened. A success toast leaves on its own after a few seconds. A warning or an error stays until it is dismissed.
+_Avoid_: Flag, Snackbar
+
 ### Point of Sale
 
 **Branch**:
@@ -42,6 +46,10 @@ _Avoid_: Store, location, outlet
 **Point of sale**:
 One cashier station in a **Branch**, where **Orders** are taken and paid.
 _Avoid_: POS machine, terminal, till, device
+
+**Offline**:
+The Point of Sale working without a connection: only cash can be taken, and orders are kept on the device until the connection returns. They are then sent together, and one toast says what was sent.
+_Avoid_: Disconnected, no network
 
 **Business type**:
 What a **Point of sale** sells: restaurant or retail. A retail point has no **Tables**, sells **Variants** with **Stock**, and its prices include VAT.

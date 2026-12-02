@@ -41,7 +41,6 @@ export const POS_AR = {
   '{count} order waiting to sync': 'طلبات بانتظار المزامنة: {count}',
   '{count} orders waiting to sync': 'طلبات بانتظار المزامنة: {count}',
   'Held orders': 'الطلبات المعلقة',
-  'Touch mode': 'وضع اللمس',
   'Full screen': 'ملء الشاشة',
   'Exit full screen': 'الخروج من ملء الشاشة',
   'Synced with the server': 'تمت المزامنة مع الخادم',
