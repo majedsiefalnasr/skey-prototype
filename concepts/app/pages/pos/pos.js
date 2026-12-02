@@ -811,7 +811,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     closeDialog()
     if (!['open-shift', 'close-shift'].includes(dialog?.kind) || state.screen !== 'points') return
     render()
-    root.querySelector(`.lbtn[data-list-open-record="${CSS.escape(dialog.pointId)}"]`)?.focus()
+    const closeButton = dialog.kind === 'close-shift' && root.querySelector(`[data-action="close-shift"][data-id="${CSS.escape(dialog.pointId)}"]`)
+    ;(closeButton || root.querySelector(`.lbtn[data-list-open-record="${CSS.escape(dialog.pointId)}"]`))?.focus()
   }
 
   function openMenu() {
