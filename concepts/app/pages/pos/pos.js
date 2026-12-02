@@ -295,6 +295,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const searchFocus = () => (touchActive() ? null : 'pos-item-search')
   const clock = time =>
     new Date(time).toLocaleTimeString(intlLocale(locale.getLocale?.()), {hour: '2-digit', minute: '2-digit'})
+  const shiftClock = hhmm => {
+    const [hours, minutes] = hhmm.split(':').map(Number)
+    return clock(new Date().setHours(hours, minutes, 0, 0))
+  }
   const isoDay = time => new Date(time).toLocaleDateString('en-CA')
   const dialogShell = createDialogShell(t)
   const shiftViews = createShiftViews({t, tr, esc, money, dialogShell, touch: touchActive})
@@ -1812,7 +1816,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const selling = state.screen !== 'points' && pointById(state.pointId)
     const section = (label, value) =>
       `<div class="flex min-w-0 flex-col"><span class="text-caption text-muted${selling ? ' max-sm:sr-only' : ''}">${esc(t(label))}</span><span class="truncate text-body font-semibold text-ink">${value}</span></div>`
-    const shift = point?.shiftStart ? tr('Since {time}', {time: point.shiftStart}) : '—'
+    const shift = point?.shiftStart ? tr('Since {time}', {time: shiftClock(point.shiftStart)}) : '—'
     const heldCount = selling ? pointHeld().length : 0
     const waiting = point?.unsynced || 0
     const connection = state.offline
@@ -1927,7 +1931,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           <span class="grid size-10 flex-none place-items-center rounded-full bg-surface text-accent">${icon('i-clock', 18)}</span>
           <div class="min-w-0 flex-1">
             <h2 class="m-0 text-body font-semibold text-ink" id="pos-continue-title">${esc(tr(closing ? 'Finish closing {point}' : 'Continue at {point}', {point: t(mine.name)}))}</h2>
-            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : tr('Your shift since {time}', {time: mine.shiftStart}))}</p>
+            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : tr('Your shift since {time}', {time: shiftClock(mine.shiftStart)}))}</p>
           </div>
           <div class="flex flex-wrap gap-3 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
             ${closing ? '' : `<button type="button" class="lbtn out ${TOUCH}" data-action="close-shift" data-id="${esc(mine.id)}" data-fk="close-mine">${esc(t('Close shift'))}</button>`}

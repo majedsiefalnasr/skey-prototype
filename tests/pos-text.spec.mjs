@@ -53,3 +53,15 @@ test('the skip link is the first Tab stop and moves focus to the page content th
   await expect(page.locator('#app-main')).toBeFocused()
   await expect(page.locator('#app-main .pos-view')).toBeVisible()
 })
+
+test('the shift time reads in the 12-hour form in Arabic and stays 24-hour in English', async ({page}) => {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await page.addInitScript(email => {
+    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
+  }, CURRENT_USER.email)
+  await page.goto('/pos-system-management/point-of-sale')
+  const note = page.locator('#pos-continue-title + p')
+  await expect(note).toContainText('Your shift since 08:30')
+  await rtl(page)
+  await expect(note).toContainText(/ورديتك منذ 08:30 ص/)
+})
