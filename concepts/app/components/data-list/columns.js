@@ -509,6 +509,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    filterChips: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Order'},

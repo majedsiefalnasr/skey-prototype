@@ -198,6 +198,7 @@ export const POS_AR = {
   'POS orders': 'طلبات نقطة البيع',
   'POS order': 'طلب نقطة بيع',
   'All orders': 'كل الطلبات',
+  'Order status': 'حالة الطلب',
   Held: 'معلّق',
   Cancelled: 'ملغي',
   'Cancelled at {time} by {name}': 'أُلغي الساعة {time} بواسطة {name}',

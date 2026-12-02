@@ -241,7 +241,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
   // saved views. A quick-filter dropdown is added only when the config
   // actually has more than one filter (Notifications: All / Unread / Read).
   const quickFilterMenu =
-    config.filters.length > 1
+    config.filters.length > 1 && !config.filterChips
       ? `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(activeFilter.icon)}<span>${encodeHtml(t(activeFilter.label))}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${filterButtons}</div></details>`
       : ''
   const unreadToggle =

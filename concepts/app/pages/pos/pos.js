@@ -165,6 +165,14 @@ const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
 const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
 const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-scale-x-100"><use href="#i-prev"/></svg>'
+const ORDER_STATUS_FILTERS = [
+  {id: 'all', label: 'All orders'},
+  {id: 'open', label: 'In progress'},
+  {id: 'hold', label: 'Held'},
+  {id: 'paid', label: 'Paid'},
+  {id: 'return', label: 'Returns'},
+  {id: 'canceled', label: 'Cancelled'},
+]
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
 // The app's underline tab, as on a record (pages/invoices/templates.html).
@@ -190,6 +198,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     </section>
     <section class="flex flex-col gap-3" id="pos-panel-orders" data-pos-orders hidden>
       <div class="flex flex-wrap items-center justify-between gap-3" data-pos-orders-head></div>
+      <div class="flex flex-wrap gap-2" role="group" data-pos-order-status data-pos-roving="order-status"></div>
       <div class="canvas" id="pos-orders-canvas"></div>
       <div class="fnav fnav-list" id="pos-orders-fnav"></div>
     </section>
@@ -204,6 +213,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const ordersHead = root.querySelector('[data-pos-orders-head]')
   const ordersCanvas = root.querySelector('#pos-orders-canvas')
   const ordersFooter = root.querySelector('#pos-orders-fnav')
+  const ordersStatus = root.querySelector('[data-pos-order-status]')
+  ordersCanvas.addEventListener('click', event => {
+    if (event.target.closest('[data-list-clear-filter]')) setTimeout(paintOrderStatus)
+  })
   const work = root.querySelector('[data-pos-work]')
   const dialogHost = root.querySelector('[data-pos-dialog]')
   const live = root.querySelector('[data-pos-live]')
@@ -2039,7 +2052,30 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       .sort((first, second) => second.time - first.time)
       .map(orderRow)
     ordersListInstance.setRows(rows)
+    ordersStatus.setAttribute('aria-label', t('Order status'))
+    ordersStatus.innerHTML = ORDER_STATUS_FILTERS.map(filter => {
+      const on = ordersListInstance.getState().filter === filter.id
+      const count = filter.id === 'all' ? rows.length : rows.filter(row => row.status === filter.id).length
+      return `<button type="button" class="${PICK_CLASS} min-h-8 px-3 ${TOUCH}" data-action="order-status" data-id="${filter.id}" tabindex="${on ? 0 : -1}" aria-pressed="${on}">${esc(t(filter.label))}<span class="text-small font-normal tabular-nums text-muted">${count}</span></button>`
+    }).join('')
     ordersListInstance.activate({root: ordersCanvas, footer: ordersFooter})
+  }
+
+  function paintOrderStatus() {
+    const active = ordersListInstance.getState().filter
+    for (const chip of ordersStatus.querySelectorAll('button')) {
+      const on = chip.dataset.id === active
+      chip.setAttribute('aria-pressed', String(on))
+      chip.tabIndex = on ? 0 : -1
+    }
+  }
+
+  function setOrderStatus(id) {
+    const listState = ordersListInstance.getState()
+    Object.assign(listState, {filter: id, page: 1})
+    listState.selected.clear()
+    ordersListInstance.render()
+    paintOrderStatus()
   }
 
   /* ---------- order screen ---------- */
@@ -2059,7 +2095,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   function categoriesMarkup() {
     const stop = rovingStop('categories', categories().map(category => category.id), state.category)
     return categories().map(
-      category => `<button type="button" class="${PICK_CLASS} flex-none px-3 py-2 md:min-h-16 md:flex-col md:items-start md:justify-center md:gap-1 ${TOUCH}" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" tabindex="${stop === category.id ? 0 : -1}" aria-pressed="${state.category === category.id}">
+      category => `<button type="button" class="${PICK_CLASS} min-h-11 flex-none px-3" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" tabindex="${stop === category.id ? 0 : -1}" aria-pressed="${state.category === category.id}">
         ${category.icon ? icon(category.icon, 16) : ''}<span>${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${categoryCount(category.id)}</span>
       </button>`
     ).join('')
@@ -2101,10 +2137,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   function itemRow(item, stop) {
     const count = qtyInOrder(item.id)
     const category = categories().find(entry => entry.id === item.category)
+    const showCategory = ['all', 'favorite'].includes(state.category)
     return `<li class="border-b border-[var(--line-2)] last:border-b-0"><button type="button" id="pos-item-${item.id}" class="flex min-h-8 w-full items-center gap-3 rounded-md px-2 text-start hover:bg-[var(--line-2)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${TOUCH}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
       <span class="flex min-w-0 flex-1 items-center gap-2"><span class="truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${swatches(item)}</span>
       ${itemTag(item)}
-      <span class="hidden w-28 truncate text-small text-muted sm:block">${esc(t(category.label))}</span>
+      ${showCategory ? `<span class="hidden w-28 truncate text-small text-muted sm:block">${esc(t(category.label))}</span>` : ''}
       <span class="w-32 text-end text-body tabular-nums">${esc(itemPrice(item))}</span>
       <span class="w-10 text-end">${count ? `<span class="badge fix">×${count}</span>` : ''}</span>
     </button></li>`
@@ -2326,9 +2363,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       <section class="${PANEL} flex min-w-0 flex-col gap-3 p-3 fit:min-h-0" aria-labelledby="pos-menu-title">
         <h2 class="sr-only" id="pos-menu-title">${esc(t(retail() ? 'Products' : 'Menu'))}</h2>
         <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p>${keyboardHints}</div>
-        <div class="grid min-w-0 gap-3 md:grid-cols-[120px_minmax(0,1fr)] md:items-start fit:min-h-0 fit:flex-1 fit:grid-rows-[minmax(0,1fr)] fit:items-stretch">
-          <nav class="flex min-w-0 gap-2 overflow-x-auto pb-1 md:sticky md:top-[calc(var(--pos-strip-h,0px)_+_var(--ds-space-100))] md:flex-col md:overflow-visible md:pb-0 fit:static fit:-m-1 fit:min-h-0 fit:overflow-y-auto fit:p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
-          <div class="min-w-0 fit:-m-1 fit:min-h-0 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
+        <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1">
+          <nav class="-m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
+          <div class="min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
         </div>
       </section>
       <aside class="${PANEL} flex min-w-0 flex-col fit:min-h-0" id="pos-order-panel" aria-labelledby="pos-order-title">
@@ -2991,6 +3028,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       state.category = id
       return renderWork()
     }
+    if (action === 'order-status') return setOrderStatus(id)
     if (action === 'item') return chooseItem(id)
     if (action === 'table') return chooseTable(id)
     if (action === 'no-table') {
