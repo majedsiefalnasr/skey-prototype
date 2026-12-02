@@ -1957,12 +1957,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       : table.reservation
         ? `${tr('Reserved at {time}', {time: table.reservation.time})} · ${table.reservation.name}`
         : ''
+    const detailLines = open ? [`#${open.number}`, money(totalsOf(open).total)] : table.reservation ? [table.reservation.time, table.reservation.name] : []
     return {
       ...table,
       status,
       statusLabel,
       seatsLabel,
       detail,
+      detailLines,
       disabled: Boolean(state.moving) && status === 'occupied',
       ariaLabel: [table.id, statusLabel, seatsLabel, detail].filter(Boolean).join(', '),
     }

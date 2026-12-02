@@ -81,7 +81,7 @@ export function createReservations({t, locale, toast, navigate}) {
   }
 
   function bookingCard(b) {
-    const statusBadge = b.occupied ? '<span class="badge info" id="res-occupied-' + esc(b.tableId) + '">' + esc(t('Occupied')) + '</span>' : ''
+    const statusBadge = b.occupied ? '<span class="badge warn" id="res-occupied-' + esc(b.tableId) + '">' + esc(t('Occupied')) + '</span>' : ''
     const floorName = floorLabel(b.floor)
     const buttons = '<button type="button" class="lbtn pri ' + TOUCH + '" data-action="arrive" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Guests arrived for table {table}', {table: b.tableId})) + '"' + (b.occupied ? ' disabled aria-describedby="res-occupied-' + esc(b.tableId) + '"' : '') + '>' + icon('i-check', 14) + esc(t('Guests arrived')) + '</button>' +
       '<button type="button" class="lbtn out ' + TOUCH + '" data-action="cancel" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Cancel reservation for table {table}', {table: b.tableId})) + '">' + icon('i-x', 14) + esc(t('Cancel')) + '</button>'
