@@ -15,6 +15,20 @@ _Avoid_: Note status, note stage, note lifecycle
 **System note group**:
 Draft and Archive are fixed note groups whose names, visibility, and positions cannot be changed. Other note groups can be edited or removed while preserving their notes.
 
+### App
+
+**Input mode**:
+How a person works on one device, across the whole app: by touch, with larger controls and an on-screen keypad, or by mouse and keyboard. It follows the device unless the person chooses it.
+_Avoid_: Touch mode, touch layout, tablet mode
+
+**Lock**:
+Covering the app so its data cannot be seen or used until the same user returns. The **Order** and the **Shift** stay as they were.
+_Avoid_: Sign out, suspend
+
+**Unlock PIN**:
+The 4 to 6 digit code a user sets to end a **Lock**.
+_Avoid_: Password, passcode
+
 ### Point of Sale
 
 **Branch**:
@@ -33,9 +47,64 @@ _Avoid_: Industry, vertical, store type
 Available (no open **Shift**), Your shift (a **Shift** open under you), In use (a **Shift** open under another cashier) or Closed (stopped by an administrator). Being offline is shown beside the status, not as a status.
 _Avoid_: Idle, In progress, Current, Needs attention
 
+**Readiness**:
+Whether a **Point of sale** has what it needs to open a **Shift** and to take each payment method. A missing setup is named with who fixes it. It either stops the **Shift** from opening (shown as Not ready in place of Available) or turns off only its payment method.
+_Avoid_: Health, configuration status
+
 **Shift**:
-The period a **Point of sale** is open under one cashier, from its opening cash balance to its closing cash count.
+The period a **Point of sale** is open under one cashier, from its opening **Cash count** to its closing one. A cashier has at most one open **Shift**.
 _Avoid_: Session, register session
+
+**Cash count**:
+The cash a cashier counts in the drawer to open or close a **Shift**, entered before the amount it is compared with is shown. A difference needs a note, and once confirmed only an accountant can correct it, with a reason.
+_Avoid_: Reconciliation, drawer balance
+
+**Clearance**:
+An accountant's approval of a closed **Shift**, checking the amount received by each payment method against the expected one. A shortage or surplus needs a note. It is a separate step after closing.
+_Avoid_: Settlement, session clearance
+
+**Deferred refund**:
+The cash of a **Return** that could not be handed over at the time, for a stated reason. It is paid later during an open **Shift** and leaves that drawer once.
+_Avoid_: Pending refund, unpaid voucher
+
+**Cash in / out**:
+Money a cashier puts into or takes out of the drawer during a **Shift**, other than sales and refunds, with an amount, a reason and permission. It is recorded on the **Shift** and does not show the cashier what the drawer should hold.
+_Avoid_: Petty cash, cash drop, adjustment
+
+**Credit receipt**:
+A receipt with a barcode, given to a customer in place of the refund of a **Return**. It holds the refunded amount as store credit, spent in parts at a **Point of sale** (or online) until nothing is left. It is not the payment of a sale made on credit.
+_Avoid_: Store credit, voucher, gift card, credit sale
+
+**Sent item**:
+An item of an **Order** that the cashier has sent to the kitchen. It cannot be edited; cancelling it needs a reason, and the kitchen is told what was cancelled and why.
+_Avoid_: Fired item, locked item
+
+**Preparation station**:
+A part of the kitchen (Grill, Hot kitchen, Cold and desserts, Drinks) that cooks the **Sent items** of certain menu categories. The Chef display can be narrowed to one.
+_Avoid_: Station on its own, which also names a cashier **Point of Sale**
+
+**POS role**:
+What a person does in the Point of Sale, which decides the screens and actions they get: **Cashier**, **Waiter**, **Chef**, **Delivery coordinator**, **Accountant** or **Branch manager**.
+_Avoid_: Active role, permission group
+
+**Cashier**:
+Sells at a **Point of sale** under their own **Shift**, and handles its invoices, returns and refund payments.
+
+**Waiter**:
+Takes **Tables**, **Orders** and **Reservations** without taking payment. Includes the hall captain.
+
+**Chef**:
+Prepares the **Order** items shown on the Chef display.
+
+**Delivery coordinator**:
+Follows delivery **Orders** from the kitchen to the customer.
+
+**Accountant**:
+Reviews invoices, returns and payments, approves **Clearance** and follows document synchronisation.
+
+**Branch manager**:
+Has every Point of Sale screen and action for a **Branch**.
+_Avoid_: Admin, supervisor
 
 **Order**:
 One sale at a **Point of sale**, taken during a **Shift**, with its items and payments. Used for every kind of business.
@@ -65,9 +134,17 @@ _Avoid_: Item promo, markdown
 An **Order** set aside before payment, to be resumed later.
 _Avoid_: Parked order, suspended order, saved order
 
+**Order transfer**:
+Handing a **Held order**, or an **Order** in progress, to the next **Shift** at the same **Point of sale**, recording who and when. A **Shift** cannot close while one of these is neither paid, cancelled nor transferred.
+_Avoid_: Handover, order move (moving is between **Tables**)
+
 **Order status**:
 Where an **Order** stands: In progress, Held, Paid, Cancelled or Return (the record of a **Return**). A cancelled order is kept with who cancelled it, when and why. A paid order with returned items also reads Partly returned or Returned.
 _Avoid_: Order state, stage
+
+**Delivery stage**:
+Where a delivery **Order** is on its way to the customer: Preparing, Ready, Out for delivery, Delivered or Not delivered with a reason. It is separate from the **Order status** and from payment.
+_Avoid_: Delivery status, tracking state
 
 **Return**:
 An **Order** that takes back items of one paid retail **Order**, within 14 days of its payment, and refunds them to the methods that order was paid with. It is listed on its own with a negative total, the cashier's name and the time. An order can have several returns until every item is back.
@@ -100,7 +177,3 @@ _Avoid_: Booking (in UI copy), appointment
 **Walk-in customer**:
 The customer of an **Order** when no named customer is chosen.
 _Avoid_: Guest, anonymous customer
-
-**Touch mode**:
-A setting that enlarges controls and actions to touch standards. It can be turned on only on a device that supports touch.
-_Avoid_: Touch layout, tablet mode
