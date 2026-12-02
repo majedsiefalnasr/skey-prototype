@@ -640,6 +640,8 @@ export const POS_AR = {
   'Breadcrumb': 'مسار التنقل',
   'Clearance status': 'حالة المخالصة',
   'Waiting ({count})': 'بالانتظار ({count})',
+  'Waiting {count} min': 'بالانتظار {count} د',
+  'Waiting under 1 min': 'بالانتظار أقل من دقيقة',
   'Cleared ({count})': 'تمت مخالصتها ({count})',
   'Awaiting clearance': 'بانتظار المخالصة',
   'Awaiting clearance since today': 'بانتظار المخالصة منذ اليوم',

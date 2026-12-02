@@ -30,8 +30,11 @@ const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 const TOUCH = 'touch:min-h-11'
 const TOUCH_ICON = 'touch:min-h-11 touch:min-w-11'
 const PANEL = 'rounded-lg border border-line bg-surface'
-const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
+const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const FULLSCREEN_KEY = 'skey-chef-fullscreen'
+const FULLSCREEN_CLASSES = 'fixed inset-0 z-110 overflow-auto bg-bg px-4'
+const WAITING_TICK_MS = 30000
 
 // Status progression: pending → preparing → ready
 const KITCHEN_STATUS_ORDER = ['pending', 'preparing', 'ready']
@@ -65,6 +68,20 @@ function stationOf(itemId) {
   return POS_STATIONS.find(station => station.categories.includes(category))?.id
 }
 
+function readFullscreen() {
+  try {
+    return localStorage.getItem(FULLSCREEN_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
+function saveFullscreen(on) {
+  try {
+    localStorage.setItem(FULLSCREEN_KEY, on ? 'on' : 'off')
+  } catch {}
+}
+
 function reasonLabel(t, reason, note) {
   return reason === 'other' ? note : t(POS_CANCEL_REASONS.find(entry => entry.id === reason).label)
 }
@@ -74,7 +91,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   root.className = KITCHEN_ROOT
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-kitchen-live></p>
-    <header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-kitchen-strip></header>
+    <header class="md:sticky md:top-0 md:z-5 md:bg-bg" data-kitchen-strip></header>
     <div class="flex min-h-0 flex-1 flex-col gap-3" data-kitchen-orders></div>
   `
   const strip = root.querySelector('[data-kitchen-strip]')
@@ -86,8 +103,10 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     filter: 'all', // all, pending, preparing, ready
     station: 'all', // all, or a POS_STATIONS id
     sound: true,
+    fullscreen: false,
   }
   let mounted = false
+  let waitingTimer = null
   let unsubscribeLocale = null
   let unsubscribeOrders = null
   let keyAbort = null
@@ -97,6 +116,19 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
 
   const atStation = itemId => state.station === 'all' || stationOf(itemId) === state.station
+
+  const waitingText = since => {
+    const minutes = Math.max(0, Math.floor((Date.now() - since) / 60000))
+    return minutes ? tr('Waiting {count} min', {count: minutes}) : t('Waiting under 1 min')
+  }
+
+  function tickWaiting() {
+    for (const element of root.querySelectorAll('[data-waiting]')) element.textContent = waitingText(Number(element.dataset.since))
+  }
+
+  function applyFullscreen() {
+    for (const name of FULLSCREEN_CLASSES.split(' ')) root.classList.toggle(name, state.fullscreen)
+  }
 
   // Orders with items sent to the kitchen. Dine in is paid after the meal, so a
   // paid dine-in order leaves. Takeaway and delivery are paid before cooking,
@@ -249,7 +281,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function voidsMarkup(order) {
     if (!order.voids.length) return ''
     return `<ul class="m-0 grid list-none gap-1 border-t border-line p-3" aria-label="${esc(tr('Cancelled items for order #{number}', {number: order.number}))}">${order.voids
-      .map(voided => `<li class="flex items-start gap-2 text-small text-[color:var(--danger)]">${icon('i-x', 14)}<span class="min-w-0 [overflow-wrap:anywhere]">${esc(tr('Cancelled: {count}× {item}', {count: voided.qty, item: voided.itemName}))} · <bdi>${esc(voided.reasonLabel)}</bdi></span></li>`)
+      .map(voided => `<li class="flex items-start gap-2 text-small text-danger">${icon('i-x', 14)}<span class="min-w-0 wrap-anywhere">${esc(tr('Cancelled: {count}× {item}', {count: voided.qty, item: voided.itemName}))} · <bdi>${esc(voided.reasonLabel)}</bdi></span></li>`)
       .join('')}</ul>`
   }
 
@@ -257,13 +289,13 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   // advanced; the kitchen stops cooking it and presses Got it.
   function cancelledCard(order) {
     const lines = order.lines.map(line => `
-      <li class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 border-b border-[var(--line-2)] px-3 py-2 text-muted line-through" data-line-key="${esc(lineKey(line))}">
-        <span class="min-w-6 text-center text-body font-semibold tabular-nums">${line.qty}×</span>
-        <span class="min-w-0 text-body [overflow-wrap:anywhere]">${esc(line.itemName)}</span>
+      <li class="flex items-start gap-3 border-b border-line-2 px-3 py-2 text-muted line-through" data-line-key="${esc(lineKey(line))}">
+        <span class="min-w-6 flex-none text-center text-body font-semibold tabular-nums">${line.qty}×</span>
+        <span class="min-w-0 flex-1 text-body wrap-anywhere">${esc(line.itemName)}</span>
       </li>
     `).join('')
     return `
-      <article class="rounded-lg border border-[color:var(--danger)] bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
+      <article class="rounded-lg border border-danger bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
@@ -271,7 +303,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           </div>
           ${orderMeta(order)}
         </header>
-        <p class="m-0 p-3 text-body text-[color:var(--danger)] [overflow-wrap:anywhere]">${esc(order.cancelNote)} · <bdi>${esc(order.cancelReason)}</bdi></p>
+        <p class="m-0 p-3 text-body text-danger wrap-anywhere">${esc(order.cancelNote)} · <bdi>${esc(order.cancelReason)}</bdi></p>
         ${lines ? `<ul class="m-0 list-none border-t border-line p-0" aria-label="${esc(tr('Items for order #{number}', {number: order.number}))}">${lines}</ul>` : ''}
         ${voidsMarkup(order)}
         <footer class="flex items-center justify-end border-t border-line p-3">
@@ -294,16 +326,16 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       const canAdvance = status !== 'ready'
       const key = lineKey(line)
       return `
-        <li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 border-b border-[var(--line-2)] px-3 py-2 ${isReady ? 'opacity-60' : ''}" data-line-key="${esc(key)}">
-          <div class="inline-flex items-center gap-0.5" role="group" aria-label="${esc(tr('Quantity of {item}', {item: line.itemName}))}">
-            <span class="min-w-6 text-center text-body font-semibold tabular-nums">${line.qty}×</span>
+        <li class="flex items-start gap-3 border-b border-line-2 px-3 py-2 ${isReady ? 'opacity-60' : ''}" data-line-key="${esc(key)}">
+          <div class="inline-flex flex-none items-center gap-0.5" role="group" aria-label="${esc(tr('Quantity of {item}', {item: line.itemName}))}">
+            <span class="min-w-6 flex-none text-center text-body font-semibold tabular-nums">${line.qty}×</span>
           </div>
-          <div class="min-w-0">
-            <p class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(line.itemName)}</p>
+          <div class="min-w-0 flex-1">
+            <p class="m-0 text-body font-semibold text-ink wrap-anywhere">${esc(line.itemName)}</p>
             ${lineDetails(line) ? `<p class="m-0 text-small text-muted">${esc(lineDetails(line))}</p>` : ''}
-            ${line.note ? `<p class="m-0 text-small text-[var(--accent)]">${esc(tr('Kitchen note: {note}', {note: line.note}))}</p>` : ''}
+            ${line.note ? `<p class="m-0 text-small text-accent">${esc(tr('Kitchen note: {note}', {note: line.note}))}</p>` : ''}
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-none items-center gap-2">
             <span class="badge ${statusTone} whitespace-nowrap">${esc(statusLabel)}</span>
             ${canAdvance ? `
               <button type="button" class="lbtn pri ${TOUCH_ICON}" data-action="advance-line" data-order="${esc(order.number)}" data-line="${esc(key)}" aria-label="${esc(tr('Mark {item} as {nextStatus}', {item: line.itemName, nextStatus: t(KITCHEN_STATUS_LABEL[KITCHEN_STATUS_ORDER[KITCHEN_STATUS_ORDER.indexOf(status) + 1]])}))}">
@@ -321,6 +353,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
             ${statusBadge}
+            ${order.status === 'ready' ? '' : `<span class="text-small text-muted" data-waiting data-since="${order.sentAt ?? order.time}">${esc(waitingText(order.sentAt ?? order.time))}</span>`}
           </div>
           ${orderMeta(order)}
         </header>
@@ -330,7 +363,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         ${voidsMarkup(order)}
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-line p-3">
           <span class="text-small text-muted">${esc(tr('{count} items', {count: order.lines.length}))}</span>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-none items-center gap-2">
             ${order.status !== 'ready' ? `
               <button type="button" class="lbtn pri ${TOUCH}" data-action="ready-order" data-order="${esc(order.number)}" aria-label="${esc(tr('Mark order #{number} as ready', {number: order.number}))}">
                 ${icon('i-check', 14)}${esc(t('Mark ready'))}
@@ -351,11 +384,12 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const pendingCount = cooking.filter(o => o.status === 'pending').length
     const preparingCount = cooking.filter(o => o.status === 'preparing').length
     const readyCount = cooking.filter(o => o.status === 'ready').length
+    const counts = {all: cooking.length, pending: pendingCount, preparing: preparingCount, ready: readyCount}
     const soundLabel = t(state.sound ? 'Mute alerts' : 'Enable alerts')
     const soundIcon = state.sound ? 'i-bell' : 'i-bell-off'
     return `
       <div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-        <div class="l min-w-0 flex-[1_1_20rem]">
+        <div class="l min-w-0 flex-auto basis-xs">
           <nav class="crumbs" aria-label="Breadcrumb">
             <a href="/" data-home-link>${esc(t('Home'))}</a>
             <span class="sep">›</span>
@@ -366,27 +400,25 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('Chef display'))}</h1></div>
         </div>
         <div class="r flex flex-wrap items-center gap-3 [.d1_.phead_&]:mt-1.5!">
-          <div class="flex items-center gap-2 text-small text-muted">
-            <span class="badge warn">${pendingCount}</span>
-            <span class="badge info">${preparingCount}</span>
-            <span class="badge ok">${readyCount}</span>
-          </div>
-          <div class="flex items-center gap-2 [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">
+          <div class="flex flex-wrap items-center gap-2">
             ${['all', 'pending', 'preparing', 'ready'].map(f => `
-              <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
-                ${esc(t({all: 'All', pending: 'Pending', preparing: 'Preparing', ready: 'Ready'}[f]))}
+              <button type="button" class="ibtn gap-2 whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
+                ${esc(t({all: 'All', pending: 'Pending', preparing: 'Preparing', ready: 'Ready'}[f]))}<span class="text-small font-normal tabular-nums text-muted">${counts[f]}</span>
               </button>
             `).join('')}
           </div>
           <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} ${TOUCH_ICON}" data-action="sound" aria-pressed="${state.sound}" aria-label="${esc(soundLabel)}">
             ${icon(soundIcon, 14)}
           </button>
+          <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH_ICON}" data-action="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">
+            ${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}
+          </button>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 pb-3 [&_button]:whitespace-nowrap touch:[&_button]:min-h-11" role="group" aria-label="${esc(t('Station'))}">
+      <div class="flex flex-wrap items-center gap-2 pb-3" role="group" aria-label="${esc(t('Station'))}">
         <span class="text-small text-muted" aria-hidden="true">${esc(t('Station'))}</span>
         ${[{id: 'all', label: 'All stations'}, ...POS_STATIONS].map(station => `
-          <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
+          <button type="button" class="ibtn whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
             ${esc(t(station.label))}
           </button>
         `).join('')}
@@ -429,6 +461,11 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         render()
       } else if (act === 'sound') {
         state.sound = !state.sound
+        render()
+      } else if (act === 'fullscreen') {
+        state.fullscreen = !state.fullscreen
+        saveFullscreen(state.fullscreen)
+        applyFullscreen()
         render()
       } else if (act === 'station') {
         state.station = action.dataset.station
@@ -491,6 +528,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     })
     mounted = true
     unsubscribeLocale = locale.subscribe(render)
+    waitingTimer = setInterval(tickWaiting, WAITING_TICK_MS)
     render()
   }
 
@@ -500,6 +538,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     unsubscribeLocale?.()
     keyAbort?.abort()
     keyAbort = null
+    clearInterval(waitingTimer)
+    waitingTimer = null
     mounted = false
     root.remove()
   }
@@ -517,6 +557,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     },
     activate() {
       readControls?.()
+      state.fullscreen = readFullscreen()
+      applyFullscreen()
       const pageContent = document.querySelector('.page-content')
       if (!root.isConnected) pageContent.append(root)
       root.hidden = false

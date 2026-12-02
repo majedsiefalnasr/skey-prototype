@@ -34,6 +34,7 @@ function seededOrder(seed) {
     guests: seed.guests || '1',
     status: seed.status,
     lines,
+    sentAt: lines.some(line => line.sent > 0) ? time : null,
     discount: seed.discount ? {...seed.discount} : {type: 'percent', value: 0},
     sale: null,
     canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
@@ -171,6 +172,7 @@ export function sendToKitchen(number) {
   const order = orders.find(o => o.number === number)
   const units = order ? unsentUnits(order) : 0
   if (!units) return 0
+  order.sentAt ??= Date.now()
   order.lines.forEach(line => {
     if (line.qty <= (line.sent || 0)) return
     line.sent = line.qty

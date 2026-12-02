@@ -232,8 +232,11 @@
   --color-muted: var(--muted);
   --color-surface: var(--surface);
   --color-line: var(--line);
+  --color-line-2: var(--line-2);
   --color-ink: var(--ink);
   --color-bg: var(--bg);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--focus);
   --color-faint: var(--faint);
   --color-inverse: var(--inverse);
   --color-danger: var(--danger);
