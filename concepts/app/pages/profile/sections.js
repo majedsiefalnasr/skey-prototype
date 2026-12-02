@@ -359,6 +359,22 @@ function renderAppearanceSectionFields() {
       'appearance-group-density'
     ) +
     renderCard(
+      'Input mode',
+      `<div class="dgrid appearance-input-mode-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Input mode">
+      <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start disabled:cursor-not-allowed disabled:opacity-60" role="radio" data-appearance-input-mode="auto" aria-checked="true">
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Automatic">Automatic</span><small class="block text-xs text-muted" data-automatic-input-mode="touch" data-i18n="Follows this device. Now: touch." hidden>Follows this device. Now: touch.</small><small class="block text-xs text-muted" data-automatic-input-mode="pointer" data-i18n="Follows this device. Now: mouse and keyboard.">Follows this device. Now: mouse and keyboard.</small></span></span>
+      </button>
+      <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start disabled:cursor-not-allowed disabled:opacity-60" role="radio" data-appearance-input-mode="touch" aria-checked="false">
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Touch">Touch</span><small class="block text-xs text-muted" data-i18n="Larger controls and an on-screen keypad.">Larger controls and an on-screen keypad.</small></span></span>
+      </button>
+      <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start disabled:cursor-not-allowed disabled:opacity-60" role="radio" data-appearance-input-mode="pointer" aria-checked="false">
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Mouse and keyboard">Mouse and keyboard</span><small class="block text-xs text-muted" data-i18n="Smaller controls and typed entry.">Smaller controls and typed entry.</small></span></span>
+      </button>
+    </div>
+    <p class="m-0 mt-2 text-xs text-muted" data-input-mode-locked data-i18n="A phone always uses touch." hidden>A phone always uses touch.</p>`,
+      'appearance-group-input-mode'
+    ) +
+    renderCard(
       'Card style',
       `<div class="dgrid appearance-card-style-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Card style">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-card-style="standard" aria-checked="true">

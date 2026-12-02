@@ -358,7 +358,7 @@ test('saving a new email-keyed PIN validates it and supports subsequent sign-in'
   await page.locator('#si-save-create').click();
   await page.locator('#si-save-pin').fill('123');
   await page.locator('#si-save-go').click();
-  await expect(page.locator('#si-save-pin-err')).toContainText('6 digits');
+  await expect(page.locator('#si-save-pin-err')).toContainText('4–6 digits');
   await page.locator('#si-save-pin').fill('123456');
   await page.locator('#si-save-pin2').fill('654321');
   await page.locator('#si-save-go').click();
@@ -374,12 +374,11 @@ test('saving a new email-keyed PIN validates it and supports subsequent sign-in'
   await signOut(page);
   await expect(pane(page, 'pin')).toBeVisible();
   await page.locator('#si-pin').fill('654321');
-  await page.locator('#si-pin-signin').click();
   await expect(page.locator('#si-pin-err')).toContainText('Incorrect PIN');
   await expect(page.locator('#si-pin-else')).toBeVisible();
+  await expect(page.locator('#si-pin')).toHaveValue('');
   await page.locator('#si-pin').fill('123456');
   await expect(page.locator('#si-pin-else')).toBeHidden();
-  await page.locator('#si-pin-signin').click();
   await expect(page.locator('.lp-view')).toBeVisible();
   await expect(page.locator('.branch-submenu [data-branch="Cairo HQ"]')).toHaveAttribute('aria-checked', 'true');
 });
@@ -432,7 +431,6 @@ test('picker retains email-keyed accounts but a non-admin PIN cannot authenticat
   await page.locator('[data-si-pick="1"]').click();
   await expect(page.locator('#si-pin-who')).toContainText('manager@lastchance.local');
   await page.locator('#si-pin').fill('654321');
-  await page.locator('#si-pin-signin').click();
   await expect(page.locator('#si-pin-err')).toBeVisible();
   await expect(page.locator('body')).toHaveClass(/signed-out/);
   await page.locator('#si-pin-back').click();
@@ -465,13 +463,13 @@ for (const language of ['en', 'ar']) {
       notice: 'يمكن فقط للحساب admin@lastchance.local تسجيل الدخول إلى هذا العرض. يمكن استخدام الهويات المحفوظة الأخرى لاستكشاف مساحة العمل.',
       admin: 'تسجيل الدخول التجريبي متاح', other: 'استكشاف مساحة العمل فقط',
       rejection: 'يدعم هذا العرض تسجيل الدخول بالحساب admin@lastchance.local فقط. استخدم حساباً آخر للمتابعة.',
-      intro: 'لقد حفظت هذا الدخول — أدخل رمزك المكوّن من 6 أرقام للمتابعة.',
+      intro: 'لقد حفظت هذا الدخول — أدخل رمزك السري للمتابعة.',
       pinError: 'رمز سري غير صحيح — حاول مجدداً، أو استخدم كلمة المرور.',
     } : {
       notice: 'Only admin@lastchance.local can sign in to this demo. Other saved identities can be used for workspace discovery.',
       admin: 'Demo sign-in available', other: 'Workspace discovery only',
       rejection: 'This demo only supports signing in as admin@lastchance.local. Use another account to continue.',
-      intro: 'You saved this sign-in — enter your 6-digit PIN to continue.',
+      intro: 'You saved this sign-in — enter your PIN to continue.',
       pinError: 'Incorrect PIN — try again, or use your password.',
     };
     const identity = () => page.evaluate(() => ({
@@ -489,7 +487,6 @@ for (const language of ['en', 'ar']) {
     await page.locator('[data-si-pick="1"]').click();
     await expect(page.locator('#si-pin-intro')).toHaveText(copy.rejection);
     await page.locator('#si-pin').fill('654321');
-    await page.locator('#si-pin-signin').click();
     await expect(page.locator('#si-pin-err')).toHaveText(copy.rejection);
     await expect(page.locator('#si-pin')).toHaveAttribute('aria-invalid', 'true');
     expect(await identity()).toEqual(before);
@@ -505,7 +502,6 @@ for (const language of ['en', 'ar']) {
     await page.locator('#si-usepin').click();
     await expect(page.locator('#si-pin-intro')).toHaveText(copy.intro);
     await page.locator('#si-pin').fill('000000');
-    await page.locator('#si-pin-signin').click();
     await expect(page.locator('#si-pin-err')).toHaveText(copy.pinError);
     expect(await identity()).toEqual(before);
   });
@@ -679,6 +675,5 @@ test('email/password mobile attributes and Arabic RTL preserve LTR identities', 
   await signOut(page);
   await expect(pane(page, 'pin')).toBeVisible();
   await page.locator('#si-pin').fill('123456');
-  await page.locator('#si-pin-signin').click();
   await expect(page.locator('.lp-view')).toBeVisible();
 });

@@ -1,8 +1,9 @@
 // Email-first demo sign-in: directory discovery routes to a workspace;
 // only the admin email can authenticate. Saved PINs are keyed by email.
 import {encodeHtml} from '../../core/locale.js'
+import {PIN_LENGTH, mountPinInputs, pinMismatch} from '../../components/pin-input/pin-input.js'
+import {ACCOUNTS_KEY, PIN_PATTERN, hashPin} from '../../core/pin-store.js'
 
-const ACCOUNTS_KEY = 'skey-proto-accounts'
 const LEGACY_CRED_KEY = 'skey-proto-cred'
 
 const normalizeEmail = value => String(value || '').trim().toLowerCase()
@@ -81,15 +82,6 @@ export function renderSignInIdentity(target, {email, workspace, branch}) {
   }
 }
 
-/* Prototype-only PIN digest (djb2) — keeps the raw PIN out of the stored
-   record without pretending to be real security for a 6-digit demo code.
-   One digest for both the save panes' create and the PIN pane's verify. */
-function hashPin(pin) {
-  let hash = 5381
-  for (const char of String(pin)) hash = ((hash << 5) + hash + char.charCodeAt(0)) >>> 0
-  return hash.toString(36)
-}
-
 export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
   const $ = selector => root.querySelector(selector)
   const panes = () => [...root.querySelectorAll('[data-si-pane]')]
@@ -98,6 +90,11 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
   let authenticatedEmail = null
   let focusToken = 0
   let activeFocusCleanup = null
+  /* How the next visit starts when the lock screen sends the user here:
+     `recoverEmail` (forgot PIN) opens the email step prefilled and requires a
+     new PIN before the app opens; without it the email step opens empty. */
+  let entry = null
+  let newPinRequired = false
   const pass = () => $('#si-pass')
   const showBtn = () => $('#si-show')
   const signinBtn = () => $('#si-signin')
@@ -193,6 +190,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       $('#si-save-who').textContent = `${normalizeEmail(email().value)} · ${tenantName}.skeyerp.com`
     }
     if (id === 'savepin') {
+      $('#si-save-back').hidden = newPinRequired
       const pin1 = $('#si-save-pin')
       const pin2 = $('#si-save-pin2')
       const err = $('#si-save-pin-err')
@@ -254,11 +252,12 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
   function complete() {
     if (authenticatedEmail !== ADMIN_EMAIL) return
     applyBranch()
+    newPinRequired = false
     onSignIn?.({email: authenticatedEmail, tenant: DEMO_DIRECTORY.get(authenticatedEmail)})
   }
   function postAuth() {
     if (currentAccount()?.pinHash) complete()
-    else show('save')
+    else show(newPinRequired ? 'savepin' : 'save')
   }
 
   /* Renders the branch radios for the current tenant; keeps a previously
@@ -285,7 +284,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
 
   function refreshPinIntro() {
     $('#si-pin-intro').textContent = t(currentAccount()?.email === ADMIN_EMAIL
-      ? 'You saved this sign-in — enter your 6-digit PIN to continue.'
+      ? 'You saved this sign-in — enter your PIN to continue.'
       : eligibilityMessage)
   }
 
@@ -369,6 +368,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
   }
 
   function bind() {
+    mountPinInputs(root)
     /* One delegated listener drives every pane jump: entry links, footer
        links, and the per-sub-page "Back to sign in" (a data-si-goto of
        `back` returns to the auth pane the user came from). */
@@ -515,6 +515,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
        against the current account's record, then the same onSignIn()
        as password. */
     const pinSubmit = () => {
+      if (pinSigninBtn().disabled) return
       const record = currentAccount()
       if (!record) {
         show(1)
@@ -525,12 +526,11 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       $('#si-pin-else').classList.add('hidden')
       pinInput().removeAttribute('aria-invalid')
       const attemptToken = focusToken
+      const pin = pinInput().value
       pinSigninBtn().disabled = true
       setTimeout(() => {
         if (attemptToken !== focusToken) return
-        pinSigninBtn().disabled = false
-        const pin = pinInput().value
-        if (record.email === ADMIN_EMAIL && /^\d{6}$/.test(pin) && hashPin(pin) === record.pinHash) {
+        if (record.email === ADMIN_EMAIL && PIN_PATTERN.test(pin) && hashPin(pin) === record.pinHash) {
           pinSigninBtn().textContent = `✓ ${t('Sign in with PIN')}`
           setTimeout(() => {
             if (attemptToken !== focusToken) return
@@ -542,6 +542,8 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
             complete()
           }, 350)
         } else {
+          pinSigninBtn().disabled = false
+          pinInput().value = ''
           pinInput().setAttribute('aria-invalid', 'true')
           pinErr().textContent = t(record.email === ADMIN_EMAIL
             ? 'Incorrect PIN — try again, or use your password.'
@@ -563,6 +565,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       pinInput().removeAttribute('aria-invalid')
       pinErr().classList.add('hidden')
       $('#si-pin-else').classList.add('hidden')
+      if (pinInput().value.length === PIN_LENGTH) pinSubmit()
     })
     $('#si-pin-back').addEventListener('click', startOver)
     $('#si-pin-forget').addEventListener('click', () => {
@@ -588,6 +591,11 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
        Save PIN validates, stores the digest, toasts, and completes.
        Same validations and error strings the removed dialog used. */
     const saveGo = $('#si-save-go')
+    const showPinProblem = (input, key) => {
+      input.setAttribute('aria-invalid', 'true')
+      $('#si-save-pin-err').textContent = t(key)
+      $('#si-save-pin-err').classList.remove('hidden')
+    }
     const saveSubmit = () => {
       if (authenticatedEmail !== ADMIN_EMAIL) return
       const pin = $('#si-save-pin')
@@ -597,17 +605,13 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       err.textContent = ''
       pin.removeAttribute('aria-invalid')
       pin2.removeAttribute('aria-invalid')
-      if (!/^\d{6}$/.test(pin.value)) {
-        pin.setAttribute('aria-invalid', 'true')
-        err.textContent = t('PIN must be exactly 6 digits.')
-        err.classList.remove('hidden')
+      if (!PIN_PATTERN.test(pin.value)) {
+        showPinProblem(pin, 'PIN must be 4–6 digits.')
         pin.focus()
         return
       }
       if (pin.value !== pin2.value) {
-        pin2.setAttribute('aria-invalid', 'true')
-        err.textContent = t('PINs do not match.')
-        err.classList.remove('hidden')
+        showPinProblem(pin2, 'PINs do not match.')
         pin2.focus()
         return
       }
@@ -623,15 +627,20 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     }
     $('#si-save-not-now').addEventListener('click', () => complete())
     saveGo.addEventListener('click', saveSubmit)
-    for (const input of [$('#si-save-pin'), $('#si-save-pin2')]) {
+    const [firstPin, secondPin] = [$('#si-save-pin'), $('#si-save-pin2')]
+    for (const input of [firstPin, secondPin]) {
       input.addEventListener('input', () => {
-        input.removeAttribute('aria-invalid')
+        firstPin.removeAttribute('aria-invalid')
+        secondPin.removeAttribute('aria-invalid')
         $('#si-save-pin-err').classList.add('hidden')
+        if (pinMismatch(firstPin.value, secondPin.value)) showPinProblem(secondPin, 'PINs do not match.')
+        if (input === firstPin && firstPin.value.length === PIN_LENGTH) secondPin.focus()
       })
       input.addEventListener('keydown', event => {
         if (event.key !== 'Enter') return
         event.preventDefault()
-        saveSubmit()
+        if (input === firstPin && PIN_PATTERN.test(firstPin.value) && !secondPin.value) secondPin.focus()
+        else saveSubmit()
       })
     }
 
@@ -676,6 +685,15 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
        over from the previous visit so it can never be pre-checked or
        saved under a different identity. */
     branch = null
+    const request = entry
+    entry = null
+    newPinRequired = Boolean(request?.recoverEmail)
+    if (request) {
+      lastAuthPane = '1'
+      show(1)
+      email().value = request.recoverEmail || ''
+      return
+    }
     /* Round-5 entry rules: one saved account opens on its PIN pane
        (prefilled), 2+ open the picker, none fall through to the email
        step; escaping to another pane never bounces back — only the next
@@ -716,6 +734,9 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     id: 'signin',
     roots: [root],
     activate,
+    startAtEmail(options = {}) {
+      entry = options
+    },
     deactivate,
     dispose,
   }
