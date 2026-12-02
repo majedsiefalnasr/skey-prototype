@@ -3263,6 +3263,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     items.scrollTop = 0
   }
 
+  // Enter takes the payment from the amount box or from no control at all. On
+  // a link, a menu or a select it does that control's own job, so the skip
+  // link and the breadcrumb never end a sale.
+  const takesOnEnter = target => !target.closest('a, button, summary, select, textarea')
+
   // A cash movement takes the physical keyboard like a count does.
   function cashKey(event) {
     if (!event.target.matches('input:not([type=radio]), textarea') && (/^[0-9.]$/.test(event.key) || event.key === 'Backspace')) {
@@ -3307,7 +3312,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       state.payment = null
       return render({focus: 'pay'})
     }
-    if (event.key !== 'F12' && !(event.key === 'Enter' && !event.target.matches('button'))) return
+    if (event.key !== 'F12' && !(event.key === 'Enter' && takesOnEnter(event.target))) return
     event.preventDefault()
     takePaymentNow()
     redraw()
@@ -3431,7 +3436,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         state.payment = null
         return render({focus: 'pay'})
       }
-      if (event.key === 'F12' || (event.key === 'Enter' && !event.target.matches('button'))) {
+      if (event.key === 'F12' || (event.key === 'Enter' && takesOnEnter(event.target))) {
         event.preventDefault()
         completeRefund()
         render({focus: 'pos-pay-take'})
@@ -3442,7 +3447,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (typingAmount && state.payment.fresh && /^[0-9٠-٩.٫]$/.test(event.key) && !event.ctrlKey && !event.metaKey) return event.target.select()
     if (!typingAmount && (/^[0-9]$/.test(event.key) || event.key === '.')) pressKey(event.key)
     else if (!typingAmount && event.key === 'Backspace') pressKey('back')
-    else if (event.key === 'Enter' && !event.target.matches('button')) takePaymentNow()
+    else if (event.key === 'Enter' && takesOnEnter(event.target)) takePaymentNow()
     else if (event.key === 'F12') takePaymentNow()
     else if (event.key === 'Escape' && !state.payment.payments.length) {
       state.screen = 'order'
