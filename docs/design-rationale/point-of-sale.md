@@ -93,10 +93,10 @@ The Point of Sale and the Reservations screen share one in-memory table plan (`g
 - **Active:** a selected category, order type and payment method use the accent-soft pressed style. An item already in the order shows its count on the tile.
 - **Error:** Pay on a dine-in order without a table marks the table field with a field error. A declined card shows an error and keeps the order open. An amount larger than the remainder for card or e-wallet is refused with a reason.
 - **Stock:** a tile with 3 or fewer left says "Low stock: n"; a product with none left says "Out of stock" and cannot be tapped. In the dialog a size with none left is disabled, and + stops at what is left. A scanned barcode for a variant with none left adds nothing and says so under the search.
-- **Offline:** the connection badge turns to Offline with the number of orders waiting to sync. Card and E-wallet are disabled with the reason; cash still works. The done screen says the order is saved on this device. Going back online sends the waiting orders and confirms with a toast.
+- **Offline:** the connection badge turns to Offline with the number of orders waiting to sync. Card and E-wallet are disabled with the reason; cash still works. The done screen says the order is saved on this device. Going back online sends the waiting orders and confirms with one toast that counts what was sent.
 - **Returns:** Continue stays disabled until at least one unit and a reason are chosen ("Other" also needs a note). An order paid more than 14 days ago keeps Return items, disabled, with the reason beside it. Offline, a refund that goes back to a card or e-wallet is disabled with the reason; a cash-only refund still works.
 - **Not ready:** a point with no cash box in EGP or no items cannot start a shift. A payment method with no account is disabled on the payment screen, with the setup that is missing; the other methods still work.
-- **Shift offline:** opening and closing work offline. The difference reads Provisional until the connection is back, and going online confirms the sync with a toast.
+- **Shift offline:** opening and closing work offline. The difference reads Provisional until the connection is back, and going online confirms the sync in the same single toast.
 - **Blocked actions:** a refusal is an error flag, which stays until dismissed, or a message beside the control, and says what to do next.
 
 ## Input mode
