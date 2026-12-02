@@ -1,0 +1,2881 @@
+{
+  "base": "http://127.0.0.1:4173",
+  "widths": [
+    390,
+    768,
+    1024,
+    1440
+  ],
+  "summary": {
+    "states": 56,
+    "badges": 280,
+    "mismatched": 0,
+    "before": {
+      "fontSizes": [
+        11
+      ],
+      "truncated": 0,
+      "wrapped": 0
+    },
+    "after": {
+      "fontSizes": [
+        12
+      ],
+      "truncated": 0,
+      "wrapped": 0
+    },
+    "widthDelta": [
+      0,
+      13.03
+    ],
+    "heightDelta": [
+      0,
+      2
+    ],
+    "heightChanged": 264,
+    "distinctHeights": {
+      "before": [
+        15.94,
+        13,
+        20
+      ],
+      "after": [
+        17.39,
+        15,
+        20
+      ]
+    },
+    "perScreenHeightDelta": {
+      "customers-list": [
+        1.450000000000001,
+        2
+      ],
+      "invoices-cards": [
+        1.450000000000001,
+        1.450000000000001
+      ],
+      "people": [
+        1.450000000000001,
+        1.450000000000001
+      ],
+      "pos-points": [
+        1.450000000000001,
+        1.450000000000001
+      ],
+      "pos-reservations": [
+        1.450000000000001,
+        1.450000000000001
+      ],
+      "pos-clearance": [
+        0,
+        1.450000000000001
+      ],
+      "pos-settings": [
+        1.450000000000001,
+        1.450000000000001
+      ]
+    }
+  },
+  "rows": [
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Draft",
+      "beforeW": 50.55,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Open",
+      "beforeW": 44.11,
+      "afterW": 46.73,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Pending",
+      "beforeW": 64.48,
+      "afterW": 68.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Returned",
+      "beforeW": 74.69,
+      "afterW": 79.83,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Canceled",
+      "beforeW": 74.45,
+      "afterW": 79.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Converted to Customer",
+      "beforeW": 171.53,
+      "afterW": 184.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Online",
+      "beforeW": 64.8,
+      "afterW": 64.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Offline · 3 to sync",
+      "beforeW": 132.91,
+      "afterW": 142.55,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Your shift",
+      "beforeW": 82,
+      "afterW": 87.67,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مسودة",
+      "beforeW": 43.38,
+      "afterW": 46.23,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مفتوح",
+      "beforeW": 40.45,
+      "afterW": 43.05,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "معلق",
+      "beforeW": 36.27,
+      "afterW": 38.48,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرتجع",
+      "beforeW": 40.78,
+      "afterW": 43.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "ملغى",
+      "beforeW": 36,
+      "afterW": 38.17,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Converted to العميل",
+      "beforeW": 136.91,
+      "afterW": 147.34,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متصل",
+      "beforeW": 39.73,
+      "afterW": 42.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير متصل · 3 بانتظار المزامن",
+      "beforeW": 147.2,
+      "afterW": 159,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "ورديتك",
+      "beforeW": 43.64,
+      "afterW": 46.52,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Draft",
+      "beforeW": 50.55,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Open",
+      "beforeW": 44.11,
+      "afterW": 46.73,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Pending",
+      "beforeW": 64.48,
+      "afterW": 68.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Returned",
+      "beforeW": 74.69,
+      "afterW": 79.83,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Canceled",
+      "beforeW": 74.45,
+      "afterW": 79.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Converted to Customer",
+      "beforeW": 171.53,
+      "afterW": 184.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Online",
+      "beforeW": 64.8,
+      "afterW": 64.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Offline · 3 to sync",
+      "beforeW": 132.91,
+      "afterW": 142.55,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Your shift",
+      "beforeW": 82,
+      "afterW": 87.67,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 768,
+      "direction": "ltr",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مسودة",
+      "beforeW": 43.38,
+      "afterW": 46.23,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مفتوح",
+      "beforeW": 40.45,
+      "afterW": 43.05,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "معلق",
+      "beforeW": 36.27,
+      "afterW": 38.48,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرتجع",
+      "beforeW": 40.78,
+      "afterW": 43.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "ملغى",
+      "beforeW": 36,
+      "afterW": 38.17,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Converted to العميل",
+      "beforeW": 136.91,
+      "afterW": 147.34,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متصل",
+      "beforeW": 39.73,
+      "afterW": 42.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير متصل · 3 بانتظار المزامن",
+      "beforeW": 147.2,
+      "afterW": 159,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "ورديتك",
+      "beforeW": 43.64,
+      "afterW": 46.52,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 768,
+      "direction": "rtl",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Draft",
+      "beforeW": 50.55,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Open",
+      "beforeW": 44.11,
+      "afterW": 46.73,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Pending",
+      "beforeW": 64.48,
+      "afterW": 68.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Returned",
+      "beforeW": 74.69,
+      "afterW": 79.83,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Canceled",
+      "beforeW": 74.45,
+      "afterW": 79.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Converted to Customer",
+      "beforeW": 171.53,
+      "afterW": 184.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Online",
+      "beforeW": 64.8,
+      "afterW": 64.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Offline · 3 to sync",
+      "beforeW": 132.91,
+      "afterW": 142.55,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Your shift",
+      "beforeW": 82,
+      "afterW": 87.67,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1024,
+      "direction": "ltr",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مسودة",
+      "beforeW": 43.38,
+      "afterW": 46.23,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مفتوح",
+      "beforeW": 40.45,
+      "afterW": 43.05,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "معلق",
+      "beforeW": 36.27,
+      "afterW": 38.48,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرتجع",
+      "beforeW": 40.78,
+      "afterW": 43.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "ملغى",
+      "beforeW": 36,
+      "afterW": 38.17,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Converted to العميل",
+      "beforeW": 136.91,
+      "afterW": 147.34,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متصل",
+      "beforeW": 39.73,
+      "afterW": 42.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير متصل · 3 بانتظار المزامن",
+      "beforeW": 147.2,
+      "afterW": 159,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "ورديتك",
+      "beforeW": 43.64,
+      "afterW": 46.52,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1024,
+      "direction": "rtl",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Posted",
+      "beforeW": 58.92,
+      "afterW": 62.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Draft",
+      "beforeW": 50.55,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Open",
+      "beforeW": 44.11,
+      "afterW": 46.73,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Pending",
+      "beforeW": 64.48,
+      "afterW": 68.77,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Returned",
+      "beforeW": 74.69,
+      "afterW": 79.83,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "invoices-cards",
+      "text": "Canceled",
+      "beforeW": 74.45,
+      "afterW": 79.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Converted to Customer",
+      "beforeW": 171.53,
+      "afterW": 184.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Online",
+      "beforeW": 64.8,
+      "afterW": 64.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Not ready",
+      "beforeW": 78.7,
+      "afterW": 84.13,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Offline · 3 to sync",
+      "beforeW": 132.91,
+      "afterW": 142.55,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Closed",
+      "beforeW": 58.73,
+      "afterW": 62.56,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Your shift",
+      "beforeW": 82,
+      "afterW": 87.67,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "In use",
+      "beforeW": 50.61,
+      "afterW": 53.7,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-points",
+      "text": "Available",
+      "beforeW": 74.91,
+      "afterW": 79.98,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-clearance",
+      "text": "Awaiting clearance",
+      "beforeW": 143.47,
+      "afterW": 154.16,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "customers-list",
+      "text": "Inactive",
+      "beforeW": 66.28,
+      "afterW": 70.66,
+      "beforeH": 13,
+      "afterH": 15
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرحل",
+      "beforeW": 37.89,
+      "afterW": 40.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مسودة",
+      "beforeW": 43.38,
+      "afterW": 46.23,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مفتوح",
+      "beforeW": 40.45,
+      "afterW": 43.05,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "معلق",
+      "beforeW": 36.27,
+      "afterW": 38.48,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "مرتجع",
+      "beforeW": 40.78,
+      "afterW": 43.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "invoices-cards",
+      "text": "ملغى",
+      "beforeW": 36,
+      "afterW": 38.17,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Contact",
+      "beforeW": 67.83,
+      "afterW": 72.41,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Converted to العميل",
+      "beforeW": 136.91,
+      "afterW": 147.34,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "people",
+      "text": "Lead",
+      "beforeW": 42.33,
+      "afterW": 44.8,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متصل",
+      "beforeW": 39.73,
+      "afterW": 42.25,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير جاهزة",
+      "beforeW": 57.67,
+      "afterW": 61.75,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "غير متصل · 3 بانتظار المزامن",
+      "beforeW": 147.2,
+      "afterW": 159,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "مغلقة",
+      "beforeW": 39.5,
+      "afterW": 42,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "ورديتك",
+      "beforeW": 43.64,
+      "afterW": 46.52,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "قيد الاستخدام",
+      "beforeW": 75.72,
+      "afterW": 81.44,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-points",
+      "text": "متاحة",
+      "beforeW": 38.72,
+      "afterW": 41.14,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-reservations",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-clearance",
+      "text": "بانتظار المخالصة",
+      "beforeW": 88.73,
+      "afterW": 95.63,
+      "beforeH": 20,
+      "afterH": 20
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "screen": "pos-settings",
+      "text": "2026",
+      "beforeW": 41.69,
+      "afterW": 44.09,
+      "beforeH": 15.94,
+      "afterH": 17.39
+    }
+  ]
+}

@@ -214,7 +214,7 @@ Fixed in #59 on 2026-11-28, from the defects recorded in its comments. Side navi
 
 Decided on 2026-12-02 from the Point of Sale UX review, not yet applied; each item has its own ticket with before and after measurements, and screenshot baselines change only with approval of that change.
 
-- `.badge` reads `--text-badge` (12px) in `concepts/app/styles/tailwind/shell.css`. It is 11px today, app-wide, so this changes every screen that shows a badge (#64).
+- Applied in #64: `.badge` reads `--text-badge` (12px) in `concepts/app/styles/tailwind/shell.css`. It was 11px, app-wide. Measured on 56 screen states (Customers, Invoices cards, People and four Point of Sale pages, at 390, 768, 1024 and 1440px, both directions) and 280 badges: none truncated or wrapped, up to 13px wider and 0 to 2px taller, because the line height still follows the surrounding text and not `--text-badge--line-height`. 73 screenshot baselines changed, 44 to 1592 pixels each, at the badge and nowhere else in the images checked; dark, high contrast and touch were checked on three of them. `docs/prototype/64-badge-measure.json`.
 - Reservations, Clearance, Return payments, Settings and the Chef display move to `.phead`. The points screen and the order screen keep their own heading (#65).
 - Below 1024px on touch, the Tables, Menu and Orders tabs sit in the header row and use `rec-tab` in place of the hand-built `TAB_CLASS` (`pos.js:171`) (#66).
 - Table status colours: Free is neutral, Occupied is amber (`warn`), Reserved is blue (`info`) with a clock icon. Red is for errors only, so the Occupied badge in Reservations also becomes amber. Each table shows its order number and total, or its booking time and name (#67).

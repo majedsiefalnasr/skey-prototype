@@ -440,7 +440,7 @@
   /* ---- badge/menu/misc atoms (concepts/app/styles/app-3.css, app-4.css) ----
      Same cross-page consumer pattern as .ibtn/.lbtn/.tip above. */
   .badge {
-    font-size: 11px;
+    font-size: var(--text-badge);
     font-weight: 600;
     border-radius: 5px;
     padding: var(--ds-space-0) var(--ds-space-075);
