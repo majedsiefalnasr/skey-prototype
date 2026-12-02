@@ -118,7 +118,7 @@
   }
   .geo-flow-node[aria-current='true'] {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-selected-ink);
     background: var(--accent-soft);
     box-shadow: 0 0 0 2px var(--accent-line);
   }
@@ -175,7 +175,7 @@
     background: var(--danger-soft-bg);
   }
   .geo-flow-node-actions button[data-geo-flow-node-action='focus'][aria-pressed='true'] {
-    color: var(--accent);
+    color: var(--accent-selected-ink);
     background: var(--accent-soft);
   }
 
@@ -246,7 +246,7 @@
   /* Selected/hover tree-node state and its badge/chevron children. */
   .geo-tree-node:hover { background: var(--line-2); }
   .geo-tree-node[aria-current='true'] {
-    color: var(--accent);
+    color: var(--accent-selected-ink);
     background: var(--accent-soft);
     border-color: var(--accent-line);
     font-weight: 600;
@@ -267,7 +267,7 @@
 
   /* Quick-filter pill checked state. */
   .geo-filter-quick button[aria-checked='true'] {
-    color: var(--accent);
+    color: var(--accent-selected-ink);
     background: var(--accent-soft);
     border-color: var(--accent-line);
   }

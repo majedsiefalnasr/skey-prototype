@@ -31,7 +31,7 @@ export const viewRow = (label, valueHtml) =>
  *  compact flags. Only signals the panel header does not already carry
  *  belong here. */
 export const recordHighlights = items => {
-  const tones = {danger: 'bg-[var(--danger-soft-bg)] text-[var(--danger)]', accent: 'bg-[var(--accent-soft)] text-accent', muted: 'bg-[var(--line-2)] text-muted'}
+  const tones = {danger: 'bg-[var(--danger-soft-bg)] text-[var(--danger)]', accent: 'bg-[var(--accent-soft)] text-accent-selected-ink', muted: 'bg-[var(--line-2)] text-muted'}
   return items.length ? `<div class="mb-4 flex flex-wrap gap-1.5" role="status" data-record-highlights>${items.map(({label, tone = 'accent', iconName = 'i-info'}) => `<span class="inline-flex min-h-7 items-center gap-1.5 rounded-md px-2 py-1 text-body font-semibold ${tones[tone] || tones.accent}">${icon(iconName, 14)}${escapeHtml(t(label))}</span>`).join('')}</div>` : ''
 }
 
@@ -132,7 +132,7 @@ export const toolbarToggle = ({id, label, checked}) => switchInput({id, label, c
  *  toggle on/off (not a form control), announces its state through
  *  aria-pressed, and only spends accent color while it is on. */
 export const toolbarChip = ({id, label, pressed, iconName}) =>
-  `<button type="button" id="${escapeHtml(id)}" aria-pressed="${pressed}" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-2 text-body font-medium text-muted hover:bg-[var(--line-2)] hover:text-ink aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]">${iconName ? icon(iconName, 12) : ''}<span>${escapeHtml(t(label))}</span></button>`
+  `<button type="button" id="${escapeHtml(id)}" aria-pressed="${pressed}" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-2 text-body font-medium text-muted hover:bg-[var(--line-2)] hover:text-ink aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]">${iconName ? icon(iconName, 12) : ''}<span>${escapeHtml(t(label))}</span></button>`
 
 /** Segmented view switch. Buttons carry aria-pressed so the current view
  *  is announced, not just colored, and each view names itself with an icon
@@ -140,7 +140,7 @@ export const toolbarChip = ({id, label, pressed, iconName}) =>
 export const segmented = ({label, views, current, dataAttr = 'data-view-switch'}) =>
   `<div class="inline-flex overflow-hidden rounded-md border border-line" role="group" aria-label="${escapeHtml(t(label))}" ${dataAttr}>${views
     .map(([id, text, iconName]) =>
-      `<button type="button" data-value="${escapeHtml(id)}" aria-pressed="${id === current}" class="inline-flex min-h-8 items-center gap-1.5 border-0 border-e border-line bg-surface px-2 text-body font-medium text-ink last:border-e-0 hover:bg-[var(--line-2)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent focus-visible:relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]">${iconName ? icon(iconName, 14) : ''}<span>${escapeHtml(t(text))}</span></button>`
+      `<button type="button" data-value="${escapeHtml(id)}" aria-pressed="${id === current}" class="inline-flex min-h-8 items-center gap-1.5 border-0 border-e border-line bg-surface px-2 text-body font-medium text-ink last:border-e-0 hover:bg-[var(--line-2)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink focus-visible:relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]">${iconName ? icon(iconName, 14) : ''}<span>${escapeHtml(t(text))}</span></button>`
     )
     .join('')}</div>`
 

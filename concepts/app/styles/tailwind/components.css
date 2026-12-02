@@ -310,7 +310,7 @@
     font-weight: 600;
   }
   .geo-filter-quick button[aria-checked='true'], .data-export-formats button[aria-checked='true'] {
-    color: var(--accent);
+    color: var(--accent-selected-ink);
     background: var(--accent-soft);
     border-color: var(--accent-line);
   }

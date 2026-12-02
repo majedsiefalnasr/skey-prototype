@@ -36,7 +36,7 @@ const ACTIVITY_NOTE_AVATAR_CLASS =
   'av2 flex size-6 flex-none items-center justify-center rounded-full bg-[var(--line-2)] text-xs font-semibold text-muted'
 const ACTIVITY_NOTE_WHO_CLASS = 'who text-xs font-semibold'
 const ACTIVITY_NOTE_TEXT_CLASS =
-  'txt mt-0.5 text-xs [&_.mn]:rounded [&_.mn]:bg-[var(--accent-soft)] [&_.mn]:px-1 [&_.mn]:text-accent'
+  'txt mt-0.5 text-xs [&_.mn]:rounded [&_.mn]:bg-[var(--accent-soft)] [&_.mn]:px-1 [&_.mn]:text-accent-selected-ink'
 const isSystemUser = name => /^(system|system admin)$/i.test(name || '')
 const SYSTEM_USER_AVATAR =
   '<svg width="13" height="13" aria-hidden="true"><use href="#i-user"/></svg>'

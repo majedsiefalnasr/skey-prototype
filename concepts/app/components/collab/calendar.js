@@ -376,7 +376,7 @@ function renderTimeGrid(host, {days, todayKey, nowKey, items, enhanced}) {
         const isToday = day === todayKey
         const locale = intlLocale(uiLocale.getLocale())
         const stamp = options => escapeHtml(parseLocal(day).toLocaleDateString(locale, options))
-        return `<div data-cal-column-date="${day}" class="border-s border-line px-2 py-1.5 text-xs ${enhanced ? 'event-calendar-date-header' : isToday ? 'font-semibold text-accent bg-[var(--accent-soft)] border-t-2 border-t-[var(--accent)]' : 'text-muted'}"${isToday ? ' aria-current="date"' : ''}>
+        return `<div data-cal-column-date="${day}" class="border-s border-line px-2 py-1.5 text-xs ${enhanced ? 'event-calendar-date-header' : isToday ? 'font-semibold text-accent-selected-ink bg-[var(--accent-soft)] border-t-2 border-t-[var(--accent)]' : 'text-muted'}"${isToday ? ' aria-current="date"' : ''}>
           ${enhanced ? `<span class="event-calendar-heading"><span class="event-calendar-day-number${isToday ? ' is-today' : ''}">${stamp({day: 'numeric'})}</span><span class="event-calendar-day-caption"><span>${stamp({weekday: 'short'})}</span><span>${stamp({month: 'short', year: 'numeric'})}</span></span></span>` : escapeHtml(longDay(day))}</div>`
       }).join('')}
     </div>

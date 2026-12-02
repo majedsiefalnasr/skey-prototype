@@ -163,7 +163,7 @@ const GUESTS = Array.from({length: 12}, (_, index) => String(index + 1))
 const PANEL = 'rounded-lg border border-line bg-surface'
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
-const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
+const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
 const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-scale-x-100"><use href="#i-prev"/></svg>'
 const ORDER_STATUS_FILTERS = [
   {id: 'all', label: 'All orders'},

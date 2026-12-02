@@ -122,6 +122,7 @@
     --hover-overlay: var(--ds-background-neutral);
     --scrim: var(--ds-blanket);
     --accent-hover: var(--ds-background-brand-bold-hovered);
+    --accent-selected-ink: var(--accent);
     --st-draft-bg: var(--ds-background-neutral);
     --st-draft-ink: var(--ds-text-subtle);
     --fix-bg: var(--ds-background-information);
