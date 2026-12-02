@@ -1812,6 +1812,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const menuItem = (action, iconName, label, extra = '') =>
       `<button type="button" role="menuitem" class="${TOUCH}" data-action="${action}"${extra}>${icon(iconName, 14)}${esc(t(label))}</button>`
     const label = text => `<span class="max-sm:sr-only">${esc(t(text))}</span>`
+    const phoneLocked = inputMode.locked
+    const chosenMode = phoneLocked ? 'touch' : inputMode.preference
+    const modeItem = (value, text) => {
+      const checked = chosenMode === value
+      return `<button type="button" role="menuitemradio" class="${TOUCH}" aria-checked="${checked}" data-action="input-mode" data-value="${value}"${phoneLocked && !checked ? ' disabled' : ''}><span class="flex-1">${esc(t(text))}</span>${checked ? icon('i-check', 13) : ''}</button>`
+    }
     // Cash in and out belongs to the cashier's open shift. Without the
     // permission the item stays, and says who can give it.
     const ownShift = openShiftOf(POS_CURRENT_CASHIER)
@@ -1838,6 +1844,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
             ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
             <button type="button" role="menuitem" class="${TOUCH} sm:hidden!" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
             ${menuItem('settings', 'i-gear', 'Settings')}
+            <hr>
+            <div role="group" aria-label="${esc(t('Input mode'))}">
+              <div class="glbl" aria-hidden="true">${esc(t('Input mode'))}</div>
+              ${modeItem('auto', 'Automatic')}${modeItem('touch', 'Touch')}${modeItem('pointer', 'Mouse and keyboard')}
+              ${phoneLocked ? `<p class="m-0 px-2 pb-1 text-small text-muted">${esc(t('A phone always uses touch.'))}</p>` : ''}
+            </div>
           </div>
         </span>
       </span>
@@ -3023,6 +3035,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return render({focus: narrow.matches ? 'more' : 'fullscreen'})
     }
     if (action === 'show-order') return root.querySelector('#pos-order-panel')?.scrollIntoView({block: 'start'})
+    if (action === 'input-mode') {
+      inputMode.setPreference(value)
+      return render({focus: 'more'})
+    }
     if (action === 'held') return openHeldDialog()
     if (action === 'category') {
       state.category = id

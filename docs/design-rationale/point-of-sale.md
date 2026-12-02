@@ -101,7 +101,7 @@ The Point of Sale and the Reservations screen share one in-memory table plan (`g
 
 ## Input mode
 
-- One setting for the whole app, Automatic, Touch, or Mouse and keyboard, in Profile, Appearance, beside Density, kept per device. POS Settings shows the current value with a link to change it.
+- One setting for the whole app, Automatic, Touch, or Mouse and keyboard, in Profile, Appearance, beside Density, kept per device. The Point of Sale header More menu has the same three choices under Input mode (a radio group, last in the menu), so a cashier can change it without leaving the order. On a phone only Touch can be chosen, and the menu says so. POS Settings shows the current value with a link to change it.
 - Automatic follows the primary pointer and does not switch on each touch or mouse move, so targets do not move under the hand. A phone is always Touch; any other device can override.
 - Touch wins over Compact density: controls are at least 44px, and Compact only tightens spacing. Mouse and keyboard uses normal sizes even on a touch screen.
 - It replaces the app's separate coarse-pointer rules, so every size follows the same setting (`core/input-mode.js`, the `touch:` variant).
