@@ -924,7 +924,8 @@ const listStatistics = createListStatistics({
 })
 
 const invoiceStatistics = createInvoiceStatistics({
-  dataListPercent: (...args) => listStatistics.dataListPercent(...args)
+  dataListPercent: (...args) => listStatistics.dataListPercent(...args),
+  formatCurrency: formatLocaleCurrency
 })
 
 const customerStatistics = createCustomerStatistics({
