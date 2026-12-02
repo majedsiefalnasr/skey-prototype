@@ -36,7 +36,7 @@ export function renderPosPointCard(row, {dataListIcon, cardClass, identityClass}
     ? `<button type="button" class="lbtn pri w-full justify-center touch:min-h-11" data-list-open-record="${id}">${encodeHtml(row.actionLabel)}</button>`
     : `<p class="m-0 flex min-h-8 items-center gap-1.5 text-small text-muted">${dataListIcon(row.status === 'in-use' ? 'i-user' : 'i-lock', 14)}${encodeHtml(row.blocked ? t('A shift cannot start yet') : row.reason)}</p>`
   return `<article class="${cardClass} data-record-card-pos touch:gap-4" role="listitem" data-list-row-key="${id}" data-pos-status="${encodeHtml(row.status)}">
-    <header class="data-record-card-header flex min-w-0 items-start gap-2">
+    <header class="data-record-card-header flex min-w-0 flex-wrap items-start gap-x-2 gap-y-1 [&>[data-list-open-record]]:min-w-36">
       <button class="${identityClass}" type="button" data-list-open-record="${id}" aria-label="${encodeHtml(`${row.name}, ${row.statusLabel}`)}"><div><strong>${encodeHtml(row.name)}</strong><span>${encodeHtml(row.branchLabel)}</span></div></button>
       <span class="ms-auto flex flex-none flex-wrap justify-end gap-1"><span class="badge ${row.blocked ? 'warn' : status.tone}">${encodeHtml(row.statusLabel)}</span>${row.offline ? `<span class="badge warn">${encodeHtml(row.offlineLabel)}</span>` : ''}</span>
     </header>

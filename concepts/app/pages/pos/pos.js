@@ -2486,8 +2486,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         <h2 class="m-0 text-heading font-semibold text-ink" id="pos-bill-title">${esc(current.returnOf ? returnTitle(current) : tr('Order #{number}', {number: current.number}))}</h2>
         <span class="text-small text-muted">${esc(clock(current.time))}</span>
       </div>
-      <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3 sm:grid-cols-4">${facts
-        .map(([label, value, {ltr, wide} = {}]) => `<div class="min-w-0${wide ? ' col-span-full' : ''}"><dt class="text-small text-muted">${esc(label)}</dt><dd class="m-0 ${wide ? '[overflow-wrap:anywhere]' : 'truncate'} text-body font-semibold text-ink">${ltr ? `<bdi dir="ltr">${esc(value)}</bdi>` : esc(value)}</dd></div>`)
+      <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">${facts
+        .map(([label, value, {ltr, wide} = {}]) => `<div class="min-w-0${wide ? ' col-span-full' : ''}"><dt class="text-small text-muted">${esc(label)}</dt><dd class="m-0 [overflow-wrap:anywhere] text-body font-semibold text-ink">${ltr ? `<bdi dir="ltr">${esc(value)}</bdi>` : esc(value)}</dd></div>`)
         .join('')}</dl>
       <ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${(current.returned || [])
         .map(line => {
