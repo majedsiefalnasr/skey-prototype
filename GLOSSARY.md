@@ -17,6 +17,10 @@ Draft and Archive are fixed note groups whose names, visibility, and positions c
 
 ### App
 
+**Full screen**:
+Hiding the app shell around the order screen and the Chef display, so only the selling area is left. A person chooses it with a visible button, it is kept per device, and it is never switched on automatically. It does not hide the browser's own bars.
+_Avoid_: Kiosk mode, Focus mode, Presentation mode
+
 **Input mode**:
 How a person works on one device, across the whole app: by touch, with larger controls and an on-screen keypad, or by mouse and keyboard. It follows the device unless the person chooses it.
 _Avoid_: Touch mode, touch layout, tablet mode
