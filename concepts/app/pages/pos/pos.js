@@ -87,6 +87,7 @@ import {tablesMarkup} from './tables.js'
 import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
+import {coverShell} from './full-screen.js'
 import {addCustomer, customerOf, findByMobile, getCustomer, getCustomers, syncCustomers, validMobile} from './customer-store.js'
 import {
   CREDIT_CODE_LENGTH,
@@ -2889,6 +2890,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (!mounted) return
     const previous = focusKeyOf(document.activeElement)
     root.classList.toggle('pos-fullscreen', state.fullscreen)
+    coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
     strip.innerHTML = stripMarkup()
     const onPoints = state.screen === 'points'
@@ -3539,6 +3541,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       ordersListInstance?.deactivate()
       state.fullscreen = false
       root.classList.remove('pos-fullscreen')
+      coverShell(false)
       mounted = false
       root.remove()
     },

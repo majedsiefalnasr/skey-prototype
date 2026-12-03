@@ -24,6 +24,7 @@ import {
   sectionMessage,
 } from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
+import {coverShell} from './full-screen.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 
@@ -128,6 +129,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
 
   function applyFullscreen() {
     for (const name of FULLSCREEN_CLASSES.split(' ')) root.classList.toggle(name, state.fullscreen)
+    coverShell(state.fullscreen)
   }
 
   // Orders with items sent to the kitchen. Dine in is paid after the meal, so a
@@ -540,6 +542,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     keyAbort = null
     clearInterval(waitingTimer)
     waitingTimer = null
+    coverShell(false)
     mounted = false
     root.remove()
   }

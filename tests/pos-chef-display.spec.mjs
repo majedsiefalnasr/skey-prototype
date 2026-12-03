@@ -34,6 +34,23 @@ async function cancelSentLine(page) {
 
 test.beforeEach(({}, info) => test.skip(!['desktop', 'mobile-touch'].includes(info.project.name), 'behaviour is the same in every appearance'))
 
+test('full screen keeps the keyboard out of the covered app shell', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'a physical keyboard')
+  await openKitchen(page)
+  const full = page.locator('.kitchen-view [data-action="fullscreen"]')
+  await full.press('Enter')
+  await expect(page.locator('.gtop')).toHaveJSProperty('inert', true)
+  await expect(page.locator('.side')).toHaveJSProperty('inert', true)
+  await full.press('Enter')
+  await expect(page.locator('.gtop')).toHaveJSProperty('inert', false)
+  await restaurantScreen(page, 'Reservations')
+  await page.getByRole('button', {name: 'Point of Sale', exact: true}).click()
+  await page.locator('.pos-view [data-fk="fullscreen"]').press('Enter')
+  await expect(page.locator('.side')).toHaveJSProperty('inert', true)
+  await page.goBack()
+  await expect(page.locator('.side')).toHaveJSProperty('inert', false)
+})
+
 test('a station sees only its own lines, and only the orders that have some', async ({page}) => {
   await openKitchen(page)
   await expect(card(page, 1041)).toBeVisible()
