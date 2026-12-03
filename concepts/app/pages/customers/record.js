@@ -633,8 +633,8 @@ export function createCustomerRecord({root, deps}) {
     else customerState.errors.delete(fieldDef.key)
     const errorId = `${control.id}-error`
     let error = control.parentElement?.querySelector(`#${CSS.escape(errorId)}`)
-    control.toggleAttribute('aria-invalid', Boolean(message))
     if (message) {
+      control.setAttribute('aria-invalid', 'true')
       control.setAttribute('aria-describedby', errorId)
       if (!error) {
         error = document.createElement('span')
@@ -645,6 +645,7 @@ export function createCustomerRecord({root, deps}) {
       }
       error.textContent = message
     } else {
+      control.removeAttribute('aria-invalid')
       control.removeAttribute('aria-describedby')
       error?.remove()
     }

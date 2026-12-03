@@ -487,7 +487,6 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
             ? ''
             : 'Enter a valid phone number (at least 7 digits).'
       setFieldError(body, input.id, message)
-      input.toggleAttribute('aria-invalid', Boolean(message))
       if (message && !firstInvalid) firstInvalid = input
     })
     const website = values.website || ''

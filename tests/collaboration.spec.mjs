@@ -1184,6 +1184,12 @@ test.describe('people data', () => {
     await page.locator('#person-email').fill('not-an-email')
     await page.locator('.people-record-view [data-panel-save]').click()
     await expect(panel(page)).toContainText('Enter a valid email')
+    await expect(page.locator('#person-email')).toHaveAttribute('aria-invalid', 'true')
+    await page.locator('#person-name-en').fill('')
+    await page.locator('#person-email').fill('mail@example.com')
+    await page.locator('.people-record-view [data-panel-save]').click()
+    await expect(page.locator('#person-name-en')).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('#person-email')).not.toHaveAttribute('aria-invalid')
   })
 })
 

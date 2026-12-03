@@ -803,9 +803,13 @@ export function createLookups({refs, deps}) {
       const missing = !input.value.trim()
       error.textContent = missing ? `${key === 'code' ? 'Location Code' : 'Location Name'} is required.` : ''
       error.hidden = !missing
-      input.toggleAttribute('aria-invalid', missing)
-      if (missing) input.setAttribute('aria-describedby', error.id)
-      else input.removeAttribute('aria-describedby')
+      if (missing) {
+        input.setAttribute('aria-invalid', 'true')
+        input.setAttribute('aria-describedby', error.id)
+      } else {
+        input.removeAttribute('aria-invalid')
+        input.removeAttribute('aria-describedby')
+      }
       if (missing && !firstInvalid) firstInvalid = input
     })
     if (firstInvalid) {
