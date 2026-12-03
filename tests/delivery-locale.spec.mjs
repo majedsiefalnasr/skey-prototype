@@ -31,6 +31,35 @@ test('Arabic invoice Manage menu translates preferences without changing border 
   await expect(restored.locator('..')).toHaveText('None');
 });
 
+test('Arabic list dialogs translate columns, filter prompts and the name example', async ({page}) => {
+  test.skip(page.viewportSize().width < 1024, 'The triggers below are desktop controls');
+  await boot(page, process.env.PARITY_URL ?? 'http://127.0.0.1:4173');
+  await openSurface(page, 'list');
+  await page.locator('#rtl').evaluate(el => {el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});
+  const set = (id, value) => page.locator(`#${id}`).evaluate((el, value) => {el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}, value);
+  const shown = selector => page.locator(selector).filter({visible:true}).first();
+  const arabicOnly = texts => texts.filter(text => !/[\u0600-\u06ff]/.test(text));
+  await shown('.list-view .data-page-manage > summary').click();
+  await page.locator('.list-view [data-list-manage-action="export"]').first().evaluate(el => el.click());
+  const columns = await page.locator('#data-export-columns label').allTextContents();
+  expect(columns.length).toBeGreaterThan(0);
+  expect(arabicOnly(columns)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await set('filter-mode', 'modal');
+  await shown('[data-list-open-filters]').click();
+  const prompts = await page.locator('.geo-filter-modal input[data-geo-filter-field]').evaluateAll(els => els.map(el => el.placeholder));
+  expect(prompts.length).toBeGreaterThan(0);
+  expect(arabicOnly(prompts)).toEqual([]);
+  const blanks = await page.locator('.geo-filter-modal select[data-geo-filter-field] option[value=""]').allTextContents();
+  expect(arabicOnly(blanks)).toEqual([]);
+  await shown('.geo-filter-modal input[data-geo-filter-field]').fill('1');
+  await shown('.geo-filter-modal .geo-filter-close.pri').click();
+  await set('filter-mode', 'inline');
+  await shown('[data-list-save-view]').click();
+  await expect(page.locator('#save-filter-name')).toHaveAttribute('placeholder', /[\u0600-\u06ff]/);
+  expect(arabicOnly(await page.locator('#save-filter-conditions li').allTextContents())).toEqual([]);
+});
+
 test('Arabic geography labels retain stable type and status values', async ({page}) => {
   await boot(page, process.env.PARITY_URL ?? 'http://127.0.0.1:4173');
   await page.locator('#rtl').evaluate(el => {el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));});

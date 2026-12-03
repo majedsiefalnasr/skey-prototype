@@ -360,7 +360,9 @@
   }
   .data-filter-modal-date {
     display: grid;
-    gap: var(--ds-space-075);
+  }
+  .data-filter-modal-date > .data-filter-modal-row ~ * {
+    margin-top: var(--ds-space-075);
   }
   .data-filter-date-relative input[type='number'] {
     flex: 0 0 64px;

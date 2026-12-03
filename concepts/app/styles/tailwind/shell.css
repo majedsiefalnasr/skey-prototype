@@ -2298,7 +2298,7 @@
     margin-bottom: var(--ds-space-075);
   }
   body.density-compact .rec-field label,
-  body.density-compact .customer-overlay :where(label.rec-field:not(.customer-dialog-toggle) > span:first-child) {
+  body.density-compact .customer-overlay :where(:is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date) > span:first-child) {
     margin-bottom: var(--ds-space-025);
     font-size: 12px;
   }
@@ -3730,7 +3730,7 @@
      so its first span is the label; :where() keeps that selector weak enough for the
      Floating and Inline label rules in customers.css to win. */
   .rec-field label,
-  .customer-overlay :where(label.rec-field:not(.customer-dialog-toggle) > span:first-child) {
+  .customer-overlay :where(:is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date) > span:first-child) {
     display: block;
     margin-bottom: var(--ds-space-050);
     font-size: 0.75rem;
@@ -3856,9 +3856,7 @@
   }
   body.style-inline .rec-field label {
     margin-bottom: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-wrap: break-word;
   }
   /* A toggle is its own label and control, so it keeps the full field width
      instead of sitting in the 130px label column. */
@@ -3867,10 +3865,6 @@
   }
   body.style-inline .rec-field:has(> label.customer-dialog-toggle) {
     grid-template-columns: minmax(0, 1fr);
-  }
-  body.style-inline .rec-field > label.customer-dialog-toggle {
-    white-space: normal;
-    overflow: visible;
   }
   body.style-inline .rec-field input,
   body.style-inline .rec-field select,
@@ -3903,18 +3897,31 @@
   body.style-inline .rec-field textarea:disabled {
     background: none;
   }
+  /* A field whose label is only for screen readers has nothing beside it to say
+     it is a field, so it takes the whole width and keeps its underline at rest. */
+  body.style-inline .rec-field:has(> label.sr-only) {
+    display: block;
+  }
+  body.style-inline .rec-field > label.sr-only ~ input:not(:focus-visible) {
+    border-bottom-color: var(--line);
+  }
+  /* The order's customer has no neighbour to line up with, so its label takes
+     only its own width and leaves the rest to the name. */
+  body.style-inline [data-pos-order-head] .rec-field {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  @media (width < theme(--breakpoint-sm)) {
+    /* Two fields side by side leave no room for a value beside its label on a phone. */
+    body.style-inline [data-pos-dialog] .grid-cols-2:has(> .rec-field) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (width < theme(--breakpoint-inline-labels)) {
     body.style-inline
       :is(.rec-card-body, .customer-field-grid)
       .rec-field:not(.customer-photo, .customer-dialog-toggle) {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--ds-space-025);
-    }
-    body.style-inline
-      :is(.rec-card-body, .customer-field-grid)
-      .rec-field
-      label.customer-dialog-toggle {
-      white-space: normal;
     }
   }
   /* Customer photo is an upload affordance, not a text field -- keep its composition

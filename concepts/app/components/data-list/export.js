@@ -3,7 +3,7 @@ import {encodeHtml} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
 
 /** Owns list export state and its DOM bindings. */
-export function createListExport({trapFocus, releaseFocus, toast, getDataListState, dataListRows} = {}) {
+export function createListExport({t, trapFocus, releaseFocus, toast, getDataListState, dataListRows} = {}) {
   let dataExportContext = ''
 
   function renderDataExportColumns(config, listState) {
@@ -13,7 +13,7 @@ export function createListExport({trapFocus, releaseFocus, toast, getDataListSta
     return columns
       .map(
         column =>
-          `<label class="flex items-center gap-1.5 px-0.5 py-1 text-dense text-ink"><input type="checkbox" data-export-column="${encodeHtml(column.key)}"${listState.hiddenColumns.has(column.key) ? '' : ' checked'}><span>${encodeHtml(column.label)}</span></label>`
+          `<label class="flex items-center gap-1.5 px-0.5 py-1 text-dense text-ink"><input type="checkbox" data-export-column="${encodeHtml(column.key)}"${listState.hiddenColumns.has(column.key) ? '' : ' checked'}><span>${encodeHtml(t(column.label))}</span></label>`
       )
       .join('')
   }

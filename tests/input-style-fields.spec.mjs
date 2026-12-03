@@ -1,6 +1,7 @@
 // Input styles keep labels clear of their values (#59): floating labels rise
 // above read-only People values, and inline toggles use the whole field width.
 import {expect, test} from '@playwright/test'
+import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 
@@ -37,6 +38,174 @@ test('floating labels stay clear of read-only People values', async ({page}, tes
     })
   )
   expect(covered).toEqual([])
+})
+
+// Dialog fields that are not a wrapping label still follow every input style (#93).
+async function openListDialog(page, testInfo, {open, style}) {
+  await page.setViewportSize({width: 1440, height: 844})
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await page.goto(`${BASE_URL}/sales-systems-management/sales-invoices`)
+  await expect(page.locator('.skeleton-overlay')).toBeHidden()
+  await setControl(page, 'rtl', Boolean(testInfo.project.use.rtl))
+  await setControl(page, 'input-style', style)
+  if (open === 'export') {
+    await page.locator('.data-page-manage > summary').filter({visible: true}).first().click()
+    await page.locator('[data-list-manage-action="export"]').first().evaluate(control => control.click())
+    return page.locator('#data-export-scrim .dlg')
+  }
+  await setControl(page, 'filter-mode', 'modal')
+  await page.locator('[data-list-open-filters]').filter({visible: true}).first().click()
+  return page.locator('.geo-filter-modal')
+}
+
+const readFields = fields =>
+  fields.map(field => {
+    const label = field.querySelector(':scope > :is(label, span):first-child')
+    const control = field.querySelector('input, select')
+    const text = label.getBoundingClientRect()
+    const box = control.getBoundingClientRect()
+    const look = getComputedStyle(label)
+    return {
+      gap: Math.round(box.top - text.bottom),
+      beside: text.right <= box.left + 0.5 || box.right <= text.left + 0.5,
+      onBorder: text.top < box.top && text.bottom > box.top && text.left >= box.left && text.right <= box.right,
+      look: `${look.fontSize} ${look.color}`,
+      named: control.labels.length > 0 || Boolean(control.getAttribute('aria-label')),
+    }
+  })
+
+const DIALOG_FIELDS = [
+  {name: 'export fields', open: 'export', fields: '.rec-field'},
+  {name: 'date filter', open: 'filter', fields: '.geo-filter-fields .data-filter-modal-date'},
+]
+
+for (const dialog of DIALOG_FIELDS) {
+  for (const style of ['default', 'floated', 'inline']) {
+    test(`${dialog.name} follow the ${style} input style`, async ({page}, testInfo) => {
+      test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+      const root = await openListDialog(page, testInfo, {open: dialog.open, style})
+      await expect(root.locator(dialog.fields).first()).toBeVisible()
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(300)
+      const readings = await root.locator(dialog.fields).evaluateAll(readFields)
+      expect(readings.length).toBeGreaterThan(0)
+      for (const reading of readings) {
+        expect(reading.named).toBe(true)
+        if (style === 'default') expect(reading.gap).toBe(4)
+        if (style === 'floated') expect(reading.onBorder).toBe(true)
+        if (style === 'inline') expect(reading.beside).toBe(true)
+      }
+      if (dialog.open === 'filter') {
+        const [sibling] = await root.locator('.geo-filter-fields label.rec-field').first().evaluateAll(readFields)
+        for (const reading of readings) expect(reading.look).toBe(sibling.look)
+      }
+    })
+  }
+}
+
+// Reveals each field in turn and lists the labels whose text is cut off.
+const cutLabels = () =>
+  [...document.querySelectorAll('.rec-field > label, .rec-field > span:first-child')].flatMap(label => {
+    if (label.classList.contains('sr-only') || !label.textContent.trim()) return []
+    const restore = []
+    for (let node = label; node && node !== document.body; node = node.parentElement) {
+      if (node.hidden) {
+        node.hidden = false
+        restore.push(() => (node.hidden = true))
+      }
+      if (getComputedStyle(node).display === 'none') {
+        const previous = node.style.display
+        node.style.display = 'block'
+        restore.push(() => (node.style.display = previous))
+      }
+    }
+    const cut = label.clientWidth > 1 && label.scrollWidth > label.clientWidth + 1
+    restore.reverse().forEach(undo => undo())
+    return cut ? [label.textContent.trim().replace(/\s+/g, ' ')] : []
+  })
+
+test('inline labels show their whole text', async ({page}, testInfo) => {
+  test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+  await openRecord(page, testInfo, {path: '/customers/list', record: '[data-list-open-record]', width: 1440, style: 'inline'})
+  expect(await page.evaluate(cutLabels)).toEqual([])
+})
+
+// How many pixels the selected option needs beyond the width its select has.
+const valueCut = control => {
+  const probe = control.cloneNode(true)
+  probe.removeAttribute('id')
+  probe.style.cssText = 'position:absolute;width:max-content;min-width:0;visibility:hidden'
+  ;[...probe.options].filter((option, index) => index !== control.selectedIndex).forEach(option => option.remove())
+  control.parentElement.append(probe)
+  const needed = probe.getBoundingClientRect().width
+  probe.remove()
+  return Math.max(0, Math.round(needed - control.getBoundingClientRect().width))
+}
+
+async function openPoint(page, testInfo, width) {
+  await page.setViewportSize({width, height: 844})
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await page.addInitScript(email => localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}])), CURRENT_USER.email)
+  await page.goto(`${BASE_URL}/pos-system-management/point-of-sale`)
+  await expect(page.locator('.skeleton-overlay')).toBeHidden()
+  await setControl(page, 'rtl', Boolean(testInfo.project.use.rtl))
+  await setControl(page, 'input-style', 'inline')
+  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').evaluate(control => control.click())
+}
+
+async function openOrder(page, testInfo) {
+  await openPoint(page, testInfo, 1440)
+  await page.locator('.pos-view').getByRole('button', {name: /A3/}).first().evaluate(control => control.click())
+  await expect(page.locator('#pos-pay')).toBeAttached()
+}
+
+test('the POS customer name fits in the inline style', async ({page}, testInfo) => {
+  test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+  await openOrder(page, testInfo)
+  expect(await page.locator('#pos-customer').evaluate(valueCut)).toBe(0)
+})
+
+test('the reservation time and guests keep room for their values on a phone in the inline style', async ({page}, testInfo) => {
+  test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+  await openPoint(page, testInfo, 390)
+  await page.locator('.pos-view [data-action="reserve-new"]').evaluate(control => control.click())
+  await expect(page.locator('#pos-res-time')).toBeVisible()
+  for (const selector of ['#pos-res-time', '#pos-res-guests']) {
+    expect(await page.locator(selector).evaluate(control => control.getBoundingClientRect().width)).toBeGreaterThan(120)
+  }
+})
+
+for (const width of [390, 1440]) {
+  test(`the unit drawer values fit in the inline style at ${width}px`, async ({page}, testInfo) => {
+    test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+    await openRecord(page, testInfo, {path: '/customers/list', record: '[data-list-open-record]', width, style: 'inline'})
+    for (const selector of ['.customer-record-view .phead [data-customer-action="modify"]', '[data-customer-lookup="operationUnit"]', '#customer-lookup-menu [data-customer-lookup-action="add"]']) {
+      await page.locator(selector).first().evaluate(control => control.click())
+    }
+    await expect(page.locator('#customer-unit-timezone')).toBeVisible()
+    expect(await page.locator('#customer-unit-timezone').evaluate(valueCut)).toBe(0)
+    expect(await page.locator('#customer-unit-parent').evaluate(valueCut)).toBe(0)
+  })
+}
+
+test('the POS discount value looks like a field in the inline style', async ({page}, testInfo) => {
+  test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+  await openOrder(page, testInfo)
+  await page.locator('#pos-pay').evaluate(control => control.click())
+  const value = page.locator('#pos-discount')
+  await expect(value).toBeVisible()
+  await page.mouse.move(0, 0)
+  const reading = await value.evaluate(control => {
+    const look = getComputedStyle(control)
+    return {
+      line: look.borderBottomColor,
+      width: parseFloat(look.borderBottomWidth),
+      fill: Math.round(control.parentElement.getBoundingClientRect().width - control.getBoundingClientRect().width),
+    }
+  })
+  expect(reading.width).toBeGreaterThan(0)
+  expect(reading.line).not.toBe('rgba(0, 0, 0, 0)')
+  expect(reading.fill).toBe(0)
 })
 
 const TOGGLES = [

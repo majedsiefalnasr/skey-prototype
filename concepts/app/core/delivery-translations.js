@@ -767,5 +767,9 @@ export const DELIVERY_AR = {
   " The current mark ({type}) is replaced.": " سيتم استبدال العلامة الحالية ({type}).",
   "{count} messages moved to Inbox.": "تم نقل رسائل إلى الوارد، العدد: {count}.",
   "{name} was not deleted.": "لم يتم حذف {name}.",
-  "{count} message moved to Inbox.": "تم نقل رسالة إلى الوارد، العدد: {count}."
+  "{count} message moved to Inbox.": "تم نقل رسالة إلى الوارد، العدد: {count}.",
+  "Address Details": "تفاصيل العنوان",
+  "Any": "أي",
+  "e.g. Cash invoices this week": "مثال: فواتير نقدية هذا الأسبوع",
+  "Mobile / phone": "الجوال / الهاتف"
 }
