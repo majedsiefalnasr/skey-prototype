@@ -2587,11 +2587,6 @@
     padding: var(--ds-space-100) var(--ds-space-100);
     margin-bottom: var(--ds-space-100);
   }
-  body.density-compact .fld select,
-  body.density-compact .fld input {
-    min-height: var(--touch-min, 28px);
-    padding-block: var(--ds-space-050);
-  }
   /* Remaining list-page statistics concepts -- .data-stat-card above covers the
      "balanced" layout; these cover "operational", "analytical" and "exceptions" so
      every statistics concept compacts the same way. */
@@ -2888,11 +2883,6 @@
     padding: var(--ds-space-200) var(--ds-space-200);
     margin-bottom: var(--ds-space-200);
   }
-  body.density-comfortable .fld select,
-  body.density-comfortable .fld input {
-    min-height: 38px;
-    padding-block: var(--ds-space-100);
-  }
   body.density-comfortable .data-stat-operation {
     gap: var(--ds-space-150) var(--ds-space-200);
     padding: var(--ds-space-200);
@@ -2976,12 +2966,6 @@
   }
   body.density-comfortable .fgrid {
     gap: var(--ds-space-200) var(--ds-space-200);
-  }
-  body.density-compact .fld {
-    gap: var(--ds-space-025);
-  }
-  body.density-comfortable .fld {
-    gap: var(--ds-space-075);
   }
   body.density-compact .pager {
     gap: var(--ds-space-025);
@@ -3420,9 +3404,6 @@
   body.density-compact .dscrim {
     padding: var(--ds-space-250);
   }
-  body.density-compact .fld label {
-    gap: var(--ds-space-050);
-  }
   body.density-compact .ctl > .ctl-trigger {
     padding-block: 0;
     min-height: 28px;
@@ -3729,9 +3710,6 @@
   body.density-comfortable .dscrim {
     padding: var(--ds-space-300);
   }
-  body.density-comfortable .fld label {
-    gap: var(--ds-space-100);
-  }
   body.density-comfortable .ctl > .ctl-trigger {
     padding-block: var(--ds-space-025);
     min-height: 36px;
@@ -3765,7 +3743,8 @@
     color: var(--ink);
     background-color: var(--surface);
   }
-  .customer-lookup-control select {
+  .customer-lookup-control select,
+  .ctl select {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
