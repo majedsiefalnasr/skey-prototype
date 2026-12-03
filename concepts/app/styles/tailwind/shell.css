@@ -3786,6 +3786,9 @@
   .rec-field textarea {
     resize: vertical;
   }
+  .rec-field input::-webkit-datetime-edit-fields-wrapper {
+    padding-block: 0;
+  }
   .rec-field :is(input, select, textarea):not([readonly]):hover {
     border-color: var(--accent-line);
   }
@@ -3797,6 +3800,10 @@
   .rec-field :is(:where(input:not([type='checkbox'], [type='radio'])), select, textarea):disabled {
     background-color: var(--line-2);
     color: var(--muted);
+  }
+  /* Important so the error colour outlasts hover, focus and the input-style borders. */
+  .rec-field :is(input, select, textarea)[aria-invalid='true'] {
+    border-color: var(--danger) !important;
   }
   .rec-payment-row .rec-field {
     flex: 1;

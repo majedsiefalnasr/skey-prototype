@@ -264,7 +264,7 @@ test('mail failure keeps the draft and recipients, retry sends once', async ({pa
   expect(sent[0].folder).toBe('sent')
 })
 
-// Every editor control matches the app's form field: 34px, bordered once,
+// Every editor control matches the app's record field height, bordered once,
 // drawn select arrow. Multi-selects are one box with a borderless search.
 for (const name of ['notes', 'activities', 'events', 'people-data']) {
   test(`${name}: editor controls follow the app form field`, async ({page}, info) => {
@@ -274,20 +274,28 @@ for (const name of ['notes', 'activities', 'events', 'people-data']) {
     const panel = page.locator(name === 'people-data' ? '.people-record-view' : '#collab-panel')
     await expect(panel).toBeVisible()
     await panel.locator('details').evaluateAll(els => els.forEach(el => { el.open = true }))
-    const controls = await panel.evaluate(root => [...root.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select')]
-      .filter(el => el.getClientRects().length)
-      .map(el => {
-        const s = getComputedStyle(el)
-        return {id: el.id, ms: el.matches('[data-ms-input]'), select: el.tagName === 'SELECT', height: el.getBoundingClientRect().height, border: s.borderTopWidth, appearance: s.appearance, font: s.fontSize}
-      }))
+    const {fieldHeight, controls} = await panel.evaluate(root => {
+      const reference = Object.assign(document.createElement('div'), {className: 'rec-field', innerHTML: '<input type="text">'})
+      root.append(reference)
+      const fieldHeight = reference.querySelector('input').getBoundingClientRect().height
+      reference.remove()
+      const controls = [...root.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select')]
+        .filter(el => el.getClientRects().length)
+        .map(el => {
+          const s = getComputedStyle(el)
+          return {id: el.id, ms: el.matches('[data-ms-input]'), select: el.tagName === 'SELECT', height: el.getBoundingClientRect().height, border: s.borderTopWidth, appearance: s.appearance, font: s.fontSize}
+        })
+      return {fieldHeight, controls}
+    })
     expect(controls.length).toBeGreaterThan(0)
+    if (info.project.use.hasTouch) expect(fieldHeight, 'record field touch target').toBe(44)
     for (const c of controls) {
       if (c.ms) {
         expect(c.border, `${c.id} search sits inside the box`).toBe('0px')
         continue
       }
       // The app's rec-field controls grow to a 44px touch target on touch screens.
-      expect(c.height, `${c.id} height`).toBe(info.project.use.hasTouch ? 44 : 34)
+      expect(c.height, `${c.id} height`).toBe(fieldHeight)
       expect(c.border, `${c.id} border`).toBe('1px')
       expect(c.font, `${c.id} type size`).toBe('14px')
       if (c.select) expect(c.appearance, `${c.id} drawn arrow`).toBe('none')

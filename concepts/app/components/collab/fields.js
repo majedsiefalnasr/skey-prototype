@@ -1,15 +1,13 @@
 import {uiLocale} from '../../core/locale.js'
 const {t} = uiLocale
 // Form + toolbar building blocks shared by the collaboration screens.
-// The field look is the same `rec-field` treatment the Customers dialogs
-// use (bordered 6px/8px controls, accent-line hover, accent-soft focus
-// ring, RTL-aware select arrow), so every editor shares one form framework.
+// Fields use the shared `rec-field` base in shell.css, the same look as
+// the record screens, so every editor shares one form framework.
 import {encodeHtml} from '../../core/locale.js'
 
 export const escapeHtml = encodeHtml
 
-export const FIELD_CLASS =
-  'rec-field grid content-start gap-1 [&>label]:text-xs [&>label]:text-muted [&_input:not([type=checkbox]):not([type=radio])]:w-full [&_input:not([type=checkbox]):not([type=radio])]:[height:34px] [&_input:not([type=checkbox]):not([type=radio])]:[padding:var(--ds-space-075)_var(--ds-space-100)] [&_input:not([type=checkbox]):not([type=radio])]:[border:1px_solid_var(--line)] [&_input]:rounded-md [&_input]:[font:inherit] [&_input]:text-ink [&_input]:bg-surface [&_select]:w-full [&_select]:[height:34px] [&_select]:[padding:var(--ds-space-075)_var(--ds-select-arrow-space)_var(--ds-space-075)_var(--ds-space-100)] [&_select]:[border:1px_solid_var(--line)] [&_select]:rounded-md [&_select]:[font:inherit] [&_select]:text-ink [&_select]:bg-surface [&_select]:[appearance:none] [&_select]:[background-image:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%20viewBox=%270%200%2012%2012%27%3E%3Cpath%20fill=%27%2344546f%27%20d=%27M2.5%204.5%206%208l3.5-3.5z%27/%3E%3C/svg%3E)] [&_select]:[background-repeat:no-repeat] [&_select]:[background-position:right_8px_center] [&_select]:[background-size:12px] [[dir=rtl]_&_select]:[padding:var(--ds-space-075)_var(--ds-space-100)_var(--ds-space-075)_var(--ds-select-arrow-space)] [[dir=rtl]_&_select]:[background-position:left_8px_center] [&_textarea]:w-full [&_textarea]:[padding:var(--ds-space-075)_var(--ds-space-100)] [&_textarea]:[border:1px_solid_var(--line)] [&_textarea]:rounded-md [&_textarea]:[font:inherit] [&_textarea]:text-ink [&_textarea]:bg-surface [&_textarea]:[resize:vertical] [&_:is(input,select,textarea):hover]:[border-color:var(--accent-line)] [&_:is(input,select,textarea):focus-visible]:[outline:none] [&_:is(input,select,textarea):focus-visible]:[box-shadow:inset_0_0_0_1px_var(--focus)] [&_:is(input,select,textarea):focus-visible]:[border-color:var(--focus)] [&_input:not([type=checkbox]):not([type=radio]):focus-visible]:[border-color:var(--focus)] [&_[aria-invalid=true]]:[border-color:var(--danger)]!'
+export const FIELD_CLASS = 'rec-field'
 
 export const GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2'
 export const SECTION_TITLE_CLASS = 'mb-2 text-xs font-semibold uppercase tracking-[.04em] text-faint'
@@ -47,8 +45,8 @@ export function field({id, label, required = false, control, hint = '', wide = f
   const mark = required ? ' <span aria-hidden="true" class="text-[color:var(--danger)]">*</span>' : ''
   return `<div class="${FIELD_CLASS}${wide ? ' sm:col-span-2' : ''}" data-field="${escapeHtml(id)}">
     <label for="${escapeHtml(id)}">${escapeHtml(t(label))}${mark}</label>${control}
-    ${hint ? `<p class="${HINT_CLASS}" id="${escapeHtml(id)}-hint">${escapeHtml(t(hint))}</p>` : ''}
-    <p class="${ERROR_CLASS}" id="${escapeHtml(id)}-error" hidden></p>
+    ${hint ? `<p class="${HINT_CLASS} mt-1" id="${escapeHtml(id)}-hint">${escapeHtml(t(hint))}</p>` : ''}
+    <p class="${ERROR_CLASS} mt-1" id="${escapeHtml(id)}-error" hidden></p>
   </div>`
 }
 
