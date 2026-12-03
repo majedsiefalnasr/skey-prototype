@@ -3819,9 +3819,14 @@
   }
   body.style-inline .rec-field input:focus-visible,
   body.style-inline .rec-field select:focus-visible,
-  body.style-inline .rec-field textarea:focus-visible {
-    border-bottom-color: var(--accent);
-    box-shadow: none;
+  body.style-inline .rec-field textarea:focus-visible,
+  body.style-inline .rec-field input:is([type='date'], [type='time'], [type='datetime-local']):focus-within {
+    border-bottom-color: var(--focus);
+    box-shadow: inset 0 -1px 0 var(--focus);
+  }
+  body .rec-field input:is([type='date'], [type='time'], [type='datetime-local']):focus-within {
+    border-color: var(--focus);
+    box-shadow: inset 0 0 0 1px var(--focus);
   }
   body.style-inline .rec-field input:disabled,
   body.style-inline .rec-field select:disabled,
@@ -3899,7 +3904,7 @@
     .customer-overlay
     .customer-lookup-control:focus-within
     :is(select, .customer-lookup-trigger) {
-    border-bottom-color: var(--accent);
+    border-bottom-color: var(--focus);
   }
   /* items grid: plain text look for the invoice line-item table's inputs too -- no
      per-cell box, matching the inline style's borderless fields. */
@@ -3913,8 +3918,8 @@
     border-bottom: 1px solid var(--line);
   }
   body.style-inline .inv-grid td input:focus-visible {
-    border-bottom: 1px solid var(--accent);
-    box-shadow: none;
+    border-bottom: 1px solid var(--focus);
+    box-shadow: inset 0 -1px 0 var(--focus);
   }
   /* Boolean customer attributes keep the same switch-row composition as the
      Operation Unit drawer across text-field presentation styles. */
