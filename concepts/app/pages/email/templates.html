@@ -19,7 +19,7 @@
             <nav class="email-folders flex-none border-e border-line" aria-label="Mailboxes" data-folders></nav>
             <div class="email-list w-[300px] flex-none flex flex-col min-h-0 border-e border-line">
               <label class="sr-only" for="email-folder-select" data-i18n="Mailbox">Mailbox</label>
-              <select id="email-folder-select" class="mx-2 mt-2 min-h-8 rounded-md border border-line bg-surface px-2 text-body text-ink" data-folder-select hidden></select>
+              <select id="email-folder-select" class="mx-2 mt-2 min-h-8 rounded-md border border-line bg-surface px-2 text-body text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" data-folder-select hidden></select>
               <div class="email-list-title mx-2 mt-2 mb-0 flex items-center gap-1.5 px-0.5 [body.density-compact_&]:mx-1.5 [body.density-compact_&]:mt-1.5 [body.density-comfortable_&]:mx-3 [body.density-comfortable_&]:mt-3">
                 <button type="button" class="ibtn flex-none" data-rail-toggle aria-expanded="false" aria-controls="email-folder-list" aria-label="Expand mailboxes" title="Expand mailboxes">
                   <svg width="16" height="16" aria-hidden="true"><use href="#i-panel" /></svg>
@@ -48,9 +48,9 @@
                   <div class="dhd flex items-start gap-5"><div><h3 id="mail-filter-title" data-i18n="Search filters">Search filters</h3><p class="dhd-subtitle" data-i18n="Choose which messages to show.">Choose which messages to show.</p></div><button type="button" class="ibtn ms-auto" data-mail-filter-cancel aria-label="Close filters"><svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg></button></div>
                   <div class="dlg-inner min-h-0 overflow-auto"><div class="dbody grid gap-3 p-5 text-body">
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="all"> <span data-i18n="All mail except Trash">All mail except Trash</span></label>
-                  <label><span data-i18n="Sender or recipient">Sender or recipient</span><input type="search" data-mail-filter="person" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink"></label>
-                  <label><span data-i18n="From date">From date</span><input type="date" data-mail-filter="from" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink"></label>
-                  <label><span data-i18n="To date">To date</span><input type="date" data-mail-filter="to" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink"></label>
+                  <label><span data-i18n="Sender or recipient">Sender or recipient</span><input type="search" data-mail-filter="person" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
+                  <label><span data-i18n="From date">From date</span><input type="date" data-mail-filter="from" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
+                  <label><span data-i18n="To date">To date</span><input type="date" data-mail-filter="to" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="attachments"><span data-i18n="Has attachments">Has attachments</span></label>
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="linked"><span data-i18n="Linked to a record">Linked to a record</span></label>
                   <p class="text-[var(--danger)]" role="alert" data-mail-filter-error></p>

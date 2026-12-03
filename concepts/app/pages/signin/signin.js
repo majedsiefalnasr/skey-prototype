@@ -269,7 +269,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     list.innerHTML = branches
       .map(
         name => `
-          <label class="flex cursor-pointer items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 hover:border-[var(--accent-line)] focus-within:[box-shadow:0_0_0_3px_var(--accent-soft)]">
+          <label class="flex cursor-pointer items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 hover:border-[var(--accent-line)] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]">
             <input type="radio" name="skey-signin-branch" value="${name}" class="size-4 accent-[var(--accent)]" ${branch === name ? 'checked' : ''}>
             <span class="text-sm font-medium text-ink" dir="ltr">${name}</span>
           </label>`
@@ -296,7 +296,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
         const initial = encodeHtml((record.email || '?').trim().charAt(0).toUpperCase())
         const secondary = record.branch ? encodeHtml(record.branch) : host
         return `
-          <div class="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 hover:border-[var(--accent-line)] focus-within:[box-shadow:0_0_0_3px_var(--accent-soft)]" role="listitem">
+          <div class="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 hover:border-[var(--accent-line)] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]" role="listitem">
             <button type="button" class="flex min-w-0 flex-1 items-start gap-3 border-0 bg-transparent p-0 text-start" data-si-pick="${index}">
               <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--line-2)] text-sm font-semibold text-ink" aria-hidden="true">${initial}</span>
               <span class="min-w-0 flex-1">

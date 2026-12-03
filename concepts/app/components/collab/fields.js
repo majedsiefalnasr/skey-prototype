@@ -76,7 +76,7 @@ export const switchInput = ({id, label, checked = false} = {}) =>
   </label>`
 
 export const switchRow = ({id, label, checked = false} = {}) =>
-  `<label class="flex w-full min-h-[38px] cursor-pointer items-center justify-between gap-4 rounded-md border border-line bg-surface px-3 py-1.5 hover:border-[var(--accent-line)] focus-within:[box-shadow:0_0_0_3px_var(--accent-soft)]" for="${escapeHtml(id)}">
+  `<label class="flex w-full min-h-[38px] cursor-pointer items-center justify-between gap-4 rounded-md border border-line bg-surface px-3 py-1.5 hover:border-[var(--accent-line)] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]" for="${escapeHtml(id)}">
     <span class="text-body font-normal text-ink">${escapeHtml(t(label))}</span>
     <span class="relative inline-flex h-5 w-[34px] flex-none">
       <input type="checkbox" role="switch" id="${escapeHtml(id)}" name="${escapeHtml(id)}" class="peer absolute inset-0 m-0 cursor-pointer opacity-0"${checked ? ' checked' : ''}>
@@ -117,7 +117,7 @@ export const TOOLBAR_CONTROL_CLASS = `${CONTROL_BASE} ps-2 pe-2`
 export const SELECT_CONTROL_CLASS = `${CONTROL_BASE} h-8 ps-2 pe-[var(--ds-select-arrow-space)] ${SELECT_SKIN}`
 
 export const searchBox = ({id, label, value = ''}) =>
-  `<label class="flex min-h-8 min-w-[160px] flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2 text-faint sm:max-w-[240px] focus-within:[box-shadow:0_0_0_3px_var(--accent-soft)]" for="${id}">${icon('i-search', 13)}<input type="search" id="${id}" class="min-w-0 flex-1 border-0 bg-transparent py-1 text-body text-ink outline-none" placeholder="${escapeHtml(t(label))}" aria-label="${escapeHtml(t(label))}" value="${escapeHtml(value)}" autocomplete="off"></label>`
+  `<label class="flex min-h-8 min-w-[160px] flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2 text-faint sm:max-w-[240px] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]" for="${id}">${icon('i-search', 13)}<input type="search" id="${id}" class="min-w-0 flex-1 border-0 bg-transparent py-1 text-body text-ink outline-none" placeholder="${escapeHtml(t(label))}" aria-label="${escapeHtml(t(label))}" value="${escapeHtml(value)}" autocomplete="off"></label>`
 
 export const toolbarSelect = ({id, label, value, options}) =>
   `<label class="inline-flex items-center gap-1.5 text-xs text-muted" for="${id}">${escapeHtml(t(label))} ${selectInput({id, value, options, extra: {class: SELECT_CONTROL_CLASS}})}</label>`

@@ -9,7 +9,7 @@ const REQUIRED_LENGTH = 4
 const BOX_CLASS = 'relative block w-full max-w-xs'
 const INPUT_CLASS = 'peer absolute inset-0 z-[1] size-full cursor-text text-title opacity-0 disabled:cursor-not-allowed'
 const ROW_CLASS =
-  'grid grid-cols-6 gap-2 peer-disabled:opacity-60 peer-aria-[invalid=true]:[&>span]:border-danger peer-focus:[&>[data-active]]:border-solid peer-focus:[&>[data-active]]:border-[var(--accent-line)] peer-focus:[&>[data-active]]:bg-surface peer-focus:[&>[data-active]]:[box-shadow:0_0_0_3px_var(--accent-soft)] forced-colors:peer-focus:[&>[data-active]]:outline-2 forced-colors:peer-focus:[&>[data-active]]:outline-[Highlight]'
+  'grid grid-cols-6 gap-2 peer-disabled:opacity-60 peer-aria-[invalid=true]:[&>span]:border-danger peer-focus:[&>[data-active]]:border-solid peer-focus:[&>[data-active]]:border-[var(--focus)] peer-focus:[&>[data-active]]:bg-surface peer-focus:[&>[data-active]]:[box-shadow:inset_0_0_0_1px_var(--focus)] forced-colors:peer-focus:[&>[data-active]]:outline-2 forced-colors:peer-focus:[&>[data-active]]:outline-[Highlight]'
 // The last two boxes are dashed while empty: a PIN may stop at four digits.
 const SLOT_CLASS =
   'grid h-12 place-items-center rounded-lg border-2 border-line bg-[var(--line-2)] text-heading text-ink data-[optional]:border-dashed'
