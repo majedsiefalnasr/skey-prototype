@@ -520,7 +520,7 @@ export function createHome({
     listEl.classList.add('flex', 'w-[300px]', 'flex-col', 'p-0', '[max-height:70vh]')
     const filterWrap = document.createElement('div')
     filterWrap.className =
-      'app-switcher-filter sticky top-1 z-[1] m-1 flex items-center gap-1.5 rounded-lg border border-line bg-[inherit] px-2 py-1.5 text-faint focus-within:border-[var(--accent-line)] focus-within:shadow-[0_0_0_3px_var(--accent-soft)]'
+      'app-switcher-filter sticky top-1 z-[1] m-1 flex items-center gap-1.5 rounded-lg border border-line bg-[inherit] px-2 py-1.5 text-faint focus-within:border-[var(--focus)] focus-within:shadow-[inset_0_0_0_1px_var(--focus)]'
     filterWrap.innerHTML =
       '<svg class="shrink-0" width="13" height="13" aria-hidden="true"><use href="#i-search"/></svg>' +
       '<input class="min-w-0 flex-1 border-none bg-transparent font-[inherit] text-ink outline-none placeholder:text-faint" type="search" placeholder="Filter apps…" aria-label="Filter apps" autocomplete="off">'

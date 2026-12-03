@@ -186,7 +186,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   const FOLDER_ICON_BTN_CLASS =
     'grid size-6 flex-none place-items-center rounded-md border-0 bg-transparent text-muted opacity-60 hover:bg-[var(--hover-overlay)] hover:text-ink hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]'
   const FOLDER_FORM_INPUT_CLASS =
-    'min-h-8 w-full rounded-md border border-line bg-surface px-2 text-body text-ink outline-none focus-visible:[box-shadow:0_0_0_3px_var(--accent-soft)]'
+    'min-h-8 w-full rounded-md border border-line bg-surface px-2 text-body text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]'
 
   const folderButton = ({id, label, iconName, custom}, {wide = false} = {}) => {
     const count = folderCount(id, custom)
@@ -823,7 +823,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       </div>
       <div class="email-composer flex-none border-t border-line bg-surface px-6 py-3 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
         <label class="email-composer-to mb-2 block text-dense text-muted" for="email-quick-reply">${t("Reply to")} <b dir="auto">${escapeHtml(replyTargets(m).map(p => p.name).join(', '))}</b></label>
-        <textarea id="email-quick-reply" class="email-composer-input w-full min-h-[64px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:[box-shadow:0_0_0_3px_var(--accent-soft)]" placeholder="${escapeHtml(t("Write a reply\u2026"))}" dir="auto"></textarea>
+        <textarea id="email-quick-reply" class="email-composer-input w-full min-h-[64px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" placeholder="${escapeHtml(t("Write a reply\u2026"))}" dir="auto"></textarea>
         <div class="mt-2 flex items-center gap-2"><span class="${HINT_CLASS} flex-1">${t("Typing saves a reply draft.")}</span><button type="button" class="lbtn pri email-send">${icon('i-reply')} ${t('Reply')}</button></div>
       </div>`
     related.render(pane.querySelector('[data-mail-related]'), {type: 'mail', id: m.id}, {readOnly: true})
@@ -1024,7 +1024,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
         ${composeCc.length || draft?.ccInput ? recipientRow('cc', composeCc, draft?.ccInput) : `<div class="py-1"><button type="button" class="border-0 bg-transparent p-0 text-dense text-accent hover:underline" data-add-cc>${t("Add Cc")}</button></div>`}
         <div class="${COMPOSE_ROW_CLASS}"><label for="email-compose-subject">${t("Subject")}</label><input type="text" id="email-compose-subject" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t("Subject\u2026"))}" dir="auto" value="${escapeHtml(draft?.subject || '')}"></div>
         <label class="sr-only" for="email-compose-body">${t("Message")}</label>
-        <textarea id="email-compose-body" class="email-composer-input mt-3 w-full min-h-[180px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:[box-shadow:0_0_0_3px_var(--accent-soft)]" placeholder="${escapeHtml(t("Write your message\u2026"))}" dir="auto">${escapeHtml(bodyText)}</textarea>
+        <textarea id="email-compose-body" class="email-composer-input mt-3 w-full min-h-[180px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" placeholder="${escapeHtml(t("Write your message\u2026"))}" dir="auto">${escapeHtml(bodyText)}</textarea>
         ${draft?.attachments?.length ? `<div class="mt-2 flex flex-wrap gap-2">${draft.attachments.map(a => `<span class="${CHIP_CLASS}">${icon('i-clip', 11)}${escapeHtml(a.name)}</span>`).join('')}</div>` : ''}
         <p class="${ERROR_CLASS} mt-2" role="alert" data-compose-error>${escapeHtml(state.composeError)}</p>
         <section class="mt-4 border-t border-line pt-4" data-mail-related aria-label="${escapeHtml(t("Related items"))}"></section>
