@@ -39,21 +39,23 @@
             Word (.docx)
           </button>
         </div>
-        <div
-          class="rec-field"
-          style="margin-top: var(--ds-space-150)">
-          <span data-i18n="File name">File name</span>
-          <input type="text" id="data-export-filename" autocomplete="off" />
-        </div>
-        <div
-          class="rec-field"
-          style="margin-top: var(--ds-space-150)">
-          <span data-i18n="Rows to export">Rows to export</span>
-          <select id="data-export-scope">
-            <option value="visible" data-i18n="Currently visible rows">Currently visible rows</option>
-            <option value="selected" data-i18n="Selected rows only">Selected rows only</option>
-            <option value="all" data-i18n="All rows">All rows</option>
-          </select>
+        <div class="grid grid-cols-[minmax(0,1fr)]">
+          <label
+            class="rec-field"
+            style="margin-top: var(--ds-space-150)">
+            <span data-i18n="File name">File name</span>
+            <input type="text" id="data-export-filename" autocomplete="off" />
+          </label>
+          <label
+            class="rec-field"
+            style="margin-top: var(--ds-space-150)">
+            <span data-i18n="Rows to export">Rows to export</span>
+            <select id="data-export-scope">
+              <option value="visible" data-i18n="Currently visible rows">Currently visible rows</option>
+              <option value="selected" data-i18n="Selected rows only">Selected rows only</option>
+              <option value="all" data-i18n="All rows">All rows</option>
+            </select>
+          </label>
         </div>
         <div class="data-export-columns-field" style="margin-top: var(--ds-space-150)">
           <div class="data-export-columns-head">
@@ -140,7 +142,7 @@
         <label
           class="rec-field">
           <span data-i18n="Filter name">Filter name</span>
-          <input type="text" id="save-filter-name" placeholder="e.g. Cash invoices this week" />
+          <input type="text" id="save-filter-name" placeholder="e.g. Cash invoices this week" data-i18n-placeholder="e.g. Cash invoices this week" />
         </label>
         <div
           class="rec-field">

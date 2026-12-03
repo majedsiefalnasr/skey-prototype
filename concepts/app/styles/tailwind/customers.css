@@ -183,13 +183,13 @@ body.cards-fieldset .customer-unit-workspace {
 body.cards-fieldset .customer-lookup-results {
         overflow: auto;
       }
-body.style-floated .customer-overlay label.rec-field:not(.customer-dialog-toggle) {
+body.style-floated .customer-overlay :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date) {
         position: relative;
         padding-top: var(--ds-space-150);
       }
 body.style-floated
         .customer-overlay
-        label.rec-field:not(.customer-dialog-toggle)
+        :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date)
         > span:first-child {
         position: absolute;
         top: 22px;
@@ -204,7 +204,7 @@ body.style-floated
       }
 body.style-floated
         .customer-overlay
-        label.rec-field:not(.customer-dialog-toggle):focus-within
+        :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date):focus-within
         > span:first-child {
         top: 2px;
         color: var(--accent);
@@ -212,7 +212,7 @@ body.style-floated
       }
 body.style-floated
         .customer-overlay
-        label.rec-field:not(.customer-dialog-toggle):has(input:not(:placeholder-shown))
+        :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date):has(input:not(:placeholder-shown))
         > span:first-child {
         top: 2px;
         color: var(--accent);
@@ -220,7 +220,7 @@ body.style-floated
       }
 body.style-floated
         .customer-overlay
-        label.rec-field:not(.customer-dialog-toggle):has(select)
+        :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date):has(select)
         > span:first-child {
         top: 2px;
         color: var(--accent);
@@ -228,27 +228,44 @@ body.style-floated
       }
 body.style-floated
         .customer-overlay
-        label.rec-field:not(.customer-dialog-toggle):has(textarea:not(:placeholder-shown))
+        :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date):has(textarea:not(:placeholder-shown))
         > span:first-child {
         top: 2px;
         color: var(--accent);
         font-size: 12px;
       }
-body.style-inline .customer-overlay label.rec-field:not(.customer-dialog-toggle) {
+body.style-inline .customer-overlay :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date) {
         display: grid;
         grid-template-columns: 120px minmax(0, 1fr);
         gap: var(--ds-space-100);
         align-items: baseline;
       }
+body.style-inline .customer-overlay .data-filter-modal-date {
+        row-gap: 0;
+      }
+body.style-inline .customer-overlay .data-filter-modal-date > :not(span:first-child) {
+        grid-column: 2;
+      }
 body.style-inline
         .customer-overlay
-        label.rec-field:not(.customer-dialog-toggle)
+        :is(label.rec-field:not(.customer-dialog-toggle), .data-filter-modal-date)
         > span:first-child {
         margin: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: break-word;
       }
+@media (width >= theme(--breakpoint-sm)) {
+  /* A time zone name does not fit beside its label in one column of the unit drawer. */
+  body.style-inline .customer-overlay .customer-form-grid > .rec-field:has(> select:is(#customer-unit-timezone, #customer-parent-unit-timezone)) {
+    grid-column: span 2;
+  }
+}
+@media (width < theme(--breakpoint-sm)) {
+  /* On a phone the unit drawer's longest values need the full width, under their label. */
+  body.style-inline .customer-overlay .customer-form-grid > .rec-field:has(:is(#customer-unit-timezone, #customer-parent-unit-timezone, #customer-unit-parent, #customer-parent-unit-parent)) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-025);
+  }
+}
 .customer-record-canvas .customer-scroll-nav button[aria-current='page'],
 .customer-record-canvas .people-scroll-nav button[aria-current='page'] {
         color: var(--accent-selected-ink);

@@ -168,7 +168,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
           return `<div class="rec-field data-filter-modal-date"><span>${encodeHtml(t(field.label))}</span>${renderDataFilterModalDateField(field, activeFilter, clearButton)}</div>`
         }
         if (field.type === 'select') {
-          const input = `<select data-geo-filter-field="${encodeHtml(field.key)}"><option value="">Any</option>${field.options
+          const input = `<select data-geo-filter-field="${encodeHtml(field.key)}"><option value="">${t('Any', 'Any')}</option>${field.options
             .map(
               option =>
                 `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(String(dataFilterOptionLabel(option)))}</option>`
@@ -183,7 +183,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
           item =>
             `<option value="${encodeHtml(item.key)}"${item.key === operator.key ? ' selected' : ''}>${encodeHtml(t(item.label))}</option>`
         ).join('')}</select>`
-        const input = `<input type="text" data-geo-filter-field="${encodeHtml(field.key)}" value="${encodeHtml(value)}" placeholder="Enter ${encodeHtml(field.label.toLowerCase())}" />`
+        const input = `<input type="text" data-geo-filter-field="${encodeHtml(field.key)}" value="${encodeHtml(value)}" placeholder="${t('Enter', 'Enter')} ${encodeHtml(t(field.label).toLowerCase())}" />`
         return `<label class="rec-field"><span>${encodeHtml(t(field.label))}</span><div class="data-filter-modal-row">${operatorSelect}${input}</div></label>`
       })
       .join('')
@@ -207,18 +207,18 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
   function dataListFilterConditionSummary(config, fieldFilter) {
     const field = config.filterFields.find(item => item.key === fieldFilter.key)
     if (!field) return ''
-    if (field.type === 'date') return `${field.label}: ${dateFilterLabel(fieldFilter)}`
+    if (field.type === 'date') return `${t(field.label)}: ${dateFilterLabel(fieldFilter)}`
     if (field.type === 'select') {
       const optionLabel = dataFilterOptionLabel(
         field.options.find(option => dataFilterOptionValue(option) === fieldFilter.value) ||
           fieldFilter.value
       )
-      return `${field.label}: ${optionLabel}`
+      return `${t(field.label)}: ${optionLabel}`
     }
     const operator =
       DATA_FILTER_OPERATORS.find(item => item.key === fieldFilter.operator) ||
       DATA_FILTER_OPERATORS[0]
-    return `${field.label} ${t(operator.label).toLowerCase()} "${fieldFilter.value}"`
+    return `${t(field.label)} ${t(operator.label).toLowerCase()} "${fieldFilter.value}"`
   }
 
   function renderIconPicker(mount, selectedIcon, onPick) {

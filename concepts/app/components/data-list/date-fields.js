@@ -93,7 +93,7 @@ export function createListDates({t, formatLocaleDate, getAppLocale, dataListIcon
 
   function renderDataFilterModalDateField(field, filter, clearButton = '') {
     const {preset, a, b} = parseDateFilterValue(filter)
-    const presetSelect = `<select class="data-filter-modal-operator" data-list-date-preset-select data-list-date-preset="${encodeHtml(field.key)}">${DATA_DATE_PRESET_LIST.map(
+    const presetSelect = `<select class="data-filter-modal-operator" data-list-date-preset-select data-list-date-preset="${encodeHtml(field.key)}" aria-label="${encodeHtml(t(field.label))}">${DATA_DATE_PRESET_LIST.map(
       item =>
         `<option value="${item.key}"${item.key === preset ? ' selected' : ''}>${encodeHtml(t(item.label))}</option>`
     ).join('')}</select>`
