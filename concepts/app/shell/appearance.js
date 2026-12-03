@@ -25,7 +25,7 @@ import {normalizeHexColor, deriveAccentPair} from '../core/appearance.js'
  * only ever called after the profile page has rendered (see
  * `pages/profile/profile.js`'s `render()`), so it also looks up Category B
  * elements fresh rather than relying on construction-time references. */
-export function createAppearanceControls({createAppearance, setLaunchpadEnabled} = {}) {
+export function createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode} = {}) {
   const preferenceKey = 'skey-appearance-preferences'
   let preferences = {}
   try { preferences = JSON.parse(localStorage.getItem(preferenceKey) || '{}') || {} } catch {}
@@ -188,10 +188,30 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled}
       document.getElementById('input-style').value
     )
     syncInterfaceScaleControl()
+    syncInputModeControl()
     if (appearanceHighContrast) appearanceHighContrast.checked = highContrastToggle.checked
     if (appearanceLaunchpad) appearanceLaunchpad.checked = document.getElementById('launchpad').checked
     if (appearanceFontFamily) appearanceFontFamily.value = fontChoice
   }
+
+  function syncInputModeControl() {
+    if (!inputMode) return
+    const locked = inputMode.locked
+    syncAppearanceChoices(
+      '[data-appearance-input-mode]',
+      'appearanceInputMode',
+      locked ? 'touch' : inputMode.preference
+    )
+    document.querySelectorAll('[data-appearance-input-mode]').forEach(card => {
+      card.disabled = locked && card.dataset.appearanceInputMode !== 'touch'
+    })
+    document.querySelectorAll('[data-automatic-input-mode]').forEach(note => {
+      note.hidden = note.dataset.automaticInputMode !== inputMode.automatic
+    })
+    const lockedNote = document.querySelector('[data-input-mode-locked]')
+    if (lockedNote) lockedNote.hidden = !locked
+  }
+  inputMode?.subscribe(() => syncInputModeControl())
 
   function bindAppearanceRadioKeys(group, selector) {
     if (!group) return
@@ -200,7 +220,7 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled}
       const current = e.target.closest(selector)
       if (!current) return
       e.preventDefault()
-      const items = [...group.querySelectorAll(selector)]
+      const items = [...group.querySelectorAll(selector)].filter(item => !item.disabled)
       const direction = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1
       const next = items[(items.indexOf(current) + direction + items.length) % items.length]
       next.focus()
@@ -293,6 +313,15 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled}
       '[data-appearance-input-style]'
     )
 
+    bindAppearanceRadioKeys(
+      document.querySelector('.appearance-input-mode-grid'),
+      '[data-appearance-input-mode]'
+    )
+
+    document.querySelectorAll('[data-appearance-input-mode]').forEach(card =>
+      card.addEventListener('click', () => inputMode?.setPreference(card.dataset.appearanceInputMode))
+    )
+
     document.querySelectorAll('[data-appearance-layout]').forEach(card =>
       card.addEventListener('click', () => {
         const layoutSelect = document.getElementById('content-layout')
@@ -372,6 +401,7 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled}
       const resetFontFamily = document.getElementById('appearance-font-family')
       if (resetFontFamily) resetFontFamily.value = 'system'
       applyFontFamily('system')
+      inputMode?.setPreference('auto')
       themeSelect.dispatchEvent(new Event('change'))
       highContrastToggle.dispatchEvent(new Event('change'))
       layoutSelect.dispatchEvent(new Event('change'))

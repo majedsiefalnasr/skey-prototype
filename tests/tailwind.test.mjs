@@ -174,7 +174,6 @@ test('Task 4 compatibility CSS excludes ordinary renderer presentation selectors
   ]) {
     assert.ok(!compatibility.includes(selector), `ordinary presentation selector must use literal utilities: ${selector}`);
   }
-  assert.match(compatibility, /@keyframes toastin/);
   assert.match(compatibility, /@keyframes skeleton-shimmer/);
   assert.match(compatibility, /@keyframes ai-orb-spin/);
   assert.match(compatibility, /\.notif-row\.unread \.notif-icn::after/);

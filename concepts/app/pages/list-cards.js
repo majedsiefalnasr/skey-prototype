@@ -4,6 +4,9 @@ import {renderDataListRowActionMenu as renderSharedDataListRowActionMenu} from '
 import {encodeHtml} from '../core/locale.js'
 import {renderCustomerAvatar} from './customers/images.js'
 import {notificationActionButtons} from '../components/notifications/actions.js'
+import {renderPosPointCard} from './pos/point-card.js'
+import {renderPosOrderCard} from './pos/order-card.js'
+import {renderPosRefundCard} from './pos/refund-card.js'
 
 export const DATA_RECORD_CARD_CLASS =
   "data-record-card data-record-card-snapshot-layout relative grid min-w-0 gap-5 rounded-lg border border-line bg-surface p-3 transition-[border-color,box-shadow,transform] duration-150 ease-in-out hover:[box-shadow:var(--shadow-1)] [&[aria-selected='true']]:border-accent [&[aria-selected='true']]:bg-[var(--accent-soft)] [&[aria-selected='true']_.data-record-card-select]:bg-surface [body.density-compact_&]:gap-2 [body.density-compact_&]:p-2 [body.density-comfortable_&]:gap-8 [body.density-comfortable_&]:p-4"
@@ -86,7 +89,7 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
   }
 
   function dataRecordCardSelectMarkup(config, key, selected) {
-    return `<label class="data-record-card-select grid size-7 flex-none cursor-pointer place-items-center self-center rounded-md hover:bg-[var(--line-2)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-accent [body.density-compact_&]:size-6 [body.density-comfortable_&]:size-8 [@media(pointer:coarse)]:size-11"><input class="m-0 size-[15px] accent-accent [body.density-compact_&]:size-[14px] [body.density-comfortable_&]:size-[16px]" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="Select ${encodeHtml(config.singular)} ${encodeHtml(key)}"${selected ? ' checked' : ''}></label>`
+    return `<label class="data-record-card-select grid size-7 flex-none cursor-pointer place-items-center self-center rounded-md hover:bg-[var(--line-2)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-accent [body.density-compact_&]:size-6 [body.density-comfortable_&]:size-8 touch:size-11"><input class="m-0 size-[15px] accent-accent [body.density-compact_&]:size-[14px] [body.density-comfortable_&]:size-[16px]" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="Select ${encodeHtml(config.singular)} ${encodeHtml(key)}"${selected ? ' checked' : ''}></label>`
   }
 
   function dataRecordCardContext(context, row, config, listState) {
@@ -114,7 +117,7 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
   }
 
   function dataRecordActionButton(action, icon, label) {
-    return `<button type="button" class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} min-w-0 overflow-hidden [@media(pointer:coarse)]:min-h-11" data-list-row-action="${action}" title="${encodeHtml(label)}">${dataListIcon(icon)}<span class="data-toolbar-button-label truncate">${encodeHtml(label)}</span></button>`
+    return `<button type="button" class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} min-w-0 overflow-hidden touch:min-h-11" data-list-row-action="${action}" title="${encodeHtml(label)}">${dataListIcon(icon)}<span class="data-toolbar-button-label truncate">${encodeHtml(label)}</span></button>`
   }
 
   function renderContextCardActions(context) {
@@ -137,7 +140,7 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
   }
 
   function renderCardFooterEndActions(context, row, config) {
-    return `<div class="data-record-card-footer-end ms-auto flex flex-none items-center gap-0.5 [@media(pointer:coarse)]:[&_summary]:min-h-11 [@media(pointer:coarse)]:[&_summary]:w-11">${renderOperationsOverflowActions(context, row, config)}</div>`
+    return `<div class="data-record-card-footer-end ms-auto flex flex-none items-center gap-0.5 touch:[&_summary]:min-h-11 touch:[&_summary]:w-11">${renderOperationsOverflowActions(context, row, config)}</div>`
   }
 
   function renderOperationsOverflowActions(context, row, config) {
@@ -214,6 +217,20 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
     if (context === 'customer') return renderCustomerSnapshotCard(row, config, listState)
     if (context === 'geo') return renderGeoSnapshotCard(row, config, listState)
     if (context === 'notifications') return renderNotificationCard(row, config, listState)
+    if (context === 'pos')
+      return renderPosPointCard(row, {
+        dataListIcon,
+        cardClass: DATA_RECORD_CARD_CLASS,
+        identityClass: DATA_RECORD_CARD_IDENTITY_CLASS,
+      })
+    if (context === 'posOrders')
+      return renderPosOrderCard(row, {
+        dataListIcon,
+        cardClass: DATA_RECORD_CARD_CLASS,
+        identityClass: DATA_RECORD_CARD_IDENTITY_CLASS,
+      })
+    if (context === 'posRefunds')
+      return renderPosRefundCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     return renderInvoiceSnapshotCard(row, config, listState)
   }
 

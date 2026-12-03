@@ -1,4 +1,4 @@
-import {uiLocale} from '../../core/locale.js'
+import {intlLocale, uiLocale} from '../../core/locale.js'
 const {t} = uiLocale
 // Day / Week / Month calendar shared by Events and the Activities calendar
 // view. It only draws what the caller passes in: callers decide which items
@@ -20,8 +20,8 @@ const DAY_START_SCROLL = 7
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const longDay = key =>
-  parseLocal(key).toLocaleDateString(uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})
-const shortDay = key => parseLocal(key).toLocaleDateString(uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB', {day: 'numeric', month: 'short'})
+  parseLocal(key).toLocaleDateString(intlLocale(uiLocale.getLocale()), {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})
+const shortDay = key => parseLocal(key).toLocaleDateString(intlLocale(uiLocale.getLocale()), {day: 'numeric', month: 'short'})
 const minutesOf = key => Number(key.slice(11, 13)) * 60 + Number(key.slice(14, 16))
 const pad = n => String(n).padStart(2, '0')
 
@@ -88,7 +88,7 @@ export function presetJump(id, today) {
  *  the calendar sits on one, otherwise the period's own label. */
 const presetLabel = (mode, date, today) => {
   if (mode === 'day') {
-    return date === today ? 'Today' : `${parseLocal(date).toLocaleDateString(uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB', {weekday: 'short'})} ${shortDay(date)}`
+    return date === today ? 'Today' : `${parseLocal(date).toLocaleDateString(intlLocale(uiLocale.getLocale()), {weekday: 'short'})} ${shortDay(date)}`
   }
   if (mode === 'week') {
     const from = startOfWeek(date)
@@ -231,7 +231,7 @@ function bindMobileContext(host) {
   if (toolbar) toolbar.append(context)
   else host.before(context)
   const timed = host.querySelector('[data-timed]')
-  const dateFormat = new Intl.DateTimeFormat(uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB', {weekday: 'short', day: 'numeric', month: 'short'})
+  const dateFormat = new Intl.DateTimeFormat(intlLocale(uiLocale.getLocale()), {weekday: 'short', day: 'numeric', month: 'short'})
   const update = () => {
     if (signal.aborted || !host.isConnected) return
     const h = host.getBoundingClientRect(), v = viewport.getBoundingClientRect()
@@ -353,7 +353,7 @@ function renderMonth(host, {date, todayKey, items, enhanced, selectedDay}) {
         const isToday = day === todayKey
         return `<div role="gridcell" class="relative min-h-[104px] border-b border-e border-line p-1 ${isToday && !enhanced ? 'bg-[var(--accent-soft)] [box-shadow:inset_0_0_0_1px_var(--accent-line)]' : outside ? 'bg-[var(--line-2)] text-faint' : 'bg-surface'}" data-date="${day}"${enhanced && day === selectedDay ? ' data-selected-day="true"' : ''}${outside ? ' data-outside="true"' : ''}${isToday ? ' aria-current="date"' : ''}>
           <button type="button" class="absolute inset-0 border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]" data-cal-slot="${day}" aria-label="${t('New on')} ${escapeHtml(longDay(day))}"></button>
-          <${enhanced ? `button type="button" data-cal-select-day="${day}" aria-label="${escapeHtml(longDay(day))}" aria-pressed="${day === selectedDay}"` : 'span'} class="relative inline-grid size-6 place-items-center rounded-full text-xs ${isToday ? 'bg-[var(--accent)] font-semibold text-inverse' : ''}">${Number(day.slice(8)).toLocaleString(uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB')}${isToday ? `<span class="sr-only"> ${t('(today)')}</span>` : ''}</${enhanced ? 'button' : 'span'}>
+          <${enhanced ? `button type="button" data-cal-select-day="${day}" aria-label="${escapeHtml(longDay(day))}" aria-pressed="${day === selectedDay}"` : 'span'} class="relative inline-grid size-6 place-items-center rounded-full text-xs ${isToday ? 'bg-[var(--accent)] font-semibold text-inverse' : ''}">${Number(day.slice(8)).toLocaleString(intlLocale(uiLocale.getLocale()))}${isToday ? `<span class="sr-only"> ${t('(today)')}</span>` : ''}</${enhanced ? 'button' : 'span'}>
           <div class="relative mt-0.5 grid gap-0.5">${shown.map(({item, index}) => itemButton(item, index, 'truncate', '', item.start.slice(0, 10) < day ? t('Continues') : formatTime(item.start), enhanced)).join('')}
             ${dayItems.length > 3 ? `<button type="button" class="justify-self-start border-0 bg-transparent px-1 text-xs text-accent hover:underline" data-cal-more="${day}">+${dayItems.length - 3} more</button>` : ''}
           </div>
@@ -374,7 +374,7 @@ function renderTimeGrid(host, {days, todayKey, nowKey, items, enhanced}) {
       <div></div>
       ${days.map(day => {
         const isToday = day === todayKey
-        const locale = uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB'
+        const locale = intlLocale(uiLocale.getLocale())
         const stamp = options => escapeHtml(parseLocal(day).toLocaleDateString(locale, options))
         return `<div data-cal-column-date="${day}" class="border-s border-line px-2 py-1.5 text-xs ${enhanced ? 'event-calendar-date-header' : isToday ? 'font-semibold text-accent bg-[var(--accent-soft)] border-t-2 border-t-[var(--accent)]' : 'text-muted'}"${isToday ? ' aria-current="date"' : ''}>
           ${enhanced ? `<span class="event-calendar-heading"><span class="event-calendar-day-number${isToday ? ' is-today' : ''}">${stamp({day: 'numeric'})}</span><span class="event-calendar-day-caption"><span>${stamp({weekday: 'short'})}</span><span>${stamp({month: 'short', year: 'numeric'})}</span></span></span>` : escapeHtml(longDay(day))}</div>`

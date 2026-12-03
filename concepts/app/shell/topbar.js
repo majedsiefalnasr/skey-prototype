@@ -5,7 +5,7 @@ import {NAV_FAVORITES} from '../prototype/fixtures/navigation.js'
 import {belowQuery} from '../core/breakpoints.js'
 
 /** Owns topbar state and its DOM bindings. */
-export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, closeAllMenus, openKbd, openCustomize, navigateToProfileSection, navigateToOrganizationSection, getCurrentNavLabel, renderSide, trapFocus, releaseFocus, onTakeTour, onSignOut} = {}) {
+export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, closeAllMenus, openKbd, openCustomize, navigateToProfileSection, navigateToOrganizationSection, getCurrentNavLabel, renderSide, trapFocus, releaseFocus, onTakeTour, onSignOut, onLock} = {}) {
   let currentUser = CURRENT_USER
   const ACTIVE_FISCAL_YEAR = '2026'
   let activeRole = 'administrator'
@@ -235,6 +235,12 @@ export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, c
   }
   document.querySelectorAll('.logout-menu').forEach(button =>
     button.addEventListener('click', openLogout)
+  )
+  document.querySelectorAll('.lock-menu').forEach(button =>
+    button.addEventListener('click', () => {
+      closeAllMenus()
+      onLock?.()
+    })
   )
   loscrim?.addEventListener('click', event => {
     if (event.target === loscrim || event.target.closest('.c-close')) closeLogout()

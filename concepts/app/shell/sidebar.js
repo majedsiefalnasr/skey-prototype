@@ -137,6 +137,12 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       Activities: 'activities',
       Notes: 'notes',
       'People Data': 'people',
+      'Point of Sale': 'pos',
+      'Chef display': 'kitchen',
+      'Reservations': 'reservations',
+      'POS Sales Clearance': 'pos-clearance',
+      'Cash payment for returns': 'pos-return-payments',
+      'POS Settings': 'pos-settings',
       ...ACCOUNT_VIEW_BY_LABEL,
     }
     /* A row with no screen opens the "not in this prototype" placeholder
@@ -274,7 +280,8 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
         body.innerHTML = ''
         const title = document.createElement('div')
         title.className = 'nc3-title px-2 pb-1 pt-2 text-dense font-bold text-ink'
-        title.textContent = group[0]
+        title.dataset.label = group[0]
+        title.textContent = t(group[0])
         body.appendChild(title)
         if (withForYou) body.appendChild(ncBuildItem('For You', 0, root))
         childrenOf(group).forEach(entry => body.appendChild(ncBuildItem(entry, 0, root)))

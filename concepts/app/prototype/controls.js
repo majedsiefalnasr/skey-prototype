@@ -107,6 +107,10 @@ const CONTROL_IDS = [
   'statistics-concept',
   'customer-mode',
   'customer-layout',
+  'input-device',
+  'pos-offline',
+  'pos-card-decline',
+  'pos-cash-denied',
   'journal-unbalanced',
   'settings-navigation-style',
   'profile-card-style',
@@ -273,9 +277,11 @@ export function createPrototypeControls({root, settings, pages, onRoleChange = (
      composition root to reset it, never touching the harness state here. */
   doc.getElementById('collab-reset')?.addEventListener('click', onResetCollab)
 
-  /* ---------- panel chrome: collapse, hide, drag, all remembered ---------- */
+  /* ---------- panel chrome: collapse, hide, drag, all remembered ----------
+     The panel starts hidden behind its pill so screens and screenshots are
+     unobstructed; opening it is remembered for the session. */
   const compactControls = matchMedia('(max-width: 720px)')
-  const ui = readJSON(sessionStorage, UI_KEY, {min: false, hidden: compactControls.matches, left: null, top: null})
+  const ui = readJSON(sessionStorage, UI_KEY, {min: false, hidden: true, left: null, top: null})
   const launchpadVisible = !!doc.querySelector('.lp-view:not([hidden])')
   if (compactControls.matches || launchpadVisible) {
     ui.hidden = true
@@ -487,6 +493,7 @@ export function createPrototypeControls({root, settings, pages, onRoleChange = (
     const isLaunchpad = viewName === 'launchpad'
     if (isLaunchpad && !kit.classList.contains('hidden')) doc.getElementById('kit-hide')?.click()
     const customerRecord = viewName === 'customer-record'
+    const isPos = viewName === 'pos'
     const isProfile = viewName === 'profile'
     const isOrganization = viewName === 'organization'
     const isSettingsPage = isProfile || isOrganization
@@ -497,6 +504,13 @@ export function createPrototypeControls({root, settings, pages, onRoleChange = (
     doc.getElementById('customer-group-heading').hidden = !customerRecord
     doc.getElementById('customer-mode-group').hidden = !customerRecord
     doc.getElementById('customer-layout-group')?.toggleAttribute('hidden', !customerRecord)
+    // Paying a deferred refund needs a connection, so that screen has the
+    // offline switch too.
+    const isReturnPayments = viewName === 'pos-return-payments'
+    doc.getElementById('pos-group-heading').hidden = !isPos && !isReturnPayments
+    doc.getElementById('pos-offline-group').hidden = !isPos && !isReturnPayments
+    for (const id of ['pos-card-decline', 'pos-scan', 'pos-end-shift', 'pos-cash-denied', 'pos-lock-warning'])
+      doc.getElementById(`${id}-group`).hidden = !isPos
     doc.getElementById('profile-group-heading').hidden = !isProfile
     doc.getElementById('profile-card-style-group').hidden = !isProfile
     doc.getElementById('settings-navigation-group-heading').hidden = !isSettingsPage

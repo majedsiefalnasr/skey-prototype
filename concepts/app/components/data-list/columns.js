@@ -470,6 +470,100 @@ export const DATA_LIST_CONFIG = {
     filters: [{key: 'all', label: 'All', icon: 'i-doc'}],
     filterFields: [],
   },
+  // Point of Sale points. Rows are set by pages/pos before each render
+  // (the branch tab filters them), with display labels already
+  // translated so search matches what the cashier reads.
+  pos: {
+    label: 'POS points',
+    singular: 'POS point',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'name', label: 'POS point'},
+      {key: 'branchLabel', label: 'Branch'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'orderTypesLabel', label: 'Order types'},
+      {key: 'cashier', label: 'Cashier'},
+      {key: 'lastClosing', label: 'Last closing date'},
+      {key: 'setupLabel', label: 'Setup'},
+    ],
+    filters: [
+      {key: 'all', label: 'All statuses', icon: 'i-grid'},
+      {key: 'available', label: 'Available', icon: 'i-check'},
+      {key: 'mine', label: 'Your shift', icon: 'i-user'},
+      {key: 'in-use', label: 'In use', icon: 'i-lock'},
+      {key: 'closed', label: 'Closed', icon: 'i-x'},
+    ],
+    filterFields: [
+      {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
+      {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+    ],
+  },
+  // Point of Sale orders of the current point. Rows are set by pages/pos
+  // before each render, with labels already translated, like `pos`.
+  posOrders: {
+    label: 'POS orders',
+    singular: 'POS order',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    filterChips: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Order'},
+      {key: 'typeLabel', label: 'Order type'},
+      {key: 'place', label: 'Table or customer'},
+      {key: 'items', label: 'Items'},
+      {key: 'total', label: 'Total'},
+      {key: 'time', label: 'Time'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'cashier', label: 'Cashier'},
+    ],
+    filters: [
+      {key: 'all', label: 'All orders', icon: 'i-grid'},
+      {key: 'open', label: 'In progress', icon: 'i-clock'},
+      {key: 'hold', label: 'Held', icon: 'i-lock'},
+      {key: 'paid', label: 'Paid', icon: 'i-check'},
+      {key: 'return', label: 'Returns', icon: 'i-undo'},
+      {key: 'canceled', label: 'Cancelled', icon: 'i-x'},
+    ],
+    filterFields: [
+      {key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'},
+      {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+    ],
+  },
+  // Refunds paid after the return. Rows are set by pages/pos before each
+  // render, with labels already translated, like `pos`.
+  posRefunds: {
+    label: 'refunds',
+    singular: 'refund',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Return'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'amount', label: 'Amount'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'original', label: 'Original order'},
+      {key: 'reason', label: 'Why it waits'},
+      {key: 'returned', label: 'Returned on'},
+      {key: 'point', label: 'POS point'},
+      {key: 'paidLabel', label: 'Paid'},
+    ],
+    filters: [
+      {key: 'all', label: 'All', icon: 'i-grid'},
+      {key: 'due', label: 'To pay', icon: 'i-clock'},
+      {key: 'paid', label: 'Paid', icon: 'i-check'},
+    ],
+    filterFields: [
+      {key: 'number', label: 'Return', icon: 'i-doc', type: 'text'},
+      {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
+    ],
+  },
 }
 
 export const DATA_LIST_STATISTICS_CONCEPT_OPTIONS = [

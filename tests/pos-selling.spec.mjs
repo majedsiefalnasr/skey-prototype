@@ -1,0 +1,140 @@
+import {test, expect} from '@playwright/test'
+import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+
+async function openPoints(page) {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  // A user who already has a PIN is not offered one on opening a shift.
+  await page.addInitScript(email => {
+    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
+  }, CURRENT_USER.email)
+  await page.goto('/pos-system-management/point-of-sale')
+  await expect(cardButton(page, 'main-hall')).toBeVisible()
+}
+
+const cardButton = (page, id) => page.locator(`.pos-view article[data-list-row-key="${id}"] footer button`)
+const act = (page, action) => page.locator(`.pos-view [data-action="${action}"]`)
+const amount = page => page.locator('#pos-pay-amount')
+const shownAmount = page => page.locator('.pos-view output[for="pos-pay-take"]')
+const key = (page, name) => page.locator(`.pos-view [data-fk="key-${name}"]`)
+const pageOverflow = page => page.locator('.page-content').evaluate(node => node.scrollHeight - node.clientHeight)
+
+// Table A3 holds a seeded order of 638.40.
+async function openOrder(page) {
+  await openPoints(page)
+  await cardButton(page, 'main-hall').click()
+  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await expect(page.locator('#pos-pay')).toBeVisible()
+}
+
+async function addItem(page, index) {
+  await page.locator('.pos-view [data-action="item"]:not([disabled])').nth(index).click()
+  const save = page.locator('[data-pos-dialog] [data-action="dialog-save"]')
+  if (await save.isVisible()) await save.click()
+}
+
+test.beforeEach(({}, info) => test.skip(!['desktop', 'mobile-touch'].includes(info.project.name), 'behaviour is the same in every appearance'))
+
+test('starting at a second point offers to close the open shift first', async ({page}) => {
+  await openPoints(page)
+  const confirm = page.locator('#collab-confirm')
+  const dialog = page.locator('[data-pos-dialog] [role="dialog"]')
+  await cardButton(page, 'terrace').click()
+  await expect(confirm).toContainText('Close your shift at Main hall before you start another.')
+  await confirm.getByRole('button', {name: 'Cancel'}).click()
+  await expect(dialog).toHaveCount(0)
+  await cardButton(page, 'terrace').click()
+  await confirm.getByRole('button', {name: 'Close shift'}).click()
+  await expect(dialog.getByRole('listitem')).toHaveCount(3)
+})
+
+test('the amount starts at what is due, the first digit replaces it and no extra message follows', async ({page}, info) => {
+  await openOrder(page)
+  await page.locator('#pos-pay').click()
+  if (info.project.name === 'desktop') {
+    await expect(amount(page)).toHaveValue('638.40')
+    await expect(amount(page)).toBeFocused()
+    await page.keyboard.type('20')
+    await expect(amount(page)).toHaveValue('20')
+    await act(page, 'quick').filter({hasText: 'Full'}).click()
+    await page.keyboard.press('Backspace')
+    await expect(amount(page)).toHaveValue('')
+    await act(page, 'quick').filter({hasText: 'Full'}).click()
+    // A click puts the caret inside the amount; the digit still replaces it.
+    await amount(page).click()
+    await page.keyboard.press('7')
+    await expect(amount(page)).toHaveValue('7')
+    await page.locator('#pos-method-card').click()
+    await expect(amount(page)).toHaveValue('638.40')
+    await page.locator('#pos-method-cash').click()
+  } else {
+    await expect(shownAmount(page)).toContainText('638.40')
+    await key(page, '2').click()
+    await key(page, '0').click()
+    await expect(shownAmount(page)).toContainText('20.00')
+    await act(page, 'quick').filter({hasText: 'Full'}).click()
+    await key(page, 'back').click()
+    await expect(shownAmount(page)).toContainText('0.00')
+    await act(page, 'quick').filter({hasText: 'Full'}).click()
+  }
+  await page.locator('#pos-pay-take').click()
+  await expect(page.locator('#pos-new-order')).toBeVisible()
+  await expect(page.locator('.toastwrap').getByText('Payment complete')).toHaveCount(0)
+})
+
+test('a second tap after a part payment does not take the rest', async ({page}, info) => {
+  const touch = info.project.name === 'mobile-touch'
+  // Side by side columns keep Take under the finger.
+  if (touch) await page.setViewportSize({width: 1024, height: 768})
+  await openOrder(page)
+  await page.locator('#pos-pay').click()
+  if (touch) for (const digit of '100') await key(page, digit).click()
+  else await amount(page).fill('100')
+  const take = page.locator('#pos-pay-take')
+  if (touch) {
+    await take.scrollIntoViewIfNeeded()
+    const box = await take.boundingBox()
+    const point = [box.x + box.width / 2, box.y + box.height / 2]
+    await page.touchscreen.tap(...point)
+    await page.touchscreen.tap(...point)
+  } else await take.dblclick()
+  await expect(act(page, 'remove-payment')).toHaveCount(1)
+  if (touch) await expect(shownAmount(page)).toContainText('538.40')
+  else await expect(amount(page)).toHaveValue('538.40')
+})
+
+test('a wide screen holds the order screen, and the menu and the order scroll on their own', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'a wide window')
+  await page.setViewportSize({width: 1440, height: 760})
+  await openOrder(page)
+  for (let index = 0; index < 9; index++) await addItem(page, index)
+  expect(await pageOverflow(page)).toBe(0)
+  await expect(page.locator('#pos-pay')).toBeInViewport()
+  await expect(page.locator('[data-pos-line]').last()).toBeInViewport()
+  const items = page.locator('.pos-view [data-pos-items]')
+  expect(await items.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0)
+  await items.evaluate(node => (node.scrollTop = node.scrollHeight))
+  await act(page, 'item').last().click()
+  const save = page.locator('[data-pos-dialog] [data-action="dialog-save"]')
+  if (await save.isVisible()) await save.click()
+  expect(await items.evaluate(node => node.scrollTop)).toBeGreaterThan(0)
+  await expect(page.locator('[data-pos-line]').last()).toBeInViewport()
+  await page.setViewportSize({width: 1440, height: 500})
+  expect(await pageOverflow(page)).toBeGreaterThan(0)
+})
+
+test('paying with a keyboard shows the customer’s contact details', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the touch bill keeps to lines and totals')
+  await openOrder(page)
+  await page.locator('#pos-customer').selectOption('Ahmed Samir')
+  await page.locator('#pos-pay').click()
+  await expect(page.locator('.pos-view')).toContainText('0100 765 4321')
+  await expect(page.locator('.pos-view')).not.toContainText('El Nozha')
+})
+
+test('on a phone the Continue card stacks its text above its buttons', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile-touch', 'a phone layout')
+  await openPoints(page)
+  const title = await page.locator('#pos-continue-title').boundingBox()
+  const button = await page.locator('.pos-view [data-fk="continue"]').boundingBox()
+  expect(button.y).toBeGreaterThan(title.y + title.height)
+})

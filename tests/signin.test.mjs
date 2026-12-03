@@ -81,6 +81,8 @@ test('signin: the post-sign-in save dialog is gone — the flow lives in the car
 
 test('signin: round 5 stores accounts under the list key and the single-record loader is gone', async () => {
   const signin = await readFile('concepts/app/pages/signin/signin.js', 'utf8');
-  assert.ok(signin.includes("'skey-proto-accounts'"), 'signin.js owns the accounts list key');
+  const store = await readFile('concepts/app/core/pin-store.js', 'utf8');
+  assert.ok(store.includes("'skey-proto-accounts'"), 'the shared PIN store owns the accounts list key');
+  assert.ok(signin.includes('ACCOUNTS_KEY'), 'signin.js reads the shared key');
   assert.ok(!signin.includes('loadCred'), 'the single-record loader is gone');
 });

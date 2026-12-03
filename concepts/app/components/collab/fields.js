@@ -152,6 +152,17 @@ export const emptyState = ({iconName = 'i-info', title, body = '', action = ''})
     ${action ? `<div class="mt-3">${action}</div>` : ''}
   </div>`
 
+/** Information section message: a tinted note that explains the section
+ *  it sits in. With `i18n`, `title` and `body` are catalog keys that are
+ *  translated now and again on a language switch (data-i18n); without it
+ *  they are text the caller already translated. `attrs` adds hook
+ *  attributes; `className` adds layout classes such as a margin. */
+export const sectionMessage = ({title = '', body, iconName = 'i-help', i18n = false, attrs = '', className = ''}) => {
+  const text = (value, tag, classes) =>
+    `<${tag} class="${classes}"${i18n ? ` data-i18n="${escapeHtml(value)}"` : ''}>${escapeHtml(i18n ? t(value) : value)}</${tag}>`
+  return `<aside role="note"${attrs ? ` ${attrs}` : ''} class="flex items-start gap-3 rounded-md bg-[var(--info-soft-bg)] p-3 text-ink${className ? ` ${className}` : ''}"><span class="mt-0.5 flex size-6 flex-none items-center justify-center text-[var(--info-soft-ink)]">${icon(iconName, 17)}</span><div class="min-w-0">${title ? text(title, 'strong', 'block text-body font-semibold') : ''}${text(body, 'p', title ? 'mt-1 mb-0 text-xs leading-5 text-muted' : 'm-0 text-body')}</div></aside>`
+}
+
 export const TABLE_CLASS =
   'w-full border-collapse text-body [&_th]:border-b [&_th]:border-line [&_th]:px-3 [&_th]:py-2 [&_th]:text-start [&_th]:text-xs [&_th]:font-semibold [&_th]:text-muted [&_td]:border-b [&_td]:border-[var(--line-2)] [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_tbody_tr:hover]:bg-[var(--hover-overlay)]'
 export const ROW_BUTTON_CLASS =

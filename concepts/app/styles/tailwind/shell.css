@@ -320,6 +320,28 @@
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
+  .rec-tab {
+    padding: var(--ds-space-075) var(--ds-space-100);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .rec-tab.on {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .rec-tab:hover:not(.on) {
+    color: var(--ink);
+    background: var(--line-2);
+  }
+  .rec-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
   .lbtn {
     color: var(--ink);
     display: inline-flex;
@@ -360,6 +382,15 @@
   .lbtn.out.danger:hover:not(:disabled) {
     background: var(--danger-soft-bg);
     border-color: var(--danger);
+  }
+  /* The large size: 48px, on touch too. The touch rule sets every button to
+     44px, and this layer comes after the utilities, so a `min-h-*` class
+     loses to it. `.lbtn.lg` is in the same layer and, at (0,2,0), outranks
+     the touch rule, whose `:where()` has no specificity. Only the main
+     selling actions use it (Pay, Complete sale, the refund Take button and
+     the keypad keys, see DESIGN.md). */
+  .lbtn.lg {
+    min-height: var(--ds-space-600);
   }
   /* Tooltips stay out of layout until they are shown: an absolutely
      positioned `.tip` that merely sits at `opacity: 0` still contributes
@@ -440,7 +471,7 @@
   /* ---- badge/menu/misc atoms (concepts/app/styles/app-3.css, app-4.css) ----
      Same cross-page consumer pattern as .ibtn/.lbtn/.tip above. */
   .badge {
-    font-size: 11px;
+    font-size: var(--text-badge);
     font-weight: 600;
     border-radius: 5px;
     padding: var(--ds-space-0) var(--ds-space-075);
@@ -1095,6 +1126,7 @@
       [data-appearance-density],
       [data-appearance-card-style],
       [data-appearance-input-style],
+      [data-appearance-input-mode],
       [data-appearance-scale]
     )[aria-checked='true']
     .theme-choice-radio {
@@ -1107,6 +1139,7 @@
       [data-appearance-density],
       [data-appearance-card-style],
       [data-appearance-input-style],
+      [data-appearance-input-mode],
       [data-appearance-scale]
     )[aria-checked='true']
     .theme-choice-radio::after {
@@ -1143,7 +1176,8 @@
   .appearance-card-style-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .appearance-input-style-grid {
+  .appearance-input-style-grid,
+  .appearance-input-mode-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .appearance-scale-control {
@@ -1559,7 +1593,8 @@
     .appearance-layout-grid,
     .appearance-density-grid,
     .appearance-card-style-grid,
-    .appearance-input-style-grid {
+    .appearance-input-style-grid,
+    .appearance-input-mode-grid {
       grid-template-columns: 1fr;
     }
   }
@@ -1628,6 +1663,14 @@
   .page-content > .signin-view:not([hidden]) {
     flex: 1 1 0;
     min-height: 0;
+  }
+  /* The POS order screen fits a wide and tall enough window too, so its menu
+     and its order scroll on their own. */
+  @variant fit {
+    .page-content > .pos-view.pos-fit:not([hidden]) {
+      flex: 1 1 0;
+      min-height: 0;
+    }
   }
   /* Boxed is a fixed-wide content grid: the application chrome remains fluid,
      while one shared page-content canvas aligns headers, forms, tables, and
@@ -2270,7 +2313,7 @@
     gap: 0;
   }
   body.density-compact .profile-scroll-nav button {
-    min-height: 30px;
+    min-height: var(--touch-min, 30px);
     padding: var(--ds-space-050) var(--ds-space-075);
   }
   body.density-compact .rec-settlement {
@@ -2347,7 +2390,6 @@
   }
   body.density-compact .rec-tab {
     padding: var(--ds-space-050) var(--ds-space-100);
-    font-size: 12.5px;
   }
   body.density-compact .lbtn {
     padding: var(--ds-space-050) var(--ds-space-100);
@@ -2355,8 +2397,8 @@
     line-height: inherit;
   }
   body.density-compact .ibtn {
-    min-width: 26px;
-    min-height: 26px;
+    min-width: var(--touch-min, 26px);
+    min-height: var(--touch-min, 26px);
     padding: var(--ds-space-025) var(--ds-space-050);
   }
   /* List-page content (toolbar, filters, stats, table, cards, kanban, pagination) --
@@ -2378,7 +2420,7 @@
     margin-bottom: var(--ds-space-075);
   }
   body.density-compact .data-list-toolbar {
-    min-height: 36px;
+    min-height: var(--touch-min, 36px);
     padding: var(--ds-space-050) 0;
   }
   body.density-compact .data-selection-toolbar {
@@ -2387,16 +2429,16 @@
   body.density-compact .data-toolbar-button,
   body.density-compact .data-menu > summary,
   body.density-compact .data-page-manage > summary {
-    min-height: 26px;
+    min-height: var(--touch-min, 26px);
     padding: var(--ds-space-025) var(--ds-space-075);
     font-size: 12px;
   }
   body.density-compact .data-search input {
-    min-height: 26px;
+    min-height: var(--touch-min, 26px);
     padding-block: var(--ds-space-025);
   }
   body.density-compact .data-filter-chip {
-    min-height: 24px;
+    min-height: var(--touch-min, 24px);
     padding: var(--ds-space-025) var(--ds-space-075);
   }
   body.density-compact .data-list-shell .inv-grid th,
@@ -2405,11 +2447,11 @@
   }
   body.density-compact .data-row-menu > summary,
   body.density-compact .data-row-expand {
-    width: 28px;
-    min-height: 28px;
+    width: var(--touch-min, 28px);
+    min-height: var(--touch-min, 28px);
   }
   body.density-compact .data-group-toggle {
-    min-height: 30px;
+    min-height: var(--touch-min, 30px);
     padding-block: var(--ds-space-050);
   }
   body.density-compact .data-responsive-details {
@@ -2443,8 +2485,8 @@
   body.density-compact .data-pagination-next,
   body.density-compact .data-pagination-page,
   body.density-compact .data-pagination-size select {
-    min-width: 26px;
-    min-height: 26px;
+    min-width: var(--touch-min, 26px);
+    min-height: var(--touch-min, 26px);
     padding-block: var(--ds-space-025);
   }
   /* Shell chrome (topbar, sidebar nav) -- .lbtn/.ibtn above already cover the icon
@@ -2454,7 +2496,7 @@
   }
   body.density-compact .gtop .right .chip,
   body.density-compact .lp-chrome .right .chip {
-    min-height: 28px;
+    min-height: var(--touch-min, 28px);
     padding-block: var(--ds-space-025);
   }
   body.density-compact .gtop .avatar,
@@ -2477,7 +2519,7 @@
     font-size: 12px;
   }
   body.density-compact .nc2-icn {
-    height: 30px;
+    height: var(--touch-min, 30px);
     padding-block: 0;
     padding-inline-start: var(--ds-space-100);
     gap: var(--ds-space-075);
@@ -2509,12 +2551,12 @@
   /* Dropdown / overflow menus (topbar menus, row "..." menus, manage menus) */
   body.density-compact .mlist button:not([role='tab']),
   body.density-compact .mlist label {
-    min-height: 28px;
+    min-height: var(--touch-min, 28px);
     padding-block: var(--ds-space-050);
   }
   body.density-compact .data-menu-popover button,
   body.density-compact .data-menu-popover label {
-    min-height: 28px;
+    min-height: var(--touch-min, 28px);
     padding-block: var(--ds-space-050);
     font-size: 13px;
   }
@@ -2535,7 +2577,7 @@
   }
   body.density-compact .fld select,
   body.density-compact .fld input {
-    min-height: 28px;
+    min-height: var(--touch-min, 28px);
     padding-block: var(--ds-space-050);
   }
   /* Remaining list-page statistics concepts -- .data-stat-card above covers the
@@ -2740,7 +2782,7 @@
     padding: var(--ds-space-200) var(--ds-space-250);
   }
   body.density-comfortable .data-search input {
-    min-height: 38px;
+    min-height: var(--touch-min, 38px);
     padding-block: var(--ds-space-100);
   }
   body.density-comfortable .data-list-shell .inv-grid th,
@@ -2868,7 +2910,7 @@
      the activity drawer. Both directions are defined together so the control
      moves them the same way as the rest of the application. */
   body.density-compact .geo-tree-node {
-    min-height: 34px;
+    min-height: var(--touch-min, 34px);
     padding-block: var(--ds-space-050);
   }
   body.density-comfortable .geo-tree-node {
@@ -2936,15 +2978,15 @@
     gap: var(--ds-space-075);
   }
   body.density-compact .pager button {
-    min-width: 26px;
-    min-height: 26px;
+    min-width: var(--touch-min, 26px);
+    min-height: var(--touch-min, 26px);
   }
   body.density-comfortable .pager button {
     min-width: 36px;
     min-height: 36px;
   }
   body.density-compact .pager input {
-    min-height: 26px;
+    min-height: var(--touch-min, 26px);
   }
   body.density-comfortable .pager input {
     min-height: 36px;
@@ -3151,7 +3193,7 @@
   body.density-compact .geo-view-switch button {
     padding: var(--ds-space-025) var(--ds-space-075);
     gap: var(--ds-space-050);
-    min-height: 28px;
+    min-height: var(--touch-min, 28px);
   }
   body.density-compact .lp-quick-more {
     padding-block: 0;
@@ -3209,7 +3251,7 @@
     padding-inline-start: var(--ds-space-075);
   }
   body.density-compact .data-pagination-jump-input {
-    min-height: 26px;
+    min-height: var(--touch-min, 26px);
     padding-block: 0;
   }
   body.density-compact .data-pagination-size {
@@ -3245,7 +3287,7 @@
     gap: var(--ds-space-050);
   }
   body.density-compact .rec-summary-discount-control :is(input, select) {
-    min-height: 26px;
+    min-height: var(--touch-min, 26px);
     padding-block: var(--ds-space-025);
   }
   body.density-compact .rec-summary-discount-value {
@@ -4240,7 +4282,10 @@
       transition: none;
     }
   }
-  @media (pointer: coarse) {
+  /* Input mode (core/input-mode.js). `--touch-min` also lifts the sizes the
+     compact density sets, so touch always wins over it. */
+  :where(html[data-input='touch']) {
+    --touch-min: 44px;
     button {
       min-height: 44px;
     }
@@ -4315,5 +4360,43 @@
   body.signed-out .side,
   body.signed-out .lp-view {
     display: none !important;
+  }
+
+  /* Hide a button or menu item by width. They sit after every component
+     rule that sets `display` (.ibtn, .mlist button), so no `!important`
+     is needed; a Tailwind `hidden` utility loses to them because the
+     components layer comes after the utilities layer. */
+  @media (width < theme(--breakpoint-sm)) {
+    :is(.ibtn, .mlist button).hide-below-sm {
+      display: none;
+    }
+  }
+  @media (width >= theme(--breakpoint-sm)) {
+    :is(.ibtn, .mlist button).hide-sm-up {
+      display: none;
+    }
+  }
+
+  /* A row that scrolls sideways fades on the edge that has more in it, so a
+     cut-off item does not read as the end. The page sets data-more-start
+     and data-more-end from the scroll position. The start edge follows the
+     reading direction. Scroll padding keeps a focused item clear of the fade. */
+  .scroll-fade-x {
+    --scroll-fade: var(--ds-space-300);
+    --fade-to: to right;
+    --fade-start: 0px;
+    --fade-end: 0px;
+    scroll-padding-inline: var(--scroll-fade);
+    -webkit-mask-image: linear-gradient(var(--fade-to), transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+    mask-image: linear-gradient(var(--fade-to), transparent 0, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent 100%);
+  }
+  [dir='rtl'] .scroll-fade-x {
+    --fade-to: to left;
+  }
+  .scroll-fade-x[data-more-start] {
+    --fade-start: var(--scroll-fade);
+  }
+  .scroll-fade-x[data-more-end] {
+    --fade-end: var(--scroll-fade);
   }
 }

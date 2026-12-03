@@ -89,6 +89,7 @@ measured against the frozen baseline described in
 - [`PRODUCT.md`](PRODUCT.md) — users, purpose, and brand commitments
 - [`DESIGN.md`](DESIGN.md) — design tokens and Atlassian Design System deviations
 - [`docs/adr/0001-prototype-as-design-reference.md`](docs/adr/0001-prototype-as-design-reference.md) — why the prototype, not ADS, is the reference
+- [`docs/adr/0002-blind-close-separate-from-clearance.md`](docs/adr/0002-blind-close-separate-from-clearance.md) — why closing a POS shift is blind and separate from clearance
 - [`audit/app-shell-audit.md`](audit/app-shell-audit.md) — the audit this prototype grew from
 - [`docs/tailwind-migration-report.md`](docs/tailwind-migration-report.md) — utility migration and byte budget
 - [`tests/support/known-defects.md`](tests/support/known-defects.md) — baseline defect ledger

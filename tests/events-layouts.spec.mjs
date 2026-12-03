@@ -71,7 +71,7 @@ test('date picker navigates days, months, and years and retains keyboard focus',
   await expect(sidebar.locator('[data-event-month]')).toBeFocused()
   await sidebar.locator('[data-event-year]').fill('2027')
   await sidebar.locator('[data-event-year]').press('Tab')
-  await expect(page.locator('[data-cal-preset]')).toContainText(info.project.use.rtl ? '٢٠٢٧' : '2027')
+  await expect(page.locator('[data-cal-preset]')).toContainText('2027')
   await expect(sidebar.locator('[data-event-year]')).toHaveValue('2027')
   await sidebar.locator('[data-event-mini-shift="-1"]').click()
   await expect(sidebar.locator('[data-event-month]')).toHaveValue('10')
@@ -119,7 +119,7 @@ test('today uses only a day-number marker in Month, Week, and Day', async ({page
   for (const mode of ['week', 'day']) {
     await page.locator(`[data-cal-modes] [data-value="${mode}"]`).click()
     const header = page.locator('[data-cal-column-date="2026-10-13"]')
-    await expect(header.locator('.event-calendar-day-number')).toHaveText(info.project.use.rtl ? '١٣' : '13')
+    await expect(header.locator('.event-calendar-day-number')).toHaveText('13')
     expect(await header.locator('.event-calendar-day-number').evaluate(el => getComputedStyle(el).backgroundColor)).toBe(marker)
     expect(await header.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none')
     const column = page.locator('[data-cal-timed-date="2026-10-13"]')

@@ -1,5 +1,6 @@
 import {COLLAB_AR} from './collaboration-translations.js'
 import {DELIVERY_AR} from './delivery-translations.js'
+import {POS_AR} from './pos-translations.js'
 // Shared locale facility — extracted verbatim from the single-file legacy
 // application script (concepts/app/legacy-app.js). Owns the Arabic
 // translation dictionary, the encodeHtml() sanitizer, and date/currency
@@ -45,6 +46,7 @@ export function createLocale() {
         const I18N = {
           ...COLLAB_AR,
           ...DELIVERY_AR,
+          ...POS_AR,
           // Customer record
           Customer: 'العميل',
           'Customer No.': 'رقم العميل',
@@ -360,8 +362,8 @@ export function createLocale() {
           "This workspace has more than one branch. Pick today's branch — you can switch after signing in.":
             'هذه المساحة لها أكثر من فرع. اختر فرع اليوم — يمكنك التبديل بعد تسجيل الدخول.',
           'Welcome back': 'مرحباً بعودتك',
-          'You saved this sign-in — enter your 6-digit PIN to continue.':
-            'لقد حفظت هذا الدخول — أدخل رمزك المكوّن من 6 أرقام للمتابعة.',
+          'You saved this sign-in — enter your PIN to continue.':
+            'لقد حفظت هذا الدخول — أدخل رمزك السري للمتابعة.',
           PIN: 'الرمز السري',
           'Sign in with PIN': 'تسجيل الدخول بالرمز السري',
           'Use password instead': 'استخدم كلمة المرور بدلاً منه',
@@ -372,16 +374,15 @@ export function createLocale() {
           'Create a 6-digit PIN to sign in faster next time.':
             'أنشئ رمزاً سرياً من 6 أرقام لدخول أسرع في المرة القادمة.',
           'Signing in as': 'مسجَّل الدخول باسم',
-          'Save this sign-in and next time a 6-digit PIN replaces your password on this device.':
-            'احفظ هذا الدخول وسيحل الرمز السري المكوّن من 6 أرقام محل كلمة المرور على هذا الجهاز في المرة القادمة.',
+          'Save this sign-in and next time a PIN replaces your password on this device.':
+            'احفظ هذا الدخول وسيحل الرمز السري محل كلمة المرور على هذا الجهاز في المرة القادمة.',
           'Confirm PIN': 'تأكيد الرمز السري',
-          'Six digits — you will use it instead of your password next time.':
-            'ستة أرقام — ستستخدمه بدلاً من كلمة المرور في المرة القادمة.',
+          '4 to 6 digits. You will use it instead of your password next time.':
+            'من 4 إلى 6 أرقام. ستستخدمه بدلاً من كلمة المرور في المرة القادمة.',
           'Not now': 'ليس الآن',
           'Create PIN': 'إنشاء رمز سري',
           'Create your PIN': 'أنشئ رمزك السري',
           'Save PIN': 'حفظ الرمز السري',
-          'PIN must be exactly 6 digits.': 'يجب أن يتكون الرمز السري من 6 أرقام بالضبط.',
           'PINs do not match.': 'الرمزان السريان غير متطابقين.',
           'PIN created — sign in with your PIN next time.':
             'تم إنشاء الرمز السري — سجّل الدخول برمزك السري في المرة القادمة.',
@@ -666,19 +667,12 @@ export function createLocale() {
           else [day, month, year] = isoOrSlashDate.split('/')
           if (appLocale !== 'ar') return isoOrSlashDate
           const monthName = ARABIC_MONTHS[Number(month) - 1] || month
-          const arabicDigits = String(Number(day)).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])
-          const arabicYear = year.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d])
-          return `${arabicDigits} ${monthName} ${arabicYear}`
+          return `${Number(day)} ${monthName} ${year}`
         }
         function formatLocaleCurrency(amount, currencyCode = 'EGP') {
           const value = Number(amount) || 0
-          if (appLocale === 'ar')
-            return new Intl.NumberFormat('ar-EG', {
-              style: 'currency',
-              currency: currencyCode,
-              currencyDisplay: 'code',
-            }).format(value)
-          return `${value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${currencyCode}`
+          const text = `${value.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${currencyCode}`
+          return appLocale === 'ar' ? `\u2066${text}\u2069` : text
         }
 
   const subscribers = new Set()
@@ -707,6 +701,11 @@ export function createLocale() {
     subscribe,
   }
 }
+
+// Intl locale for dates, times and amounts. Digits are Latin (0-9) in every
+// UI language: keypads, scanners, receipts and card terminals use them, and
+// one script on a screen keeps typed and shown numbers alike.
+export const intlLocale = locale => (locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB')
 
 export const encodeHtml = value =>
   String(value ?? '').replace(

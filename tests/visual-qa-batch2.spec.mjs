@@ -43,7 +43,7 @@ test('VQA-04: week context stays visible through the approved pan and native scr
   await exposed(context);
   await exposed(page.locator('[data-cal-prev]'));
   await exposed(page.locator('[data-cal-next]'));
-  await expect(context.locator('[data-cal-context-dates]')).toContainText(info.project.use.rtl?'١٣ أكتوبر':'13 Oct');
+  await expect(context.locator('[data-cal-context-dates]')).toContainText(info.project.use.rtl?'13 أكتوبر':'13 Oct');
   await expect(context.locator('[data-cal-context-time]')).toHaveText(/\d{2}:\d{2}–\d{2}:\d{2}/);
   const [from,to]=(await context.locator('[data-cal-context-time]').textContent()).split('–').map(t=>Number(t.slice(0,2))*60+Number(t.slice(3)));
   expect(from).toBeLessThanOrEqual(15*60);expect(to).toBeGreaterThanOrEqual(15*60+30);
@@ -57,7 +57,7 @@ test('VQA-04: week context stays visible through the approved pan and native scr
   await expect(context.locator('[data-cal-context-time]')).not.toHaveText(original);
   await exposed(context);
   await page.locator('[data-cal-item]').nth(1).evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
-  await expect(context.locator('[data-cal-context-dates]')).toContainText(info.project.use.rtl?'١٥ أكتوبر':'15 Oct');
+  await expect(context.locator('[data-cal-context-dates]')).toContainText(info.project.use.rtl?'15 أكتوبر':'15 Oct');
   await exposed(context);
 });
 
@@ -73,7 +73,7 @@ test('VQA-04: month weekday context remains visible while panning the approved c
   await exposed(context);
   await page.locator('.collab-calendar-scroll').hover();await page.mouse.wheel(0,160);
   await exposed(context);
-  await expect(page.locator('[data-cal-month]')).toHaveAttribute('aria-label',info.project.use.rtl?'أكتوبر ٢٠٢٦':'October 2026');
+  await expect(page.locator('[data-cal-month]')).toHaveAttribute('aria-label',info.project.use.rtl?'أكتوبر 2026':'October 2026');
 });
 
 test('VQA-08: painted duration geometry is independent of the touch target',async({page},info)=>{

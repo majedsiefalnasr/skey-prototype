@@ -1,28 +1,32 @@
-// Flag-style toast facility — the app's "toast" is an Atlassian Design
-// Flag, and the `#toasts` container plays the FlagGroup: a fixed anchor
-// at the inline-start (bottom-left, 400px wide) that only the newest
-// flag occupies. Each older flag is parked one own-height + 16px below
-// the one before it, so the next flag in line still shows a band of
-// itself above the viewport's bottom edge — a new flag slides in from
-// the left on top while the previous ones slide down to make room, and
-// dismissing the top flag slides the next one back up — atlaskit's
-// FlagGroup enter / reposition / stack order.
+// Toast facility. The `#toasts` container is the group: a fixed anchor at
+// the inline-start (bottom-left, 400px wide; ADS FlagGroup placement).
+//
+// Look: a toast is framed like a toned dialog (`.dlg[data-tone]` in
+// shell.css). The status colour is the soft tone of the frame and the
+// header, and the title sits on it in the tone's text colour. The body
+// and the action sit on the plain surface below, so the status colour is
+// never a solid fill behind the text.
+//
+// Motion follows Sonner (shadcn/ui): a new toast rises from the bottom
+// edge and fades in. Older toasts stack behind it, each one 14px higher
+// and 5% smaller, with only their frame showing, and at most 3 are shown.
+// Hovering or focusing the group spreads the stack out and pauses every
+// timer. A toast can be swiped down or towards the inline-start to
+// dismiss it.
 //
 //   createToast(host) returns toast({tone, title, body, action,
-//   onAction, ms, avoid}) — `avoid` is a control the flag must not
-//   cover; the group lifts above it while that flag is on top.
+//   onAction, ms, avoid}). `avoid` is a control the toast must not
+//   cover, or a function that returns it when the toast is placed; the
+//   group lifts above it while that toast is in front.
 //
-// Tone → Flag appearance (atlassian.design/components/flag):
-//   ok    success  surface flag, green check, auto-dismiss (8s)
-//   ok    success  bold flag, not dismissible, auto-dismiss (8s)
-//   info  info     surface flag, information icon, auto-dismiss (8s)
-//   warn  warning  solid flag, never auto-dismiss (docs: "Never set
-//                  warning flags to auto dismiss")
-//   bad   error    solid flag, never auto-dismiss (docs: "Never set
-//                  error flags to auto dismiss") — role="alert"
+// Tones:
+//   ok    success  auto-dismiss (8s), no close button
+//   info  info     auto-dismiss (8s), close button
+//   warn  warning  never auto-dismiss (ADS: "Never set warning flags to
+//                  auto dismiss"), close button
+//   bad   error    never auto-dismiss, close button, role="alert"
 //
-// All four tones pass an explicit `ms` to opt back into a timer; the
-// default only applies to the two auto-dismiss tones.
+// Any tone takes an explicit `ms` to opt into a timer.
 
 import {uiLocale} from '../../core/locale.js'
 import {maxWidthQuery} from '../../core/breakpoints.js'
@@ -30,142 +34,250 @@ import {maxWidthQuery} from '../../core/breakpoints.js'
 /** Auto-dismiss window Atlaskit's AutoDismissFlag uses. */
 const AUTO_DISMISS_MS = 8000
 
-/** Slide-out window (200ms) before a dismissed flag leaves the stack. */
-const EXIT_MS = 220
+/** Sonner's enter, exit and restack duration. */
+const MOTION_MS = 400
 
-/** `SlideOut15PercentLeft` + fade, atlaskit's exiting motion. */
-const EXIT_CLASS = 'animate-[toastout_200ms_cubic-bezier(0.6,0,0.8,0.6)_both]'
+/** How far each older toast peeks above the one in front (Sonner). */
+const STACK_PEEK = 14
+
+/** Toasts shown at once (Sonner's `visibleToasts`). */
+const VISIBLE = 3
+
+/** A swipe dismisses past this distance or speed (Sonner). */
+const SWIPE_DISTANCE = 45
+const SWIPE_VELOCITY = 0.11
 
 const TONES = {
   ok: {
-    cls: 'ok',
     icon: 'i-check',
-    iconCls: 'text-inverse',
-    box: 'bg-[var(--success-fill)] border border-transparent text-inverse',
-    descCls: 'opacity-90',
-    linkCls: 'text-inverse',
+    frame: 'border-[var(--success-soft-bg)] bg-[var(--success-soft-bg)]',
+    ink: 'text-[var(--success)]',
     dismissible: false,
     auto: true,
   },
   info: {
-    cls: 'info',
     icon: 'i-info',
-    iconCls: 'text-[var(--info)]',
-    box: 'bg-surface border border-line text-ink',
-    descCls: 'text-muted',
-    linkCls: 'text-[var(--info)]',
-    closeCls: 'text-muted hover:bg-[var(--line-2)]',
+    frame: 'border-[var(--info-soft-bg)] bg-[var(--info-soft-bg)]',
+    ink: 'text-[var(--info)]',
     dismissible: true,
     auto: true,
   },
   warn: {
-    cls: 'warn',
     icon: 'i-warn',
-    iconCls: '',
-    box: 'bg-[var(--warn-bg)] border border-[var(--warn-line)] text-[var(--warn-ink)]',
-    descCls: 'opacity-85',
-    linkCls: 'text-current',
-    dismissible: false,
+    frame: 'border-[var(--warn-bg)] bg-[var(--warn-bg)]',
+    ink: 'text-[var(--warn-ink)]',
+    dismissible: true,
     auto: false,
   },
   bad: {
-    cls: 'bad',
     icon: 'i-error',
-    iconCls: 'text-inverse',
-    box: 'bg-[var(--danger-bold)] border border-transparent text-inverse',
-    descCls: 'opacity-90',
-    linkCls: 'text-inverse',
-    dismissible: false,
+    frame: 'border-[var(--danger-soft-bg)] bg-[var(--danger-soft-bg)]',
+    ink: 'text-[var(--danger)]',
+    dismissible: true,
     auto: false,
   },
 }
+
+/** Header and body fade out while their toast is stacked behind another. */
+const PART = 'transition-[opacity,visibility] duration-[400ms] motion-reduce:transition-none [[data-behind]>&]:invisible [[data-behind]>&]:opacity-0'
 
 /**
  * @param {HTMLElement} host
  */
 export function createToast(host) {
-  /** flag → the control it must not cover (`avoid` option). */
+  /** toast → the control it must not cover (`avoid` option). */
   const avoids = new WeakMap()
-  // Slot 0 is the flag you read (its bottom edge sits on the anchor);
-  // every older flag is translated one own-height + `--flag-gap` (16px,
-  // atlaskit's inter-flag gap) further down, so the next one up shows a
-  // band of itself above the viewport's bottom edge and anything past
-  // that is parked below it.
+  /** toast → its natural height, before the stack clamps it. */
+  const heights = new WeakMap()
+  /** toast → {left, start, id} of its auto-dismiss timer. */
+  const timers = new WeakMap()
+  let expanded = false
+
+  const live = () => [...host.children].filter(el => !el.hasAttribute('data-exit'))
+
+  const measure = el => {
+    const height = el.style.height
+    el.style.height = ''
+    heights.set(el, el.offsetHeight)
+    el.style.height = height
+  }
+
+  // Slot 0 is the newest toast, its bottom edge on the anchor. Collapsed,
+  // older toasts take the front toast's height and sit STACK_PEEK higher
+  // and 5% smaller per slot. Expanded, each one stands above the next
+  // with `--flag-gap` (16px) between them.
   const restack = () => {
-    const stack = [...host.children].filter(el => !el.hasAttribute('data-exit'))
+    const stack = live().reverse()
     const gap = parseFloat(getComputedStyle(host).getPropertyValue('--flag-gap')) || 16
     host.style.translate = ''
     let anchor = host.getBoundingClientRect().bottom
-    // A flag never sits on the control it reports on (e.g. the Send that
+    const front = stack[0]
+    const frontHeight = front ? heights.get(front) ?? front.offsetHeight : 0
+    // A toast never sits on the control it reports on (e.g. the Send that
     // retries a failed send on a phone): the group lifts above it.
-    const avoid = avoids.get(stack[stack.length - 1])
+    const target = front && avoids.get(front)
+    const avoid = typeof target === 'function' ? target() : target
     if (avoid?.isConnected) {
       const a = avoid.getBoundingClientRect()
       const box = host.getBoundingClientRect()
-      const h = stack[stack.length - 1].offsetHeight
-      const covers = a.width > 0 && a.bottom > anchor - h && a.top < anchor && a.right > box.left && a.left < box.right
-      const lift = covers ? Math.min(anchor - a.top + gap, anchor - h - gap) : 0
+      const covers = a.width > 0 && a.bottom > anchor - frontHeight && a.top < anchor && a.right > box.left && a.left < box.right
+      const lift = covers ? Math.min(anchor - a.top + gap, anchor - frontHeight - gap) : 0
       if (lift > 0) {
         host.style.translate = `0 ${-lift}px`
         anchor -= lift
       }
     }
-    const vh = window.innerHeight
-    for (let i = stack.length - 1, slot = 0; i >= 0; i--, slot++) {
-      const el = stack[i]
-      const h = el.offsetHeight
-      el.style.transform = `translateY(calc(${slot} * (100% + var(--flag-gap))))`
-      el.style.visibility = anchor - h + slot * (h + gap) < vh ? '' : 'hidden'
-    }
-    // On a phone the flag spans the screen: publish its footprint so page
+    let offset = 0
+    stack.forEach((el, slot) => {
+      const height = heights.get(el) ?? el.offsetHeight
+      const shown = slot < VISIBLE
+      el.toggleAttribute('data-behind', slot > 0 && !expanded)
+      el.style.height = `${slot > 0 && !expanded ? frontHeight : height}px`
+      el.style.transform = expanded ? `translateY(${-offset}px)` : `translateY(${-slot * STACK_PEEK}px) scale(${1 - slot * 0.05})`
+      el.style.opacity = shown ? '' : '0'
+      el.style.visibility = shown ? '' : 'hidden'
+      offset += height + gap
+    })
+    // On a phone the toast spans the screen: publish its footprint so page
     // scrollers can add room to scroll content out from under it.
-    const front = stack[stack.length - 1]
-    const reserve = front && matchMedia(maxWidthQuery('flag')).matches ? Math.max(0, vh - (anchor - front.offsetHeight)) : 0
+    const peeks = (Math.min(stack.length, VISIBLE) - 1) * STACK_PEEK
+    const reserve = front && matchMedia(maxWidthQuery('flag')).matches ? Math.max(0, window.innerHeight - (anchor - frontHeight - peeks)) : 0
     document.documentElement.style.setProperty('--flag-reserve', `${Math.round(reserve)}px`)
   }
 
+  const run = el => {
+    const timer = timers.get(el)
+    if (!timer || timer.id) return
+    timer.start = Date.now()
+    timer.id = setTimeout(() => dismiss(el), timer.left)
+  }
+
+  const hold = el => {
+    const timer = timers.get(el)
+    if (!timer?.id) return
+    clearTimeout(timer.id)
+    timer.id = 0
+    timer.left -= Date.now() - timer.start
+  }
+
+  // Dismissing keeps the toast mounted through its exit, and leaves it out
+  // of restack() so the toasts behind it move into place around it.
+  const dismiss = (el, swiped = false) => {
+    if (el.hasAttribute('data-exit')) return
+    const wasFront = live().at(-1) === el
+    hold(el)
+    el.style.pointerEvents = 'none'
+    el.setAttribute('data-exit', '')
+    if (wasFront && !swiped) el.style.transform += ' translateY(100%)'
+    el.style.opacity = '0'
+    restack()
+    setTimeout(() => el.remove(), MOTION_MS)
+  }
+
+  const setExpanded = value => {
+    if (expanded === value) return
+    expanded = value
+    host.toggleAttribute('data-expanded', value)
+    live().forEach(value ? hold : run)
+    restack()
+  }
+
+  host.addEventListener('pointerenter', () => setExpanded(true))
+  host.addEventListener('pointerleave', () => setExpanded(host.contains(document.activeElement)))
+  host.addEventListener('focusin', () => setExpanded(true))
+  host.addEventListener('focusout', event => setExpanded(host.contains(event.relatedTarget) || host.matches(':hover')))
+  window.addEventListener('resize', () => {
+    live().forEach(measure)
+    restack()
+  })
+
   host.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return
-    const front = [...host.children].reverse().find(el => !el.hasAttribute('data-exit') && el.querySelector('.x'))
+    const front = live().reverse().find(el => el.querySelector('.x'))
     if (!front) return
     event.stopPropagation()
     front.querySelector('.x').click()
   })
 
+  // Swipe down, or towards the inline-start edge, to dismiss.
+  const swipeable = el => {
+    let drag = null
+    el.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button')) return
+      el.setPointerCapture(event.pointerId)
+      const start = getComputedStyle(host).direction === 'rtl' ? 1 : -1
+      drag = {x: event.clientX, y: event.clientY, time: Date.now(), axis: '', amount: 0, start}
+    })
+    el.addEventListener('pointermove', event => {
+      if (!drag) return
+      const dx = event.clientX - drag.x
+      const dy = event.clientY - drag.y
+      if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 4) {
+        drag.axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x'
+        el.style.transitionProperty = 'opacity, visibility, height'
+      }
+      if (drag.axis === 'y') drag.amount = Math.max(0, dy)
+      if (drag.axis === 'x') drag.amount = Math.max(0, dx * drag.start)
+      el.style.translate = drag.axis === 'y' ? `0 ${drag.amount}px` : `${drag.amount * drag.start}px 0`
+    })
+    const release = () => {
+      if (!drag) return
+      const {axis, amount, start, time} = drag
+      drag = null
+      el.style.transitionProperty = ''
+      if (!axis) return
+      if (amount >= SWIPE_DISTANCE || amount / Math.max(1, Date.now() - time) > SWIPE_VELOCITY) {
+        el.style.translate = axis === 'y' ? '0 100%' : `${start * 100}% 0`
+        dismiss(el, true)
+      } else el.style.translate = ''
+    }
+    el.addEventListener('pointerup', release)
+    el.addEventListener('pointercancel', release)
+  }
+
   const toast = ({tone = 'ok', title, body, action, onAction, ms, avoid}) => {
     title = uiLocale.t(title)
     if (body) body = uiLocale.t(body)
     if (action) action = uiLocale.t(action)
-    const kind = TONES[tone] || TONES.ok
+    if (!TONES[tone]) tone = 'ok'
+    const kind = TONES[tone]
     const t = document.createElement('div')
-    t.className = `toast ${kind.cls} pointer-events-auto absolute bottom-0 start-0 flex w-full items-start gap-2 rounded-lg px-3 py-3 shadow-shell transition-[transform,visibility] duration-[250ms] ease-[cubic-bezier(0.4,0,0,1)] motion-reduce:transition-none [animation:toastin_250ms_cubic-bezier(0,0.4,0,1)_both] motion-reduce:animate-none ${kind.box}`
+    t.className = [
+      `toast ${tone} pointer-events-auto absolute bottom-0 start-0 flex w-full touch-none flex-col rounded-xl border-4 shadow-shell`,
+      'origin-top transition-[transform,opacity,height,visibility,translate] duration-[400ms] ease-[ease] motion-reduce:transition-none',
+      // Bridges the gap above each toast while the stack is spread out,
+      // so the pointer moving between toasts does not collapse it.
+      'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[calc(var(--flag-gap)+4px)] [[data-expanded]>&]:before:pointer-events-auto',
+      kind.frame,
+    ].join(' ')
     if (tone === 'bad') t.setAttribute('role', 'alert')
-    t.innerHTML = `<span class="ic mt-0 shrink-0 ${kind.iconCls}"><svg width="16" height="16" aria-hidden="true"><use href="#${kind.icon}"/></svg></span>
-    <span class="bd min-w-0 flex-1"><h2 class="m-0 mb-0.5 block text-subtitle font-semibold leading-5">${title}</h2>${body ? `<p class="m-0 mt-0.5 text-subtitle leading-5 ${kind.descCls}">${body}</p>` : ''}${action ? `<button class="act mt-1.5 inline-block bg-none border-0 p-0 text-subtitle font-medium underline ${kind.linkCls}">${action}</button>` : ''}</span>
-    ${kind.dismissible ? `<button class="x mt-[calc(var(--ds-space-025)*-1)] -me-1 flex size-7 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 ${kind.closeCls}" aria-label="Dismiss"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button>` : ''}`
+    const closeButton = kind.dismissible ? `<button class="ibtn x -my-1.5 shrink-0" aria-label="Dismiss"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button>` : ''
+    const text = body ? `<p class="m-0 text-subtitle leading-5">${body}</p>` : ''
+    const link = action ? `<button class="act ${body ? 'mt-1.5 ' : ''}inline-block border-0 bg-none p-0 text-subtitle font-medium underline ${kind.ink}">${action}</button>` : ''
+    t.innerHTML = `<div class="hd flex items-start gap-2 py-2 ps-2 pe-1.5 ${kind.ink} ${PART}"><span class="ic mt-0.5 flex shrink-0"><svg width="16" height="16" aria-hidden="true"><use href="#${kind.icon}"/></svg></span><h2 class="m-0 min-w-0 flex-1 text-subtitle font-semibold leading-5">${title}</h2>${closeButton}</div>${text || link ? `<div class="bd rounded-lg bg-surface px-3 py-3 text-ink ${PART}">${text}${link}</div>` : ''}`
 
-    // Dismissing keeps the flag mounted through its slide-out, and leaves
-    // it out of restack() so the flags underneath move up around it.
-    const close = () => {
-      if (t.hasAttribute('data-exit')) return
-      t.style.pointerEvents = 'none'
-      t.setAttribute('data-exit', '')
-      t.classList.add(EXIT_CLASS)
-      restack()
-      setTimeout(() => t.remove(), EXIT_MS)
-    }
-
-    if (kind.dismissible) t.querySelector('.x').onclick = close
+    if (kind.dismissible) t.querySelector('.x').onclick = () => dismiss(t)
     if (action)
       t.querySelector('.act').onclick = () => {
-        close()
+        dismiss(t)
         onAction && onAction()
       }
     if (avoid) avoids.set(t, avoid)
+    swipeable(t)
+    // Enter from below the anchor, then restack() moves it into place.
+    t.style.transform = 'translateY(100%)'
+    t.style.opacity = '0'
     host.append(t)
+    measure(t)
     restack()
-    if (kind.auto) setTimeout(close, ms ?? AUTO_DISMISS_MS)
-    else if (ms != null) setTimeout(close, ms)
+    // A toast often comes just before the screen renders the control it
+    // must avoid, so the group is placed again once that render is done.
+    if (avoid) requestAnimationFrame(restack)
+    const wait = kind.auto ? (ms ?? AUTO_DISMISS_MS) : ms
+    if (wait != null) {
+      timers.set(t, {left: wait, start: 0, id: 0})
+      if (!expanded) run(t)
+    }
   }
   return toast
 }

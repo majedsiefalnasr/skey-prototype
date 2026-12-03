@@ -87,44 +87,44 @@
     </div>
     <form class="dlg-inner min-h-0 [padding:var(--ds-space-200)]" id="set-pin-form" novalidate>
       <div class="dbody flex flex-col gap-5 [padding:var(--ds-space-200)_var(--ds-space-200)] overflow-auto">
-        <label class="grid gap-1.5 text-body font-semibold" for="current-pin">
+        <label class="grid justify-items-center gap-2 text-center text-body font-semibold" for="current-pin">
           <span data-i18n="Current PIN (leave blank if none set)">Current PIN (leave blank if none set)</span>
           <input
-            class="w-full min-h-[32px] rounded-lg border border-line bg-surface px-2 py-1.5 font-[inherit] text-subtitle text-ink [font-variant-numeric:tabular-nums]"
             id="current-pin"
+            data-pin="center"
             type="password"
             inputmode="numeric"
-            pattern="[0-9]*"
             maxlength="6"
+            aria-describedby="set-pin-error"
             autocomplete="off" />
         </label>
-        <label class="grid gap-1.5 text-body font-semibold" for="new-pin">
+        <label class="grid justify-items-center gap-2 text-center text-body font-semibold" for="new-pin">
           <span data-i18n="New PIN (4–6 digits)">New PIN (4–6 digits)</span>
           <input
-            class="w-full min-h-[32px] rounded-lg border border-line bg-surface px-2 py-1.5 font-[inherit] text-subtitle text-ink [font-variant-numeric:tabular-nums]"
             id="new-pin"
+            data-pin="center"
             type="password"
             inputmode="numeric"
-            pattern="[0-9]*"
             minlength="4"
             maxlength="6"
             required
+            aria-describedby="set-pin-error"
             autocomplete="off" />
         </label>
-        <label class="grid gap-1.5 text-body font-semibold" for="confirm-pin">
+        <label class="grid justify-items-center gap-2 text-center text-body font-semibold" for="confirm-pin">
           <span data-i18n="Confirm new PIN">Confirm new PIN</span>
           <input
-            class="w-full min-h-[32px] rounded-lg border border-line bg-surface px-2 py-1.5 font-[inherit] text-subtitle text-ink [font-variant-numeric:tabular-nums]"
             id="confirm-pin"
+            data-pin="center"
             type="password"
             inputmode="numeric"
-            pattern="[0-9]*"
             maxlength="6"
             required
+            aria-describedby="set-pin-error"
             autocomplete="off" />
         </label>
         <span
-          class="[font-size:11px] [line-height:1.35] [color:var(--danger)] [&:empty]:hidden"
+          class="rounded-md border border-[var(--danger-soft-line)] bg-[var(--danger-soft-bg)] px-3 py-2 text-sm text-danger [&:empty]:hidden"
           id="set-pin-error"
           role="status"></span>
       </div>

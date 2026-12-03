@@ -112,7 +112,53 @@
         <button type="button" id="collab-reset" class="open-btn">Reset collaboration data</button>
       </div>
 
+      <div class="grp-heading" id="pos-group-heading" hidden>Point of Sale</div>
+      <div class="grp" id="pos-offline-group" hidden>
+        <label class="demo-toggle" for="pos-offline"
+          ><input type="checkbox" id="pos-offline" autocomplete="off" /><span
+            class="demo-toggle-track"
+            aria-hidden="true"></span
+          >Offline</label
+        >
+      </div>
+      <div class="grp" id="pos-card-decline-group" hidden>
+        <label class="demo-toggle" for="pos-card-decline"
+          ><input type="checkbox" id="pos-card-decline" autocomplete="off" /><span
+            class="demo-toggle-track"
+            aria-hidden="true"></span
+          >Card is declined</label
+        >
+      </div>
+      <div class="grp" id="pos-scan-group" hidden>
+        <button type="button" id="pos-scan-item" class="open-btn">Scan a product</button>
+        <button type="button" id="pos-scan-unknown" class="open-btn">Scan an unknown code</button>
+        <button type="button" id="pos-scan-receipt" class="open-btn">Scan a receipt</button>
+        <button type="button" id="pos-scan-credit" class="open-btn">Scan a credit receipt</button>
+      </div>
+      <div class="grp" id="pos-end-shift-group" hidden>
+        <button type="button" id="pos-end-shift" class="open-btn">End my shift without a count</button>
+      </div>
+      <div class="grp" id="pos-cash-denied-group" hidden>
+        <label class="demo-toggle" for="pos-cash-denied"
+          ><input type="checkbox" id="pos-cash-denied" autocomplete="off" /><span
+            class="demo-toggle-track"
+            aria-hidden="true"></span
+          >Cash in and out not allowed</label
+        >
+      </div>
+      <div class="grp" id="pos-lock-warning-group" hidden>
+        <button type="button" id="pos-lock-warning" class="open-btn">Show auto-lock warning</button>
+      </div>
+
       <div class="grp-heading">Appearance</div>
+      <div class="grp">
+        <label for="input-device">Simulated device</label>
+        <select id="input-device" autocomplete="off">
+          <option value="device" selected>This device</option>
+          <option value="pointer">Mouse</option>
+          <option value="touch">Touch screen</option>
+        </select>
+      </div>
       <div class="grp">
         <label for="theme">Theme</label>
         <select id="theme" autocomplete="off">

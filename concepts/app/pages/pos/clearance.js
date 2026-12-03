@@ -1,0 +1,437 @@
+// POS Sales Clearance: the accountant's side of a closed shift. Waiting
+// shifts are listed oldest first with their age. The accountant sees what
+// the drawer should have held against what the cashier counted, corrects a
+// wrong opening or closing count with a recorded reason, and approves the
+// clearance. A shift closed offline can be read but not acted on until it
+// syncs. Cleared shifts are read-only.
+// Card, e-wallet and credit receipts are checked per method: approving asks
+// what was received for each, against what the shift took, and a note on any
+// difference. Cash is checked by the count, which stays blind to the cashier.
+import {POS_BRANCHES, POS_CASH_REASONS, POS_CURRENT_CASHIER, POS_POINTS} from '../../prototype/fixtures/pos.js'
+import {
+  emptyState,
+  escapeHtml,
+  field,
+  segmented,
+  selectInput,
+  setFieldError,
+  textarea,
+  textInput,
+  icon,
+} from '../../components/collab/fields.js'
+import {createConfirm} from '../../components/collab/panel.js'
+import {intlLocale} from '../../core/locale.js'
+import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {differenceText, waitingLabel} from './shift-views.js'
+import {approveClearance, correctCount, getShift, getShifts, nonCashMethods, standingCount, standingDifference, standingExpected} from './shift-store.js'
+import {round} from './order-math.js'
+
+const ROOT_CLASS = 'clearance-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const COUNT_LABELS = {opening: 'Opening count', closing: 'Closing count'}
+const METHOD_LABELS = {card: 'Card', wallet: 'E-wallet', credit: 'Credit receipt'}
+const RECEIVED_LABELS = {card: 'Card received', wallet: 'E-wallet received', credit: 'Credit receipts collected'}
+
+export function createClearance({t, locale, formatCurrency, formatDate = value => value, toast, trapFocus, releaseFocus}) {
+  const confirm = createConfirm()
+  const root = document.createElement('div')
+  root.className = ROOT_CLASS
+  root.innerHTML = `
+    <p class="sr-only" aria-live="polite" data-clearance-live></p>
+    <header data-clearance-head></header>
+    <div class="flex min-h-0 flex-1 flex-col gap-3" data-clearance-list></div>
+    <div data-clearance-dialog></div>`
+  const head = root.querySelector('[data-clearance-head]')
+  const list = root.querySelector('[data-clearance-list]')
+  const dialogHost = root.querySelector('[data-clearance-dialog]')
+  const live = root.querySelector('[data-clearance-live]')
+  const dialogShell = createDialogShell(t)
+
+  const state = {view: 'waiting', correcting: null, methodsFor: null}
+  let unsubscribeLocale = null
+  let mounted = false
+
+  const esc = value => escapeHtml(String(value ?? ''))
+  const tr = (key, values = {}) =>
+    Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
+  const money = value => formatCurrency(value)
+  const moment = time => {
+    const date = new Date(time)
+    return `${formatDate(date.toLocaleDateString('en-CA'))} ${date.toLocaleTimeString(intlLocale(locale.getLocale?.()), {hour: '2-digit', minute: '2-digit'})}`
+  }
+  const pointOf = shift => POS_POINTS.find(point => point.id === shift.pointId)
+  const pointName = shift => t(pointOf(shift).name)
+
+  const closedShifts = () => getShifts().filter(shift => shift.closedAt)
+  const waitingShifts = () => closedShifts().filter(shift => !shift.clearance).sort((first, second) => first.closedAt - second.closedAt)
+  const clearedShifts = () => closedShifts().filter(shift => shift.clearance).sort((first, second) => second.clearance.time - first.clearance.time)
+
+  function announce(message) {
+    live.textContent = ''
+    requestAnimationFrame(() => (live.textContent = message))
+  }
+
+  function headMarkup() {
+    const views = [
+      ['waiting', tr('Waiting ({count})', {count: waitingShifts().length})],
+      ['cleared', tr('Cleared ({count})', {count: clearedShifts().length})],
+    ]
+    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
+      <div class="l min-w-0 flex-[1_1_20rem]">
+        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Sales Clearance'))}</span></nav>
+        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Sales Clearance'))}</h1></div>
+      </div>
+      <div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5! [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Clearance status', views, current: state.view, dataAttr: 'data-clearance-views'})}</div>
+    </div>`
+  }
+
+  const fact = (label, value, {note = '', tone = 'text-ink'} = {}) =>
+    `<div class="min-w-0"><dt class="mb-0.5! text-small text-muted">${esc(t(label))}</dt><dd class="m-0! text-body font-semibold tabular-nums [overflow-wrap:anywhere] ${tone}">${esc(value)}${note ? `<span class="block text-small font-normal text-muted">${esc(note)}</span>` : ''}</dd></div>`
+
+  const was = (shift, count) =>
+    standingCount(shift, count) === shift[count].counted ? '' : tr('Cashier counted {amount}', {amount: money(shift[count].counted)})
+
+  const differenceTone = difference => (difference ? 'text-[color:var(--danger)]' : 'text-[var(--st-post-ink)]')
+
+  function notesMarkup(shift) {
+    const notes = [
+      ['Opening note', shift.opening.note],
+      ['Closing note', shift.closing.note],
+    ].filter(([, note]) => note)
+    const corrections = shift.corrections.map(entry =>
+      tr('{count} changed from {from} to {to} by {name} at {time}: {reason}', {
+        count: t(COUNT_LABELS[entry.count]),
+        from: money(entry.from),
+        to: money(entry.to),
+        name: entry.by,
+        time: moment(entry.time),
+        reason: entry.reason,
+      })
+    )
+    const movements = shift.movements.map(entry =>
+      tr(entry.type === 'in' ? 'Cash added: {amount} by {name} at {time}: {reason}' : 'Cash taken out: {amount} by {name} at {time}: {reason}', {
+        amount: money(entry.amount),
+        name: entry.by,
+        time: moment(entry.time),
+        reason: entry.reason === 'other' ? entry.note : [t(POS_CASH_REASONS[entry.type].find(option => option.id === entry.reason).label), entry.note].filter(Boolean).join(' · '),
+      })
+    )
+    const deferred = shift.deferredPaid.map(entry =>
+      tr('Return {number} paid later: {amount} by {name} at {time}', {number: entry.number, amount: money(entry.amount), name: entry.by, time: moment(entry.time)})
+    )
+    const list = (items, label) =>
+      items.length ? `<ul class="m-0 grid list-none gap-1 p-0" aria-label="${esc(t(label))}">${items.map(text => `<li>${esc(text)}</li>`).join('')}</ul>` : ''
+    if (!notes.length && !corrections.length && !movements.length && !deferred.length && !shift.transferred.length) return ''
+    return `<div class="grid gap-1 border-t border-line p-3 text-small text-muted [overflow-wrap:anywhere]">
+      ${notes.map(([label, note]) => `<p class="m-0"><strong class="font-semibold text-ink">${esc(t(label))}:</strong> <bdi>${esc(t(note))}</bdi></p>`).join('')}
+      ${shift.transferred.length ? `<p class="m-0">${esc(tr('Orders going to the next shift: {count}', {count: shift.transferred.length}))}</p>` : ''}
+      ${list(movements, 'Cash in and out')}
+      ${list(deferred, 'Returns paid later')}
+      ${list(corrections, 'Corrections')}
+    </div>`
+  }
+
+  // What the shift took by card, e-wallet and credit receipt. A cleared shift
+  // also shows what was received, any difference and its note.
+  function methodsMarkup(shift) {
+    const used = nonCashMethods(shift)
+    if (!used.length) return ''
+    const byMethod = shift.clearance?.byMethod
+    const facts = used
+      .map(method => {
+        const entry = byMethod?.[method]
+        const note = entry
+          ? [tr('Received {amount}', {amount: money(entry.received)}), differenceText(entry.difference, {t, tr, money}), entry.note].filter(Boolean).join(' · ')
+          : ''
+        return fact(METHOD_LABELS[method], money(shift.methods[method]), {note})
+      })
+      .join('')
+    return `<div class="border-t border-line p-3">
+      <h3 class="m-0 mb-2 text-small font-semibold text-ink">${esc(t('Other payment methods (expected)'))}</h3>
+      <dl class="m-0! grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">${facts}</dl>
+    </div>`
+  }
+
+  function footerMarkup(shift) {
+    if (shift.clearance)
+      return `<p class="m-0 text-small text-muted">${esc(tr('Cleared by {name} at {time}', {name: shift.clearance.by, time: moment(shift.clearance.time)}))}</p>`
+    const blocked = shift.pendingSync
+    const reasonId = `clearance-sync-${shift.id}`
+    const attributes = blocked ? ` disabled aria-describedby="${reasonId}"` : ''
+    const name = tr('{point}, shift closed {time}', {point: pointName(shift), time: moment(shift.closedAt)})
+    return `${blocked ? `<p class="m-0 text-small text-muted" id="${reasonId}">${esc(t('This shift has not synced yet. Clear it after the point is back online.'))}</p>` : ''}
+      <span class="ms-auto flex flex-wrap gap-2">
+        <button type="button" class="lbtn out ${TOUCH}" data-action="correct" data-id="${shift.id}" aria-label="${esc(`${t('Correct a count')}: ${name}`)}"${attributes}>${icon('i-edit', 14)}${esc(t('Correct a count'))}</button>
+        <button type="button" class="lbtn pri ${TOUCH}" data-action="approve" data-id="${shift.id}" aria-label="${esc(`${t('Approve clearance')}: ${name}`)}"${attributes}>${icon('i-check', 14)}${esc(t('Approve clearance'))}</button>
+      </span>`
+  }
+
+  function shiftCard(shift) {
+    const point = pointOf(shift)
+    const difference = standingDifference(shift)
+    const openingDifference = round(standingCount(shift, 'opening') - shift.opening.previous)
+    const status = shift.clearance
+      ? `<span class="badge ok">${esc(t('Cleared'))}</span>`
+      : `<span class="badge warn">${esc(t(shift.pendingSync ? 'Provisional' : 'Awaiting clearance'))}</span>`
+    const branch = t(POS_BRANCHES.find(entry => entry.id === point.branch).label)
+    return `<article class="flex flex-col rounded-lg border border-line bg-surface" role="listitem" data-shift="${shift.id}" data-point="${esc(shift.pointId)}">
+      <header class="flex flex-wrap items-start justify-between gap-3 border-b border-line p-3">
+        <div class="min-w-0">
+          <h2 class="m-0 flex flex-wrap items-center gap-2 text-heading font-semibold text-ink">${esc(pointName(shift))}${status}</h2>
+          <p class="m-0 text-small text-muted">${esc(branch)} · <bdi>${esc(shift.cashier)}</bdi></p>
+        </div>
+        <div class="text-small text-muted">
+          <p class="m-0">${esc(tr('Opened {time}', {time: moment(shift.openedAt)}))}</p>
+          <p class="m-0">${esc(tr('Closed {time}', {time: moment(shift.closedAt)}))}</p>
+          ${shift.clearance ? '' : `<p class="m-0 font-semibold text-ink">${esc(waitingLabel(shift.closedAt, {t, tr}))}</p>`}
+        </div>
+      </header>
+      <dl class="m-0! grid grid-cols-2 gap-3 p-3 md:grid-cols-3 xl:grid-cols-6">
+        ${fact('Opening count', money(standingCount(shift, 'opening')), {note: was(shift, 'opening') || (openingDifference ? differenceText(openingDifference, {t, tr, money}) : '')})}
+        ${fact('Cash received', money(shift.cashIn))}
+        ${fact('Cash refunded', money(shift.cashOut))}
+        ${shift.movedIn ? fact('Cash added', money(shift.movedIn)) : ''}
+        ${shift.movedOut ? fact('Cash taken out', money(shift.movedOut)) : ''}
+        ${fact('Expected', money(standingExpected(shift)))}
+        ${fact('Counted', money(standingCount(shift)), {note: was(shift, 'closing')})}
+        ${fact('Difference', differenceText(difference, {t, tr, money}), {tone: differenceTone(difference)})}
+      </dl>
+      ${methodsMarkup(shift)}
+      ${notesMarkup(shift)}
+      <footer class="mt-auto flex flex-wrap items-center gap-3 border-t border-line p-3">${footerMarkup(shift)}</footer>
+    </article>`
+  }
+
+  function listMarkup() {
+    const waiting = state.view === 'waiting'
+    const shifts = waiting ? waitingShifts() : clearedShifts()
+    if (!shifts.length)
+      return waiting
+        ? emptyState({iconName: 'i-check', title: 'Nothing is waiting for clearance', body: 'Closed shifts appear here, oldest first.'})
+        : emptyState({iconName: 'i-clock', title: 'No cleared shifts yet'})
+    return `<div class="grid gap-3" role="list" aria-label="${esc(t(waiting ? 'Shifts waiting for clearance' : 'Cleared shifts'))}">${shifts.map(shiftCard).join('')}</div>`
+  }
+
+  function render() {
+    head.innerHTML = headMarkup()
+    list.innerHTML = listMarkup()
+  }
+
+  function correctionMarkup() {
+    const shift = getShift(state.correcting.id)
+    const options = Object.entries(COUNT_LABELS).map(([count, label]) => [count, `${t(label)} (${money(standingCount(shift, count))})`])
+    return dialogShell({
+      title: esc(t('Correct a count')),
+      subtitle: esc(`${pointName(shift)} · ${shift.cashier}`),
+      body: `${field({id: 'clearance-count', label: 'Count to correct', control: selectInput({id: 'clearance-count', value: state.correcting.count, options})})}
+        ${field({id: 'clearance-amount', label: 'Correct amount', required: true, control: textInput({id: 'clearance-amount', required: true, extra: {inputmode: 'decimal', dir: 'ltr', autocomplete: 'off'}})})}
+        ${field({id: 'clearance-reason', label: 'Reason for the correction', required: true, control: textarea({id: 'clearance-reason', rows: 2})})}
+        <p class="m-0 text-body text-muted">${esc(t('The cashier’s count stays on record, with your name and the time of the change.'))}</p>`,
+      footer: `<span class="ms-auto flex flex-wrap gap-2"><button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Cancel'))}</button><button type="button" class="lbtn pri ${TOUCH}" data-action="save-correction">${esc(t('Save correction'))}</button></span>`,
+    })
+  }
+
+  function openCorrection(id) {
+    state.correcting = {id, count: 'closing'}
+    dialogHost.innerHTML = correctionMarkup()
+    trapFocus?.(dialogHost.querySelector('.dlg'))
+    dialogHost.querySelector('#clearance-amount').focus()
+  }
+
+  function closeDialog() {
+    if (!state.correcting && !state.methodsFor) return
+    state.correcting = null
+    state.methodsFor = null
+    dialogHost.innerHTML = ''
+    releaseFocus?.()
+  }
+
+  function saveCorrection() {
+    const {id} = state.correcting
+    const shift = getShift(id)
+    const value = selector => dialogHost.querySelector(selector).value.trim()
+    const count = value('#clearance-count')
+    const amount = value('#clearance-amount')
+    const reason = value('#clearance-reason')
+    const amountError = !/^\d+(\.\d{1,2})?$/.test(amount)
+      ? 'Enter an amount, with up to two decimals.'
+      : Number(amount) === standingCount(shift, count)
+        ? 'This is already the recorded amount.'
+        : ''
+    const reasonError = reason ? '' : 'Enter the reason.'
+    setFieldError(dialogHost, 'clearance-amount', amountError)
+    setFieldError(dialogHost, 'clearance-reason', reasonError)
+    if (amountError || reasonError) return dialogHost.querySelector(amountError ? '#clearance-amount' : '#clearance-reason').focus()
+    if (!correctCount(id, {count, counted: Number(amount), reason, by: POS_CURRENT_CASHIER})) return
+    closeDialog()
+    render()
+    toast({tone: 'ok', title: 'Count corrected', body: pointName(shift)})
+    list.querySelector(`[data-action="approve"][data-id="${id}"]`)?.focus()
+  }
+
+  function openMethodsDialog(id) {
+    state.methodsFor = {id}
+    dialogHost.innerHTML = methodsDialogMarkup()
+    trapFocus?.(dialogHost.querySelector('.dlg'))
+    const first = dialogHost.querySelector('[id^="clearance-received-"]')
+    first.focus()
+    first.select()
+    syncMethods()
+  }
+
+  function methodsDialogMarkup() {
+    const shift = getShift(state.methodsFor.id)
+    const rows = nonCashMethods(shift)
+      .map(
+        method => `<div class="grid gap-2 rounded-md border border-line p-3" data-method="${method}">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <strong class="text-body font-semibold text-ink">${esc(t(METHOD_LABELS[method]))}</strong>
+            <span class="text-small text-muted tabular-nums">${esc(tr('Expected {amount}', {amount: money(shift.methods[method])}))}</span>
+          </div>
+          ${field({id: `clearance-received-${method}`, label: RECEIVED_LABELS[method], required: true, control: textInput({id: `clearance-received-${method}`, value: String(shift.methods[method]), required: true, extra: {inputmode: 'decimal', dir: 'ltr', autocomplete: 'off'}})})}
+          <p class="m-0 text-small tabular-nums" data-method-difference="${method}"></p>
+          <div data-method-note="${method}" hidden>${field({id: `clearance-note-${method}`, label: 'Note on the difference', required: true, control: textarea({id: `clearance-note-${method}`, rows: 2})})}</div>
+        </div>`
+      )
+      .join('')
+    return dialogShell({
+      title: esc(t('Approve this clearance?')),
+      subtitle: esc(`${pointName(shift)} · ${shift.cashier}`),
+      body: `<p class="m-0 text-body text-muted">${esc(
+        tr('Cash: counted {counted}, expected {expected} ({difference}).', {
+          counted: money(standingCount(shift)),
+          expected: money(standingExpected(shift)),
+          difference: differenceText(standingDifference(shift), {t, tr, money}),
+        })
+      )}</p>
+        ${rows}
+        <p class="m-0 text-body text-muted">${esc(t('Enter what the machine, the provider or the receipts show. A cleared shift cannot be changed.'))}</p>`,
+      footer: `<span class="ms-auto flex flex-wrap gap-2"><button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Cancel'))}</button><button type="button" class="lbtn pri ${TOUCH}" data-action="save-methods">${esc(t('Approve clearance'))}</button></span>`,
+    })
+  }
+
+  const amountPattern = /^\d+(\.\d{1,2})?$/
+
+  // Shows the difference under each field as it is typed, and asks for a
+  // note only where there is one.
+  function syncMethods() {
+    const shift = getShift(state.methodsFor.id)
+    for (const method of nonCashMethods(shift)) {
+      const raw = dialogHost.querySelector(`#clearance-received-${method}`).value.trim()
+      const valid = amountPattern.test(raw)
+      const difference = valid ? round(Number(raw) - shift.methods[method]) : 0
+      const line = dialogHost.querySelector(`[data-method-difference="${method}"]`)
+      line.textContent = valid ? differenceText(difference, {t, tr, money}) : ''
+      line.className = `m-0 text-small tabular-nums ${differenceTone(difference)}`
+      dialogHost.querySelector(`[data-method-note="${method}"]`).hidden = !difference
+    }
+  }
+
+  function saveMethods() {
+    const {id} = state.methodsFor
+    const shift = getShift(id)
+    const received = {}
+    let invalid = null
+    for (const method of nonCashMethods(shift)) {
+      const input = dialogHost.querySelector(`#clearance-received-${method}`)
+      const noteInput = dialogHost.querySelector(`#clearance-note-${method}`)
+      const raw = input.value.trim()
+      const amountError = amountPattern.test(raw) ? '' : 'Enter an amount, with up to two decimals.'
+      const difference = amountError ? 0 : round(Number(raw) - shift.methods[method])
+      const noteError = difference && !noteInput.value.trim() ? 'Say why it differs.' : ''
+      setFieldError(dialogHost, input.id, amountError)
+      setFieldError(dialogHost, noteInput.id, noteError)
+      if (!invalid && (amountError || noteError)) invalid = amountError ? input : noteInput
+      received[method] = {received: Number(raw), note: noteInput.value}
+    }
+    if (invalid) return invalid.focus()
+    if (!approveClearance(id, {by: POS_CURRENT_CASHIER, received})) return
+    closeDialog()
+    render()
+    announce(tr('Shift cleared at {point}', {point: pointName(shift)}))
+    toast({tone: 'ok', title: 'Shift cleared', body: pointName(shift)})
+    ;(list.querySelector('[data-action="approve"]:not(:disabled)') || head.querySelector('[aria-pressed="true"]'))?.focus()
+  }
+
+  async function approve(id) {
+    const shift = getShift(id)
+    if (nonCashMethods(shift).length) return openMethodsDialog(id)
+    const difference = standingDifference(shift)
+    const confirmed = await confirm({
+      title: 'Approve this clearance?',
+      body: tr('{point}: counted {counted}, expected {expected} ({difference}). A cleared shift cannot be changed.', {
+        point: pointName(shift),
+        counted: money(standingCount(shift)),
+        expected: money(standingExpected(shift)),
+        difference: differenceText(difference, {t, tr, money}),
+      }),
+      confirmLabel: 'Approve clearance',
+      cancelLabel: 'Cancel',
+    })
+    if (!confirmed || !approveClearance(id, {by: POS_CURRENT_CASHIER})) return
+    render()
+    announce(tr('Shift cleared at {point}', {point: pointName(shift)}))
+    toast({tone: 'ok', title: 'Shift cleared', body: pointName(shift)})
+    ;(list.querySelector('[data-action="approve"]:not(:disabled)') || head.querySelector('[aria-pressed="true"]'))?.focus()
+  }
+
+  root.addEventListener('click', event => {
+    if (event.target.matches('[data-pos-dialog-scrim]')) return closeDialog()
+    const segment = event.target.closest('[data-clearance-views] button')
+    if (segment) {
+      state.view = segment.dataset.value
+      render()
+      return head.querySelector(`[data-value="${state.view}"]`).focus()
+    }
+    const control = event.target.closest('[data-action]')
+    if (!control) return
+    const {action, id} = control.dataset
+    if (action === 'dialog-close') return closeDialog()
+    if (action === 'save-correction') return saveCorrection()
+    if (action === 'save-methods') return saveMethods()
+    if (action === 'correct') return openCorrection(Number(id))
+    if (action === 'approve') return approve(Number(id))
+  })
+  root.addEventListener('input', event => {
+    const {id} = event.target
+    if (['clearance-amount', 'clearance-reason'].includes(id) || /^clearance-(received|note)-/.test(id)) setFieldError(dialogHost, id, '')
+    if (id.startsWith('clearance-received-')) syncMethods()
+  })
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return
+    if (event.target.id.startsWith('clearance-received-')) {
+      event.preventDefault()
+      return saveMethods()
+    }
+    if (event.target.id !== 'clearance-amount') return
+    event.preventDefault()
+    saveCorrection()
+  })
+
+  function deactivate() {
+    if (!mounted) return
+    closeDialog()
+    unsubscribeLocale?.()
+    unsubscribeLocale = null
+    mounted = false
+    root.remove()
+  }
+
+  return {
+    id: 'pos-clearance',
+    get roots() {
+      return mounted ? [root] : []
+    },
+    activate() {
+      if (!root.isConnected) document.querySelector('.page-content').append(root)
+      root.hidden = false
+      mounted = true
+      unsubscribeLocale ??= locale.subscribe(() => {
+        closeDialog()
+        render()
+      })
+      render()
+    },
+    deactivate,
+    dispose: deactivate,
+  }
+}

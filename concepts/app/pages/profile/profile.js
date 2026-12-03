@@ -67,7 +67,7 @@ function readSavedFields(storage, storageKey, editableFields) {
   }
 }
 
-export function createProfile({root, encodeHtml, currentUser, employeeDetails, contactDetails, loginLogRows, activityRows = [], storage, toast, trapFocus, releaseFocus, syncAppearanceControls, bindAppearanceSection, languageControls, applyDataI18n, onSectionChange}) {
+export function createProfile({root, encodeHtml, currentUser, employeeDetails, contactDetails, loginLogRows, activityRows = [], storage, toast, trapFocus, releaseFocus, pinStore, syncAppearanceControls, bindAppearanceSection, languageControls, applyDataI18n, onSectionChange}) {
   const navMount = root.querySelector('#profile-scroll-nav-mount')
   const contentMount = root.querySelector('#profile-scroll-content')
   const canvas = root.querySelector('#profile-canvas')
@@ -166,7 +166,7 @@ export function createProfile({root, encodeHtml, currentUser, employeeDetails, c
     // Dialogs live outside the rendered sections. Bind their shared forms
     // once, including when authentication refreshes the Profile identity.
     if (!securityDialogs) {
-      securityDialogs = createSecurityDialogs({trapFocus, releaseFocus, toast})
+      securityDialogs = createSecurityDialogs({trapFocus, releaseFocus, toast, pinStore})
       securityDialogs.bind()
     }
     document.querySelector('[data-profile-open-change-password]').addEventListener('click', () => securityDialogs.openChangePassword())

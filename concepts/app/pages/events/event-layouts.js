@@ -1,4 +1,4 @@
-import {uiLocale} from '../../core/locale.js'
+import {intlLocale, uiLocale} from '../../core/locale.js'
 import {escapeHtml as html, icon} from '../../components/collab/fields.js'
 import {monthGridDays, parseLocal, formatMonthTitle, formatTime} from '../../core/collab-dates.js'
 
@@ -6,7 +6,7 @@ const {t} = uiLocale
 export const EVENT_CATEGORIES = [['general', 'General'], ['company', 'Company'], ['customer', 'Customer'], ['sales', 'Sales']]
 export const eventCategory = event => EVENT_CATEGORIES.find(([id]) => id === event.category) || EVENT_CATEGORIES[0]
 export const eventDate = (day, options = {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}) =>
-  parseLocal(day.slice(0, 10)).toLocaleDateString(uiLocale.getLocale() === 'ar' ? 'ar-EG' : 'en-GB', options)
+  parseLocal(day.slice(0, 10)).toLocaleDateString(intlLocale(uiLocale.getLocale()), options)
 
 export const coversEventDay = (event, day) => event.start.slice(0, 10) <= day &&
   (event.allDay ? event.end.slice(0, 10) >= day : event.end > `${day}T00:00`)

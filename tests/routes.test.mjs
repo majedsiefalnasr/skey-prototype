@@ -86,12 +86,17 @@ test('routes: help-screens collaboration paths', () => {
 })
 
 test('routes: format round-trips parse for every routed path', () => {
-  assert.equal(ROUTE_PATHS.length, 52)
+  assert.equal(ROUTE_PATHS.length, 58)
   for (const route of ROUTE_PATHS) {
     const parsed = parse(route)
     assert.notEqual(parsed, null, `${route} must parse`)
     assert.equal(format(parsed.id, parsed.data), route, `${route} must round-trip`)
   }
+})
+
+test('routes: pos kitchen path', () => {
+  assert.deepEqual(parse('/pos-system-management/kitchen'), {id: 'kitchen', data: {}})
+  assert.equal(format('kitchen'), '/pos-system-management/kitchen')
 })
 
 test('routes: format returns null for unrouted views and drops invalid sections', () => {
