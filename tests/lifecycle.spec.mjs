@@ -92,6 +92,10 @@ test.describe('customer record lifecycle', () => {
     await openCustomerRecordInMode(page, 'create');
     await page.locator('.phead [data-customer-action="save"]').click();
     await expect(page.locator('.customer-field-error').first()).toBeVisible();
+    const customerName = page.locator('[data-customer-field="customerName"]');
+    await expect(customerName).toHaveAttribute('aria-invalid', 'true');
+    await customerName.fill('Acme');
+    await expect(customerName).not.toHaveAttribute('aria-invalid');
     // Still on the record — a validation failure must not navigate away or throw.
     await expect(page.locator('#customer-record-chrome')).toBeVisible();
   });
