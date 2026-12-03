@@ -2297,8 +2297,9 @@
   body.density-compact .rec-card {
     margin-bottom: var(--ds-space-075);
   }
-  body.density-compact .rec-field label {
-    margin-bottom: var(--ds-space-0);
+  body.density-compact .rec-field label,
+  body.density-compact .customer-overlay :where(label.rec-field:not(.customer-dialog-toggle) > span:first-child) {
+    margin-bottom: var(--ds-space-025);
     font-size: 12px;
   }
   body.density-compact .rec-field input,
@@ -3724,10 +3725,14 @@
     padding-top: var(--ds-space-050);
   }
   /* Record field base (#85). Every .rec-field keeps its label above the control with
-     these values; density, input-style and context rules further down adjust them. */
-  .rec-field label {
+     these values; density, input-style and context rules further down adjust them.
+     The label gap is the ADS 4px (#89). In dialogs a label.rec-field wraps its control,
+     so its first span is the label; :where() keeps that selector weak enough for the
+     Floating and Inline label rules in customers.css to win. */
+  .rec-field label,
+  .customer-overlay :where(label.rec-field:not(.customer-dialog-toggle) > span:first-child) {
     display: block;
-    margin-bottom: var(--ds-space-025);
+    margin-bottom: var(--ds-space-050);
     font-size: 0.75rem;
     line-height: 1rem;
     color: var(--muted);

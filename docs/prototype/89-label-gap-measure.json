@@ -1,0 +1,1171 @@
+{
+  "ticket": 89,
+  "measured": "2026-12-03, Chromium, 390 and 1440 by 900px, LTR and RTL, Default and Compact density, Standard input style",
+  "gap": "px from the label box bottom to the control top; label = label element, wrap = first span of a label.rec-field",
+  "summary": {
+    "states": 56,
+    "errors": 0,
+    "newScroll": [
+      {
+        "width": 1440,
+        "direction": "ltr",
+        "density": "compact",
+        "state": "invoice-record",
+        "overflowAfter": {
+          "div.nc2-rail-scroll.flex": 8,
+          "div.page-content.flex": 2
+        }
+      },
+      {
+        "width": 1440,
+        "direction": "rtl",
+        "density": "compact",
+        "state": "invoice-record",
+        "overflowAfter": {
+          "div.nc2-rail-scroll.flex": 8,
+          "div.page-content.flex": 2
+        }
+      }
+    ]
+  },
+  "rows": [
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:2": 10
+      },
+      "gapsAfter": {
+        "label:4": 10
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 293
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 313
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:2": 6
+      },
+      "gapsAfter": {
+        "label:4": 6
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 1001
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 1013
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:2": 66
+      },
+      "gapsAfter": {
+        "label:4": 66
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 5476
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 5608
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:2": 7
+      },
+      "gapsAfter": {
+        "label:4": 7
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 21
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 35
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:2": 27
+      },
+      "gapsAfter": {
+        "label:4": 27
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 1694
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 1748
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:4": 68,
+        "wrap:4": 24
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 5476,
+        "div.customer-unit-drawer-body.[flex:1]": 866
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 5608,
+        "div.customer-unit-drawer-body.[flex:1]": 906
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "default",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:2": 89
+      },
+      "gapsAfter": {
+        "label:4": 89
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 5476,
+        "div.dbody.min-h-0": 1994
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 5608,
+        "div.dbody.min-h-0": 2040
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:0": 10
+      },
+      "gapsAfter": {
+        "label:2": 10
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 87
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 107
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:0": 6
+      },
+      "gapsAfter": {
+        "label:2": 6
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 643
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 655
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:0": 66
+      },
+      "gapsAfter": {
+        "label:2": 66
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 4670
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 4802
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:0": 7
+      },
+      "gapsAfter": {
+        "label:2": 7
+      },
+      "overflowBefore": {},
+      "overflowAfter": {}
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:0": 27
+      },
+      "gapsAfter": {
+        "label:2": 27
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 1278
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 1332
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:0": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 4670,
+        "div.customer-unit-drawer-body.[flex:1]": 726
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 4802,
+        "div.customer-unit-drawer-body.[flex:1]": 730
+      }
+    },
+    {
+      "width": 390,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:0": 89
+      },
+      "gapsAfter": {
+        "label:2": 89
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 4670,
+        "div.dbody.min-h-0": 1713
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 4802,
+        "div.dbody.min-h-0": 1759
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:2": 10
+      },
+      "gapsAfter": {
+        "label:4": 10
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 273
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 293
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:2": 6
+      },
+      "gapsAfter": {
+        "label:4": 6
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 962
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 974
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:2": 66
+      },
+      "gapsAfter": {
+        "label:4": 66
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 5436
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 5568
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:2": 7
+      },
+      "gapsAfter": {
+        "label:4": 7
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 21
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 35
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:2": 27
+      },
+      "gapsAfter": {
+        "label:4": 27
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 1694
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 1748
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:4": 68,
+        "wrap:4": 24
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 5436,
+        "div.customer-unit-drawer-body.[flex:1]": 866
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 5568,
+        "div.customer-unit-drawer-body.[flex:1]": 906
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "default",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:2": 89
+      },
+      "gapsAfter": {
+        "label:4": 89
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 5436,
+        "div.dbody.min-h-0": 1976
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 5568,
+        "div.dbody.min-h-0": 2022
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:0": 10
+      },
+      "gapsAfter": {
+        "label:2": 10
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 87
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 107
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:0": 6
+      },
+      "gapsAfter": {
+        "label:2": 6
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 625
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 637
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:0": 66
+      },
+      "gapsAfter": {
+        "label:2": 66
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 4630
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 4762
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:0": 7
+      },
+      "gapsAfter": {
+        "label:2": 7
+      },
+      "overflowBefore": {},
+      "overflowAfter": {}
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:0": 27
+      },
+      "gapsAfter": {
+        "label:2": 27
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 1278
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 1332
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:0": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 4630,
+        "div.customer-unit-drawer-body.[flex:1]": 726
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 4762,
+        "div.customer-unit-drawer-body.[flex:1]": 730
+      }
+    },
+    {
+      "width": 390,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:0": 89
+      },
+      "gapsAfter": {
+        "label:2": 89
+      },
+      "overflowBefore": {
+        "div.page-content.flex": 4630,
+        "div.dbody.min-h-0": 1695
+      },
+      "overflowAfter": {
+        "div.page-content.flex": 4762,
+        "div.dbody.min-h-0": 1741
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:2": 10
+      },
+      "gapsAfter": {
+        "label:4": 10
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:2": 6
+      },
+      "gapsAfter": {
+        "label:4": 6
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 255
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 259
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:2": 66
+      },
+      "gapsAfter": {
+        "label:4": 66
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2884
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2956
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:2": 7
+      },
+      "gapsAfter": {
+        "label:4": 7
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:2": 27
+      },
+      "gapsAfter": {
+        "label:4": 27
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 913
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 957
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:4": 68,
+        "wrap:4": 24
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2884,
+        "div.customer-unit-drawer-body.[flex:1]": 27
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2956,
+        "div.customer-unit-drawer-body.[flex:1]": 45
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "default",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:2": 89
+      },
+      "gapsAfter": {
+        "label:4": 89
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2884,
+        "div.dbody.min-h-0": 926
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2956,
+        "div.dbody.min-h-0": 942
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:0": 10
+      },
+      "gapsAfter": {
+        "label:2": 10
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:0": 6
+      },
+      "gapsAfter": {
+        "label:2": 6
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 2
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:0": 66
+      },
+      "gapsAfter": {
+        "label:2": 66
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1845
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1887
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:0": 7
+      },
+      "gapsAfter": {
+        "label:2": 7
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:0": 27
+      },
+      "gapsAfter": {
+        "label:2": 27
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 174
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 202
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:0": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1845
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1887
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "ltr",
+      "density": "compact",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:0": 89
+      },
+      "gapsAfter": {
+        "label:2": 89
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1845,
+        "div.dbody.min-h-0": 786
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1887,
+        "div.dbody.min-h-0": 802
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:2": 10
+      },
+      "gapsAfter": {
+        "label:4": 10
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:2": 6
+      },
+      "gapsAfter": {
+        "label:4": 6
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 251
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 255
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:2": 66
+      },
+      "gapsAfter": {
+        "label:4": 66
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2884
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2956
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:2": 7
+      },
+      "gapsAfter": {
+        "label:4": 7
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:2": 27
+      },
+      "gapsAfter": {
+        "label:4": 27
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 913
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 957
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:4": 68,
+        "wrap:4": 24
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2884,
+        "div.customer-unit-drawer-body.[flex:1]": 27
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2956,
+        "div.customer-unit-drawer-body.[flex:1]": 45
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "default",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:2": 89
+      },
+      "gapsAfter": {
+        "label:4": 89
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2884,
+        "div.dbody.min-h-0": 926
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 172,
+        "div.page-content.flex": 2956,
+        "div.dbody.min-h-0": 942
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "profile",
+      "fields": 10,
+      "gapsBefore": {
+        "label:0": 10
+      },
+      "gapsAfter": {
+        "label:2": 10
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "invoice-record",
+      "fields": 6,
+      "gapsBefore": {
+        "label:0": 6
+      },
+      "gapsAfter": {
+        "label:2": 6
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 2
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "customer-record",
+      "fields": 66,
+      "gapsBefore": {
+        "label:0": 66
+      },
+      "gapsAfter": {
+        "label:2": 66
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1845
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1887
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "geo-record",
+      "fields": 7,
+      "gapsBefore": {
+        "label:0": 7
+      },
+      "gapsAfter": {
+        "label:2": 7
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "people-new",
+      "fields": 27,
+      "gapsBefore": {
+        "label:0": 27
+      },
+      "gapsAfter": {
+        "label:2": 27
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 174
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 202
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "add-location-dialog",
+      "fields": 92,
+      "gapsBefore": {
+        "label:0": 68,
+        "wrap:2": 24
+      },
+      "gapsAfter": {
+        "label:2": 68,
+        "wrap:2": 24
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1845
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1887
+      }
+    },
+    {
+      "width": 1440,
+      "direction": "rtl",
+      "density": "compact",
+      "state": "contact-dialog",
+      "fields": 89,
+      "gapsBefore": {
+        "label:0": 89
+      },
+      "gapsAfter": {
+        "label:2": 89
+      },
+      "overflowBefore": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1845,
+        "div.dbody.min-h-0": 786
+      },
+      "overflowAfter": {
+        "div.nc2-rail-scroll.flex": 8,
+        "div.page-content.flex": 1887,
+        "div.dbody.min-h-0": 802
+      }
+    }
+  ]
+}
