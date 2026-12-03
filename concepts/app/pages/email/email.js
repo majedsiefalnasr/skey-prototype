@@ -181,7 +181,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
      same sizes side by side. `ef-lbl` / `ef-act` are the pieces the collapsed
      rail hides; see the `.email-folders` rules in styles/tailwind/email.css. */
   const EF_ROW_CLASS =
-    'ef-row relative inline-flex h-9 min-w-[calc(var(--rail-w)-12px)] items-center gap-2 rounded-md border-0 bg-transparent ps-3 pe-2 text-start text-body text-muted hover:bg-[var(--hover-overlay)] aria-[current=true]:bg-[var(--accent-soft)] aria-[current=true]:text-accent focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]'
+    'ef-row relative inline-flex h-9 min-w-[calc(var(--rail-w)-12px)] items-center gap-2 rounded-md border-0 bg-transparent ps-3 pe-2 text-start text-body text-muted hover:bg-[var(--hover-overlay)] aria-[current=true]:bg-[var(--accent-soft)] aria-[current=true]:text-accent-selected-ink focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]'
   const EF_SEPARATOR_CLASS = 'ef-sep ms-2 my-1 h-px w-6 flex-none bg-line'
   const FOLDER_ICON_BTN_CLASS =
     'grid size-6 flex-none place-items-center rounded-md border-0 bg-transparent text-muted opacity-60 hover:bg-[var(--hover-overlay)] hover:text-ink hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]'

@@ -129,6 +129,16 @@ test.describe('shifts at the point of sale', () => {
     await expect(dialog(page)).toContainText('Transferred by')
   })
 
+  test('closing the close dialog without counting returns focus to Close shift', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'a physical keyboard')
+    await openPoints(page)
+    await page.locator('[data-fk="close-mine"]').click()
+    await expect(dialog(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page.locator('[data-fk="close-mine"]')).toBeFocused()
+  })
+
   test('a taken payment can be removed, a card one only after the machine cancelled it', async ({page}) => {
     await openPoints(page)
     await openPayment(page)

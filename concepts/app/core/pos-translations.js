@@ -544,7 +544,6 @@ export const POS_AR = {
   'Order #{number} reset to pending': 'أُعيد الطلب رقم #{number} لقيد الانتظار',
   'Kitchen note: {note}': 'ملاحظة للمطبخ: {note}',
   '{count} guests': 'الضيوف: {count}',
-  '{count} items': '{count} صنف',
   'Total: {total}': 'الإجمالي: {total}',
   'Items for order #{number}': 'أصناف الطلب رقم #{number}',
   'Quantity of {item}': 'كمية {item}',

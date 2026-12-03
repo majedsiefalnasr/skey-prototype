@@ -163,7 +163,7 @@ const GUESTS = Array.from({length: 12}, (_, index) => String(index + 1))
 const PANEL = 'rounded-lg border border-line bg-surface'
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
-const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
+const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
 const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-scale-x-100"><use href="#i-prev"/></svg>'
 const ORDER_STATUS_FILTERS = [
   {id: 'all', label: 'All orders'},
@@ -295,6 +295,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const searchFocus = () => (touchActive() ? null : 'pos-item-search')
   const clock = time =>
     new Date(time).toLocaleTimeString(intlLocale(locale.getLocale?.()), {hour: '2-digit', minute: '2-digit'})
+  const shiftClock = hhmm => {
+    const [hours, minutes] = hhmm.split(':').map(Number)
+    return clock(new Date().setHours(hours, minutes, 0, 0))
+  }
   const isoDay = time => new Date(time).toLocaleDateString('en-CA')
   const dialogShell = createDialogShell(t)
   const shiftViews = createShiftViews({t, tr, esc, money, dialogShell, touch: touchActive})
@@ -811,7 +815,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     closeDialog()
     if (!['open-shift', 'close-shift'].includes(dialog?.kind) || state.screen !== 'points') return
     render()
-    root.querySelector(`.lbtn[data-list-open-record="${CSS.escape(dialog.pointId)}"]`)?.focus()
+    const closeButton = dialog.kind === 'close-shift' && root.querySelector(`[data-action="close-shift"][data-id="${CSS.escape(dialog.pointId)}"]`)
+    ;(closeButton || root.querySelector(`.lbtn[data-list-open-record="${CSS.escape(dialog.pointId)}"]`))?.focus()
   }
 
   function openMenu() {
@@ -1811,7 +1816,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const selling = state.screen !== 'points' && pointById(state.pointId)
     const section = (label, value) =>
       `<div class="flex min-w-0 flex-col"><span class="text-caption text-muted${selling ? ' max-sm:sr-only' : ''}">${esc(t(label))}</span><span class="truncate text-body font-semibold text-ink">${value}</span></div>`
-    const shift = point?.shiftStart ? tr('Since {time}', {time: point.shiftStart}) : '—'
+    const shift = point?.shiftStart ? tr('Since {time}', {time: shiftClock(point.shiftStart)}) : '—'
     const heldCount = selling ? pointHeld().length : 0
     const waiting = point?.unsynced || 0
     const connection = state.offline
@@ -1926,7 +1931,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           <span class="grid size-10 flex-none place-items-center rounded-full bg-surface text-accent">${icon('i-clock', 18)}</span>
           <div class="min-w-0 flex-1">
             <h2 class="m-0 text-body font-semibold text-ink" id="pos-continue-title">${esc(tr(closing ? 'Finish closing {point}' : 'Continue at {point}', {point: t(mine.name)}))}</h2>
-            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : tr('Your shift since {time}', {time: mine.shiftStart}))}</p>
+            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : tr('Your shift since {time}', {time: shiftClock(mine.shiftStart)}))}</p>
           </div>
           <div class="flex flex-wrap gap-3 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
             ${closing ? '' : `<button type="button" class="lbtn out ${TOUCH}" data-action="close-shift" data-id="${esc(mine.id)}" data-fk="close-mine">${esc(t('Close shift'))}</button>`}
@@ -2481,8 +2486,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         <h2 class="m-0 text-heading font-semibold text-ink" id="pos-bill-title">${esc(current.returnOf ? returnTitle(current) : tr('Order #{number}', {number: current.number}))}</h2>
         <span class="text-small text-muted">${esc(clock(current.time))}</span>
       </div>
-      <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3 sm:grid-cols-4">${facts
-        .map(([label, value, {ltr, wide} = {}]) => `<div class="min-w-0${wide ? ' col-span-full' : ''}"><dt class="text-small text-muted">${esc(label)}</dt><dd class="m-0 ${wide ? '[overflow-wrap:anywhere]' : 'truncate'} text-body font-semibold text-ink">${ltr ? `<bdi dir="ltr">${esc(value)}</bdi>` : esc(value)}</dd></div>`)
+      <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3 sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]">${facts
+        .map(([label, value, {ltr, wide} = {}]) => `<div class="min-w-0${wide ? ' col-span-full' : ''}"><dt class="text-small text-muted">${esc(label)}</dt><dd class="m-0 [overflow-wrap:anywhere] text-body font-semibold text-ink">${ltr ? `<bdi dir="ltr">${esc(value)}</bdi>` : esc(value)}</dd></div>`)
         .join('')}</dl>
       <ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${(current.returned || [])
         .map(line => {
@@ -3263,6 +3268,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     items.scrollTop = 0
   }
 
+  // Enter takes the payment from the amount box or from no control at all. On
+  // a link, a menu or a select it does that control's own job, so the skip
+  // link and the breadcrumb never end a sale.
+  const takesOnEnter = target => !target.closest('a, button, summary, select, textarea')
+
   // A cash movement takes the physical keyboard like a count does.
   function cashKey(event) {
     if (!event.target.matches('input:not([type=radio]), textarea') && (/^[0-9.]$/.test(event.key) || event.key === 'Backspace')) {
@@ -3307,7 +3317,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       state.payment = null
       return render({focus: 'pay'})
     }
-    if (event.key !== 'F12' && !(event.key === 'Enter' && !event.target.matches('button'))) return
+    if (event.key !== 'F12' && !(event.key === 'Enter' && takesOnEnter(event.target))) return
     event.preventDefault()
     takePaymentNow()
     redraw()
@@ -3431,7 +3441,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         state.payment = null
         return render({focus: 'pay'})
       }
-      if (event.key === 'F12' || (event.key === 'Enter' && !event.target.matches('button'))) {
+      if (event.key === 'F12' || (event.key === 'Enter' && takesOnEnter(event.target))) {
         event.preventDefault()
         completeRefund()
         render({focus: 'pos-pay-take'})
@@ -3442,7 +3452,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (typingAmount && state.payment.fresh && /^[0-9٠-٩.٫]$/.test(event.key) && !event.ctrlKey && !event.metaKey) return event.target.select()
     if (!typingAmount && (/^[0-9]$/.test(event.key) || event.key === '.')) pressKey(event.key)
     else if (!typingAmount && event.key === 'Backspace') pressKey('back')
-    else if (event.key === 'Enter' && !event.target.matches('button')) takePaymentNow()
+    else if (event.key === 'Enter' && takesOnEnter(event.target)) takePaymentNow()
     else if (event.key === 'F12') takePaymentNow()
     else if (event.key === 'Escape' && !state.payment.payments.length) {
       state.screen = 'order'

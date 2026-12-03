@@ -402,7 +402,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         <div class="r flex flex-wrap items-center gap-3 [.d1_.phead_&]:mt-1.5!">
           <div class="flex flex-wrap items-center gap-2">
             ${['all', 'pending', 'preparing', 'ready'].map(f => `
-              <button type="button" class="ibtn gap-2 whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
+              <button type="button" class="ibtn gap-2 whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent-selected-ink" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
                 ${esc(t({all: 'All', pending: 'Pending', preparing: 'Preparing', ready: 'Ready'}[f]))}<span class="text-small font-normal tabular-nums text-muted">${counts[f]}</span>
               </button>
             `).join('')}
@@ -418,7 +418,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       <div class="flex flex-wrap items-center gap-2 pb-3" role="group" aria-label="${esc(t('Station'))}">
         <span class="text-small text-muted" aria-hidden="true">${esc(t('Station'))}</span>
         ${[{id: 'all', label: 'All stations'}, ...POS_STATIONS].map(station => `
-          <button type="button" class="ibtn whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
+          <button type="button" class="ibtn whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent-selected-ink" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
             ${esc(t(station.label))}
           </button>
         `).join('')}

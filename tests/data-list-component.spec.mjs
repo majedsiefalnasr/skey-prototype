@@ -88,8 +88,8 @@ test('statistics cards use compact values and Analytical KPIs keep responsive en
   const statistics = page.locator('[data-statistics-layout="analytical"]');
   const cards = statistics.locator('.data-stat-analytical');
   await expect(cards).toHaveCount(4);
-  await expect(cards.filter({hasText: 'Gross value'}).locator('strong')).toHaveText('EGP 15.3K');
-  await expect(cards.filter({hasText: 'Gross value'}).locator('strong')).toHaveAttribute('title', 'EGP 15,300.00');
+  await expect(cards.filter({hasText: 'Gross value'}).locator('strong')).toHaveText('15.3K EGP');
+  await expect(cards.filter({hasText: 'Gross value'}).locator('strong')).toHaveAttribute('title', '15,300.00 EGP');
   await expect(statistics.locator('.data-stat-sparkline-grid')).toHaveCount(12);
   await expect(statistics.locator('.data-stat-sparkline-point')).toHaveCount(4);
 
@@ -115,15 +115,15 @@ test('statistics cards use compact values and Analytical KPIs keep responsive en
   await settle(page);
   const balanced = page.locator('[data-statistics-layout="balanced"]');
   const balancedGross = balanced.locator('.data-stat-card').filter({hasText: 'Gross value'}).locator('strong');
-  await expect(balancedGross).toHaveText('EGP 15.3K');
-  await expect(balancedGross).toHaveAttribute('title', 'EGP 15,300.00');
+  await expect(balancedGross).toHaveText('15.3K EGP');
+  await expect(balancedGross).toHaveAttribute('title', '15,300.00 EGP');
   await expect(balanced.locator('.data-stat-sparkline-grid')).toHaveCount(0);
 
   for (const layout of ['operational', 'exceptions']) {
     await setConcept(layout);
     await settle(page);
-    const exactGross = page.locator(`[data-statistics-layout="${layout}"] [title="EGP 15,300.00"]`);
-    await expect(exactGross).toHaveText('EGP 15.3K');
+    const exactGross = page.locator(`[data-statistics-layout="${layout}"] [title="15,300.00 EGP"]`);
+    await expect(exactGross).toHaveText('15.3K EGP');
   }
 });
 

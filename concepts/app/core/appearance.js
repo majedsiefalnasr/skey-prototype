@@ -118,6 +118,7 @@ function setAccentTone(root, hex, highContrast = false) {
     `color-mix(in srgb, ${hex} 82%, ${isDark ? 'white' : 'black'})`
   )
   style.setProperty('--accent-soft', `color-mix(in srgb, ${hex} 14%, var(--surface))`)
+  style.setProperty('--accent-selected-ink', isDark || highContrast ? hex : 'var(--accent-hover)')
   style.setProperty('--accent-line', `color-mix(in srgb, ${hex} 70%, var(--surface))`)
   // High contrast keeps the ring at the accent's full strength.
   style.setProperty('--focus', highContrast ? hex : focusRing(hex, isDark))

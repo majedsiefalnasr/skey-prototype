@@ -30,9 +30,12 @@ Components use short aliases defined in the same file. Each alias points to one 
 | `--accent` | `--ds-background-brand-bold` | Primary actions |
 | `--accent-soft` | `--ds-background-selected` | Selected state |
 | `--accent-line` | `--ds-border-selected` | Selected border |
+| `--accent-selected-ink` | `--accent-hover` in light, `--accent` in dark and high contrast | Text on `--accent-soft` (`text-accent-selected-ink`) |
 | `--focus` | `--ds-border-focused` | Focus ring |
 | `--danger` | `--ds-text-danger` | Danger text |
 | `--success` | `--ds-text-success` | Success text |
+
+Selected text uses `--accent-selected-ink`, not `--accent`. In the light theme `--accent` on `--accent-soft` measures 4.28:1 for the default blue and 3.9:1 for the green and yellow presets, below the 4.5:1 body text minimum. The ink is the darker `--accent-hover` there (at least 5.3:1 for all six presets) and stays `--accent` in dark and high contrast, which already pass. Decided and applied in #82.
 
 ### Font sizes
 

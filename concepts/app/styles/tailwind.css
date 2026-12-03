@@ -114,7 +114,7 @@
 /* Dynamic utilities: ACTIVITY_NOTE_WHO_CLASS (concepts/app/pages/invoices/activity.js). */
 @source inline("who text-xs font-semibold");
 /* Dynamic utilities: ACTIVITY_NOTE_TEXT_CLASS (concepts/app/pages/invoices/activity.js). */
-@source inline("txt mt-0.5 text-xs [&_.mn]:rounded [&_.mn]:bg-[var(--accent-soft)] [&_.mn]:px-1 [&_.mn]:text-accent");
+@source inline("txt mt-0.5 text-xs [&_.mn]:rounded [&_.mn]:bg-[var(--accent-soft)] [&_.mn]:px-1 [&_.mn]:text-accent-selected-ink");
 /* Dynamic utilities: lp-logo sizing classes (concepts/app/pages/home/home.js) -- inlined explicitly
    because these utilities sit on the same template-string line as a ~15KB base64 image data URI,
    past the length the automatic source scanner reliably tokenizes. */
@@ -236,6 +236,7 @@
   --color-ink: var(--ink);
   --color-bg: var(--bg);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-selected-ink: var(--accent-selected-ink);
   --color-focus: var(--focus);
   --color-faint: var(--faint);
   --color-inverse: var(--inverse);

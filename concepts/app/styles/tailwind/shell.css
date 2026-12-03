@@ -112,7 +112,7 @@
   .nc1-item.current,
   .nc2-icn.active {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-selected-ink);
   }
   /* Light theme only: --accent on --accent-soft measures 4.28:1, below the 4.5:1
      AA minimum for the nav label. The darker hover accent clears it; dark and
@@ -530,7 +530,7 @@
   }
   .menu > button[aria-expanded='true'] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--accent-selected-ink);
   }
   .mlist {
     position: absolute;

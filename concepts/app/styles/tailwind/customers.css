@@ -105,7 +105,7 @@
 .data-icon-picker-option[aria-checked='true'] {
         border-color: var(--accent);
         background: var(--accent-soft);
-        color: var(--accent);
+        color: var(--accent-selected-ink);
       }
 .data-filter-summary-list:empty::before {
         content: 'No conditions set.';
@@ -113,7 +113,7 @@
       }
 .data-manage-filters-item[aria-selected='true'] {
         background: var(--accent-soft);
-        color: var(--accent);
+        color: var(--accent-selected-ink);
       }
 [data-manage-filter-add-menu] summary {
         display: inline-flex;
@@ -251,7 +251,7 @@ body.style-inline
       }
 .customer-record-canvas .customer-scroll-nav button[aria-current='page'],
 .customer-record-canvas .people-scroll-nav button[aria-current='page'] {
-        color: var(--accent);
+        color: var(--accent-selected-ink);
         background: var(--accent-soft);
         font-weight: 600;
       }

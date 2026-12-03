@@ -1,7 +1,7 @@
 
 
 /** Owns invoice statistics state and its DOM bindings. */
-export function createInvoiceStatistics({dataListPercent} = {}) {
+export function createInvoiceStatistics({dataListPercent, formatCurrency} = {}) {
   function invoiceListStatistics(rows, config, total) {
     const posted = rows.filter(row => row.status === 'Posted').length
     const pending = rows.filter(row => row.status === 'Pending').length
@@ -65,14 +65,14 @@ export function createInvoiceStatistics({dataListPercent} = {}) {
       },
       {
         label: 'Gross value',
-        value: `EGP ${gross.toLocaleString(undefined, {minimumFractionDigits: 2})}`,
+        value: formatCurrency(gross),
         support: 'Across the current view',
         supportAr: 'عبر العرض الحالي',
         icon: 'i-grid',
         tone: 'neutral',
         progress: 100,
         operation: 'Review invoice value distribution',
-        benchmark: `Average EGP ${average.toLocaleString(undefined, {maximumFractionDigits: 0})}`,
+        benchmark: `Average ${formatCurrency(average)}`,
         trend: [42, 49, 47, 58, 71, 78],
         trendLabel: 'Six-period value pattern',
         trendTone: 'neutral',
