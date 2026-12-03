@@ -127,6 +127,9 @@ test.describe('shifts at the point of sale', () => {
     await expect(dialog(page)).toContainText('Orders from the last shift')
     await expect(dialog(page).getByRole('listitem')).toHaveCount(3)
     await expect(dialog(page)).toContainText('Transferred by')
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(act(page, 'reserve-new')).toBeFocused()
   })
 
   test('closing the close dialog without counting returns focus to Close shift', async ({page}, info) => {

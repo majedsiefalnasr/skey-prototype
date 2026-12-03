@@ -488,6 +488,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     else startOrder(point.orderTypes[0])
   }
 
+  const startFocus = () => (state.screen === 'order' ? searchFocus() : 'reserve-new')
+
   function addLine(spec, qty = 1) {
     const current = order()
     const item = itemById(spec.itemId)
@@ -675,7 +677,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     state.pointId = id
     state.orderNumber = null
     goStart()
-    render({focus: state.screen === 'order' ? searchFocus() : null})
+    render({focus: startFocus()})
   }
 
   /* ---------- shifts ---------- */
@@ -896,7 +898,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     holdOrderStore(current.number)
     toast({tone: 'ok', title: 'Order held', body: tr('Order #{number}', {number: current.number})})
     goStart()
-    render()
+    render({focus: startFocus()})
   }
 
   function resumeOrder(number) {
@@ -929,7 +931,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     closeDialog()
     toast({tone: 'ok', title: 'Order cancelled'})
     goStart()
-    render()
+    render({focus: startFocus()})
   }
 
   const cancelReady = () => Boolean(state.dialog?.reason) && (state.dialog.reason !== 'other' || Boolean(state.dialog.note.trim()))
@@ -3093,7 +3095,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return render({focus: 'pay'})
     } else if (action === 'new-order') {
       goStart()
-      return render({focus: state.screen === 'order' ? searchFocus() : null})
+      return render({focus: startFocus()})
     }
     else if (action === 'print') return toast({tone: 'info', title: 'Receipt sent to the printer'})
     else return
