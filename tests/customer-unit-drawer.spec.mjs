@@ -75,3 +75,32 @@ test('the Parent Unit hierarchy button opens the unit picker at 390px', async ({
   else await button.click({timeout: 5000})
   await expect(page.locator('#unit-picker-scrim .dlg')).toBeVisible()
 })
+
+test('Add Location marks empty required fields invalid and clears them when filled', async ({page}) => {
+  await openUnitDrawer(page)
+  await page.locator('#customer-unit-location-trigger').click()
+  await page.locator('#customer-unit-lookup-menu [data-customer-lookup-action="add"]').click()
+  const dialog = page.locator('#customer-location-add-scrim')
+  await expect(dialog).toBeVisible()
+  const code = page.locator('#customer-location-code')
+  const name = page.locator('#customer-location-name')
+  await page.locator('#customer-location-add-save').click()
+  for (const input of [code, name]) {
+    await expect(input).toHaveAttribute('aria-invalid', 'true')
+    await expect(input).toHaveAttribute('aria-describedby', `${await input.getAttribute('id')}-error`)
+  }
+  const danger = await code.evaluate(element => getComputedStyle(element).getPropertyValue('--danger').trim())
+  const borderColor = await code.evaluate(element => getComputedStyle(element).borderTopColor)
+  const dangerColor = await code.evaluate((element, value) => {
+    element.style.setProperty('outline-color', value)
+    const resolved = getComputedStyle(element).outlineColor
+    element.style.removeProperty('outline-color')
+    return resolved
+  }, danger)
+  expect(borderColor).toBe(dangerColor)
+  await code.fill('LOC-1')
+  await page.locator('#customer-location-add-save').click()
+  await expect(code).not.toHaveAttribute('aria-invalid')
+  await expect(code).not.toHaveAttribute('aria-describedby')
+  await expect(name).toHaveAttribute('aria-invalid', 'true')
+})
