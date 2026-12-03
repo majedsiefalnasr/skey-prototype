@@ -215,7 +215,7 @@ export function renderPersonPhotoPreview(person) {
 
 function renderPhoto(person, readOnly) {
   return `<div class="customer-identity-photo [padding:var(--ds-space-150)_var(--ds-space-150)_var(--ds-space-150)_0] [@media((max-width:theme(--breakpoint-legacy-1439)))]:[padding:0_var(--ds-space-150)_var(--ds-space-150)]" data-person-photo>
-    <div class="rec-field customer-field customer-photo grid [place-items:center] gap-2 [padding:var(--ds-space-150)] [border:1px_dashed_var(--line)] rounded-lg h-full [min-height:280px] [&_label]:text-xs [&_label]:text-muted [.customer-record-canvas_.customer-identity-photo_&_label]:relative [.customer-record-canvas_.customer-identity-photo_&_label]:[inset:unset] [.customer-record-canvas_.customer-identity-photo_&_label]:[padding:unset]">
+    <div class="rec-field customer-field customer-photo grid [place-items:center] gap-2 [padding:var(--ds-space-150)] [border:1px_dashed_var(--line)] rounded-lg h-full [min-height:280px] [.customer-record-canvas_.customer-identity-photo_&_label]:relative [.customer-record-canvas_.customer-identity-photo_&_label]:[inset:unset] [.customer-record-canvas_.customer-identity-photo_&_label]:[padding:unset]">
       <label for="person-photo-select">${escapeHtml(t('Photo'))}</label>
       <div class="contents" data-person-photo-preview>${renderPersonPhotoPreview(person)}</div>
       ${readOnly ? '' : '<input id="person-photo-input" type="file" accept="image/*" hidden>'}
