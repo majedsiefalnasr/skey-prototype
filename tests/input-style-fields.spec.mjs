@@ -142,8 +142,8 @@ const valueCut = control => {
   return Math.max(0, Math.round(needed - control.getBoundingClientRect().width))
 }
 
-async function openOrder(page, testInfo) {
-  await page.setViewportSize({width: 1440, height: 844})
+async function openPoint(page, testInfo, width) {
+  await page.setViewportSize({width, height: 844})
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
   await page.addInitScript(email => localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}])), CURRENT_USER.email)
   await page.goto(`${BASE_URL}/pos-system-management/point-of-sale`)
@@ -151,6 +151,10 @@ async function openOrder(page, testInfo) {
   await setControl(page, 'rtl', Boolean(testInfo.project.use.rtl))
   await setControl(page, 'input-style', 'inline')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').evaluate(control => control.click())
+}
+
+async function openOrder(page, testInfo) {
+  await openPoint(page, testInfo, 1440)
   await page.locator('.pos-view').getByRole('button', {name: /A3/}).first().evaluate(control => control.click())
   await expect(page.locator('#pos-pay')).toBeAttached()
 }
@@ -159,6 +163,16 @@ test('the POS customer name fits in the inline style', async ({page}, testInfo) 
   test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
   await openOrder(page, testInfo)
   expect(await page.locator('#pos-customer').evaluate(valueCut)).toBe(0)
+})
+
+test('the reservation time and guests keep room for their values on a phone in the inline style', async ({page}, testInfo) => {
+  test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
+  await openPoint(page, testInfo, 390)
+  await page.locator('.pos-view [data-action="reserve-new"]').evaluate(control => control.click())
+  await expect(page.locator('#pos-res-time')).toBeVisible()
+  for (const selector of ['#pos-res-time', '#pos-res-guests']) {
+    expect(await page.locator(selector).evaluate(control => control.getBoundingClientRect().width)).toBeGreaterThan(120)
+  }
 })
 
 for (const width of [390, 1440]) {

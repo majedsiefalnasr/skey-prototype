@@ -3910,6 +3910,12 @@
   body.style-inline [data-pos-order-head] .rec-field {
     grid-template-columns: auto minmax(0, 1fr);
   }
+  @media (width < theme(--breakpoint-sm)) {
+    /* Two fields side by side leave no room for a value beside its label on a phone. */
+    body.style-inline [data-pos-dialog] .grid-cols-2:has(> .rec-field) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (width < theme(--breakpoint-inline-labels)) {
     body.style-inline
       :is(.rec-card-body, .customer-field-grid)
