@@ -2303,6 +2303,13 @@
   body.density-compact .rec-field select {
     padding-block: var(--ds-space-025);
   }
+  body.density-compact:not(.style-floated, .style-inline) .rec-field input:not([type='checkbox']):not([type='radio']) {
+    height: 28px;
+    padding: var(--ds-space-025) var(--ds-space-075);
+  }
+  body.density-compact:not(.style-floated, .style-inline) .rec-field select {
+    height: 28px;
+  }
   body.density-compact .profile-layout,
   body.density-compact .customer-scroll-layout {
     gap: var(--ds-space-150);
