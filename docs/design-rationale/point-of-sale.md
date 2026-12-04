@@ -85,7 +85,7 @@ The Point of Sale and the Reservations screen share one in-memory table plan (`g
 - In payment, the take or complete action sits under the keypad or the amount field, on the same side as the hand that types; Back to order is beside it and secondary.
 - A held Enter or F12 acts once, so it never runs on from the order into a completed sale. The second tap of a double tap (the same place within 400ms) never takes money, refunds or starts a new order.
 - Quick amounts (Full, 50, 100, 200, 500) sit in a column beside the keypad in Touch and in a row under the amount field otherwise, so the common cash case is one press.
-- On narrow screens the order panel moves below the menu, and a sticky bar keeps the item count, total and Pay on screen.
+- On narrow screens (below 1024px) the order panel moves below the menu, and a sticky bar keeps the item count, total and Pay on screen. It is the only sticky bar there and holds the only Pay: the order panel's totals, Hold and Cancel order sit at the end of the order, so they never cover a focused control (#96).
 
 ## States
 
