@@ -60,6 +60,16 @@ Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
 it targets the dev server on 4173. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
+A full browser run takes about 30 minutes. Use `--workers=2` against the static
+server; the default worker count has timed out in `page.goto`. Keep the result
+as a JSON report and summarise it, rather than redirecting the output:
+
+```sh
+PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0.1:4183 \
+  npm run test:browser -- --workers=2 --reporter=dot,json
+node scripts/playwright-summary.mjs /absolute/path/report.json --names
+```
+
 Screenshot baselines use **zero pixel tolerance**. Regenerate them only for a
 deliberate visual change (`npx playwright test … --update-snapshots`), never to
 hide a refactor regression. Pre-existing failures are ledgered in
@@ -67,6 +77,13 @@ hide a refactor regression. Pre-existing failures are ledgered in
 measured against the frozen baseline described in
 [`tests/support/baseline.json`](tests/support/baseline.json) and captured by
 `node scripts/capture-baseline.mjs`.
+
+## Branches
+
+Branch from `develop` and open pull requests against it. `main` takes a merge
+from `develop` only when a release is agreed. GitHub closes a ticket from
+`Closes #N` only when the merge reaches the default branch, `main`, so close the
+ticket by hand after merging into `develop`.
 
 ## Layout
 
