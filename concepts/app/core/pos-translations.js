@@ -547,18 +547,14 @@ export const POS_AR = {
   '{count} guests': 'الضيوف: {count}',
   'Total: {total}': 'الإجمالي: {total}',
   'Items for order #{number}': 'أصناف الطلب رقم #{number}',
-  'Quantity of {item}': 'كمية {item}',
 
   // Reservations screen
   'Reservations': 'الحجوزات',
   "Today's reservations": 'حجوزات اليوم',
-  Cancelled: 'ملغي',
   'Search by name or table': 'ابحث باسم العميل أو الطاولة',
   'Reserve table': 'احجز طاولة',
-  Table: 'الطاولة',
   Time: 'الوقت',
   Name: 'الاسم',
-  Guests: 'عدد الضيوف',
   Phone: 'الهاتف',
   Note: 'ملاحظة',
   Cancel: 'إلغاء',
