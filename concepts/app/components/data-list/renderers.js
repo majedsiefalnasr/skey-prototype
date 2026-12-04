@@ -71,6 +71,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       const tone = row.unread ? 'font-semibold text-accent' : 'font-medium text-muted'
       return `<button type="button" class="flex w-full min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-start ${tone} hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${row.unread ? `<span class="sr-only">${encodeHtml(t('Unread'))}: </span>` : ''}<span class="min-w-48 whitespace-normal break-words">${encodeHtml(row.what)}</span></button>`
     }
+    if (context === 'notifications' && column.key === 'source') return encodeHtml(t(String(value ?? '')))
     if (context === 'notifications' && column.key === 'actions') return notificationActionButtons(row)
     if (context === 'people' && column.key === 'lifecycle') return `<span class="flex flex-wrap gap-1"><span class="badge gray">${t(row.lifecycle === 'contact' ? 'Contact' : 'Lead')}</span>${row.conversionLabel ? `<span class="badge ok">${encodeHtml(uiLocale.tr('Converted to {type}', {type: row.conversionLabel}))}</span>` : ''}${row.archived ? `<span class="badge gray">${t('Archived')}</span>` : ''}</span>`
     if (context === 'people' && ['phone', 'email'].includes(column.key)) return `<span dir="ltr">${encodeHtml(value || '—')}</span>`

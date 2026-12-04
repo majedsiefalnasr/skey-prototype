@@ -1,10 +1,10 @@
-import {encodeHtml} from '../../core/locale.js'
+import {encodeHtml, uiLocale} from '../../core/locale.js'
 
 /** Shared controls for notification table and cards. The page owns their delegated events. */
 export function notificationActionButtons(row) {
   const key = encodeHtml(row.id)
-  const pinLabel = row.pinned ? 'Unpin notification' : 'Pin notification'
-  const readLabel = 'Mark as unread'
+  const pinLabel = encodeHtml(uiLocale.t(row.pinned ? 'Unpin notification' : 'Pin notification'))
+  const readLabel = encodeHtml(uiLocale.t('Mark as unread'))
   const readIcon = '<path d="m2 6 6-4 6 4v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6Z"/><path d="m2 6 6 4 6-4"/>'
   const pinIcon = '<path d="m10 1 5 5-2 1-2 3v2l-3-1-3-3H3V6l3-1 3-2 1-2Z"/><path d="m6 10-4 4"/>'
   return `<span class="flex w-full items-center justify-end gap-1 whitespace-nowrap">
