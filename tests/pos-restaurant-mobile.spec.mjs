@@ -1,13 +1,10 @@
 import {test, expect} from '@playwright/test'
-import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {preparePos} from './support/pos.mjs'
 
 const TOUCH_TARGET = 44
 
 async function openScreen(page, path, ready) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
-  await page.addInitScript(email => {
-    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
-  }, CURRENT_USER.email)
+  await preparePos(page)
   await page.goto(path)
   if (test.info().project.use.rtl)
     await page.locator('#rtl').evaluate(control => {

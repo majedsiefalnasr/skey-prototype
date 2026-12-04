@@ -1,23 +1,14 @@
 import {test, expect} from '@playwright/test'
-import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
-
-async function prepare(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
-  // A user who already has a PIN is not offered one on opening a shift.
-  await page.addInitScript(email => {
-    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
-  }, CURRENT_USER.email)
-}
+import {POS_PATH, openShift, pointCard, preparePos, startReturn} from './support/pos.mjs'
 
 async function openMainHall(page) {
-  await prepare(page)
-  await page.goto('/pos-system-management/point-of-sale')
-  await card(page, 'main-hall').click()
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await pointCard(page, 'main-hall').click()
   await page.getByRole('button', {name: /^A3, Occupied/}).click()
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
-const card = (page, id) => page.locator(`.pos-view article[data-list-row-key="${id}"] footer button`)
 const dialog = page => page.locator('[data-pos-dialog] [role="dialog"]')
 const screen = (page, name) => page.getByRole('button', {name, exact: true}).click()
 const toasts = page => page.locator('.toastwrap')
@@ -42,13 +33,9 @@ async function openCashDialog(page) {
 
 // Opens the clothing store with the count that matches the last closing.
 async function openClothingStore(page) {
-  await prepare(page)
-  await page.goto('/pos-system-management/point-of-sale')
-  await control(page, 'pos-end-shift')
-  await card(page, 'clothing-store').click()
-  await expect(page.locator('[data-shift-amount]')).toBeFocused()
-  await page.keyboard.type('2000')
-  await page.locator('[data-pos-dialog] [data-action="shift-open-confirm"]').click()
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await openShift(page, 'clothing-store')
   await expect(page.locator('[data-pos-strip]')).toContainText('Clothing store')
 }
 
@@ -64,13 +51,7 @@ async function sellFirstItem(page) {
 }
 
 async function returnOrder(page, number) {
-  await page.locator('[data-pos-sections] [data-value="orders"]').click()
-  await page.locator(`.pos-view [data-list-row-key="${number}"] [data-list-open-record]`).first().click()
-  await page.locator('.pos-view [data-action="return-start"]').click()
-  await page.locator('[data-pos-dialog] [data-action="return-qty"][data-delta="1"]:not([disabled])').first().click()
-  const reason = page.locator('[data-pos-dialog] input[type="radio"]').first()
-  if (await reason.count()) await reason.check({force: true})
-  await page.locator('#pos-return-confirm').click()
+  await startReturn(page, number)
   await page.locator('[data-action="pay"]:visible').first().click()
   await expect(page.locator('#pos-pay-take')).toBeVisible()
 }

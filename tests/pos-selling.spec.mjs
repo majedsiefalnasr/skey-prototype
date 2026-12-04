@@ -1,12 +1,8 @@
 import {test, expect} from '@playwright/test'
-import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {preparePos} from './support/pos.mjs'
 
 async function openPoints(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
-  // A user who already has a PIN is not offered one on opening a shift.
-  await page.addInitScript(email => {
-    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
-  }, CURRENT_USER.email)
+  await preparePos(page)
   await page.goto('/pos-system-management/point-of-sale')
   await expect(cardButton(page, 'main-hall')).toBeVisible()
 }

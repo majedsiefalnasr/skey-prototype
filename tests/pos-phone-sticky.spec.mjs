@@ -1,15 +1,12 @@
 import {test, expect} from '@playwright/test'
-import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {preparePos} from './support/pos.mjs'
 
 // #96: on a phone one bar sticks to the bottom of a POS screen, and a
 // control that takes focus scrolls clear of it (WCAG 2.4.11).
 test.beforeEach(({}, info) => test.skip(!['mobile-touch', 'mobile-rtl'].includes(info.project.name), 'a phone layout'))
 
 async function openOrder(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
-  await page.addInitScript(email => {
-    if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
-  }, CURRENT_USER.email)
+  await preparePos(page)
   await page.goto('/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
   await page.getByRole('button', {name: /A3/}).first().click()
