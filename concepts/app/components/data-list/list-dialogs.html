@@ -15,7 +15,7 @@
       <button
         class="ibtn data-export-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close export dialog"
+        aria-label="Close export dialog" data-i18n-aria-label="Close export dialog"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -25,7 +25,7 @@
         <div
           class="data-export-formats geo-filter-quick"
           role="radiogroup"
-          aria-label="Export format">
+          aria-label="Export format" data-i18n-aria-label="Export format">
           <button type="button" role="radio" data-export-format="xlsx" aria-checked="true" data-i18n="Excel (.xlsx)">
             Excel (.xlsx)
           </button>
@@ -69,7 +69,7 @@
             class="data-export-columns"
             id="data-export-columns"
             role="group"
-            aria-label="Columns to include"></div>
+            aria-label="Columns to include" data-i18n-aria-label="Columns to include"></div>
         </div>
       </div>
       <div class="dfoot flex gap-2 justify-end [padding:var(--ds-space-150)_var(--ds-space-250)]">
@@ -97,14 +97,14 @@
       <button
         class="ibtn geo-filter-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close filter locations"
+        aria-label="Close filter locations" data-i18n-aria-label="Close filter locations"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
     </div>
     <div class="dlg-inner">
       <div class="dbody min-h-0 overflow-auto [padding:var(--ds-space-100)_var(--ds-space-150)]">
-        <div class="geo-filter-quick" role="radiogroup" aria-label="Quick filters"></div>
+        <div class="geo-filter-quick" role="radiogroup" aria-label="Quick filters" data-i18n-aria-label="Quick filters"></div>
         <div class="geo-filter-fields"></div>
       </div>
       <div class="dfoot flex gap-2 justify-end [padding:var(--ds-space-150)_var(--ds-space-250)]">
@@ -132,7 +132,7 @@
       <button
         class="ibtn save-filter-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close save filter"
+        aria-label="Close save filter" data-i18n-aria-label="Close save filter"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -151,7 +151,7 @@
             class="data-icon-picker flex flex-wrap gap-1.5"
             id="save-filter-icon-picker"
             role="radiogroup"
-            aria-label="Filter icon"></div>
+            aria-label="Filter icon" data-i18n-aria-label="Filter icon"></div>
         </div>
         <div
           class="rec-field">
@@ -186,7 +186,7 @@
       <button
         class="ibtn manage-filters-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close manage filters"
+        aria-label="Close manage filters" data-i18n-aria-label="Close manage filters"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -198,7 +198,7 @@
           class="data-manage-filters-list grid [align-content:start] gap-0.5 [margin:0]! [padding:0] [list-style:none] [border-inline-end:1px_solid_var(--line)] [padding-inline-end:var(--ds-space-150)]"
           id="manage-filters-list"
           role="listbox"
-          aria-label="Saved filters"></ul>
+          aria-label="Saved filters" data-i18n-aria-label="Saved filters"></ul>
         <div class="data-manage-filters-editor flex flex-col" id="manage-filters-editor" hidden>
           <label
             class="rec-field">
@@ -212,7 +212,7 @@
               class="data-icon-picker flex flex-wrap gap-1.5"
               id="manage-filter-icon-picker"
               role="radiogroup"
-              aria-label="Filter icon"></div>
+              aria-label="Filter icon" data-i18n-aria-label="Filter icon"></div>
           </div>
           <div
             class="rec-field">
@@ -254,7 +254,7 @@
       <button
         class="ibtn kanban-blocked-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close"
+        aria-label="Close" data-i18n-aria-label="Close"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -306,7 +306,7 @@
       </div>
       <button
         class="ibtn x invoice-status-close"
-        aria-label="Close"
+        aria-label="Close" data-i18n-aria-label="Close"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -322,7 +322,7 @@
           <label for="invoice-status-reason"></label>
           <textarea
             id="invoice-status-reason"
-            placeholder="This is saved with the invoice status history"></textarea>
+            placeholder="This is saved with the invoice status history" data-i18n-placeholder="This is saved with the invoice status history"></textarea>
         </div>
       </div>
       <div class="dfoot flex items-center gap-2 [padding:var(--ds-space-200)_0_0]!">
@@ -362,7 +362,7 @@
       </div>
       <button
         class="ibtn x customer-status-close"
-        aria-label="Close"
+        aria-label="Close" data-i18n-aria-label="Close"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -378,7 +378,7 @@
           <label for="customer-status-reason"></label>
           <textarea
             id="customer-status-reason"
-            placeholder="This is saved with the customer status history"></textarea>
+            placeholder="This is saved with the customer status history" data-i18n-placeholder="This is saved with the customer status history"></textarea>
           <p
             id="customer-status-reason-text"
             class="[font-size:13px] [color:var(--ink)] [padding:var(--ds-space-100)_var(--ds-space-150)] [border:1px_solid_var(--line)] rounded-lg bg-[var(--line-2)]"
@@ -421,7 +421,7 @@
         <h3 id="geo-status-title" data-i18n="Deactivate location">Deactivate location</h3>
         <p class="dhd-subtitle" data-i18n="The location stays on hold until reactivated">The location stays on hold until reactivated</p>
       </div>
-      <button class="ibtn x geo-status-close" aria-label="Close" style="margin-inline-start: auto">
+      <button class="ibtn x geo-status-close" aria-label="Close" data-i18n-aria-label="Close" style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
     </div>
@@ -436,7 +436,7 @@
           <label for="geo-status-reason"></label>
           <textarea
             id="geo-status-reason"
-            placeholder="This is saved with the location status history"></textarea>
+            placeholder="This is saved with the location status history" data-i18n-placeholder="This is saved with the location status history"></textarea>
           <p
             id="geo-status-reason-text"
             class="[font-size:13px] [color:var(--ink)] [padding:var(--ds-space-100)_var(--ds-space-150)] [border:1px_solid_var(--line)] rounded-lg bg-[var(--line-2)]"

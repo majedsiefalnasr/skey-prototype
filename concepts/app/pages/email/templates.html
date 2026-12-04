@@ -2,7 +2,7 @@
         <div class="email-view flex flex-1 min-h-0 flex-col" hidden>
           <div class="phead email-phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
               <div class="l min-w-0 flex-[1_1_20rem]">
-              <nav class="crumbs" aria-label="Breadcrumb">
+              <nav class="crumbs" aria-label="Breadcrumb" data-i18n-aria-label="Breadcrumb">
           <a href="/" data-home-link data-i18n="Home">Home</a><span class="sep" aria-hidden="true">›</span>
                 <a href="#" class="email-back" data-i18n="Help Screens">Help Screens</a><span class="sep">›</span
                 ><span aria-current="page" data-i18n="Internal Mail">Internal Mail</span>
@@ -16,7 +16,7 @@
             </div>
           </div>
           <div class="email-app mt-3 max-md:mt-2 [body.density-compact_&]:mt-1.5 [body.density-comfortable_&]:mt-5 flex-1 min-h-[500px] flex rounded-lg border border-line overflow-hidden bg-surface">
-            <nav class="email-folders flex-none border-e border-line" aria-label="Mailboxes" data-folders></nav>
+            <nav class="email-folders flex-none border-e border-line" aria-label="Mailboxes" data-i18n-aria-label="Mailboxes" data-folders></nav>
             <div class="email-list w-[300px] flex-none flex flex-col min-h-0 border-e border-line">
               <label class="sr-only" for="email-folder-select" data-i18n="Mailbox">Mailbox</label>
               <select id="email-folder-select" class="mx-2 mt-2 min-h-8 rounded-md border border-line bg-surface px-2 text-body text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" data-folder-select hidden></select>
@@ -45,7 +45,7 @@
               </div>
               <div class="fixed inset-0 z-[180] hidden items-center justify-center p-3 [background:var(--scrim)] backdrop-blur-[4px]" data-mail-filter-dialog>
                 <form class="dlg flex max-h-[90vh] w-[min(600px,96vw)] flex-col overflow-hidden rounded-xl" data-tone="default" role="dialog" aria-modal="true" aria-labelledby="mail-filter-title" novalidate>
-                  <div class="dhd flex items-start gap-5"><div><h3 id="mail-filter-title" data-i18n="Search filters">Search filters</h3><p class="dhd-subtitle" data-i18n="Choose which messages to show.">Choose which messages to show.</p></div><button type="button" class="ibtn ms-auto" data-mail-filter-cancel aria-label="Close filters"><svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg></button></div>
+                  <div class="dhd flex items-start gap-5"><div><h3 id="mail-filter-title" data-i18n="Search filters">Search filters</h3><p class="dhd-subtitle" data-i18n="Choose which messages to show.">Choose which messages to show.</p></div><button type="button" class="ibtn ms-auto" data-mail-filter-cancel aria-label="Close filters" data-i18n-aria-label="Close filters"><svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg></button></div>
                   <div class="dlg-inner min-h-0 overflow-auto"><div class="dbody grid gap-3 p-5 text-body">
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="all"> <span data-i18n="All mail except Trash">All mail except Trash</span></label>
                   <label><span data-i18n="Sender or recipient">Sender or recipient</span><input type="search" data-mail-filter="person" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>

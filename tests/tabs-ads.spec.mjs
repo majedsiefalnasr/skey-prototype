@@ -18,7 +18,7 @@ const openGeoRecord = async page => {
 }
 
 const tablists = [
-  {name: 'Invoice sections', underline: true, list: '.rec-tabs[aria-label="Invoice sections"]', open: page => openSurface(page, 'record')},
+  {name: 'Invoice sections', underline: true, list: '.rec-tabs[data-i18n-aria-label="Invoice sections"]', open: page => openSurface(page, 'record')},
   {name: 'Notification type', underline: true, list: '.notif-tabs', open: page => page.locator('button.ibtn[data-i18n-aria-label="System Alerts"]').filter({visible: true}).first().click()},
   {name: 'Operation unit details', underline: true, list: '.customer-unit-tabs', open: openCustomerUnitDrawer},
   {name: 'Invoice activity', underline: true, list: '.drtabs', open: async page => {

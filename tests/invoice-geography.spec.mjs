@@ -224,7 +224,7 @@ test('invoice print settings and activity drawer retain their document context',
   await expect(printGroups.nth(0).getByRole('heading')).toHaveText(localized('Destination', 'الوجهة'));
   await expect(printGroups.nth(1).getByRole('heading')).toHaveText(localized('Document', 'المستند'));
   await expect(printGroups.nth(1)).toHaveCSS('border-top-style', 'solid');
-  await page.locator('#pscrim').getByRole('button', {name: 'Close', exact: true}).click();
+  await page.locator('#pscrim').getByRole('button', {name: localized('Close', 'إغلاق'), exact: true}).click();
   await (await recordAction(page, '.dr-open[data-tab="stages"]')).item.click();
   await expect(page.locator('#drawer')).toHaveClass(/open/);
   await expect(page.locator('.drtab[data-tab="stages"]')).toHaveAttribute('aria-selected', 'true');
