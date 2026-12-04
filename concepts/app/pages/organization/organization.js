@@ -205,10 +205,8 @@ export function createOrganization({
   }
 
   function refreshLocale() {
-    const table = TABLE_SECTIONS[activeSection]
-    if (table) dataListInstances[table.context]?.render()
-    sessionActions?.refreshLocale?.()
-    applyDataI18n()
+    if (rendered) render()
+    else applyDataI18n()
   }
 
   function deactivate() {
