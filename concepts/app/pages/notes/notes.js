@@ -288,7 +288,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
       })}${collabFilterChips({fields, filters: state.fieldFilters})}${
         state.fieldFilters.length || state.quick !== 'all' ? clearFilterButton({attr: 'clear-filters'}) : ''
       }`,
-      right: `${searchField({attr: 'collab-search', label: t("notes"), value: state.query})}<button type="button" class="lbtn" data-manage-columns>${t('Manage groups')}</button>${viewMenu({
+      right: `${searchField({attr: 'collab-search', label: 'notes', value: state.query})}<button type="button" class="lbtn" data-manage-columns>${t('Manage groups')}</button>${viewMenu({
         attr: 'view-menu',
         label: presentation.label,
         iconName: presentation.icon,

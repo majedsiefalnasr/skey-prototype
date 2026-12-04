@@ -149,7 +149,7 @@ export function personData(person = {}) {
 
 const optionMarkup = (fieldDef, value) => {
   const options = [...new Set(['', String(value ?? ''), ...(fieldDef.options || [])])]
-  return options.map(option => [option, option || '—'])
+  return options.map(option => [option, option ? t(option) : '—'])
 }
 
 function controlMarkup(fieldDef, value, readOnly) {

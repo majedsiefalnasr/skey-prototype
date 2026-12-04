@@ -54,7 +54,7 @@ import {
 import {multiselect, multiselectValues, bindMultiselect} from '../../components/collab/multiselect.js'
 import {addDays, addMinutes, isValidDateTime, formatDate, formatTime} from '../../core/collab-dates.js'
 
-const DURATIONS = [15, 30, 45, 60, 90, 120].map(minutes => [String(minutes), `${minutes} min`])
+const durationOptions = () => [15, 30, 45, 60, 90, 120].map(minutes => [String(minutes), uiLocale.tr('{n} min', {n: minutes})])
 const CHIP = 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs'
 /* The view menu's two entries and the dot on each card's status chip —
    the panel badge uses the same tones so one status reads one color
@@ -282,7 +282,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
         label: t("Filter"),
         items: filterItems,
       })}${collabFilterChips({fields, filters: state.fieldFilters})}${filterActive() ? clearFilterButton({attr: 'clear-filters'}) : ''}`,
-      right: `${searchField({attr: 'collab-search', label: t("activities"), value: state.query})}${viewMenu({
+      right: `${searchField({attr: 'collab-search', label: 'activities', value: state.query})}${viewMenu({
         attr: 'view-menu',
         label: presentation.label,
         iconName: presentation.icon,
@@ -485,7 +485,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     const scheduled = Boolean(activity.scheduledStart)
     return `<div data-activity-signals>${activityHighlights(activity)}</div>${actionsMarkup(activity)}<div class="${GRID_CLASS}">
       ${field({id: 'activity-kind', label: t("Kind"), required: true, wide: true, control: `<div class="relative"><span class="pointer-events-none absolute start-3 top-2.5 text-accent" data-kind-icon>${icon(kindIcon(activity.kind))}</span>${selectInput({id: 'activity-kind', value: activity.kind, options: ACTIVITY_KINDS.map(([id, label]) => [id, label]), extra: {class: 'ps-8!'}})}</div>`})}
-      ${multiselect({id: 'activity-assignee', label: t("Assigned to"), required: true, wide: true, options: users.map(user => [user.id, `${user.name} · ${user.role}`]), selected: assigneeIdsOf(activity), placeholder: t("Search people\u2026")})}
+      ${multiselect({id: 'activity-assignee', label: t("Assigned to"), required: true, wide: true, options: users.map(user => [user.id, `${user.name} · ${t(user.role)}`]), selected: assigneeIdsOf(activity), placeholder: t("Search people\u2026")})}
       ${field({id: 'activity-summary', label: t("Summary"), required: true, wide: true, control: textInput({id: 'activity-summary', value: activity.summary, required: true, extra: {autofocus: true}})})}
       ${field({id: 'activity-status', label: t("Status"), control: selectInput({id: 'activity-status', value: activity.status, options: ACTIVITY_STATUSES})})}
       ${field({id: 'activity-priority', label: t("Priority"), control: selectInput({id: 'activity-priority', value: activity.priority, options: PRIORITIES})})}
@@ -505,10 +505,10 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
         <div class="border-t border-line px-3 py-3">
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             ${field({id: 'activity-start', label: t("Starts"), control: textInput({id: 'activity-start', type: 'datetime-local', value: activity.scheduledStart || ''})})}
-            ${field({id: 'activity-duration', label: t("Duration"), control: selectInput({id: 'activity-duration', value: String(activity.durationMin || 30), options: DURATIONS})})}
+            ${field({id: 'activity-duration', label: t("Duration"), control: selectInput({id: 'activity-duration', value: String(activity.durationMin || 30), options: durationOptions()})})}
           </div>
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <button type="button" class="lbtn" id="activity-schedule-clear">${icon('i-x')} Remove scheduled time</button>
+            <button type="button" class="lbtn" id="activity-schedule-clear">${icon('i-x')} ${t('Remove scheduled time')}</button>
             <span class="${HINT_CLASS}">${t("Scheduled activities appear on the Activities calendar.")}</span>
           </div>
         </div>
@@ -522,11 +522,11 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
      itself waits behind the panel's Edit. */
   function viewMarkup(activity) {
     const priorityLabel = id => PRIORITIES.find(([value]) => value === id)?.[1] ?? id
-    const durationLabel = id => DURATIONS.find(([value]) => value === id)?.[1] ?? id
+    const durationLabel = id => durationOptions().find(([value]) => value === id)?.[1] ?? id
     const assigned = assigneeIdsOf(activity)
       .map(id => {
         const user = users.find(candidate => candidate.id === id)
-        return user ? `${user.name} · ${user.role}` : userName(id, users)
+        return user ? `${user.name} · ${t(user.role)}` : userName(id, users)
       })
       .join(', ')
     const when = activity.scheduledStart

@@ -534,7 +534,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
       title: existing ? titleOf(existing) : 'New person',
       description: existing
         ? [existing.company, existing.jobTitle].filter(Boolean).join(' · ')
-        : 'Add someone — only a name is required.',
+        : uiLocale.t('Add someone — only a name is required.'),
       render: body => {
         draft = person
         body.innerHTML = editorMarkup(person)
