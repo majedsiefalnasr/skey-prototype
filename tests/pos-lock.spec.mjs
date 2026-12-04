@@ -25,7 +25,7 @@ async function boot(page, path = '/pos-system-management/point-of-sale') {
 async function openOrder(page) {
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
   await page.getByRole('button', {name: /A3/}).first().click()
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
 const lockNow = page => press(page.locator('.lock-menu').first())
@@ -75,7 +75,7 @@ test('locking asks for a PIN once, covers the app and keeps the order', async ({
   }
   await enterPin(page, '4821')
   await expect(lockScreen(page)).toHaveCount(0)
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
   await lockNow(page)
   await expect(pinDialog(page)).toHaveCount(0)
   await expect(lockScreen(page)).toBeVisible()
@@ -115,7 +115,7 @@ test('five wrong PINs lead to signing in again, a new PIN and the same order', a
   await page.locator('#si-save-pin2').fill('9753')
   await page.locator('#si-save-go').click()
   await expect(page.locator('.signin-view')).toBeHidden()
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
   await lockNow(page)
   await enterPin(page, '9753')
   await expect(lockScreen(page)).toHaveCount(0)
@@ -177,7 +177,7 @@ test('idle time warns, then locks', async ({page}) => {
   await expect(warning(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(warning(page)).toHaveCount(0)
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
   await page.clock.runFor(5 * 60000 + 2000)
   await expect(lockScreen(page)).toBeVisible()
 })

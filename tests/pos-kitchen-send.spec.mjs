@@ -10,7 +10,7 @@ async function openTable(page) {
   await page.goto('/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
   await page.getByRole('button', {name: /^A3, Occupied/}).click()
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
 async function addFirstItem(page) {

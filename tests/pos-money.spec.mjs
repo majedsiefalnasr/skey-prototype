@@ -14,7 +14,7 @@ async function openMainHall(page) {
   await page.goto('/pos-system-management/point-of-sale')
   await card(page, 'main-hall').click()
   await page.getByRole('button', {name: /^A3, Occupied/}).click()
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
 const card = (page, id) => page.locator(`.pos-view article[data-list-row-key="${id}"] footer button`)

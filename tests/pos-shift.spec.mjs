@@ -41,7 +41,7 @@ async function closeMainHall(page, amount, note = '') {
 async function openPayment(page) {
   await cardButton(page, 'main-hall').click()
   await page.getByRole('button', {name: /^A3, Occupied/}).click()
-  await page.locator('#pos-pay').click()
+  await page.locator('[data-fk="pay"]:visible').click()
 }
 
 async function payPart(page, method, amount) {
@@ -93,7 +93,7 @@ test.describe('shifts at the point of sale', () => {
     await page.locator('[data-action="item"]').first().click()
     const save = page.locator('[data-action="dialog-save"]')
     if (await save.isVisible()) await save.click()
-    await page.locator('#pos-pay').click()
+    await page.locator('[data-fk="pay"]:visible').click()
     await expect(page.locator('#pos-method-wallet')).toBeDisabled()
     await expect(page.locator('#pos-method-card')).toBeEnabled()
     await expect(page.locator('#pos-setup-wallet')).toContainText('E-wallet has no EGP account.')
