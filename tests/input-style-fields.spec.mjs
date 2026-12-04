@@ -1,7 +1,7 @@
 // Input styles keep labels clear of their values (#59): floating labels rise
 // above read-only People values, and inline toggles use the whole field width.
 import {expect, test} from '@playwright/test'
-import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {POS_PATH, pointCard, preparePos} from './support/pos.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 
@@ -144,13 +144,12 @@ const valueCut = control => {
 
 async function openPoint(page, testInfo, width) {
   await page.setViewportSize({width, height: 844})
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
-  await page.addInitScript(email => localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}])), CURRENT_USER.email)
-  await page.goto(`${BASE_URL}/pos-system-management/point-of-sale`)
+  await preparePos(page)
+  await page.goto(`${BASE_URL}${POS_PATH}`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   await setControl(page, 'rtl', Boolean(testInfo.project.use.rtl))
   await setControl(page, 'input-style', 'inline')
-  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').evaluate(control => control.click())
+  await pointCard(page, 'main-hall').evaluate(control => control.click())
 }
 
 async function openOrder(page, testInfo) {

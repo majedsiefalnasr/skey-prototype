@@ -182,7 +182,6 @@ export const COLLAB_AR = {
   "Create new": "إنشاء جديد",
   "Search customers": "البحث عن العملاء",
   "Continue": "متابعة",
-  "Close preview": "إغلاق المعاينة",
   "Open Organization Center": "فتح مركز المؤسسة",
   "Choose a customer to link.": "اختر عميلاً للربط.",
   "No matching customers.": "لا يوجد عملاء مطابقون.",

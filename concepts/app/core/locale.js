@@ -179,7 +179,6 @@ export function createLocale() {
           'For You': 'لك',
           Record: 'السجل',
           Procedure: 'الإجراء',
-          More: 'المزيد',
           Delete: 'حذف',
           'Add From': 'إضافة من',
           'Open in new tab': 'فتح في تبويب جديد',
