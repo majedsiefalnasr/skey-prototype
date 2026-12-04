@@ -68,7 +68,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
       icon: 'i-user',
       type: 'multi',
       emptyLabel: 'Anyone',
-      options: users.map(user => ({value: user.id, label: `${user.name} · ${user.role}`})),
+      options: users.map(user => ({value: user.id, label: `${user.name} · ${t(user.role)}`})),
       match: (event, filter) => {
         const picked = Array.isArray(filter.value) ? filter.value : []
         if (!picked.length) return true
@@ -365,7 +365,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
       ${multiselect({
         id: 'event-participants',
         label: t("Participants"),
-        options: users.map(user => [user.id, `${user.name} · ${user.role}`]),
+        options: users.map(user => [user.id, `${user.name} · ${t(user.role)}`]),
         selected: event.participantIds || [],
         placeholder: t("Search people\u2026"),
         wide: true,

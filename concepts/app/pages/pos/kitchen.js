@@ -394,7 +394,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     return `
       <div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
         <div class="l min-w-0 flex-auto basis-xs">
-          <nav class="crumbs" aria-label="Breadcrumb">
+          <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}">
             <a href="/" data-home-link>${esc(t('Home'))}</a>
             <span class="sep">›</span>
             <span>${esc(t('POS System Management'))}</span>

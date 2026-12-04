@@ -11,7 +11,7 @@ export const multiselect = ({id, label, options, selected = [], required = false
       text
     )}<button type="button" class="grid size-[15px] place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-ink touch:size-6 touch:min-h-0! touch:min-w-0! touch:-my-1" data-ms-off="${escapeHtml(
       value
-    )}" aria-label="Remove ${escapeHtml(text)}">${icon('i-x', 10)}</button></span>`
+    )}" aria-label="${escapeHtml(uiLocale.tr('Remove {name}', {name: text}))}">${icon('i-x', 10)}</button></span>`
   }
   const control = `<div class="relative" data-ms="${escapeHtml(id)}">
     <div class="flex min-h-[34px] flex-wrap items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 hover:border-[var(--accent-line)] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]">
@@ -95,7 +95,7 @@ export function bindMultiselect(root) {
             labels.get(value) || value
           )}<button type="button" class="grid size-[15px] place-items-center rounded-full border-0 bg-transparent p-0 text-muted hover:text-ink touch:size-6 touch:min-h-0! touch:min-w-0! touch:-my-1" data-ms-off="${escapeHtml(
             value
-          )}" aria-label="Remove ${escapeHtml(labels.get(value) || value)}">${icon('i-x', 10)}</button></span>`
+          )}" aria-label="${escapeHtml(uiLocale.tr('Remove {name}', {name: labels.get(value) || value}))}">${icon('i-x', 10)}</button></span>`
         )
         chips.parentElement?.append(hiddenFor(value))
       } else {

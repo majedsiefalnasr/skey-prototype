@@ -1,4 +1,4 @@
-
+import {uiLocale} from '../../core/locale.js'
 
 /** Owns geo statistics state and its DOM bindings. */
 export function createGeoStatistics({dataListPercent} = {}) {
@@ -62,7 +62,7 @@ export function createGeoStatistics({dataListPercent} = {}) {
       },
       {
         label: 'Hierarchy depth',
-        value: `${levels} levels`,
+        value: uiLocale.tr('{n} levels', {n: levels}),
         support: 'Deepest level in this view',
         supportAr: 'أعمق مستوى في هذا العرض',
         icon: 'i-panel',

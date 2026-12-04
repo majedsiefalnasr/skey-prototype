@@ -163,7 +163,7 @@ export function customerSectionMeta(key, customerData, customerState) {
   const errorCount = section.fields.filter(field => customerState.errors.has(field.key)).length
   if (errorCount) {
     return {
-      text: `${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`,
+      text: errorCount === 1 ? uiLocale.t('1 error') : uiLocale.tr('{n} errors', {n: errorCount}),
       className: 'is-error',
       hasErrors: true,
     }

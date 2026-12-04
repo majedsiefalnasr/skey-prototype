@@ -37,7 +37,7 @@ const pageAbort = new AbortController()
            `<select data-field data-payment-method>${PAYMENT_METHODS.map(m => `<option value="${m}" data-i18n="${m}"${m === method ? ' selected' : ''}>${uiLocale.t(m)}</option>`).join('')}</select></div>` +
            `<div class="rec-field"><label><span data-i18n="The Amount">${uiLocale.t('The Amount')}</span> <span class="req [.rfld_label_&]:[color:var(--danger)] [.rec-field_&]:[color:var(--danger)]">*</span></label><input data-field value="${amount}"></div>` +
            `<div class="rec-payment-extra [display:contents]"></div>` +
-           `<button type="button" class="ibtn danger rec-remove-payment [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]! [flex:none]" aria-label="Remove payment method"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button>` +
+           `<button type="button" class="ibtn danger rec-remove-payment [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]! [flex:none]" aria-label="${uiLocale.t('Remove payment method')}"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button>` +
            '</div>'
          document.getElementById(containerId).appendChild(row)
          renderPaymentExtraFields(row, method)

@@ -70,8 +70,8 @@ function renderGeoTreeBranch(parentCode = '', level = 1) {
                   : ''
               const chevronTitle = hasChildren
                 ? expanded
-                  ? `Collapse ${row.name}`
-                  : `Expand ${row.name}`
+                  ? uiLocale.tr('Collapse {name}', {name: row.name})
+                  : uiLocale.tr('Expand {name}', {name: row.name})
                 : ''
               const chevron = hasChildren
                 ? dataListIcon('i-caret', 11)

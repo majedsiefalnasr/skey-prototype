@@ -251,7 +251,7 @@ export function createToast(host) {
       kind.frame,
     ].join(' ')
     if (tone === 'bad') t.setAttribute('role', 'alert')
-    const closeButton = kind.dismissible ? `<button class="ibtn x -my-1.5 shrink-0" aria-label="Dismiss"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button>` : ''
+    const closeButton = kind.dismissible ? `<button class="ibtn x -my-1.5 shrink-0" aria-label="${uiLocale.t('Dismiss')}"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button>` : ''
     const text = body ? `<p class="m-0 text-subtitle leading-5">${body}</p>` : ''
     const link = action ? `<button class="act ${body ? 'mt-1.5 ' : ''}inline-block border-0 bg-none p-0 text-subtitle font-medium underline ${kind.ink}">${action}</button>` : ''
     t.innerHTML = `<div class="hd flex items-start gap-2 py-2 ps-2 pe-1.5 ${kind.ink} ${PART}"><span class="ic mt-0.5 flex shrink-0"><svg width="16" height="16" aria-hidden="true"><use href="#${kind.icon}"/></svg></span><h2 class="m-0 min-w-0 flex-1 text-subtitle font-semibold leading-5">${title}</h2>${closeButton}</div>${text || link ? `<div class="bd rounded-lg bg-surface px-3 py-3 text-ink ${PART}">${text}${link}</div>` : ''}`
