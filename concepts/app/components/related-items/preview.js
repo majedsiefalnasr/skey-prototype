@@ -3,7 +3,7 @@ import {formatDate, formatTime} from '../../core/collab-dates.js'
 import {DEFAULT_EVENT_ZONE} from '../../core/event-scheduling.js'
 import {escapeHtml, icon, CHIP_CLASS} from '../collab/fields.js'
 import {holdFocus} from '../collab/panel.js'
-import {TYPE_META, titleOf, kindLabel, kindIcon, statusLabel, noteGroupLabel, folderLabel, conversionLabel, assigneeIdsOf, userName, isOverdue, isOpenActivity} from '../collab/meta.js'
+import {TYPE_META, titleOf, kindLabel, kindIcon, statusLabel, noteGroupLabel, folderText, conversionLabel, assigneeIdsOf, userName, isOverdue, isOpenActivity} from '../collab/meta.js'
 
 const {t} = uiLocale
 const text = value => `<span class="whitespace-pre-line" dir="auto">${escapeHtml(value || '—')}</span>`
@@ -82,7 +82,7 @@ export function createRelatedPreview({store, users, openItem}) {
       }
       case 'mail': {
         const address = person => [person?.name, person?.email].filter(Boolean).join(' · ')
-        summary = chips([chip(t(folderLabel(item.folder, store.listFolders())), 'gray', 'i-mail')])
+        summary = chips([chip(folderText(item.folder, store.listFolders()), 'gray', 'i-mail')])
         content = `<dl class="m-0 grid gap-3">${field('From', text(address(item.from)))}${field('To', text((item.to || []).map(address).join(', ')))}${item.cc?.length ? field('Cc', text(item.cc.map(address).join(', '))) : ''}${field(item.sentAt ? 'Sent' : 'Saved', text(stamp(item.sentAt || item.savedAt || item.createdAt)))}</dl>`
         content += section('Message', prose(Array.isArray(item.body) ? item.body.join('\n\n') : item.body))
         if (item.attachments?.length) content += section('Attachments', chips(item.attachments.map(file => `<span class="${CHIP_CLASS}">${icon('i-doc', 13)}${escapeHtml(file.name || file.filename || file)}</span>`)))

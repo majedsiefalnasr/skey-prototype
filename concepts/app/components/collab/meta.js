@@ -40,7 +40,7 @@ export const PRIORITIES = [
 ]
 export const MAIL_FOLDERS = [
   ['inbox', 'Inbox', 'i-mail'],
-  ['starred', 'Starred', 'i-spark'],
+  ['starred', 'Starred', 'i-spark', 'Starred mail'],
   ['sent', 'Sent', 'i-reply'],
   ['drafts', 'Drafts', 'i-edit'],
   ['archive', 'Archive', 'i-archive'],
@@ -61,6 +61,10 @@ export const statusLabel = status => labelFrom(ACTIVITY_STATUSES, status)
 export const noteGroupLabel = groupId => labelFrom(NOTE_GROUPS, groupId)
 export const folderLabel = (folder, folders = []) =>
   MAIL_FOLDERS.find(([id]) => id === folder)?.[1] ?? folders.find(entry => entry.id === folder)?.name ?? folder
+export const folderText = (folder, folders = []) => {
+  const entry = MAIL_FOLDERS.find(([id]) => id === folder)
+  return entry ? t(entry[3] ?? entry[1], entry[1]) : t(folderLabel(folder, folders))
+}
 export const conversionLabel = target => labelFrom(CONVERSION_TARGETS, target)
 
 export const isOpenActivity = activity => activity.status === 'planned' || activity.status === 'in_progress'

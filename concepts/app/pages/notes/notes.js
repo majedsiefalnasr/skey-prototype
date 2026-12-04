@@ -405,17 +405,17 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
        that open the note like the invoice list opens an invoice. Title and
        Updated sort through their own headers — the invoices pattern — so
        the toolbar carries no sort select. */
-    const header = (key, label) => {
+    const header = (key, label, i18nKey = label) => {
       const active = state.sortKey === key
       return `<th scope="col" aria-sort="${active ? (state.sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}">
-        <button type="button" class="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-start font-[inherit] font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]" data-sort="${key}">${escapeHtml(t(label))}<span class="${active && state.sortDir === 'asc' ? 'rotate-180' : ''}">${icon('i-caret', 11)}</span></button>
+        <button type="button" class="inline-flex items-center gap-1 border-0 bg-transparent p-0 text-start font-[inherit] font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]" data-sort="${key}">${escapeHtml(t(i18nKey, label))}<span class="${active && state.sortDir === 'asc' ? 'rotate-180' : ''}">${icon('i-caret', 11)}</span></button>
       </th>`
     }
     body.innerHTML = `<div class="data-list-shell relative overflow-visible rounded-lg border border-line bg-surface [box-shadow:var(--shadow-1)]">
       <div class="data-table-scroll overflow-auto rounded-[inherit] max-w-full max-h-[max(280px,calc(100dvh-360px))]">
         <table class="${INV_GRID_CLASS} min-w-[720px] [table-layout:fixed]" data-notes-grid>
           <colgroup><col><col style="width:110px"><col style="width:160px"><col style="width:110px"><col style="width:140px"></colgroup>
-          <thead><tr>${header('title', 'Title')}<th scope="col">${t("Group")}</th><th scope="col">${t("Tags")}</th><th scope="col">${t("Related")}</th>${header('updated', 'Updated')}</tr></thead>
+          <thead><tr>${header('title', 'Title', 'Item title')}<th scope="col">${t("Group")}</th><th scope="col">${t("Tags")}</th><th scope="col">${t("Related")}</th>${header('updated', 'Updated')}</tr></thead>
           <tbody>${rows
             .map(
               note => `<tr data-row-id="${escapeHtml(note.id)}">
@@ -466,7 +466,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
 
   function editorMarkup(note) {
     return `<div class="${GRID_CLASS}">
-      ${field({id: 'note-title', label: t("Title"), required: true, wide: true, control: textInput({id: 'note-title', value: note.title, required: true, extra: {autofocus: true}})})}
+      ${field({id: 'note-title', label: t('Item title', 'Title'), required: true, wide: true, control: textInput({id: 'note-title', value: note.title, required: true, extra: {autofocus: true}})})}
       ${field({id: 'note-body', label: t("Note"), wide: true, control: textarea({id: 'note-body', value: note.body, rows: 7})})}
       ${field({id: 'note-group', label: t("Group"), control: selectInput({id: 'note-group', value: note.groupId, options: groupOptions()})})}
       ${field({id: 'note-tags', label: t("Tags"), hint: t("Separate tags with commas."), control: textInput({id: 'note-tags', value: (note.tags || []).join(', '), describedBy: 'note-tags-hint'})})}

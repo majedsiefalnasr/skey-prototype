@@ -44,6 +44,7 @@ const KITCHEN_STATUS_LABEL = {
   preparing: 'Preparing',
   ready: 'Ready',
 }
+const KITCHEN_STATUS_KEY = {...KITCHEN_STATUS_LABEL, pending: 'Kitchen pending'}
 const KITCHEN_STATUS_TONE = {
   pending: 'warn',
   preparing: 'info',
@@ -88,6 +89,7 @@ function reasonLabel(t, reason, note) {
 }
 
 export function createKitchen({t, locale, formatDate = value => value, toast, trapFocus, releaseFocus}) {
+  const statusText = status => t(KITCHEN_STATUS_KEY[status], KITCHEN_STATUS_LABEL[status])
   const root = document.createElement('div')
   root.className = KITCHEN_ROOT
   root.innerHTML = `
@@ -165,7 +167,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           time: entry.time,
           cancelled,
           status: cancelled ? 'canceled' : orderStatus,
-          statusLabel: cancelled ? t('Cancelled') : t(KITCHEN_STATUS_LABEL[orderStatus]),
+          statusLabel: cancelled ? t('Cancelled') : statusText(orderStatus),
           statusTone: cancelled ? 'danger' : KITCHEN_STATUS_TONE[orderStatus],
           cancelNote: cancelled
             ? tr('Cancelled at {time} by {name}', {time: clock(entry.canceled.time, locale.getLocale()), name: entry.canceled.by})
@@ -182,7 +184,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
             qty: line.sent,
             itemName: t(itemById(line.itemId)?.name || line.itemId),
             kitchenStatus: line.kitchenStatus || 'pending',
-            kitchenStatusLabel: t(KITCHEN_STATUS_LABEL[line.kitchenStatus || 'pending']),
+            kitchenStatusLabel: statusText(line.kitchenStatus || 'pending'),
           })),
         }
       })
@@ -233,7 +235,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       const nextStatus = KITCHEN_STATUS_ORDER[currentIndex + 1]
       // Update via shared store - this will notify all listeners (including POS if needed)
       setLineKitchenStatus(order.number, lineKeyStr, nextStatus)
-      announce(tr('{item} is now {status}', {item: t(itemById(line.itemId).name), status: t(KITCHEN_STATUS_LABEL[nextStatus])}))
+      announce(tr('{item} is now {status}', {item: t(itemById(line.itemId).name), status: statusText(nextStatus)}))
       playSound()
       // Re-render will happen via store subscription
     }
@@ -323,7 +325,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const lines = order.lines.map(line => {
       const status = line.kitchenStatus
       const statusTone = KITCHEN_STATUS_TONE[status]
-      const statusLabel = t(KITCHEN_STATUS_LABEL[status])
+      const statusLabel = statusText(status)
       const isReady = status === 'ready'
       const canAdvance = status !== 'ready'
       const key = lineKey(line)
@@ -340,7 +342,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           <div class="flex flex-none items-center gap-2">
             <span class="badge ${statusTone} whitespace-nowrap">${esc(statusLabel)}</span>
             ${canAdvance ? `
-              <button type="button" class="lbtn pri ${TOUCH_ICON}" data-action="advance-line" data-order="${esc(order.number)}" data-line="${esc(key)}" aria-label="${esc(tr('Mark {item} as {nextStatus}', {item: line.itemName, nextStatus: t(KITCHEN_STATUS_LABEL[KITCHEN_STATUS_ORDER[KITCHEN_STATUS_ORDER.indexOf(status) + 1]])}))}">
+              <button type="button" class="lbtn pri ${TOUCH_ICON}" data-action="advance-line" data-order="${esc(order.number)}" data-line="${esc(key)}" aria-label="${esc(tr('Mark {item} as {nextStatus}', {item: line.itemName, nextStatus: statusText(KITCHEN_STATUS_ORDER[KITCHEN_STATUS_ORDER.indexOf(status) + 1])}))}">
                 ${icon(KITCHEN_STATUS_ORDER.indexOf(status) === 0 ? 'i-flame' : 'i-check', 14)}
               </button>
             ` : ''}
@@ -405,7 +407,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           <div class="flex flex-wrap items-center gap-2">
             ${['all', 'pending', 'preparing', 'ready'].map(f => `
               <button type="button" class="ibtn gap-2 whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent-selected-ink" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
-                ${esc(t({all: 'All', pending: 'Pending', preparing: 'Preparing', ready: 'Ready'}[f]))}<span class="text-small font-normal tabular-nums text-muted">${counts[f]}</span>
+                ${esc(f === 'all' ? t('All') : statusText(f))}<span class="text-small font-normal tabular-nums text-muted">${counts[f]}</span>
               </button>
             `).join('')}
           </div>

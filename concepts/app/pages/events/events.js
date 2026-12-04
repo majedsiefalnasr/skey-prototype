@@ -113,7 +113,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
     if (endAt < current) return {label: t("Past"), tone: 'gray'}
     if (startAt <= current) return {label: t("Now"), tone: 'warn'}
     if (start.slice(0, 10) === (event.allDay ? todayKey() : localTime(clock, event.timeZone || DEFAULT_EVENT_ZONE).slice(0, 10))) return {label: t("Today"), tone: 'fix'}
-    return {label: t("Upcoming"), tone: 'fix'}
+    return {label: t('Upcoming event', 'Upcoming'), tone: 'fix'}
   }
 
   function renderToolbar() {
@@ -342,7 +342,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
   function editorMarkup(event) {
     const type = event.allDay ? 'date' : 'datetime-local'
     return `<div class="${GRID_CLASS}">
-      ${field({id: 'event-title', label: t("Title"), required: true, wide: true, control: textInput({id: 'event-title', value: event.title, required: true, extra: {autofocus: true}})})}
+      ${field({id: 'event-title', label: t('Item title', 'Title'), required: true, wide: true, control: textInput({id: 'event-title', value: event.title, required: true, extra: {autofocus: true}})})}
       ${field({id: 'event-category', label: t('Category'), wide: true, control: selectInput({id: 'event-category', value: eventCategory(event)[0], options: EVENT_CATEGORIES})})}
       <div class="sm:col-span-2">${switchRow({id: 'event-allday', label: t("All day"), checked: event.allDay})}</div>
       ${field({id: 'event-start', label: t("Starts"), required: true, control: textInput({id: 'event-start', type, value: event.start, required: true})})}

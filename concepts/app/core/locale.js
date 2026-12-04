@@ -225,7 +225,8 @@ export function createLocale() {
           Personal: 'شخصي',
           Organization: 'المؤسسة',
           Back: 'رجوع',
-          Done: 'تم',
+          Done: 'مكتمل',
+          'Done button': 'تم',
           Dismiss: 'إغلاق',
           // Guided spotlight tour (T1 invoice-shell onboarding)
           'Move between records': 'التنقل بين السجلات',
@@ -402,7 +403,7 @@ export function createLocale() {
           'Account removed from this device.': 'تمت إزالة الحساب من هذا الجهاز.',
           'Remove account': 'إزالة الحساب',
           'Signed in': 'تم تسجيل الدخول',
-          Administrator: 'مسؤول',
+          Administrator: 'مسؤول النظام',
           Manager: 'مدير',
           User: 'مستخدم',
           Language: 'اللغة',

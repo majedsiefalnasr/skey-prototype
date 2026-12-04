@@ -128,7 +128,7 @@ test.describe('organization center', () => {
     // Arabic) instead of hard-coding English.
     const roleLabels =
       (await page.locator('html').getAttribute('lang')) === 'ar'
-        ? {administrator: 'مسؤول', manager: 'مدير', user: 'مستخدم'}
+        ? {administrator: 'مسؤول النظام', manager: 'مدير', user: 'مستخدم'}
         : {administrator: 'Administrator', manager: 'Manager', user: 'User'}
     await page.locator('.avatar-btn').click()
     await expect(page.locator('.user-card [data-active-role-label]')).toHaveText(roleLabels.administrator)

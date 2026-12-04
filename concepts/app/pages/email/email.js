@@ -134,13 +134,13 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   /* The six system mailboxes are a constant the mail screen owns; the user's
      folders live in the store. Everything that lists mailboxes — the rail,
      the compact select, the Move to menu — reads this one list. */
-  const systemFolders = MAIL_FOLDERS.map(([id, label, iconName]) => ({id, label, iconName, custom: false}))
+  const systemFolders = MAIL_FOLDERS.map(([id, label, iconName, key = label]) => ({id, label, key, iconName, custom: false}))
   const customFolders = () => store.listFolders().map(folder => ({...folder, label: folder.name, iconName: 'i-folder', custom: true}))
   const allFolders = () => [...systemFolders, ...customFolders()]
   /** Names the user may not reuse — the system mailboxes, so the rail never
    *  carries two rows reading "Inbox". */
   const reservedFolderNames = () => systemFolders.map(folder => folder.label)
-  const folderLabel = id => { const folder = allFolders().find(folder => folder.id === id); return folder?.custom ? folder.label : t(folder?.label ?? id) }
+  const folderLabel = id => { const folder = allFolders().find(folder => folder.id === id); return folder?.custom ? folder.label : t(folder?.key ?? id, folder?.label ?? id) }
   const folderCount = (id, custom) => {
     const list = folderMail(id)
     if (id === 'inbox') return list.filter(m => m.unread).length
@@ -188,10 +188,10 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   const FOLDER_FORM_INPUT_CLASS =
     'min-h-8 w-full rounded-md border border-line bg-surface px-2 text-body text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]'
 
-  const folderButton = ({id, label, iconName, custom}, {wide = false} = {}) => {
+  const folderButton = ({id, label, key = label, iconName, custom}, {wide = false} = {}) => {
     const count = folderCount(id, custom)
     const countLabel = id === 'inbox' ? 'unread' : id === 'drafts' ? 'drafts' : 'messages'
-    return `<button type="button" data-folder="${escapeHtml(id)}"${state.folder === id ? ' aria-current="true"' : ''} class="${EF_ROW_CLASS} ${wide ? 'w-full shrink-0' : 'flex-1'}">${icon(iconName, 18)}<span class="ef-lbl min-w-0 flex-1 overflow-hidden whitespace-nowrap text-body">${escapeHtml(t(label))}</span>${count ? `<span class="ef-lbl flex-none text-xs">${count}<span class="sr-only"> ${countLabel}</span></span>` : ''}</button>`
+    return `<button type="button" data-folder="${escapeHtml(id)}"${state.folder === id ? ' aria-current="true"' : ''} class="${EF_ROW_CLASS} ${wide ? 'w-full shrink-0' : 'flex-1'}">${icon(iconName, 18)}<span class="ef-lbl min-w-0 flex-1 overflow-hidden whitespace-nowrap text-body">${escapeHtml(t(key, label))}</span>${count ? `<span class="ef-lbl flex-none text-xs">${count}<span class="sr-only"> ${countLabel}</span></span>` : ''}</button>`
   }
 
   /** Inline create / rename form. Replaces the row (or the New folder
@@ -265,8 +265,8 @@ export function createEmail({root, store, toast, related, confirm, users, curren
                     ? `<li>${folderFormMarkup(folder.name, 'Save')}</li>`
                     : `<li class="flex items-center gap-1">${folderButton(folder)}
                         <span class="ef-act flex flex-none items-center gap-0.5 pe-1">
-                          <button type="button" class="${FOLDER_ICON_BTN_CLASS}" data-folder-rename="${escapeHtml(folder.id)}" aria-label="Rename ${escapeHtml(folder.custom ? folder.label : t(folder.label))}">${icon('i-edit', 12)}</button>
-                          <button type="button" class="${FOLDER_ICON_BTN_CLASS}" data-folder-delete="${escapeHtml(folder.id)}" aria-label="Delete ${escapeHtml(folder.custom ? folder.label : t(folder.label))}">${icon('i-trash', 12)}</button>
+                          <button type="button" class="${FOLDER_ICON_BTN_CLASS}" data-folder-rename="${escapeHtml(folder.id)}" aria-label="Rename ${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}">${icon('i-edit', 12)}</button>
+                          <button type="button" class="${FOLDER_ICON_BTN_CLASS}" data-folder-delete="${escapeHtml(folder.id)}" aria-label="Delete ${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}">${icon('i-trash', 12)}</button>
                         </span>
                       </li>`
                 )
@@ -279,7 +279,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     root.querySelector('[data-folder-select]').innerHTML = allFolders()
       .map(folder => {
         const count = folderCount(folder.id, folder.custom)
-        return `<option value="${escapeHtml(folder.id)}"${state.folder === folder.id ? ' selected' : ''}>${escapeHtml(folder.custom ? folder.label : t(folder.label))}${count ? ` (${count})` : ''}</option>`
+        return `<option value="${escapeHtml(folder.id)}"${state.folder === folder.id ? ' selected' : ''}>${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}${count ? ` (${count})` : ''}</option>`
       })
       .join('')
     const input = rail.querySelector('[data-folder-name]')
@@ -467,7 +467,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
             <span class="mt-0.5 flex items-center gap-1.5 text-dense text-muted">
               ${m.folder === 'drafts' ? `<span class="badge warn">${t("Draft")}</span>` : ''}
               <span class="email-list-subj min-w-0 flex-1 truncate" dir="auto" title="${escapeHtml(subject)}">${escapeHtml(subject)}</span>
-              ${m.starred ? `<span class="text-accent">${icon('i-spark', 11)}<span class="sr-only">${t("Starred")}</span></span>` : ''}
+              ${m.starred ? `<span class="text-accent">${icon('i-spark', 11)}<span class="sr-only">${t('Starred mail', 'Starred')}</span></span>` : ''}
               ${m.attachments?.length ? `<span>${icon('i-clip', 11)}<span class="sr-only">${t("Has attachments")}</span></span>` : ''}
               ${relatedCount ? `<span class="inline-flex items-center gap-0.5">${icon('i-flow', 11)}${relatedCount}<span class="sr-only"> ${t("related items")}</span></span>` : ''}
             </span>
@@ -653,7 +653,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
             <div class="mlist mend" role="menu" aria-label="${escapeHtml(t("Move to folder"))}">
               <div class="glbl">${t("Move to")}</div>
               ${moveTargets
-                .map(folder => `<button role="menuitem" type="button" data-move-to="${escapeHtml(folder.id)}">${icon(folder.iconName)} ${escapeHtml(folder.custom ? folder.label : t(folder.label))}</button>`)
+                .map(folder => `<button role="menuitem" type="button" data-move-to="${escapeHtml(folder.id)}">${icon(folder.iconName)} ${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}</button>`)
                 .join('')}
             </div>
           </span>`
@@ -702,7 +702,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
         <div class="mlist mend" role="menu" aria-label="${escapeHtml(t("Move selection to folder"))}">
           <div class="glbl">${t("Move to")}</div>
           ${moveTargets
-            .map(folder => `<button role="menuitem" type="button" data-bulk-move-to="${escapeHtml(folder.id)}">${icon(folder.iconName)} ${escapeHtml(folder.custom ? folder.label : t(folder.label))}</button>`)
+            .map(folder => `<button role="menuitem" type="button" data-bulk-move-to="${escapeHtml(folder.id)}">${icon(folder.iconName)} ${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}</button>`)
             .join('')}
         </div>
       </span>
@@ -815,7 +815,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     const messages = thread.length ? thread : [m]
     pane.innerHTML = `<div class="flex-none" data-mail-toolbar></div>
       <div class="email-reading-scroll email-message-scroll nc-scroll min-h-0 flex-1 overflow-auto px-6 py-4 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
-        ${recordHighlights([...(m.starred ? [{label: 'Starred', iconName: 'i-spark'}] : []), ...(m.folder === 'trash' ? [{label: 'Trash', tone: 'danger', iconName: 'i-trash'}] : [])])}
+        ${recordHighlights([...(m.starred ? [{label: t('Starred mail', 'Starred'), iconName: 'i-spark'}] : []), ...(m.folder === 'trash' ? [{label: 'Trash', tone: 'danger', iconName: 'i-trash'}] : [])])}
         <h2 class="email-reading-subject mb-1 text-subject font-bold text-ink" dir="auto">${escapeHtml(titleOf(m))}</h2>
         <p class="${HINT_CLASS}">${escapeHtml(folderLabel(m.folder))}${messages.length > 1 ? ` · ${messages.length} messages in this conversation` : ''}</p>
         ${messages.map(x => messageMarkup(x, x.id === m.id || messages.length === 1)).join('')}
@@ -1353,7 +1353,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
                   <span class="flex-none text-body text-faint">${escapeHtml(formatTime(stampOf(front)))}</span>
                 </span>
                 <span class="mt-1 flex items-center gap-1.5 text-subtitle font-semibold text-ink">
-                  ${front.starred ? `<span class="flex-none text-accent">${icon('i-spark', 14)}<span class="sr-only">${t("Starred")}</span></span>` : ''}
+                  ${front.starred ? `<span class="flex-none text-accent">${icon('i-spark', 14)}<span class="sr-only">${t('Starred mail', 'Starred')}</span></span>` : ''}
                   <span class="min-w-0 flex-1 truncate" dir="auto">${escapeHtml(titleOf(front))}</span>
                 </span>
                 <span class="mt-1 line-clamp-2 text-body leading-[1.45] text-muted" dir="auto">${escapeHtml(frontText.slice(0, 180))}${frontText.length > 180 ? '…' : ''}</span>
