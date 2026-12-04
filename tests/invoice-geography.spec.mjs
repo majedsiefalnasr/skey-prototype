@@ -62,7 +62,7 @@ test('invoice payments retain method-specific fields and removal', async ({page}
   await expect(rows).toHaveCount(2);
   await rows.last().locator('[data-payment-method]').selectOption('Cheque');
   await expect(rows.last().getByLabel(localized('Cheque No.', 'رقم الشيك'))).toBeVisible();
-  await rows.last().getByRole('button', {name: 'Remove payment method'}).click();
+  await rows.last().getByRole('button', {name: localized('Remove payment method', 'إزالة طريقة الدفع')}).click();
   await expect(rows).toHaveCount(1);
 });
 

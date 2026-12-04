@@ -1,4 +1,5 @@
 import {LIST_ROWS, RULES, invoiceHeaderFromRow, statusKeyFromLabel} from '../../prototype/fixtures/invoices.js'
+import {uiLocale} from '../../core/locale.js'
 // Invoice-owned model and availability matrix.
 export function createInvoiceState() {
         /* the record that is open before the user picks one is the first list row, so
@@ -60,7 +61,7 @@ export function createInvoiceState() {
         ]
 
         /* verified matrix + the one proposed correction */
-        const blocked = label => {
+        const blockReason = label => {
           /* actions that only make sense on a saved record the user is not already editing */
           if (label === 'Modify') {
             if (state.mode === 'edit') return 'You are already editing this invoice'
@@ -80,13 +81,19 @@ export function createInvoiceState() {
           if (state.mode === 'create') {
             if (label === 'Save')
               return state.missing
-                ? `${state.missing} required ${state.missing === 1 ? 'field' : 'fields'} still empty`
+                ? state.missing === 1
+                  ? '1 required field still empty'
+                  : uiLocale.tr('{count} required fields still empty', {count: state.missing})
                 : null
             if (label === 'Undo') return state.dirty ? null : 'Nothing to undo yet'
             if (needsSaved.includes(label)) return 'Save the invoice first — it has no number yet'
             return null
           }
           return RULES[label] ? RULES[label](state) : null
+        }
+        const blocked = label => {
+          const reason = blockReason(label)
+          return reason && uiLocale.t(reason)
         }
 
 

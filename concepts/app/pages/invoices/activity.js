@@ -1,5 +1,8 @@
 import {ACTIVITY, CARDS, STATUSES} from '../../prototype/fixtures/invoices.js'
 import {nextTab} from '../../core/tabs.js'
+import {uiLocale} from '../../core/locale.js'
+
+const t = uiLocale.t
 
 const ACTIVITY_DRAWER_NOTE_CLASS = 'drnote px-4 py-3 text-xs text-faint'
 const ACTIVITY_SECONDARY_BUTTON_CLASS =
@@ -56,35 +59,35 @@ export function createInvoiceActivity({state, trapFocus, releaseFocus, closePop,
       document.querySelector('.drtab[data-tab=stages] .n').textContent = '0'
       document.querySelector('[data-panel=stages]').innerHTML = EMPTY({
         icon: 'i-clock',
-        title: 'Nothing has happened yet',
-        body: 'The log starts the moment you save this invoice. It will show who entered it, who changed it, and every posting or cancellation after that.',
+        title: t('Nothing has happened yet'),
+        body: t('The log starts the moment you save this invoice. It will show who entered it, who changed it, and every posting or cancellation after that.'),
       })
-      document.querySelectorAll('.cur-name,.cur-badge').forEach(e => (e.textContent = 'Draft'))
+      document.querySelectorAll('.cur-name,.cur-badge').forEach(e => (e.textContent = t('Draft')))
       return
     }
     const list = CARDS.filter(c => c.always || c.id === state.status)
     document.querySelector('.drtab[data-tab=stages] .n').textContent = list.length
     const noCard =
       state.status === 'returned'
-        ? `<div class="${ACTIVITY_DRAWER_NOTE_CLASS}">The <b>Returned</b> flag records nothing else \u2014 no user, no date, no reason. Only the flag itself is stored.</div>`
+        ? `<div class="${ACTIVITY_DRAWER_NOTE_CLASS}">${t('The Returned flag records nothing else \u2014 no user, no date, no reason. Only the flag itself is stored.')}</div>`
         : ''
     document.querySelector('[data-panel=stages]').innerHTML =
       list
         .map(
           c => `
     <div class="${ACTIVITY_CARD_CLASS}"><div class="${ACTIVITY_CARD_MARKER_CLASS}"><span class="${ACTIVITY_CARD_DOT_CLASS}"><svg width="11" height="11"><use href="#i-check"/></svg></span></div>
-      <div class="${ACTIVITY_MAIN_CLASS}"><div class="${ACTIVITY_CARD_TITLE_CLASS}">${c.name}${c.badge ? `<span class="badge gray">${c.badge}</span>` : ''}</div>
+      <div class="${ACTIVITY_MAIN_CLASS}"><div class="${ACTIVITY_CARD_TITLE_CLASS}">${t(c.name)}${c.badge ? `<span class="badge gray">${t(c.badge)}</span>` : ''}</div>
         <div class="${ACTIVITY_CARD_GRID_CLASS}" style="grid-template-columns:repeat(${Math.min(c.rows.length, 4)},1fr)">
-          ${c.rows.map(r => `<div><div class="${ACTIVITY_CARD_KEY_CLASS}">${r[0]}</div><div>${String(r[1]).replace('__PRINTS__', state.prints)}</div></div>`).join('')}</div>
-        ${c.link ? `<a class="${ACTIVITY_CARD_LINK_CLASS}" href="#">${c.link} →</a>` : ''}</div></div>`
+          ${c.rows.map(r => `<div><div class="${ACTIVITY_CARD_KEY_CLASS}">${t(r[0])}</div><div>${t(String(r[1])).replace('__PRINTS__', state.prints)}</div></div>`).join('')}</div>
+        ${c.link ? `<a class="${ACTIVITY_CARD_LINK_CLASS}" href="#">${t(c.link)} ${uiLocale.getLocale() === 'ar' ? '←' : '→'}</a>` : ''}</div></div>`
         )
         .join('') +
       noCard +
-      `<div class="${ACTIVITY_DRAWER_NOTE_CLASS}">Only the cards this invoice actually has are listed, each showing its most recent state.</div>`
+      `<div class="${ACTIVITY_DRAWER_NOTE_CLASS}">${t('Only the cards this invoice actually has are listed, each showing its most recent state.')}</div>`
     document
       .querySelectorAll('.cur-name,.cur-badge')
       .forEach(
-        e => (e.textContent = state.mode === 'create' ? 'Draft' : STATUSES[state.status].short)
+        e => (e.textContent = t(state.mode === 'create' ? 'Draft' : STATUSES[state.status].short))
       )
   }
   const renderActivity = () => {
@@ -95,16 +98,16 @@ export function createInvoiceActivity({state, trapFocus, releaseFocus, closePop,
         icon: 'i-chat',
         title:
           state.mode === 'create'
-            ? 'No conversation yet'
-            : 'Nothing has been written about this invoice',
+            ? t('No conversation yet')
+            : t('Nothing has been written about this invoice'),
         body:
           state.mode === 'create'
-            ? 'Once the invoice is saved, anyone who works on it can leave a note here, attach a file, or mention a colleague.'
-            : 'Notes and messages left here stay with the invoice, so the next person sees why it looks the way it does.',
+            ? t('Once the invoice is saved, anyone who works on it can leave a note here, attach a file, or mention a colleague.')
+            : t('Notes and messages left here stay with the invoice, so the next person sees why it looks the way it does.'),
         cta:
           state.mode === 'create'
             ? ''
-            : `<button class="lbtn out ${ACTIVITY_SECONDARY_BUTTON_CLASS}" id="first-note">Write the first note</button>`,
+            : `<button class="lbtn out ${ACTIVITY_SECONDARY_BUTTON_CLASS}" id="first-note">${t('Write the first note')}</button>`,
       })
       return
     }
@@ -117,24 +120,24 @@ export function createInvoiceActivity({state, trapFocus, releaseFocus, closePop,
         g.items
           .map(it => {
             const chips = it.chips
-              ? `<div class="${ACTIVITY_CHIPS_CLASS}">${it.chips.map(c => `<span class="${ACTIVITY_CHIP_CLASS}"><svg width="13" height="13"><use href="#${c.i}"/></svg> ${c.t}</span>`).join('')}</div>`
+              ? `<div class="${ACTIVITY_CHIPS_CLASS}">${it.chips.map(c => `<span class="${ACTIVITY_CHIP_CLASS}"><svg width="13" height="13"><use href="#${c.i}"/></svg> ${t(c.t)}</span>`).join('')}</div>`
               : ''
             const chg = it.chg
-              ? `<div class="${ACTIVITY_CHANGE_CLASS}">${it.chg.l} <s>${it.chg.f}</s> → <b>${it.chg.t}</b></div>`
+              ? `<div class="${ACTIVITY_CHANGE_CLASS}">${t(it.chg.l)} <s>${t(it.chg.f)}</s> ${uiLocale.getLocale() === 'ar' ? '←' : '→'} <b>${t(it.chg.t)}</b></div>`
               : ''
             const notes = it.notes
-              ? `<div class="${ACTIVITY_TOGGLE_GROUP_CLASS}"><button class="${ACTIVITY_TOGGLE_CLASS}" aria-expanded="false"><svg width="13" height="13"><use href="#i-caret"/></svg> ${it.notes.length} notes</button></div>
+              ? `<div class="${ACTIVITY_TOGGLE_GROUP_CLASS}"><button class="${ACTIVITY_TOGGLE_CLASS}" aria-expanded="false"><svg width="13" height="13"><use href="#i-caret"/></svg> ${uiLocale.tr('{n} notes', {n: it.notes.length})}</button></div>
         <div class="${ACTIVITY_NOTES_CLASS}">${it.notes
           .map(
             n => `<div class="${ACTIVITY_NOTE_CLASS}"><span class="${ACTIVITY_NOTE_AVATAR_CLASS}">${isSystemUser(n.who) ? SYSTEM_USER_AVATAR : n.ini}</span><div>
-          <div class="${ACTIVITY_NOTE_WHO_CLASS}">${n.who} ${n.tag ? `<span class="badge gray">${n.tag}</span>` : ''} <span class="${ACTIVITY_TIME_CLASS}">${n.time}</span></div>
+          <div class="${ACTIVITY_NOTE_WHO_CLASS}">${t(n.who)} ${n.tag ? `<span class="badge gray">${t(n.tag)}</span>` : ''} <span class="${ACTIVITY_TIME_CLASS}">${n.time}</span></div>
           <div class="${ACTIVITY_NOTE_TEXT_CLASS}">${n.txt}</div></div></div>`
           )
           .join('')}</div>`
               : ''
             const systemUser = it.sys || isSystemUser(it.who)
             return `<div class="${ACTIVITY_ENTRY_CLASS}"><span class="${ACTIVITY_AVATAR_CLASS}${systemUser ? ` ${ACTIVITY_SYSTEM_AVATAR_CLASS}` : ''}">${systemUser ? SYSTEM_USER_AVATAR : it.ini}</span>
-        <div class="${ACTIVITY_MAIN_CLASS}"><div class="${ACTIVITY_LINE_CLASS}"><b>${it.who}</b> ${it.auto ? '<span class="badge gray">Automatic</span> ' : ''}${it.what}<span class="${ACTIVITY_TIME_CLASS}">${it.time}</span></div>
+        <div class="${ACTIVITY_MAIN_CLASS}"><div class="${ACTIVITY_LINE_CLASS}"><b>${t(it.who)}</b> ${it.auto ? `<span class="badge gray">${t('Automatic')}</span> ` : ''}${t(it.what)}<span class="${ACTIVITY_TIME_CLASS}">${it.time}</span></div>
         ${chg}${chips}${notes}</div></div>`
           })
           .join('')

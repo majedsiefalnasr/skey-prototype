@@ -32,10 +32,10 @@ export function createRecordChrome({getShowContentView, getState, renderActivity
         '<hr><button role="menuitem" class="dan" data-status-action="canceled"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg> <span data-i18n="Cancel invoice">Cancel invoice</span></button>' +
         '</div></span>' +
         '<span class="menu relative inline-flex [flex:none]">' +
-        '<button class="ibtn" data-act="More" aria-haspopup="menu" aria-expanded="false" aria-label="More actions"><svg width="16" height="16" aria-hidden="true"><use href="#i-dots"/></svg></button>' +
+        '<button class="ibtn" data-act="More" aria-haspopup="menu" aria-expanded="false" aria-label="More actions" data-i18n-aria-label="More actions"><svg width="16" height="16" aria-hidden="true"><use href="#i-dots"/></svg></button>' +
         '<div class="mlist mend" role="menu" style="min-width:210px">' +
         '<button role="menuitem" data-act="New"><svg width="14" height="14" aria-hidden="true"><use href="#i-plus"/></svg> <span data-i18n="New">New</span></button>' +
-        '<button role="menuitem" data-act="Add From">Add From</button>' +
+        '<button role="menuitem" data-act="Add From"><span data-i18n="Add From">Add From</span></button>' +
         '<button role="menuitem" data-act="New in new tab"><svg width="14" height="14" aria-hidden="true"><use href="#i-next"/></svg> <span data-i18n="Open in new tab">Open in new tab</span></button>' +
         '<hr><button role="menuitem" class="dan" data-act="Delete"><svg width="14" height="14" aria-hidden="true"><use href="#i-trash"/></svg> <span data-i18n="Delete">Delete</span></button>' +
         '</div></span>'
