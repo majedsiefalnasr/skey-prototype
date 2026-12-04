@@ -295,7 +295,7 @@ const onLaunchpadHide = target => {
 const localeControls = createLocaleControls({
   onLocaleChange: () => {
     const current = contentHost.getCurrentContentViewName()
-    const page = {notes: notesPage, activities: activitiesPage, events: eventsPage, people: peoplePage, 'people-record': peoplePage, email}[current]
+    const page = {notes: notesPage, activities: activitiesPage, events: eventsPage, people: peoplePage, 'people-record': peoplePage, email, notifications: notificationsPage}[current]
     page?.refreshLocale?.()
     if (current === 'organization') organization.refreshLocale()
   },

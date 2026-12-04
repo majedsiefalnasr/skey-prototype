@@ -140,3 +140,15 @@ test('pin moves a notification first and unpin restores its original position', 
   await canvas(page).getByRole('button', {name: 'Unpin notification'}).click()
   await expect.poll(() => rows.evaluateAll(elements => elements.map(el => el.dataset.listRowKey))).toEqual(original)
 })
+
+test('switching to Arabic on the page translates the list (#109)', async ({page}) => {
+  await openNotifications(page)
+  await page.locator('#rtl').evaluate(element => {
+    element.checked = true
+    element.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await expect(page.locator('.notifications-list-view h1')).toHaveText('الإشعارات')
+  await expect(canvas(page).locator('[data-notification-action="pin"]').first()).toHaveAttribute('aria-label', 'تثبيت الإشعار')
+  await expect(canvas(page).locator('td[data-col="source"]').first()).toHaveText('المبيعات')
+  await expect(canvas(page).locator('#notifications-page-unread-only')).toHaveAttribute('aria-label', 'عرض غير المقروءة فقط')
+})

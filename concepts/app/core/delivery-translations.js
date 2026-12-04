@@ -923,5 +923,19 @@ export const DELIVERY_AR = {
   "No messages match “{query}”.": "لا توجد رسائل تطابق “{query}”.",
   "No unread messages in {folder}.": "لا توجد رسائل غير مقروءة في {folder}.",
   "No messages in {folder}.": "لا توجد رسائل في {folder}.",
-  " (simulated)": " (محاكاة)"
+  " (simulated)": " (محاكاة)",
+  // #109 Notifications page
+  "Notifications": "الإشعارات",
+  "Pin notification": "تثبيت الإشعار",
+  "Unpin notification": "إلغاء تثبيت الإشعار",
+  "Mark as unread": "تعليم كغير مقروء",
+  "Unread": "غير مقروء",
+  "Read": "مقروء",
+  "Received": "وقت الاستلام",
+  "Source": "المصدر",
+  "Accounting": "المحاسبة",
+  "Inventory": "المخزون",
+  "HR": "الموارد البشرية",
+  "Unread. Open notification: {subject}": "غير مقروء. فتح الإشعار: {subject}",
+  "Open notification: {subject}": "فتح الإشعار: {subject}"
 }

@@ -202,14 +202,14 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
       <header class="data-record-card-header flex min-w-0 items-center gap-2">
         ${dataRecordCardSelectMarkup(config, key, listState.selected.has(key))}
         <span class="data-record-avatar grid size-9 flex-none place-items-center rounded-full bg-[var(--line-2)] text-ink" aria-hidden="true">${dataListIcon(icon, 16)}</span>
-        <button class="${DATA_RECORD_CARD_IDENTITY_CLASS}${row.unread ? ' [&_strong]:text-accent!' : ' is-read [&_strong]:text-muted!'}" type="button" data-list-open-record="${encodeHtml(key)}" aria-label="${encodeHtml(`${row.unread ? 'Unread. ' : ''}Open notification: ${row.what}`)}">
-          <div><strong class="${row.unread ? 'text-accent font-semibold' : 'text-muted font-medium'}">${row.unread ? '<span class="sr-only">Unread: </span>' : ''}${encodeHtml(row.what)}</strong><span>${encodeHtml(row.who)}</span></div>
+        <button class="${DATA_RECORD_CARD_IDENTITY_CLASS}${row.unread ? ' [&_strong]:text-accent!' : ' is-read [&_strong]:text-muted!'}" type="button" data-list-open-record="${encodeHtml(key)}" aria-label="${encodeHtml(uiLocale.tr(row.unread ? 'Unread. Open notification: {subject}' : 'Open notification: {subject}', {subject: row.what}))}">
+          <div><strong class="${row.unread ? 'text-accent font-semibold' : 'text-muted font-medium'}">${row.unread ? `<span class="sr-only">${encodeHtml(uiLocale.t('Unread'))}: </span>` : ''}${encodeHtml(row.what)}</strong><span>${encodeHtml(row.who)}</span></div>
         </button>
         <span class="ms-auto flex-none self-start">${notificationActionButtons(row)}</span>
       </header>
       <dl class="data-record-card-meta m-0! grid grid-cols-2 gap-x-3 gap-y-2">
-        ${dataRecordCardFactMarkup(['Received', row.time])}
-        ${dataRecordCardFactMarkup(['Source', row.source || 'Sales'])}
+        ${dataRecordCardFactMarkup([uiLocale.t('Received'), uiLocale.t(row.time)])}
+        ${dataRecordCardFactMarkup([uiLocale.t('Source'), uiLocale.t(row.source || 'Sales')])}
       </dl>
     </article>`
   }

@@ -317,6 +317,9 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
       closeModal()
       listInstance?.deactivate()
     },
+    refreshLocale() {
+      syncRows()
+    },
     dispose() {
       closeModal()
     },
