@@ -21,7 +21,8 @@
 // is always on: F2 finds an item, Enter adds it, F12 pays.
 // The page never adds a scrollport of its own: `.page-content` scrolls,
 // the category column sticks to the top and the order total and Pay
-// stick to the bottom.
+// stick to the bottom. On a phone only the pay bar sticks, and it holds
+// the one Pay.
 import {
   POS_BRANCHES,
   POS_CANCEL_REASONS,
@@ -261,6 +262,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     nav.toggleAttribute('data-more-end', reach < room - 1)
   }
   const fadeSize = new ResizeObserver(entries => entries.forEach(entry => syncFade(entry.target)))
+  // A control that takes focus scrolls clear of the bar stuck to the bottom
+  // of the screen (WCAG 2.4.11); shell.css reads the bar's height.
+  const syncEndBar = () => {
+    const bar = [...work.querySelectorAll('[data-pos-end-bar]')].find(node => node.offsetHeight && getComputedStyle(node).position === 'sticky')
+    if (bar) root.style.setProperty('--pos-end-bar', `calc(${bar.offsetHeight}px + var(--ds-space-100))`)
+    else root.style.removeProperty('--pos-end-bar')
+  }
+  const endBarSize = new ResizeObserver(syncEndBar)
   const narrow = window.matchMedia(belowQuery('sm'))
 
   const esc = value => escapeHtml(String(value ?? ''))
@@ -2402,10 +2411,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           ${orderHeaderMarkup(current, point)}
           <div class="flex-1">${lines}</div>
         </div>
-        <div class="sticky bottom-0 grid gap-3 rounded-b-lg border-t border-line bg-surface p-3">
+        <div class="grid gap-3 rounded-b-lg border-t border-line bg-surface p-3 md:sticky md:bottom-0">
           ${sendMarkup(current)}
           ${totalsMarkup(totals, {vatIncluded: vatIncludedFor(current)})}
-          <button type="button" class="lbtn pri lg w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button>
+          <div class="grid max-md:hidden"><button type="button" class="lbtn pri lg w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button></div>
           ${
             returning
               ? `<button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-return" data-fk="cancel-return">${icon('i-x', 14)}${esc(t('Cancel return'))}</button>`
@@ -2416,9 +2425,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           }
         </div>
       </aside>
-      <div class="sticky bottom-0 flex items-center gap-3 rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] md:hidden" data-pos-paybar>
+      <div class="sticky bottom-0 flex items-center gap-3 rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] md:hidden" data-pos-paybar data-pos-end-bar>
         <button type="button" class="lbtn min-w-0 flex-1 justify-start text-accent" data-action="show-order">${esc(tr('{count} items', {count: totals.count}))} · <strong class="tabular-nums">${esc(signed(totals.total))}</strong></button>
-        <button type="button" class="lbtn pri min-h-11 touch:min-w-11 justify-center" data-action="pay"${empty ? ' disabled' : ''}>${esc(returning && totals.total < 0 ? t('Refund') : returning && totals.total === 0 ? t('Complete exchange') : t('Pay'))}</button>
+        <button type="button" class="lbtn pri min-h-11 touch:min-w-11 justify-center" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(returning && totals.total < 0 ? t('Refund') : returning && totals.total === 0 ? t('Complete exchange') : t('Pay'))}</button>
       </div>
     </div>`
   }
@@ -2614,7 +2623,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
                 ? quickGroup('flex flex-wrap gap-2')
                 : ''
         }
-        <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4">
+        <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
           <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order"${payment.payments.length ? ` disabled title="${esc(t('Payments were taken. Finish or remove them first.'))}"` : ''}>${BACK_ICON}${esc(t('Back to order'))}</button>
           <button type="button" class="lbtn pri lg flex-1 justify-center text-heading" id="pos-pay-take" data-action="take" data-fk="pos-pay-take"${ready ? '' : ' disabled'}>${esc(takeLabel)}</button>
         </div>
@@ -2717,7 +2726,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
             : `<p class="m-0 text-body text-muted">${esc(t('No money changes hands: the new items cost what the returned ones did.'))}</p>`
         }
         ${blocked ? `<p class="m-0 rounded-md bg-[var(--danger-soft-bg)] p-2 text-body text-[color:var(--danger)]" id="pos-offline-reason">${esc(t('Money cannot go back to a card, e-wallet or receipt while offline. Give a new credit receipt, or refund when you are back online.'))}</p>` : ''}
-        <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4">
+        <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
           <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t('Back to order'))}</button>
           <button type="button" class="lbtn pri lg flex-1 justify-center text-heading" id="pos-pay-take" data-action="refund" data-fk="pos-pay-take"${blocked ? ' disabled aria-describedby="pos-offline-reason"' : ready ? '' : ' disabled'}>${esc(refundLabel(lines, due))}</button>
         </div>
@@ -2825,9 +2834,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function restoreFocus(selector, fallback) {
     if (state.dialog) return
+    // Pay is on the order panel or, on a phone, on the pay bar: focus goes
+    // to the one that is shown.
+    const shown = query => [...root.querySelectorAll(query)].find(node => node.getClientRects().length)
     const target =
-      (fallback && root.querySelector(`#${CSS.escape(fallback)}, [data-fk="${CSS.escape(fallback)}"]`)) ||
-      (selector && root.querySelector(selector))
+      (fallback && shown(`#${CSS.escape(fallback)}, [data-fk="${CSS.escape(fallback)}"]`)) ||
+      (selector && shown(selector))
     if (!target || target.disabled) return
     target.focus()
     // A code that was refused is replaced by the next one typed or scanned.
@@ -2863,6 +2875,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       setFieldError(work, 'pos-item-search', state.scanError)
       work.querySelector('#pos-item-search-error')?.setAttribute('role', 'alert')
     }
+    endBarSize.disconnect()
+    work.querySelectorAll('[data-pos-end-bar]').forEach(bar => endBarSize.observe(bar))
+    syncEndBar()
     restoreFocus(previous, state.screen === 'done' ? 'pos-new-order' : focus)
     revealAddedLine()
     syncPinned()
@@ -3535,6 +3550,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       keyAbort = null
       stripSize.disconnect()
       fadeSize.disconnect()
+      endBarSize.disconnect()
       closeDialog()
       leaveEmptiedOrder()
       listInstance?.deactivate()

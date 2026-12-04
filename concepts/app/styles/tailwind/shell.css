@@ -1694,6 +1694,12 @@
       min-height: 0;
     }
   }
+  /* A POS control that takes focus scrolls clear of the bar stuck to the
+     bottom of the screen (WCAG 2.4.11). pos.js measures the bar into
+     --pos-end-bar; the bar's own controls never scroll. */
+  [data-pos-work] :is(a[href], button, input, select, textarea, [tabindex]):not([data-pos-end-bar] *) {
+    scroll-margin-block-end: var(--pos-end-bar, 0px);
+  }
   /* Boxed is a fixed-wide content grid: the application chrome remains fluid,
      while one shared page-content canvas aligns headers, forms, tables, and
      footers. 1296px is Atlassian's fixed-wide maximum, including page margins.

@@ -141,7 +141,7 @@ test('a payment already taken keeps the cashier on it and keeps the booking', as
   await openReservations(page)
   await openMainHall(page)
   await tile(page, /^A3, Occupied/).click()
-  await page.locator('#pos-pay').click()
+  await page.locator('[data-fk="pay"]:visible').click()
   await page.keyboard.press('1')
   await page.locator('#pos-pay-take').click()
   await screen(page, 'Reservations')
@@ -170,11 +170,11 @@ test('an order without a table does not pass to the arriving guests', async ({pa
   await page.locator('[data-action="item"]').first().click()
   const save = page.locator('[data-action="dialog-save"]')
   if (await save.isVisible()) await save.click()
-  await expect(page.locator('#pos-pay')).toBeEnabled()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeEnabled()
   await screen(page, 'Reservations')
   await arrive(page, 'A9')
   await expect(page.locator('#pos-table')).toHaveValue('A9')
-  await expect(page.locator('#pos-pay')).toBeDisabled()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeDisabled()
 })
 
 test('reserve table on an empty floor goes to the tables of the point of sale', async ({page}) => {

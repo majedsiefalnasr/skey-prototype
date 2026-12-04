@@ -23,7 +23,7 @@ async function openOrder(page) {
   await openPoints(page)
   await cardButton(page, 'main-hall').click()
   await page.getByRole('button', {name: /^A3, Occupied/}).click()
-  await expect(page.locator('#pos-pay')).toBeVisible()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
 async function addItem(page, index) {
@@ -49,7 +49,7 @@ test('starting at a second point offers to close the open shift first', async ({
 
 test('the amount starts at what is due, the first digit replaces it and no extra message follows', async ({page}, info) => {
   await openOrder(page)
-  await page.locator('#pos-pay').click()
+  await page.locator('[data-fk="pay"]:visible').click()
   if (info.project.name === 'desktop') {
     await expect(amount(page)).toHaveValue('638.40')
     await expect(amount(page)).toBeFocused()
@@ -86,7 +86,7 @@ test('a second tap after a part payment does not take the rest', async ({page}, 
   // Side by side columns keep Take under the finger.
   if (touch) await page.setViewportSize({width: 1024, height: 768})
   await openOrder(page)
-  await page.locator('#pos-pay').click()
+  await page.locator('[data-fk="pay"]:visible').click()
   if (touch) for (const digit of '100') await key(page, digit).click()
   else await amount(page).fill('100')
   const take = page.locator('#pos-pay-take')
@@ -108,7 +108,7 @@ test('a wide screen holds the order screen, and the menu and the order scroll on
   await openOrder(page)
   for (let index = 0; index < 9; index++) await addItem(page, index)
   expect(await pageOverflow(page)).toBe(0)
-  await expect(page.locator('#pos-pay')).toBeInViewport()
+  await expect(page.locator('[data-fk="pay"]:visible')).toBeInViewport()
   await expect(page.locator('[data-pos-line]').last()).toBeInViewport()
   const items = page.locator('.pos-view [data-pos-items]')
   expect(await items.evaluate(node => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0)
@@ -126,7 +126,7 @@ test('paying with a keyboard shows the customer’s contact details', async ({pa
   test.skip(info.project.name !== 'desktop', 'the touch bill keeps to lines and totals')
   await openOrder(page)
   await page.locator('#pos-customer').selectOption('Ahmed Samir')
-  await page.locator('#pos-pay').click()
+  await page.locator('[data-fk="pay"]:visible').click()
   await expect(page.locator('.pos-view')).toContainText('0100 765 4321')
   await expect(page.locator('.pos-view')).not.toContainText('El Nozha')
 })
@@ -142,7 +142,7 @@ test('on a phone the Continue card stacks its text above its buttons', async ({p
 test('Enter on a link or a button does not take the payment, and Enter in the amount box does', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'a physical keyboard')
   await openOrder(page)
-  await page.locator('#pos-pay').click()
+  await page.locator('[data-fk="pay"]:visible').click()
   await expect(amount(page)).toBeVisible()
   await page.locator('.skip-link').focus()
   await page.keyboard.press('Enter')
