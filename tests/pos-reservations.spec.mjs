@@ -66,6 +66,22 @@ test('cancelling asks in the shell dialog and frees the table at the point of sa
   await expect(page.getByRole('button', {name: /^A9, Free/})).toBeVisible()
 })
 
+test('keyboard focus lands on the tables screen and comes back after a redrawn dialog closes', async ({page}) => {
+  await openReservations(page)
+  await openMainHall(page)
+  await expect(page.locator('.pos-view [data-action="reserve-new"]')).toBeFocused()
+  await page.getByRole('button', {name: '1st floor', exact: true}).click()
+  const reserved = tile(page, /^A9, Reserved/)
+  await reserved.focus()
+  await page.keyboard.press('Enter')
+  await page.locator('[data-action="reservation-cancel"]').press('Enter')
+  await page.locator('[data-action="reservation-keep"]').press('Enter')
+  await page.locator('[data-action="reservation-cancel"]').press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-pos-dialog] [role="dialog"]')).toHaveCount(0)
+  await expect(reserved).toBeFocused()
+})
+
 test('a booking made at the point of sale is listed', async ({page}) => {
   await openReservations(page)
   await openMainHall(page)

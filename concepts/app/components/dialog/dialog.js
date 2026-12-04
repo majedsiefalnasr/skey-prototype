@@ -6,6 +6,7 @@
 //
 // Open overlays form a stack (#31), so a dialog opened from another dialog
 // hands focus and the Tab trap back to its parent when it closes.
+// A dialog redrawn in place keeps the return target it opened with.
 // releaseFocus() releases the topmost overlay its caller has already hidden;
 // if every trapped overlay is still rendered, the call is a no-op. Focus
 // returns to the element that opened the overlay, or to the last focused
@@ -122,8 +123,8 @@ export function createDialogFocus(document) {
 
   const trapFocus = box => {
     if (!box) return
-    const existing = stack.findIndex(entry => entry.box === box)
     const active = document.activeElement === document.body ? lastFocused : document.activeElement
+    const existing = stack.findIndex(entry => entry.box === box || (!entry.box.isConnected && entry.box.contains(active)))
     const returnTo = existing === -1 ? active : stack.splice(existing, 1)[0].returnTo
     stack.push({box, returnTo})
     trapped = box
