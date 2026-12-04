@@ -96,7 +96,7 @@ export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, c
       el.querySelector('.app-name').textContent = 'lastchance'
       el.querySelector('.year-badge').textContent = ACTIVE_FISCAL_YEAR
       el.querySelector('.tip').textContent = 'lastchance'
-      el.setAttribute('aria-label', `lastchance, fiscal year ${ACTIVE_FISCAL_YEAR}`)
+      el.setAttribute('aria-label', t('{company}, fiscal year {year}').replace('{company}', 'lastchance').replace('{year}', ACTIVE_FISCAL_YEAR))
     })
   }
 

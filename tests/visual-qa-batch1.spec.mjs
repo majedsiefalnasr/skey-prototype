@@ -96,7 +96,7 @@ test('VQA-01: Reply drafts, Back, Archive and Move remain usable', async ({page}
 test('VQA-02: header identity, year and controls occupy distinct usable bounds', async ({page}, info) => {
   await go(page, info, '/help-screens/notes');
   const brand = page.locator('.gtop .app');
-  await expect(brand).toHaveAccessibleName('lastchance, fiscal year 2026');
+  await expect(brand).toHaveAccessibleName(info.project.use.rtl ? 'lastchance، السنة المالية 2026' : 'lastchance, fiscal year 2026');
   const geometry = await page.locator('.gtop').evaluate(header => {
     const rect = el => {const r = el.getBoundingClientRect(); return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
     const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';

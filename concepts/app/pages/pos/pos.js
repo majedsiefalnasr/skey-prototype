@@ -1953,7 +1953,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       : ''
     const branches = [['all', 'All branches'], ...POS_BRANCHES.map(branch => [branch.id, branch.label])]
     return `<div>
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('Point of Sale'))}</span></nav>
+        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('Point of Sale'))}</span></nav>
         <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Where are you selling from?'))}</h1>
         <p class="text-body text-muted">${esc(t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.'))}</p>
       </div>
