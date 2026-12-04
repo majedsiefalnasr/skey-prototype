@@ -55,7 +55,7 @@ function statPill(text, tone, icon) {
   return `<span class="inline-flex items-center gap-1 rounded-full [padding:var(--ds-space-025)_var(--ds-space-100)] text-xs font-semibold [flex:none] ${toneClass}">${icon || ''}${text}</span>`
 }
 
-const LIVE_PILL = `<span class="inline-flex items-center gap-1.5 rounded-full [padding:var(--ds-space-025)_var(--ds-space-100)] text-xs font-semibold [flex:none] bg-[var(--success-soft-bg)] text-[var(--success-soft-ink)]"><span class="[width:6px] [height:6px] rounded-full [background:currentColor]"></span>Live</span>`
+const LIVE_PILL = `<span class="inline-flex items-center gap-1.5 rounded-full [padding:var(--ds-space-025)_var(--ds-space-100)] text-xs font-semibold [flex:none] bg-[var(--success-soft-bg)] text-[var(--success-soft-ink)]"><span class="[width:6px] [height:6px] rounded-full [background:currentColor]"></span><span data-i18n="Live">Live</span></span>`
 
 /** Card header: icon chip, title + subtitle stacked, and a trailing
     pill (trend delta, "Live", or none) plus a decorative overflow-menu
@@ -109,7 +109,7 @@ function radialGauge(progress, size, scaleMax, value, detail) {
     scaleMax === undefined
       ? ''
       : `<div class="flex items-center justify-between text-xs text-muted px-1 -mt-1.5"><span>0</span><span>${scaleMax}</span></div>`
-  return `<div class="w-[80%] max-w-[440px] mb-2"><div class="relative"><svg class="w-full h-auto" viewBox="0 0 ${size} ${size * 0.56}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${ticks}</svg><div class="absolute inset-x-0 top-[52%] grid place-items-center text-center px-2"><strong class="[font-variant-numeric:tabular-nums] block text-ink text-display-lg font-bold leading-[1.1] tracking-[-0.01em] overflow-hidden text-ellipsis whitespace-nowrap max-w-full">${value}</strong><small class="mt-0.5 block overflow-hidden text-muted text-xs text-ellipsis whitespace-nowrap max-w-full">${detail}</small></div></div>${scale}</div>`
+  return `<div class="w-[80%] max-w-[440px] mb-2"><div class="relative"><svg class="w-full h-auto" viewBox="0 0 ${size} ${size * 0.56}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${ticks}</svg><div class="absolute inset-x-0 top-[52%] grid place-items-center text-center px-2"><strong class="[font-variant-numeric:tabular-nums] block text-ink text-display-lg font-bold leading-[1.1] tracking-[-0.01em] overflow-hidden text-ellipsis whitespace-nowrap max-w-full">${value}</strong><small class="mt-0.5 block overflow-hidden text-muted text-xs text-ellipsis whitespace-nowrap max-w-full">${uiLocale.t(detail)}</small></div></div>${scale}</div>`
 }
 
 /** Gauge card: header row, a large arc with the value + repeated label
@@ -177,7 +177,7 @@ function recentActiveUsers(users, encodeHtml) {
   // the whole card in a <button> that navigates to the same section, so
   // this is a visual affordance riding on that same click, not a second
   // interactive element (invalid HTML nested inside the card's button).
-  return `<div class="mt-2 border-t border-line pt-3"><div class="mb-2 flex items-center justify-between"><strong class="text-dense font-bold text-ink" data-i18n="Recent active users">Recent active users</strong><span class="inline-flex items-center gap-1 text-xs font-semibold text-accent">View all →</span></div><div class="flex items-center gap-2">${avatars}${overflowAvatar}</div></div>`
+  return `<div class="mt-2 border-t border-line pt-3"><div class="mb-2 flex items-center justify-between"><strong class="text-dense font-bold text-ink" data-i18n="Recent active users">Recent active users</strong><span class="inline-flex items-center gap-1 text-xs font-semibold text-accent"><span data-i18n="View all">View all</span><span class="inline-block rtl:scale-x-[-1]" aria-hidden="true">→</span></span></div><div class="flex items-center gap-2">${avatars}${overflowAvatar}</div></div>`
 }
 
 function sparklinePoints(trend, width, height) {
@@ -253,6 +253,7 @@ function fractionOf(text) {
     the card's own line chart above already carries the visual trend. */
 function statusDot(label, text, encodeHtml) {
   const fraction = fractionOf(text)
+  const value = fraction ? uiLocale.tr('{healthy} of {total} healthy', fraction) : text
   const tone = !fraction
     ? 'var(--muted)'
     : fraction.percent >= 95
@@ -260,7 +261,7 @@ function statusDot(label, text, encodeHtml) {
       : fraction.percent >= 80
         ? 'var(--st-pend-ink)'
         : 'var(--danger)'
-  return `<div class="flex items-center gap-2 py-2 first:pt-0 last:pb-0"><span class="[width:8px] [height:8px] rounded-full [flex:none]" style="background:${tone}"></span><span class="text-xs text-muted" data-i18n="${label}">${label}</span><strong class="ms-auto text-body">${encodeHtml(text)}</strong></div>`
+  return `<div class="flex items-center gap-2 py-2 first:pt-0 last:pb-0"><span class="[width:8px] [height:8px] rounded-full [flex:none]" style="background:${tone}"></span><span class="text-xs text-muted" data-i18n="${label}">${label}</span><strong class="ms-auto text-body">${encodeHtml(value)}</strong></div>`
 }
 
 function relativeTimestamp(timestamp) {
@@ -290,7 +291,7 @@ function renderOverview(data, role, encodeHtml, dataListIcon) {
     'Active users',
     'Currently using the application',
     activeUsers,
-    `${appSessions} application sessions`,
+    uiLocale.tr('{n} application sessions', {n: appSessions}),
     'application-sessions',
     'i-user',
     'neutral',
@@ -307,7 +308,7 @@ function renderOverview(data, role, encodeHtml, dataListIcon) {
           'Database sessions',
           'Active and blocking sessions',
           data.databaseSessions.length,
-          `${blockingSessions} blocking or blocked`,
+          uiLocale.tr('{n} blocking or blocked', {n: blockingSessions}),
           'database-sessions',
           'i-lock',
           blockingSessions ? 'warning' : 'neutral',
@@ -335,7 +336,7 @@ function renderOverview(data, role, encodeHtml, dataListIcon) {
   const healthNow = healthTrend[healthTrend.length - 1]
   const healthTone =
     healthNow >= 95 ? 'var(--success)' : healthNow >= 80 ? 'var(--st-pend-ink)' : 'var(--danger)'
-  const operationalStatus = `<div class="flex items-start justify-between gap-3"><div><span class="block text-xs text-muted" data-i18n="Composite health, last 7 days">Composite health, last 7 days</span><strong class="mt-1 block text-display-sm font-bold [line-height:1.1]" style="color:${healthTone}">${healthNow}%</strong><span class="text-xs text-muted">${encodeHtml(data.details.environment)} · ${encodeHtml(data.details.defaultBranch)}</span></div><div class="w-[130px] [flex:none]" style="--stat-tone:${healthTone}">${sparklineChart(healthTrend)}</div></div><dl class="m-0 mt-3 divide-y divide-line border-t border-line">${statusDot('Background jobs', data.health.backgroundJobs, encodeHtml)}${statusDot('Integrations', data.health.integrations, encodeHtml)}</dl><div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-xs"><div><dt class="text-muted" data-i18n="Queue depth">Queue depth</dt><dd class="m-0 mt-0.5 font-semibold text-body">${data.health.queueDepth} ${uiLocale.t("operations")}</dd></div><div><dt class="text-muted" data-i18n="Last deploy">Last deploy</dt><dd class="m-0 mt-0.5 font-semibold text-body">${encodeHtml(relativeTimestamp(data.health.lastDeploy))}</dd></div><div><dt class="text-muted" data-i18n="Last backup">Last backup</dt><dd class="m-0 mt-0.5 font-semibold text-body">${encodeHtml(relativeTimestamp(data.health.lastBackup))}</dd></div><div><dt class="text-muted" data-i18n="Next maintenance">Next maintenance</dt><dd class="m-0 mt-0.5 font-semibold text-body">${encodeHtml(data.health.nextMaintenance.slice(0, 10))}</dd></div></div>`
+  const operationalStatus = `<div class="flex items-start justify-between gap-3"><div><span class="block text-xs text-muted" data-i18n="Composite health, last 7 days">Composite health, last 7 days</span><strong class="mt-1 block text-display-sm font-bold [line-height:1.1]" style="color:${healthTone}">${healthNow}%</strong><span class="text-xs text-muted">${encodeHtml(uiLocale.t(data.details.environment))} · ${encodeHtml(data.details.defaultBranch)}</span></div><div class="w-[130px] [flex:none]" style="--stat-tone:${healthTone}">${sparklineChart(healthTrend)}</div></div><dl class="m-0 mt-3 divide-y divide-line border-t border-line">${statusDot('Background jobs', data.health.backgroundJobs, encodeHtml)}${statusDot('Integrations', data.health.integrations, encodeHtml)}</dl><div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-xs"><div><dt class="text-muted" data-i18n="Queue depth">Queue depth</dt><dd class="m-0 mt-0.5 font-semibold text-body">${data.health.queueDepth} ${uiLocale.t("operations")}</dd></div><div><dt class="text-muted" data-i18n="Last deploy">Last deploy</dt><dd class="m-0 mt-0.5 font-semibold text-body">${encodeHtml(relativeTimestamp(data.health.lastDeploy))}</dd></div><div><dt class="text-muted" data-i18n="Last backup">Last backup</dt><dd class="m-0 mt-0.5 font-semibold text-body">${encodeHtml(relativeTimestamp(data.health.lastBackup))}</dd></div><div><dt class="text-muted" data-i18n="Next maintenance">Next maintenance</dt><dd class="m-0 mt-0.5 font-semibold text-body">${encodeHtml(data.health.nextMaintenance.slice(0, 10))}</dd></div></div>`
 
   // The "Recent activity" card (audit-log rows + its "View audit log"
   // shortcut) is gone with the hidden Audit log tab — Operational status
@@ -359,7 +360,7 @@ function renderSettings(details, encodeHtml) {
   ]
     .map(
       ([key, label]) =>
-        `<div class="grid min-w-0 gap-1"><dt class="text-xs text-muted" data-i18n="${label}">${label}</dt><dd class="m-0 break-words text-body font-semibold text-ink">${encodeHtml(details[key])}</dd></div>`
+        `<div class="grid min-w-0 gap-1"><dt class="text-xs text-muted" data-i18n="${label}">${label}</dt><dd class="m-0 break-words text-body font-semibold text-ink">${encodeHtml(key === 'fiscalYearStart' ? uiLocale.t(details[key]) : details[key])}</dd></div>`
     )
     .join('')
   return card(

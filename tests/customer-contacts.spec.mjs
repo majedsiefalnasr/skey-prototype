@@ -235,7 +235,7 @@ test('location coordinates validate and synchronize across the contact dialog an
   await expect(defaultLatitude).toBeEnabled()
   await defaultLatitude.fill('30.044420')
   await defaultLongitude.fill('31.235712')
-  await expect(page.locator('[data-location-status]').first()).toContainText('Map unavailable')
+  await expect(page.locator('[data-location-status]').first()).toContainText(info.project.use.rtl ? 'الخريطة غير متاحة' : 'Map unavailable')
   await cards(page).first().locator('[data-contact-edit]').click()
   await expect(editor(page, 'latitude')).toHaveValue('30.044420')
   await expect(editor(page, 'longitude')).toHaveValue('31.235712')

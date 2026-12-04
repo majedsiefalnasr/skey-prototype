@@ -23,6 +23,19 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     return `<span class="badge ${tone}">${encodeHtml(t(String(value)))}</span>`
   }
 
+  function orgText(value) {
+    const text = String(value ?? '')
+    const minutes = text.match(/^(\d+) min ago$/)
+    if (minutes) return uiLocale.tr('{n} min ago', {n: minutes[1]})
+    const days = text.match(/^(\d+) days? ago$/)
+    if (days) return uiLocale.tr('{n} days ago', {n: days[1]})
+    const blockedBy = text.match(/^Blocked by (.+)$/)
+    if (blockedBy) return uiLocale.tr('Blocked by {id}', {id: blockedBy[1]})
+    const blocks = text.match(/^Blocks (\d+) sessions?$/)
+    if (blocks) return uiLocale.tr(blocks[1] === '1' ? 'Blocks {n} session' : 'Blocks {n} sessions', {n: blocks[1]})
+    return t(text)
+  }
+
   // Revoke/Terminate render as ordinary "State" column cell content —
   // noRowActions:true contexts (orgAppSessions/orgDbSessions, like
   // journal/screenParameters) have no engine-native actions column, so
@@ -92,16 +105,16 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       return invoiceStatusBadge(value)
     }
     if (context === 'orgUsers' && column.key === 'name') {
-      return `<strong>${encodeHtml(String(value))}</strong><small class="block text-muted">${encodeHtml(String(row.team ?? ''))}</small>`
+      return `<strong>${encodeHtml(String(value))}</strong><small class="block text-muted">${encodeHtml(orgText(row.team))}</small>`
     }
     if (context === 'orgUsers' && column.key === 'status') {
       return orgStatusBadge(value, value === 'Locked' ? 'danger' : 'gray')
     }
     if (context === 'orgAppSessions' && column.key === 'user') {
-      return `<strong>${encodeHtml(String(value))}</strong><small class="block text-muted">${encodeHtml(String(row.role ?? ''))}</small>`
+      return `<strong>${encodeHtml(String(value))}</strong><small class="block text-muted">${encodeHtml(orgText(row.role))}</small>`
     }
     if (context === 'orgAppSessions' && column.key === 'device') {
-      return `${encodeHtml(String(value))}<small class="block text-muted">${encodeHtml(String(row.location ?? ''))}</small>`
+      return `${encodeHtml(orgText(value))}<small class="block text-muted">${encodeHtml(orgText(row.location))}</small>`
     }
     if ((context === 'orgAppSessions' || context === 'orgDbSessions') && column.key === 'state') {
       return orgSessionStateCell(context, row)
@@ -109,6 +122,8 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     if (context === 'orgDbSessions' && column.key === 'id') {
       return `<strong>${encodeHtml(String(value))}</strong><small class="block text-muted">${encodeHtml(String(row.account ?? ''))}</small>`
     }
+    if (['orgUsers', 'orgAppSessions'].includes(context) && column.key === 'branch') return encodeHtml(value === 'All branches' ? t(value) : String(value ?? ''))
+    if (['orgUsers', 'orgAppSessions', 'orgDbSessions'].includes(context)) return encodeHtml(orgText(value))
     if (context === 'orgAudit' && column.key === 'action') {
       return `<strong>${encodeHtml(String(value))}</strong><small class="block text-muted">${encodeHtml(String(row.object ?? ''))}</small>`
     }

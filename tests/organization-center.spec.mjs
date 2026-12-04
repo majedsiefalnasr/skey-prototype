@@ -310,4 +310,23 @@ test.describe('organization center', () => {
     await expect(page.locator('#organization-session-dialog')).not.toHaveClass(/open/)
     await expect(revoke).toBeFocused()
   })
+
+  test('switching to Arabic translates the overview and user table (#111)', async ({page}) => {
+    await boot(page, process.env.PARITY_URL ?? 'http://127.0.0.1:4173')
+    await openOrganizationSection(page, 'overview')
+    await page.locator('#rtl').evaluate(element => {
+      element.checked = true
+      element.dispatchEvent(new Event('change', {bubbles: true}))
+    })
+    const overview = page.locator('#organization-section-overview')
+    await expect(overview.locator('[data-organization-gauge-center] small').first()).toHaveText('المستخدمون النشطون')
+    await expect(overview).toContainText('مباشر')
+    await expect(overview).toContainText('جلسات تطبيق')
+    await expect(overview).toContainText('47 من 48 سليمة')
+
+    await page.locator('.organization-nav [data-organization-section="users"]').click()
+    await expect(page.locator('#organization-users-canvas td[data-col="role"]').first()).toHaveText('مسؤول النظام')
+    await expect(page.locator('#organization-users-canvas')).toContainText('محاسب')
+    await expect(page.locator('#organization-users-canvas')).toContainText('منذ 3 دقيقة')
+  })
 })
