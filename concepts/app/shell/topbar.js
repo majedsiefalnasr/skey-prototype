@@ -120,6 +120,9 @@ export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, c
         ? t('Expand sidebar')
         : t('Collapse sidebar')
     })
+    document.querySelectorAll('.side-handle').forEach(handle => {
+      handle.setAttribute('aria-label', getSideCollapsed() ? t('Expand sidebar') : t('Collapse sidebar'))
+    })
     syncTopbarBrand()
   }
 

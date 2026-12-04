@@ -134,10 +134,8 @@ export function metaLine(entity, {todayKey, folders = [], noteGroups = []}) {
     }
     case 'person':
       return entity.convertedTo
-        ? `Converted to ${conversionLabel(entity.convertedTo.target)}`
-        : entity.lifecycle === 'contact'
-          ? 'Contact'
-          : 'Lead'
+        ? uiLocale.tr('Converted to {type}', {type: conversionLabel(entity.convertedTo.target)})
+        : t(entity.lifecycle === 'contact' ? 'Contact' : 'Lead')
     default:
       return ''
   }

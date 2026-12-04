@@ -23,6 +23,7 @@
 // etc.) — this module only owns the context-agnostic table/adaptive/group
 // scaffolding that calls them.
 
+import {uiLocale} from '../../core/locale.js'
 import {DATA_MENU_POPOVER_CLASS, DATA_MENU_SUMMARY_CLASS} from './list.js'
 
 const DATA_SORT_BUTTON_CLASS =
@@ -44,7 +45,7 @@ export function renderDataListRowActionMenu(
   {encodeHtml, dataListIcon}
 ) {
   const contextAttr = context ? ` data-list-context="${encodeHtml(context)}"` : ''
-  return `<details class="data-menu end data-row-menu relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"${contextAttr}><summary class="${DATA_MENU_SUMMARY_CLASS} w-8! min-h-8 justify-center px-1! py-1! touch:w-11!" aria-label="Actions for ${encodeHtml(config.singular)} ${encodeHtml(key)}" title="Record actions">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS} min-w-[190px]" role="menu">${actionsHtml}</div></details>`
+  return `<details class="data-menu end data-row-menu relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"${contextAttr}><summary class="${DATA_MENU_SUMMARY_CLASS} w-8! min-h-8 justify-center px-1! py-1! touch:w-11!" aria-label="${encodeHtml(uiLocale.tr('Actions for {noun} {id}', {noun: uiLocale.t(config.singular), id: key}))}" title="${encodeHtml(uiLocale.t('Record actions'))}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS} min-w-[190px]" role="menu">${actionsHtml}</div></details>`
 }
 
 /**
@@ -146,9 +147,14 @@ export function renderDataListRecordRows(row, tableContext, deps) {
       : ''
   const cells = visibleColumns
     .map((column, index) => {
-      const title =
-        ['avatar', 'actions'].includes(column.key) ? '' : ` title="${encodeHtml(String(row[column.key] ?? ''))}"`
       const content = renderCell(context, row, column)
+      const rawTitle = encodeHtml(String(row[column.key] ?? ''))
+      const shownText = content.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+      const titleText = uiLocale.getLocale() === 'en' || shownText.includes(rawTitle) ? rawTitle : shownText
+      const title =
+        ['avatar', 'actions'].includes(column.key) || !titleText
+          ? ''
+          : ` title="${titleText}"`
       const cellContent =
         index === 0 && leadingExpand
           ? `<span class="inline-flex items-center gap-1.5 min-w-0">${leadingExpand}<span class="min-w-0 truncate">${content}</span></span>`
@@ -162,11 +168,11 @@ export function renderDataListRecordRows(row, tableContext, deps) {
   // that would have nothing to select/act on for.
   const selectCell = config.noRowActions && !config.selectable
     ? ''
-    : `<td class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px]! min-h-0! min-w-0! p-0! accent-accent" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="Select ${encodeHtml(config.singular)} ${encodeHtml(key)}"${selected ? ' checked' : ''}></label></td>`
+    : `<td class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px]! min-h-0! min-w-0! p-0! accent-accent" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="${encodeHtml(uiLocale.tr('Select {noun} {id}', {noun: uiLocale.t(config.singular), id: key}))}"${selected ? ' checked' : ''}></label></td>`
   const actionCell = config.noRowActions
     ? ''
     : `<td class="data-row-actions-cell"><div class="data-row-actions flex items-center justify-end gap-0.5">${renderDataListExpandButton(context, key, expanded, overflowColumns, deps)}${renderDataListRowActions(context, row, config, listState.view, deps)}</div></td>`
-  const recordRow = `<tr class="data-list-record-row${config.noRowActions ? '' : ' cursor-pointer'}" data-list-row-key="${encodeHtml(key)}" aria-selected="${selected}"${config.noRowActions ? '' : ' title="Double-click to open. Ctrl/Command + double-click for Adaptive view on this record."'}>${selectCell}${cells}${actionCell}</tr>`
+  const recordRow = `<tr class="data-list-record-row${config.noRowActions ? '' : ' cursor-pointer'}" data-list-row-key="${encodeHtml(key)}" aria-selected="${selected}"${config.noRowActions ? '' : ` title="${encodeHtml(uiLocale.t('Double-click to open. Ctrl/Command + double-click for Adaptive view on this record.'))}"`}>${selectCell}${cells}${actionCell}</tr>`
   if (!expanded) return recordRow
   const detailsId = dataListDetailsId(context, key)
   const detailsColspan = visibleColumns.length + (config.noRowActions ? (config.selectable ? 1 : 0) : 2)
@@ -205,7 +211,7 @@ export function renderDataListBody(rows, tableContext, deps) {
   const {encodeHtml} = deps
   const {config, visibleColumns} = tableContext
   if (!rows.length)
-    return `<tr><td colspan="${visibleColumns.length + 2}"><div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">No ${encodeHtml(config.label)} match this view.</div></td></tr>`
+    return `<tr><td colspan="${visibleColumns.length + 2}"><div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(uiLocale.tr('No {noun} match this view.', {noun: uiLocale.t(config.label)}))}</div></td></tr>`
   return renderDataListGroupedBody(rows, tableContext, deps)
 }
 
@@ -219,8 +225,8 @@ export function renderDataListBody(rows, tableContext, deps) {
 export function renderDataListCards(context, rows, config, listState, deps) {
   const {encodeHtml, renderCard} = deps
   if (!rows.length)
-    return `<div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">No ${encodeHtml(config.label)} match this view.</div>`
-  return `<div class="data-card-grid grid grid-cols-3 gap-5 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${encodeHtml(config.label)} cards">${rows
+    return `<div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(uiLocale.tr('No {noun} match this view.', {noun: uiLocale.t(config.label)}))}</div>`
+  return `<div class="data-card-grid grid grid-cols-3 gap-5 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${encodeHtml(uiLocale.tr('{noun} cards', {noun: uiLocale.t(config.label)}))}">${rows
     .map(row => renderCard(context, row, config, listState))
     .join('')}</div>`
 }

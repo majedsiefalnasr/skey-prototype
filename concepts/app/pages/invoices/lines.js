@@ -1,5 +1,6 @@
 // Mechanically extracted invoice behavior; fixture values and markup are preserved.
 import {notifyInvoiceEdited} from './operations.js'
+import {uiLocale} from '../../core/locale.js'
 export function createInvoiceLines({applyRecordValueDirections, applyState}) {
   const abort = new AbortController()
        let itemRowCount = 0
@@ -11,10 +12,10 @@ export function createInvoiceLines({applyRecordValueDirections, applyState}) {
          const tr = document.createElement('tr')
          tr.dataset.itemRow = id
          tr.innerHTML =
-           '<td><input data-field placeholder="Item" class="items-code"></td>' +
-           '<td><input data-field placeholder="UoM"></td>' +
-           '<td><input data-field placeholder="Expiry" class="items-expiry"></td>' +
-           '<td><input data-field placeholder="Batch" class="items-batch"></td>' +
+           '<td><input data-field data-i18n-placeholder="Item" class="items-code"></td>' +
+           '<td><input data-field data-i18n-placeholder="UoM"></td>' +
+           '<td><input data-field data-i18n-placeholder="Expiry" class="items-expiry"></td>' +
+           '<td><input data-field data-i18n-placeholder="Batch" class="items-batch"></td>' +
            '<td><input data-field type="number" value="1" class="items-qty"></td>' +
            '<td><input data-field type="number" value="0"></td>' +
            '<td><input data-field disabled placeholder="—"></td>' +
@@ -23,7 +24,7 @@ export function createInvoiceLines({applyRecordValueDirections, applyState}) {
            '<td><input data-field disabled value="0"></td>' +
            '<td><input data-field disabled value="0"></td>' +
            '<td><input data-field disabled value="0"></td>' +
-           '<td><button type="button" class="ibtn danger rec-remove-item [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!" aria-label="Remove item"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button></td>'
+           '<td><button type="button" class="ibtn danger rec-remove-item [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!" data-i18n-aria-label="Remove item"><svg width="14" height="14" aria-hidden="true"><use href="#i-x"/></svg></button></td>'
          const itemFieldNames = [
            'Item',
            'Unit of measure',
@@ -39,7 +40,13 @@ export function createInvoiceLines({applyRecordValueDirections, applyState}) {
            'Net amount',
          ]
          tr.querySelectorAll('input').forEach((input, index) => {
-           input.setAttribute('aria-label', itemFieldNames[index])
+           input.dataset.i18nAriaLabel = itemFieldNames[index]
+         })
+         tr.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+           node.placeholder = uiLocale.t(node.dataset.i18nPlaceholder)
+         })
+         tr.querySelectorAll('[data-i18n-aria-label]').forEach(node => {
+           node.setAttribute('aria-label', uiLocale.t(node.dataset.i18nAriaLabel))
          })
          applyRecordValueDirections(tr)
          document.getElementById(bodyId).appendChild(tr)

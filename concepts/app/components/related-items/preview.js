@@ -69,7 +69,7 @@ export function createRelatedPreview({store, users, openItem}) {
         break
       }
       case 'person': {
-        summary = chips([chip(item.convertedTo ? `${t('Converted to')} ${conversionLabel(item.convertedTo.target)}` : t(item.lifecycle === 'contact' ? 'Contact' : 'Lead'), 'fix', 'i-user')])
+        summary = chips([chip(item.convertedTo ? uiLocale.tr('Converted to {type}', {type: conversionLabel(item.convertedTo.target)}) : t(item.lifecycle === 'contact' ? 'Contact' : 'Lead'), 'fix', 'i-user')])
         content = grid([
           ...(item.nameAr ? [field('Name (Arabic)', `<span lang="ar" dir="rtl">${escapeHtml(item.nameAr)}</span>`)] : []),
           field('Job title', text(item.jobTitle)),

@@ -41,6 +41,7 @@
 // legacy-app.js.
 
 import {nextTab} from '../../core/tabs.js'
+import {uiLocale} from '../../core/locale.js'
 
 export const CUSTOMER_LOOKUP_LABELS = {
   operationUnit: 'Operation Unit',
@@ -257,13 +258,13 @@ export function createLookups({refs, deps}) {
   function openLookupSearch(fieldKey) {
     state.fieldKey = fieldKey
     state.selectedValue = ''
-    const label = CUSTOMER_LOOKUP_LABELS[fieldKey]
-    document.getElementById('customer-lookup-search-title').textContent = `Find ${label}`
+    const label = uiLocale.t(CUSTOMER_LOOKUP_LABELS[fieldKey])
+    document.getElementById('customer-lookup-search-title').textContent = uiLocale.tr('Find {field}', {field: label})
     document.getElementById('customer-lookup-search-description').textContent =
-      `Search and compare ${label.toLowerCase()} records before selecting one.`
+      uiLocale.tr('Search and compare {field} records before selecting one.', {field: label.toLowerCase()})
     const query = document.getElementById('customer-lookup-search-query')
     query.value = ''
-    query.placeholder = `Search ${label.toLowerCase()}`
+    query.placeholder = uiLocale.tr('Search {field}', {field: label.toLowerCase()})
     const mode = document.getElementById('customer-lookup-search-mode')
     mode.value = state.matchModes[fieldKey]
     document.getElementById('customer-lookup-search-filters').innerHTML = `

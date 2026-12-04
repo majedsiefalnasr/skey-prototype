@@ -15,6 +15,8 @@
 // trigger/pinned state), plus document-capture scroll (closes the popover)
 // and window resize (repositions it while pinned open).
 
+import {uiLocale} from '../../core/locale.js'
+
 // Only these two fixture photo sources render a real preview; anything else
 // (including a null/never-set photo) falls back to initials, exactly as
 // the original.
@@ -57,7 +59,7 @@ export function customerImageData(photo) {
  * every preview trigger.
  */
 export function customerImagePreviewAttributes(row, image, {encodeHtml}) {
-  return `data-customer-image-preview data-customer-image-src="${encodeHtml(image.src)}" data-customer-image-alt="${encodeHtml(image.alt)}" data-customer-image-fit="${image.fit}" data-customer-image-name="${encodeHtml(row.customerName)}" data-customer-image-number="${encodeHtml(row.customerNo)}" aria-controls="customer-image-popover" aria-haspopup="dialog" aria-expanded="false" aria-label="Preview image for ${encodeHtml(row.customerName)}"`
+  return `data-customer-image-preview data-customer-image-src="${encodeHtml(image.src)}" data-customer-image-alt="${encodeHtml(image.alt)}" data-customer-image-fit="${image.fit}" data-customer-image-name="${encodeHtml(row.customerName)}" data-customer-image-number="${encodeHtml(row.customerNo)}" aria-controls="customer-image-popover" aria-haspopup="dialog" aria-expanded="false" aria-label="${encodeHtml(uiLocale.tr('Preview image for {name}', {name: row.customerName}))}"`
 }
 
 /**

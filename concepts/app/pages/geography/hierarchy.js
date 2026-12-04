@@ -156,11 +156,11 @@ function geoFlowLineageCodes(code) {
 // node's own click-to-select handler, so pressing one never also selects
 // the node underneath it.
 function renderGeoFlowNodeActions(row, {focused}) {
-          return `<span class="geo-flow-node-actions" role="group" aria-label="${encodeHtml(row.name)} actions">
-  <button type="button" data-geo-flow-node-action="modify" data-geo-node-target="${encodeHtml(row.code)}" title="Modify" aria-label="Modify ${encodeHtml(row.name)}"><svg width="13" height="13" aria-hidden="true"><use href="#i-edit" /></svg></button>
-  <button type="button" data-geo-flow-node-action="focus" data-geo-node-target="${encodeHtml(row.code)}" aria-pressed="${focused}" title="${focused ? 'Showing only this tree' : 'Focus this tree'}" aria-label="${focused ? `Stop focusing ${encodeHtml(row.name)}` : `Focus ${encodeHtml(row.name)}`}"><svg width="13" height="13" aria-hidden="true"><use href="#i-target" /></svg></button>
-  <button type="button" data-geo-flow-node-action="new" data-geo-node-target="${encodeHtml(row.code)}" title="New child location" aria-label="Add a location under ${encodeHtml(row.name)}"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus" /></svg></button>
-  <button type="button" data-geo-flow-node-action="delete" data-geo-node-target="${encodeHtml(row.code)}" title="Delete this tree" aria-label="Delete ${encodeHtml(row.name)} and everything under it"><svg width="13" height="13" aria-hidden="true"><use href="#i-trash" /></svg></button>
+          return `<span class="geo-flow-node-actions" role="group" aria-label="${encodeHtml(uiLocale.tr('{name} actions', {name: row.name}))}">
+  <button type="button" data-geo-flow-node-action="modify" data-geo-node-target="${encodeHtml(row.code)}" title="${encodeHtml(uiLocale.t('Modify'))}" aria-label="${encodeHtml(uiLocale.tr('Modify {name}', {name: row.name}))}"><svg width="13" height="13" aria-hidden="true"><use href="#i-edit" /></svg></button>
+  <button type="button" data-geo-flow-node-action="focus" data-geo-node-target="${encodeHtml(row.code)}" aria-pressed="${focused}" title="${encodeHtml(uiLocale.t(focused ? 'Showing only this tree' : 'Focus this tree'))}" aria-label="${encodeHtml(uiLocale.tr(focused ? 'Stop focusing {name}' : 'Focus {name}', {name: row.name}))}"><svg width="13" height="13" aria-hidden="true"><use href="#i-target" /></svg></button>
+  <button type="button" data-geo-flow-node-action="new" data-geo-node-target="${encodeHtml(row.code)}" title="${encodeHtml(uiLocale.t('New child location'))}" aria-label="${encodeHtml(uiLocale.tr('Add a location under {name}', {name: row.name}))}"><svg width="13" height="13" aria-hidden="true"><use href="#i-plus" /></svg></button>
+  <button type="button" data-geo-flow-node-action="delete" data-geo-node-target="${encodeHtml(row.code)}" title="${encodeHtml(uiLocale.t('Delete this tree'))}" aria-label="${encodeHtml(uiLocale.tr('Delete {name} and everything under it', {name: row.name}))}"><svg width="13" height="13" aria-hidden="true"><use href="#i-trash" /></svg></button>
 </span>`
         }
 
@@ -223,7 +223,7 @@ function renderGeoFlow() {
             // make every toolbar click also fire the node's own click-to-
             // select handler. The wrapper carries the position:absolute
             // placement instead; .geo-flow-node itself no longer needs it.
-            return `<div class="geo-flow-node-group${dimmed ? ' is-dimmed' : ''}" style="position:absolute;left:${position.x}px;top:${position.y}px"><button class="geo-flow-node" type="button" data-geo-node="${encodeHtml(row.code)}" aria-current="${row.code === geoState.code}" aria-label="View ${encodeHtml(row.name)}">${geoLocationIcon(row.type, 16)}<span><strong>${encodeHtml(row.name)}</strong><small>${encodeHtml(row.code)} · ${encodeHtml(uiLocale.t(row.type))}</small></span></button>${renderGeoFlowNodeActions(row, {focused: row.code === focusCode})}</div>`
+            return `<div class="geo-flow-node-group${dimmed ? ' is-dimmed' : ''}" style="position:absolute;left:${position.x}px;top:${position.y}px"><button class="geo-flow-node" type="button" data-geo-node="${encodeHtml(row.code)}" aria-current="${row.code === geoState.code}" aria-label="${encodeHtml(uiLocale.tr('View {name}', {name: row.name}))}">${geoLocationIcon(row.type, 16)}<span><strong>${encodeHtml(row.name)}</strong><small>${encodeHtml(row.code)} · ${encodeHtml(uiLocale.t(row.type))}</small></span></button>${renderGeoFlowNodeActions(row, {focused: row.code === focusCode})}</div>`
           }).join('')
           // Scrollable region is content + a pan buffer on every side
           // (free panning past the tree's own edges); the actual tree

@@ -111,7 +111,7 @@ test('select all targets only matching unread notifications', async ({page}) => 
   await openNotifications(page)
   await canvas(page).locator('#notifications-page-unread-only').check()
   const count = await canvas(page).locator('[data-list-row-select]').count()
-  await canvas(page).getByRole('checkbox', {name: 'Select all matching notifications'}).check()
+  await canvas(page).getByRole('checkbox', {name: /Select all matching notifications|تحديد كل العناصر المطابقة \(إشعارات\)/}).check()
   await expect(canvas(page).locator('.data-selection-count')).toContainText(String(count))
   await expect(canvas(page).locator('[data-list-action="mark-read"]')).toHaveCount(0)
   await expect(canvas(page).locator('[data-list-action="mark-unread"]')).toHaveCount(0)

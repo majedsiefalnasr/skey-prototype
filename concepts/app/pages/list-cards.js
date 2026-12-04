@@ -16,7 +16,7 @@ export const DATA_RECORD_CARD_IDENTITY_CLASS =
 /** Owns list cards state and its DOM bindings. */
 export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusKey} = {}) {
   function recordStatusBadge(active) {
-    return `<span class="badge ${active ? 'ok' : 'gray'}">${active ? 'Active' : 'Inactive'}</span>`
+    return `<span class="badge ${active ? 'ok' : 'gray'}">${encodeHtml(uiLocale.t(active ? 'Active' : 'Inactive'))}</span>`
   }
 
   function invoiceStatusBadge(status) {
@@ -89,7 +89,7 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
   }
 
   function dataRecordCardSelectMarkup(config, key, selected) {
-    return `<label class="data-record-card-select grid size-7 flex-none cursor-pointer place-items-center self-center rounded-md hover:bg-[var(--line-2)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-accent [body.density-compact_&]:size-6 [body.density-comfortable_&]:size-8 touch:size-11"><input class="m-0 size-[15px] accent-accent [body.density-compact_&]:size-[14px] [body.density-comfortable_&]:size-[16px]" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="Select ${encodeHtml(config.singular)} ${encodeHtml(key)}"${selected ? ' checked' : ''}></label>`
+    return `<label class="data-record-card-select grid size-7 flex-none cursor-pointer place-items-center self-center rounded-md hover:bg-[var(--line-2)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-1 has-[input:focus-visible]:outline-accent [body.density-compact_&]:size-6 [body.density-comfortable_&]:size-8 touch:size-11"><input class="m-0 size-[15px] accent-accent [body.density-compact_&]:size-[14px] [body.density-comfortable_&]:size-[16px]" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="${encodeHtml(uiLocale.tr('Select {noun} {id}', {noun: uiLocale.t(config.singular), id: key}))}"${selected ? ' checked' : ''}></label>`
   }
 
   function dataRecordCardContext(context, row, config, listState) {
@@ -113,11 +113,12 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
     const identityLayout = wholeIdentity
       ? ' [&_strong]:whitespace-normal! [&_span]:whitespace-normal! [&_strong]:wrap-anywhere [&_span]:wrap-anywhere @max-[21rem]/invoice-card:order-1 @max-[21rem]/invoice-card:basis-full'
       : ''
-    return `<header class="data-record-card-header flex min-w-0 items-center gap-2 [body.density-compact_&]:gap-1.5 [body.density-comfortable_&]:gap-3${headerLayout}">${dataRecordCardSelectMarkup(config, card.key, card.selected)}${avatar}<button class="${DATA_RECORD_CARD_IDENTITY_CLASS} [body.density-compact_&]:gap-1.5 [body.density-comfortable_&]:gap-3 [body.density-compact_&_[&_strong]]:text-body${identityLayout}" type="button" data-list-open-record="${encodeHtml(card.key)}" aria-label="Open ${encodeHtml(config.singular)} ${encodeHtml(card.key)}"><div><strong>${encodeHtml(card.model.title)}</strong><span>${encodeHtml(card.model.subtitle)}</span></div></button>${card.model.badge}</header>`
+    return `<header class="data-record-card-header flex min-w-0 items-center gap-2 [body.density-compact_&]:gap-1.5 [body.density-comfortable_&]:gap-3${headerLayout}">${dataRecordCardSelectMarkup(config, card.key, card.selected)}${avatar}<button class="${DATA_RECORD_CARD_IDENTITY_CLASS} [body.density-compact_&]:gap-1.5 [body.density-comfortable_&]:gap-3 [body.density-compact_&_[&_strong]]:text-body${identityLayout}" type="button" data-list-open-record="${encodeHtml(card.key)}" aria-label="${encodeHtml(uiLocale.tr('Open {noun} {id}', {noun: uiLocale.t(config.singular), id: card.key}))}"><div><strong>${encodeHtml(card.model.title)}</strong><span>${encodeHtml(card.model.subtitle)}</span></div></button>${card.model.badge}</header>`
   }
 
   function dataRecordActionButton(action, icon, label) {
-    return `<button type="button" class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} min-w-0 overflow-hidden touch:min-h-11" data-list-row-action="${action}" title="${encodeHtml(label)}">${dataListIcon(icon)}<span class="data-toolbar-button-label truncate">${encodeHtml(label)}</span></button>`
+    const text = uiLocale.t(label)
+    return `<button type="button" class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} min-w-0 overflow-hidden touch:min-h-11" data-list-row-action="${action}" title="${encodeHtml(text)}">${dataListIcon(icon)}<span class="data-toolbar-button-label truncate">${encodeHtml(text)}</span></button>`
   }
 
   function renderContextCardActions(context) {
