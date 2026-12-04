@@ -385,7 +385,7 @@ export const DATA_LIST_CONFIG = {
     filters: [{key: 'all', label: 'All sessions', icon: 'i-lock'}],
     filterFields: [
       {key: 'workload', label: 'Workload', icon: 'i-lock', type: 'text'},
-      {key: 'state', label: 'State', icon: 'i-check', type: 'select', options: ['Running', 'Waiting', 'Sleeping']},
+      {key: 'state', label: 'Session state', icon: 'i-check', type: 'select', options: ['Running', 'Waiting', 'Sleeping']},
     ],
   },
   orgAudit: {
