@@ -364,7 +364,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         </ul>
         ${voidsMarkup(order)}
         <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-line p-3">
-          <span class="text-small text-muted">${esc(tr('{count} items', {count: order.lines.length}))}</span>
+          <span class="text-small text-muted">${esc(tr(order.lines.length === 1 ? '{count} item' : '{count} items', {count: order.lines.length}))}</span>
           <div class="flex flex-none items-center gap-2">
             ${order.status !== 'ready' ? `
               <button type="button" class="lbtn pri ${TOUCH}" data-action="ready-order" data-order="${esc(order.number)}" aria-label="${esc(tr('Mark order #{number} as ready', {number: order.number}))}">

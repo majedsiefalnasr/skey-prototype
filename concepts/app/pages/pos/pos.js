@@ -646,7 +646,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return renderWork({focus: 'pos-table'})
     }
     const units = sendToKitchenStore(current.number)
-    toast({tone: 'ok', title: 'Sent to the kitchen', body: `${tr('Order #{number}', {number: current.number})} · ${tr('{count} items', {count: units})}`})
+    toast({tone: 'ok', title: 'Sent to the kitchen', body: `${tr('Order #{number}', {number: current.number})} · ${trCount('{count} item', '{count} items', units)}`})
     renderWork(touchActive() ? {} : {focus: 'pos-item-search'})
   }
 
@@ -1591,7 +1591,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         return `<li class="flex flex-wrap items-center gap-3 border-b border-[var(--line-2)] py-2 last:border-b-0">
           <div class="min-w-0 flex-1">
             <p class="m-0 font-semibold text-ink">${esc(tr('Order #{number}', {number: entry.number}))}</p>
-            <p class="m-0 text-small text-muted">${esc(tr('{count} items', {count: totals.count}))} · ${esc(t(POS_ORDER_TYPES.find(type => type.id === entry.type).label))} · ${esc(clock(entry.time))}</p>
+            <p class="m-0 text-small text-muted">${esc(trCount('{count} item', '{count} items', totals.count))} · ${esc(t(POS_ORDER_TYPES.find(type => type.id === entry.type).label))} · ${esc(clock(entry.time))}</p>
             ${transferText(entry) ? `<p class="m-0 text-small text-muted">${esc(transferText(entry))}</p>` : ''}
           </div>
           <span class="font-semibold tabular-nums">${esc(money(totals.total))}</span>
@@ -2283,6 +2283,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return tr('Pay {total}', {total: money(totals.total)})
   }
 
+  function payBarCount(current, totals) {
+    const items = trCount('{count} item', '{count} items', totals.count)
+    if (!current.returned?.length) return items
+    const returned = tr('{count} returned', {count: current.returned.reduce((sum, line) => sum + line.qty, 0)})
+    return totals.count ? `${returned} · ${items}` : returned
+  }
+
   function returnHeaderMarkup(current) {
     const reason = POS_RETURN_REASONS.find(entry => entry.id === current.returnReason.reason)
     return `<div class="grid gap-2 rounded-lg bg-[var(--line-2)] p-3">
@@ -2426,7 +2433,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         </div>
       </aside>
       <div class="sticky bottom-0 flex items-center gap-3 rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] md:hidden" data-pos-paybar data-pos-end-bar>
-        <button type="button" class="lbtn min-w-0 flex-1 justify-start text-accent" data-action="show-order">${esc(tr('{count} items', {count: totals.count}))} · <strong class="tabular-nums">${esc(signed(totals.total))}</strong></button>
+        <button type="button" class="lbtn min-w-0 flex-1 justify-start text-accent" data-action="show-order">${esc(payBarCount(current, totals))} · <strong class="tabular-nums">${esc(signed(totals.total))}</strong></button>
         <button type="button" class="lbtn pri min-h-11 touch:min-w-11 justify-center" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(returning && totals.total < 0 ? t('Refund') : returning && totals.total === 0 ? t('Complete exchange') : t('Pay'))}</button>
       </div>
     </div>`
