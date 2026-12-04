@@ -166,6 +166,7 @@ export function createRelatedItems({store, toast, currentUserId, users = [], ope
     const results = dialog.querySelector('[data-picker-results]')
     const status = dialog.querySelector('[data-picker-status]')
     const done = dialog.querySelector('[data-picker-done]')
+    done.textContent = t('Done button', 'Done')
     const returnTo = document.activeElement
     let filter = types.length === 1 ? types[0] : 'all'
     let options = []

@@ -23,7 +23,7 @@ const AR = {
   'You will be signed out of this session.': 'سيتم تسجيل خروجك من هذه الجلسة.',
   'Workspace switched': 'تم تبديل مساحة العمل',
   'Not available on this page': 'غير متاح في هذه الصفحة',
-  Administrator: 'مسؤول',
+  Administrator: 'مسؤول النظام',
 };
 const EN = {
   'Log out?': 'Log out?',

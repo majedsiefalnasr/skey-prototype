@@ -152,7 +152,7 @@ test('driver styles (base + Atlassian) inject exactly once', () => {
 test('start maps steps to driver config with resolved elements', () => {
   const doc = fakeDocument({targets: visibleTargets()});
   const drivers = [];
-  const dict = {'Move between records': 'التنقل بين السجلات', of: 'من', Next: 'التالي', Back: 'رجوع', Done: 'تم', Dismiss: 'إغلاق'};
+  const dict = {'Move between records': 'التنقل بين السجلات', of: 'من', Next: 'التالي', Back: 'رجوع', 'Done button': 'تم', Dismiss: 'إغلاق'};
   const tour = createSpotlight({document: doc, t: k => dict[k] || k, createDriver: fakeDriverFactory(drivers)});
   assert.equal(tour.start(STEPS()), true);
   assert.equal(tour.isActive(), true);

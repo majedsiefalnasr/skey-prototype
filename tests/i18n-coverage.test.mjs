@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
 import {createLocale} from '../concepts/app/core/locale.js';
+import {COLLAB_AR} from '../concepts/app/core/collaboration-translations.js';
+import {DELIVERY_AR} from '../concepts/app/core/delivery-translations.js';
+import {POS_AR} from '../concepts/app/core/pos-translations.js';
 
 const app = new URL('../concepts/app/', import.meta.url);
 const arabic = createLocale();
@@ -115,6 +118,20 @@ test('a translation catalog object declares each key once', async () => {
     for (const {key, first, again} of duplicateKeys(await readFile(new URL(name, core), 'utf8'))) repeated.push(`${name}: ${key} (lines ${first} and ${again})`);
   }
   assert.deepEqual(repeated, []);
+});
+
+// createLocale() spreads the catalogs in order, so a later catalog silently
+// replaces an earlier one's Arabic for the same key. A word that needs
+// different Arabic in another context gets its own key, e.g.
+// t('Kitchen pending', 'Pending').
+test('a key shared by translation catalogs shows the same Arabic everywhere', () => {
+  const overridden = [];
+  for (const [name, catalog] of Object.entries({COLLAB_AR, DELIVERY_AR, POS_AR})) {
+    for (const [key, value] of Object.entries(catalog)) {
+      if (arabic.t(key) !== value) overridden.push(`${name}: ${key} = ${value}, shown as ${arabic.t(key)}`);
+    }
+  }
+  assert.deepEqual(overridden, []);
 });
 
 test('every literal toast title in app modules has Arabic catalog coverage', async () => {

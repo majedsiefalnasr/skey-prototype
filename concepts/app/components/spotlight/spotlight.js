@@ -130,7 +130,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       showButtons: ['next', 'previous', 'close'],
       nextBtnText: t('Next'),
       prevBtnText: t('Back'),
-      doneBtnText: t('Done'),
+      doneBtnText: t('Done button', 'Done'),
       closeBtnLabel: t('Dismiss'),
       progressText: `{{current}} ${t('of')} {{total}}`,
       popoverClass: SPOTLIGHT_POPOVER_CLASS,
