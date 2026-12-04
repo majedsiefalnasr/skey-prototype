@@ -114,6 +114,23 @@
     background: var(--accent-soft);
     color: var(--accent-selected-ink);
   }
+  .nc1-item.current {
+    position: relative;
+  }
+  /* The ADS selected bar, drawn as a border so forced colours keep it. */
+  .nc1-item.current::before,
+  .nc2-icn.active::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(50% - var(--ds-space-075));
+    inset-inline-start: 0;
+    block-size: var(--ds-space-150);
+    border-inline-start: var(--ds-space-025) solid var(--accent);
+  }
+  /* The rail ring is drawn inside the item, so the bar steps in to stay visible. */
+  .nc2-icn.active:focus-visible::before {
+    inset-inline-start: var(--ds-space-050);
+  }
   /* Light theme only: --accent on --accent-soft measures 4.28:1, below the 4.5:1
      AA minimum for the nav label. The darker hover accent clears it; dark and
      high-contrast themes already pass and keep --accent. */

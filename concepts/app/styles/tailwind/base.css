@@ -473,8 +473,4 @@
   html[data-contrast-mode='more'] .switch input:checked + span {
     box-shadow: inset 0 0 0 var(--ds-border-width) var(--accent);
   }
-  html[data-contrast-mode='more'] :is(.nc1-item.current, .nc2-icn.active) {
-    outline: 2px solid var(--accent);
-    outline-offset: -2px;
-  }
 }

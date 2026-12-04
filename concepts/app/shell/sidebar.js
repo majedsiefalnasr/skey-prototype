@@ -200,7 +200,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     node.className = 'nc1-node'
     const btn = document.createElement('button')
     btn.type = 'button'
-    btn.className = 'nc1-item flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-body leading-[1.3] text-ink hover:bg-[var(--hover-overlay)]'
+    btn.className = 'nc1-item flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-body leading-[1.3] text-ink hover:bg-[var(--hover-overlay)] focus-visible:relative focus-visible:z-[1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
     btn.dataset.label = label
     btn.innerHTML =
       '<span class="nc1-lbl"></span>' +
@@ -352,7 +352,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     const railIcon = (label, icon, group, opts) => {
       const btn = document.createElement('button')
       btn.type = 'button'
-      btn.className = 'nc2-icn relative inline-flex h-9 w-full min-w-[calc(var(--rail-w)-12px)] shrink-0 items-center gap-2 rounded-md ps-3 text-muted hover:bg-[var(--hover-overlay)]'
+      btn.className = 'nc2-icn relative inline-flex h-9 w-full min-w-[calc(var(--rail-w)-12px)] shrink-0 items-center gap-2 rounded-md ps-3 text-muted hover:bg-[var(--hover-overlay)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]'
       btn.setAttribute('aria-label', t(label))
       btn.innerHTML = `<svg class="shrink-0" width="18" height="18" aria-hidden="true"><use href="#${icon}"/></svg><span class="nc2-lbl overflow-hidden whitespace-nowrap text-body opacity-0">${encodeHtml(t(label))}</span>`
       /* a mouse click leaves focus sitting on the button, which keeps
