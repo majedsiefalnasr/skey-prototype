@@ -111,6 +111,7 @@ export const POS_AR = {
   'Discount {rate}': 'خصم {rate}',
   'Remove {item}': 'إزالة {item}',
   'Item removed': 'تمت إزالة الصنف',
+  '{count} item': 'الأصناف: {count}',
   '{count} items': 'الأصناف: {count}',
   Subtotal: 'المجموع الفرعي',
   'VAT {rate}': 'ضريبة القيمة المضافة {rate}',
