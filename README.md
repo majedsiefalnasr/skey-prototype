@@ -60,13 +60,15 @@ Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
 it targets the dev server on 4173. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
-A full browser run takes about 30 minutes. Use `--workers=2` against the static
-server; the default worker count has timed out in `page.goto`. Keep the result
-as a JSON report and summarise it, rather than redirecting the output:
+A full browser run takes about 30 minutes with the default worker count
+(`--workers=2` took about 70). Under that load a few tests outside the screen you
+changed can time out in `page.goto`; rerun the failed ones on their own before
+treating them as real. Keep the result as a JSON report and summarise it, rather
+than redirecting the output:
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0.1:4183 \
-  npm run test:browser -- --workers=2 --reporter=dot,json
+  npm run test:browser -- --reporter=dot,json
 node scripts/playwright-summary.mjs /absolute/path/report.json --names
 ```
 

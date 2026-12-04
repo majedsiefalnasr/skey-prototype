@@ -25,6 +25,6 @@ Read these before any change that can be seen on screen:
 ### Verify
 
 - Check desktop, phone (390px, touch), Arabic right to left, dark, high contrast and keyboard use.
-- Before a full browser run, read the Tests section of [README.md](README.md): worker count and the result summary.
+- Before a full browser run, read the Tests section of [README.md](README.md): run time, timeouts and the result summary.
 - Add every new string in English and Arabic. Digits stay Latin in both.
 - Report what was verified and what was not checked.
