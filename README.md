@@ -96,8 +96,8 @@ ticket by hand after merging into `develop`.
 | `concepts/app/components/` | Data list, toast/flags, assistant, drawers, and the rest |
 | `concepts/app/prototype/fixtures/` | Navigation tree, search, and sample record data |
 | `concepts/app/styles/` | Tailwind inputs and compiled utilities |
-| `tests/` | Unit tests, Playwright specs, and screenshot baselines |
-| `scripts/` | dev/serve/build/Tailwind, baseline and chart-cache tooling |
+| `tests/` | Unit tests, Playwright specs, and screenshot baselines; shared POS steps in `tests/support/pos.mjs` |
+| `scripts/` | dev/serve/build/Tailwind, baseline and chart-cache tooling; read-only probes built on `scripts/probe-browser.mjs` |
 | `docs/` | Development guide, design rationale, plans and specs |
 
 ## Docs
