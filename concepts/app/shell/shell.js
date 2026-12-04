@@ -20,6 +20,7 @@ export function createShell({
     side.className =
       'side relative flex min-h-0 w-[var(--sidebar-w)] shrink-0 flex-col border-e border-line bg-surface'
     side.setAttribute('aria-label', 'Primary navigation')
+    side.dataset.i18nAriaLabel = 'Primary navigation'
     const handle = document.createElement('button')
     handle.type = 'button'
     handle.className =

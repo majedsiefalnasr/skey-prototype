@@ -191,7 +191,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   const folderButton = ({id, label, key = label, iconName, custom}, {wide = false} = {}) => {
     const count = folderCount(id, custom)
     const countLabel = id === 'inbox' ? 'unread' : id === 'drafts' ? 'drafts' : 'messages'
-    return `<button type="button" data-folder="${escapeHtml(id)}"${state.folder === id ? ' aria-current="true"' : ''} class="${EF_ROW_CLASS} ${wide ? 'w-full shrink-0' : 'flex-1'}">${icon(iconName, 18)}<span class="ef-lbl min-w-0 flex-1 overflow-hidden whitespace-nowrap text-body">${escapeHtml(t(key, label))}</span>${count ? `<span class="ef-lbl flex-none text-xs">${count}<span class="sr-only"> ${countLabel}</span></span>` : ''}</button>`
+    return `<button type="button" data-folder="${escapeHtml(id)}"${state.folder === id ? ' aria-current="true"' : ''} class="${EF_ROW_CLASS} ${wide ? 'w-full shrink-0' : 'flex-1'}">${icon(iconName, 18)}<span class="ef-lbl min-w-0 flex-1 overflow-hidden whitespace-nowrap text-body">${escapeHtml(t(key, label))}</span>${count ? `<span class="ef-lbl flex-none text-xs">${count}<span class="sr-only"> ${escapeHtml(t(countLabel))}</span></span>` : ''}</button>`
   }
 
   /** Inline create / rename form. Replaces the row (or the New folder
@@ -431,10 +431,10 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     if (!messages.length) {
       scroll.innerHTML = `<div class="notif-empty flex flex-col items-center gap-2 px-6 py-10 text-center text-faint">${icon(state.query.trim() ? 'i-search' : 'i-mail', 28)}<p class="text-body text-muted"></p></div>`
       scroll.querySelector('p').textContent = active.length ? t('No messages match these filters.') : state.query.trim()
-        ? `No messages match “${state.query.trim()}”.`
+        ? uiLocale.tr('No messages match “{query}”.', {query: state.query.trim()})
         : state.unreadOnly
-          ? `No unread messages in ${folderLabel(state.folder)}.`
-          : `No messages in ${folderLabel(state.folder)}.`
+          ? uiLocale.tr('No unread messages in {folder}.', {folder: folderLabel(state.folder)})
+          : uiLocale.tr('No messages in {folder}.', {folder: folderLabel(state.folder)})
       return
     }
     let lastDay = null
@@ -445,7 +445,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
        from the selection; a selection that is not just the open message
        swaps the reading toolbar for the bulk bar. Roving tabindex: the
        focused/selected row carries tabindex 0, the rest -1. */
-    scroll.innerHTML = `<ul role="listbox" aria-multiselectable="true" class="m-0 list-none p-0" aria-label="${escapeHtml(folderLabel(state.folder))} messages">${messages
+    scroll.innerHTML = `<ul role="listbox" aria-multiselectable="true" class="m-0 list-none p-0" aria-label="${escapeHtml(uiLocale.tr('{folder} messages', {folder: folderLabel(state.folder)}))}">${messages
       .map((m, index) => {
         const day = dayLabel(stampOf(m))
         const header =
@@ -460,7 +460,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
         return `${header}<li role="option" aria-selected="${selected}" data-id="${escapeHtml(m.id)}" ${opened ? 'aria-current="true"' : ''} tabindex="${
           m.id === state.focusedId || (!state.focusedId && (opened || index === 0)) ? 0 : -1
         }" class="email-list-row${m.unread ? ' unread' : ''}${opened ? ' active' : ''} flex w-full cursor-pointer items-start gap-2 border-0 border-b border-line px-3 py-2 text-start font-[inherit] hover:bg-[var(--hover-overlay)] aria-selected=true:bg-[var(--accent-soft)] aria-selected=true:[box-shadow:inset_2px_0_0_var(--accent)] rtl:aria-selected=true:[box-shadow:inset_-2px_0_0_var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)] [body.density-compact_&]:py-1.5 [body.density-comfortable_&]:py-3">
-          <span class="flex-none pt-1"><input type="checkbox" data-mail-check aria-label="Select “${escapeHtml(subject)}”"${selected ? ' checked' : ''} class="size-3.5 cursor-pointer accent-[var(--accent)]"></span>
+          <span class="flex-none pt-1"><input type="checkbox" data-mail-check aria-label="${escapeHtml(uiLocale.tr('Select “{name}”', {name: subject}))}"${selected ? ' checked' : ''} class="size-3.5 cursor-pointer accent-[var(--accent)]"></span>
           <span class="${AVATAR_CLASS} w-7 h-7 text-xs" style="--hue:${Number(m.hue) || 210}">${avatar(m.folder === 'sent' || m.folder === 'drafts' ? m.to?.[0] || me : m.from, 14)}</span>
           <span class="min-w-0 flex-1">
             <span class="flex items-baseline justify-between gap-2"><b class="truncate text-body ${m.unread ? 'font-bold' : 'font-medium'} text-ink" dir="auto">${m.unread ? `<span class="sr-only">${t("Unread.")} </span>` : ''}${escapeHtml(counterpart(m))}</b><span class="flex-none text-xs text-faint">${escapeHtml(formatTime(stampOf(m)))}</span></span>

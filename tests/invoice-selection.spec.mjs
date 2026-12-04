@@ -86,7 +86,7 @@ test('a status action updates the selected live row and survives switching recor
 test('list Modify never rewrites a locked invoice status', async ({page}, info) => {
   await boot(page, info);
   for (const no of ['143', '148']) {
-    await page.locator(`summary[aria-label="Actions for invoice ${no}"]:visible`).click();
+    await page.locator(`details.data-row-menu > summary[aria-label$=" ${no}"]:visible`).click();
     await page.locator('[data-list-row-action="modify"]:visible').click();
     await expect(page.locator('body > .data-menu-popover[data-parked]')).toHaveCount(0);
     await identity(page, LIST_ROWS.find(row => row.no === no));

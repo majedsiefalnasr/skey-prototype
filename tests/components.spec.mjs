@@ -217,7 +217,7 @@ test('print dialog returns keyboard focus', async ({page}) => {
   const {item, trigger} = await recordAction(page, '[data-act="Print"]');
   await item.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', {name: 'Print Settings'})).toBeVisible();
+  await expect(page.locator('[role="dialog"][data-i18n-aria-label="Print Settings"]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(trigger).toBeFocused();
 });
@@ -228,7 +228,7 @@ test('print dialog traps Tab within its focusable controls', async ({page}) => {
   const {item} = await recordAction(page, '[data-act="Print"]');
   await item.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', {name: 'Print Settings'});
+  const dialog = page.locator('[role="dialog"][data-i18n-aria-label="Print Settings"]');
   await expect(dialog).toBeVisible();
 
   // Focus starts on the dialog's first focusable control (trapFocus's

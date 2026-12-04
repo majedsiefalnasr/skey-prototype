@@ -219,9 +219,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
   const cardActionsMarkup = activity => {
     const id = escapeHtml(activity.id)
     return `<div class="menu">
-      <button type="button" class="text-muted hover:text-ink" data-card-menu-btn="${id}" aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${escapeHtml(
-        titleOf(activity)
-      )}">${icon('i-dots', 14)}</button>
+      <button type="button" class="text-muted hover:text-ink" data-card-menu-btn="${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(uiLocale.tr('Actions for {name}', {name: titleOf(activity)}))}">${icon('i-dots', 14)}</button>
       <div class="mlist mend" role="menu" aria-label="${escapeHtml(t("Card actions"))}">
         <button type="button" role="menuitem" data-card-action="edit">${icon('i-edit', 14)}<span>${t("Edit")}</span></button>
         ${

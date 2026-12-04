@@ -5,7 +5,7 @@
     <div
       class="arow [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-1 [.d1_&]:[padding:var(--ds-space-075)_0] [.d1_&]:[border-bottom:1px_solid_var(--line)] [.d1_&]:bg-surface [.d1_&]:flex-wrap px-4!"
       role="toolbar"
-      aria-label="Document toolbar">
+      aria-label="Document toolbar" data-i18n-aria-label="Document toolbar">
       <span class="menus-mount" style="display: contents"></span>
       <div class="sp [.d1_.arow_&]:[flex:1]"></div>
       <button class="lbtn p-open" data-act="Print">
@@ -20,7 +20,7 @@
     </div>
     <div class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
       <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb">
+        <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb" data-i18n-aria-label="Breadcrumb">
           <a href="/" data-home-link data-i18n="Home">Home</a><span class="sep">›</span
           ><a href="#" class="record-back" data-i18n="Sales Invoice">Sales Invoice</a
           ><span class="sep">›</span><span aria-current="page" data-i18n="All">All</span>
@@ -56,7 +56,7 @@
           <div
             class="rec-tabs sticky [top:0] [z-index:2] flex gap-0.5 bg-surface [border-bottom:1px_solid_var(--line)] mb-3"
             role="tablist"
-            aria-label="Invoice sections">
+            aria-label="Invoice sections" data-i18n-aria-label="Invoice sections">
             <button
               class="rec-tab on [padding:var(--ds-space-075)_var(--ds-space-100)] [font-size:13px]! font-medium! text-muted! bg-transparent! border-0! [border-bottom:2px_solid_transparent]! [cursor:pointer] [&.on]:text-accent! [&.on]:[border-bottom-color:var(--accent)]! [&:hover:not(.on)]:text-ink! [&:hover:not(.on)]:bg-[var(--line-2)]! [&:focus-visible]:[outline:2px_solid_var(--focus)] [&:focus-visible]:[outline-offset:-2px]"
               data-tab="main"
@@ -493,7 +493,7 @@
 
         <div
           class="rec-pinned [margin-top:var(--ds-space-250)] [padding:var(--ds-space-150)] [background:var(--bg)] [/* border:1px_dashed_var(--line)] [*/ border-radius:8px]"
-          aria-label="Always visible, regardless of the selected tab above">
+          aria-label="Always visible, regardless of the selected tab above" data-i18n-aria-label="Always visible, regardless of the selected tab above">
           <div
             class="rec-pinned-hd text-xs font-semibold [text-transform:uppercase] [letter-spacing:0.02em] text-muted mb-2">
             <span data-i18n="Items, totals">Items, totals</span> &amp; <span data-i18n="charges — visible on every tab">charges — visible on every tab</span>
@@ -599,7 +599,7 @@
                     <select
                       id="invoice-discount-calculation"
                       data-field
-                      aria-label="Invoice discount calculation">
+                      aria-label="Invoice discount calculation" data-i18n-aria-label="Invoice discount calculation">
                       <option value="percent" data-i18n="Percent">Percent</option>
                       <option value="amount" data-i18n="Amount">Amount</option>
                     </select>
@@ -614,7 +614,7 @@
                         step="0.01"
                         value="0"
                         inputmode="decimal"
-                        aria-label="Invoice discount value" />
+                        aria-label="Invoice discount value" data-i18n-aria-label="Invoice discount value" />
                       <span id="invoice-discount-unit">%</span>
                     </label>
                   </div>
@@ -651,7 +651,7 @@
       <div
         class="end ctx-mount [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d1_.fnav_&]:ms-auto! [.d1_.fnav_&]:flex [.d1_.fnav_&]:items-center [.d1_.fnav_&]:gap-2"
         role="group"
-        aria-label="Related documents"></div>
+        aria-label="Related documents" data-i18n-aria-label="Related documents"></div>
     </div>
   </template>
   <!-- opened from the Email tab in Notifications — replaces the invoice content
@@ -662,7 +662,7 @@
       <div
         class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
         <div class="l min-w-0 flex-[1_1_20rem]">
-          <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb">
+          <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb" data-i18n-aria-label="Breadcrumb">
             <a href="/" data-home-link data-i18n="Home">Home</a><span class="sep">›</span
             ><span aria-current="page" data-i18n="Sales Invoice">Sales Invoice</span>
           </nav>
@@ -679,7 +679,7 @@
               <span data-i18n="Manage">Manage</span>
               <svg width="11" height="11" aria-hidden="true"><use href="#i-caret" /></svg>
             </summary>
-            <div class="data-menu-popover" role="group" aria-label="Manage invoices"></div>
+            <div class="data-menu-popover" role="group" aria-label="Manage invoices" data-i18n-aria-label="Manage invoices"></div>
           </details>
           <button class="lbtn pri" id="list-add" type="button">
             <svg width="15" height="15" aria-hidden="true"><use href="#i-plus" /></svg>

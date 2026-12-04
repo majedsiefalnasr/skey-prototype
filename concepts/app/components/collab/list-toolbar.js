@@ -57,7 +57,7 @@ export const viewMenu = ({attr, label, iconName, options}) =>
 
 /** The toolbar row itself — left filter cluster, right search + view. */
 export const toolbarRow = ({ariaLabel, left, right}) =>
-  `<div class="data-list-toolbar flex min-h-[46px] flex-wrap items-center gap-2 py-1.5" role="toolbar" aria-label="${escapeHtml(ariaLabel)}">
+  `<div class="data-list-toolbar flex min-h-[46px] flex-wrap items-center gap-2 py-1.5" role="toolbar" aria-label="${escapeHtml(t(ariaLabel))}">
     <div class="flex min-w-0 [flex:1_1_auto] flex-wrap items-center gap-1.5">${left}</div>
     <div class="flex min-w-0 flex-wrap items-center gap-1.5 ms-auto">${right}</div>
   </div>`
@@ -133,9 +133,9 @@ export const collabFilterChip = ({field, filter}) => {
       .join('')
     return `<span class="${DATA_FILTER_CHIP_CLASS}"><details class="data-menu data-filter-editor relative min-w-0" data-collab-editor-key="${escapeHtml(
       field.key
-    )}">${summary}<div class="${DATA_MENU_POPOVER_CLASS} min-w-[min(240px,calc(100vw-16px))] p-1.5" role="listbox" aria-multiselectable="true" aria-label="${escapeHtml(t(field.label))} filter values"><input type="search" class="mb-1 w-full min-h-[30px] rounded-md border border-line bg-surface px-2 py-1 font-[inherit] text-dense text-ink" data-collab-filter-search="${escapeHtml(
+    )}">${summary}<div class="${DATA_MENU_POPOVER_CLASS} min-w-[min(240px,calc(100vw-16px))] p-1.5" role="listbox" aria-multiselectable="true" aria-label="${escapeHtml(uiLocale.tr('{field} filter values', {field: t(field.label)}))}"><input type="search" class="mb-1 w-full min-h-[30px] rounded-md border border-line bg-surface px-2 py-1 font-[inherit] text-dense text-ink" data-collab-filter-search="${escapeHtml(
       field.key
-    )}" placeholder="Search ${escapeHtml(field.label.toLowerCase())}" aria-label="Search ${escapeHtml(t(field.label))}" autocomplete="off"><div class="grid max-h-52 gap-0.5 overflow-auto" data-collab-multi-options="${escapeHtml(
+    )}" placeholder="${escapeHtml(uiLocale.tr('Search {field}', {field: t(field.label).toLowerCase()}))}" aria-label="${escapeHtml(uiLocale.tr('Search {field}', {field: t(field.label)}))}" autocomplete="off"><div class="grid max-h-52 gap-0.5 overflow-auto" data-collab-multi-options="${escapeHtml(
       field.key
     )}">${options}</div></div></details>${remove}</span>`
   }

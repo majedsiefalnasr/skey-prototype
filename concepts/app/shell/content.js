@@ -81,8 +81,10 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       })
     )
     const targetView = namedViews[name]
-    if (contentViewDeferralReady && targetView && !targetView.isConnected)
+    if (contentViewDeferralReady && targetView && !targetView.isConnected) {
       content.appendChild(targetView)
+      applyDataI18n(targetView)
+    }
     ensureContentViewRendered(name)
     const wrappedViews = Object.values(namedViews)
     wrappedViews.forEach(view => {

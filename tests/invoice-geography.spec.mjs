@@ -48,7 +48,7 @@ test('invoice line entry adds once and retains quantity calculations', async ({p
   await expect(rows).toHaveCount(count + 1);
   await rows.last().locator('.items-qty').fill('3');
   await expect(page.locator('#items-total-qty')).toHaveText(String(count + 3));
-  await rows.last().getByRole('button', {name: 'Remove item'}).click();
+  await rows.last().getByRole('button', {name: localized('Remove item', 'إزالة الصنف')}).click();
   await expect(rows).toHaveCount(count);
   await expect(page.locator('#items-total-qty')).toHaveText(String(count));
 });
@@ -208,9 +208,9 @@ test('invoice keyboard line entry registers once after returning from the list',
   await page.locator('#mode').selectOption('create', {force: true});
   const rows = page.locator('#items-body > tr');
   const count = await rows.count();
-  await rows.last().getByRole('textbox', {name: 'Item', exact: true}).press('Enter');
+  await rows.last().getByRole('textbox', {name: localized('Item', 'الصنف'), exact: true}).press('Enter');
   await expect(rows).toHaveCount(count + 1);
-  await expect(rows.last().getByRole('textbox', {name: 'Item', exact: true})).toBeFocused();
+  await expect(rows.last().getByRole('textbox', {name: localized('Item', 'الصنف'), exact: true})).toBeFocused();
 });
 
 test('invoice print settings and activity drawer retain their document context', async ({page}) => {
@@ -224,7 +224,7 @@ test('invoice print settings and activity drawer retain their document context',
   await expect(printGroups.nth(0).getByRole('heading')).toHaveText(localized('Destination', 'الوجهة'));
   await expect(printGroups.nth(1).getByRole('heading')).toHaveText(localized('Document', 'المستند'));
   await expect(printGroups.nth(1)).toHaveCSS('border-top-style', 'solid');
-  await page.locator('#pscrim').getByRole('button', {name: 'Close', exact: true}).click();
+  await page.locator('#pscrim').getByRole('button', {name: localized('Close', 'إغلاق'), exact: true}).click();
   await (await recordAction(page, '.dr-open[data-tab="stages"]')).item.click();
   await expect(page.locator('#drawer')).toHaveClass(/open/);
   await expect(page.locator('.drtab[data-tab="stages"]')).toHaveAttribute('aria-selected', 'true');

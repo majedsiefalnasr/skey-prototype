@@ -645,6 +645,8 @@ export function createLocale() {
           'People you deal with, before they become customers, suppliers or users.': 'الأشخاص الذين تتعامل معهم قبل أن يصبحوا عملاء أو موردين أو مستخدمين.',
         }
         const t = (key, fallback = key) => (appLocale === 'ar' ? I18N[key] || fallback : fallback)
+        const tr = (key, values = {}) =>
+          Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
 
         const ARABIC_MONTHS = [
           'يناير',
@@ -694,6 +696,7 @@ export function createLocale() {
 
   return {
     t,
+    tr,
     formatDate: formatLocaleDate,
     formatCurrency: formatLocaleCurrency,
     getLocale,

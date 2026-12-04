@@ -91,7 +91,7 @@ test('Activity editor gives assignees a full row and previews due-date adjustmen
 test('Help breadcrumbs consistently begin with Home and People details omit the redundant Back button', async ({page}) => {
   for (const path of ['notes', 'activities', 'events', 'email', 'people-data']) {
     await go(page, '/help-screens/' + path)
-    const breadcrumb = page.locator('nav[aria-label="Breadcrumb"]:visible')
+    const breadcrumb = page.locator('nav[data-i18n-aria-label="Breadcrumb"]:visible')
     await expect(breadcrumb.locator('[data-home-link]')).toHaveCount(1)
     await expect(breadcrumb.locator('a').first()).toHaveAttribute('data-home-link', '')
   }

@@ -351,7 +351,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
   }
 
   const personFact = ([label, value, dir]) =>
-    `<div class="min-w-0"><dt class="mb-0.5! text-small text-muted">${escapeHtml(label)}</dt><dd class="m-0! truncate text-dense font-semibold text-ink"${
+    `<div class="min-w-0"><dt class="mb-0.5! text-small text-muted">${escapeHtml(uiLocale.t(label))}</dt><dd class="m-0! truncate text-dense font-semibold text-ink"${
       dir ? ` dir="${dir}"` : ''
     }>${escapeHtml(String(value ?? '—'))}</dd></div>`
 
@@ -377,9 +377,9 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
       </div>
       <dl class="data-record-card-meta m-0! grid grid-cols-2 gap-x-3 gap-y-2">${[
         ['Email', primaryOf(p, 'email') || '—', 'ltr'],
-        ['Converted', p.convertedTo ? `Converted to ${conversionLabel(p.convertedTo.target)}` : '—'],
+        ['Converted', p.convertedTo ? uiLocale.tr('Converted to {type}', {type: conversionLabel(p.convertedTo.target)}) : '—'],
         ['Address', location || '—'],
-        ['Status', p.archived ? 'Archived' : p.lifecycle === 'contact' ? 'Contact' : 'Lead'],
+        ['Status', uiLocale.t(p.archived ? 'Archived' : p.lifecycle === 'contact' ? 'Contact' : 'Lead')],
       ]
         .map(personFact)
         .join('')}</dl>
@@ -387,17 +387,17 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
   }
 
   const cardsMarkup = people =>
-    `<div class="data-card-grid grid grid-cols-3 gap-5 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="People cards">${people
+    `<div class="data-card-grid grid grid-cols-3 gap-5 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${escapeHtml(uiLocale.t('People cards'))}">${people
       .map(personCardMarkup)
       .join('')}</div>`
 
   /* ---------- editor ---------- */
   const convertedNotice = person =>
     person.convertedTo
-      ? `<p class="mt-4 rounded-md bg-[var(--line-2)] px-3 py-2 text-body text-ink">${icon('i-check')} ${uiLocale.t(
-          'Converted to'
-        )} ${escapeHtml(conversionLabel(person.convertedTo.target))}${
-          person.convertedTo.recordId ? ` · ${escapeHtml(person.convertedTo.recordId)}` : ' (simulated)'
+      ? `<p class="mt-4 rounded-md bg-[var(--line-2)] px-3 py-2 text-body text-ink">${icon('i-check')} ${escapeHtml(
+          uiLocale.tr('Converted to {type}', {type: conversionLabel(person.convertedTo.target)})
+        )}${
+          person.convertedTo.recordId ? ` · ${escapeHtml(person.convertedTo.recordId)}` : escapeHtml(uiLocale.t(' (simulated)'))
         }</p>`
       : ''
 

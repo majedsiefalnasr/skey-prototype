@@ -1,6 +1,6 @@
     <!-- ===== AI Assistant dialog (proposal — no live backend) ===== -->
     <div class="drscrim group fixed inset-0 z-[130] hidden [background:var(--scrim)] backdrop-blur-[4px] [&.open]:block" id="aiscrim">
-      <aside class="ai-drawer fixed inset-y-0 end-0 z-[140] hidden w-[min(560px,94vw)] flex-col bg-surface shadow-shell group-[.open]:flex" role="dialog" aria-modal="true" aria-label="AI Assistant">
+      <aside class="ai-drawer fixed inset-y-0 end-0 z-[140] hidden w-[min(560px,94vw)] flex-col bg-surface shadow-shell group-[.open]:flex" role="dialog" aria-modal="true" aria-label="AI Assistant" data-i18n-aria-label="AI Assistant">
         <div class="drhd border-b border-line px-4 pb-3! pt-3">
           <div class="top flex items-start gap-3">
             <div>
@@ -10,7 +10,7 @@
               </h3>
               <div class="sub mt-0.5! text-xs text-muted">Sales Invoice 126 <span class="badge fix">proposal</span></div>
             </div>
-            <button class="ibtn ai-close" aria-label="Close" style="margin-inline-start: auto">
+            <button class="ibtn ai-close" aria-label="Close" data-i18n-aria-label="Close" style="margin-inline-start: auto">
               <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
             </button>
           </div>
@@ -44,14 +44,14 @@
               type="text"
               id="ai-input"
               class="border-none bg-none px-0.5 pb-2 pt-0.5 font-[inherit] text-ink outline-none"
-              placeholder="Ask about this invoice…"
+              placeholder="Ask about this invoice…" data-i18n-placeholder="Ask about this invoice…"
               autocomplete="off" />
             <div class="ai-toolbar flex items-center gap-0.5 [&_.ibtn]:size-7! [&_.ibtn]:min-h-7! [&_.ibtn]:min-w-7!">
               <div class="menu">
                 <button
                   type="button"
                   class="ibtn"
-                  aria-label="Attach"
+                  aria-label="Attach" data-i18n-aria-label="Attach"
                   aria-haspopup="menu"
                   aria-expanded="false">
                   <svg width="15" height="15" aria-hidden="true"><use href="#i-plus" /></svg
@@ -72,7 +72,7 @@
                 <button
                   type="button"
                   class="ibtn ai-slash-btn font-mono text-subtitle font-semibold text-muted"
-                  aria-label="Quick actions"
+                  aria-label="Quick actions" data-i18n-aria-label="Quick actions"
                   aria-haspopup="menu"
                   aria-expanded="false">
                   /
@@ -88,7 +88,7 @@
                 ><svg width="12" height="12" aria-hidden="true" class="text-faint"><use href="#i-spark" /></svg>
                 Auto</span
               >
-              <button class="ai-send-btn inline-flex size-7 flex-none items-center justify-center rounded-full bg-accent text-inverse hover:bg-[var(--accent-hover)]" id="ai-send" aria-label="Send">
+              <button class="ai-send-btn inline-flex size-7 flex-none items-center justify-center rounded-full bg-accent text-inverse hover:bg-[var(--accent-hover)]" id="ai-send" aria-label="Send" data-i18n-aria-label="Send">
                 <svg width="14" height="14" aria-hidden="true"><use href="#i-next" /></svg>
               </button>
             </div>

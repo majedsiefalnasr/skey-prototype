@@ -156,7 +156,12 @@ export function bindCalendarToolbar(host, {onPrev, onNext, onToday, onMode, onPr
 }
 
 const itemLabel = item =>
-  `${item.label}: ${item.title}, ${item.allDay ? 'all day' : `${formatTime(item.start)} to ${formatTime(item.end)}`}${item.conflict ? ' (conflicting)' : ''}`
+  uiLocale.tr(item.allDay ? '{kind}: {title}, all day' : '{kind}: {title}, {start} to {end}', {
+    kind: t(item.label),
+    title: item.title,
+    start: formatTime(item.start),
+    end: formatTime(item.end),
+  }) + (item.conflict ? t(' (conflicting)') : '')
 
 /** One tab stop per date picker; arrows move focus without changing selection. */
 export function bindCalendarDates(host, attribute, selectedDay, todayKey) {

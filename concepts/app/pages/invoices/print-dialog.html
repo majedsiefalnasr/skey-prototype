@@ -7,7 +7,7 @@
     data-tone="default"
     role="dialog"
     aria-modal="true"
-    aria-label="Print Settings">
+    aria-label="Print Settings" data-i18n-aria-label="Print Settings">
     <div class="dhd flex items-center gap-5 [&_h3]:[font-size:15px]">
       <svg width="18" height="18" aria-hidden="true"><use href="#i-print" /></svg>
       <div>
@@ -16,7 +16,7 @@
       </div>
       <button
         class="ibtn p-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
-        aria-label="Close"
+        aria-label="Close" data-i18n-aria-label="Close"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -32,7 +32,7 @@
           <div
             class="dgrid grid grid-cols-1 gap-2 sm:grid-cols-3"
             role="group"
-            aria-label="Destination">
+            aria-label="Destination" data-i18n-aria-label="Destination">
             <button
               class="dcard [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start [&:hover]:[border-color:var(--line)] [&:hover]:[background:var(--surface-hover)] [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&[aria-pressed=true]]:[border-color:var(--accent)] [&[aria-pressed=true]]:[box-shadow:0_0_0_1px_var(--accent)] [&[aria-pressed=true]]:[background:var(--accent-soft)]"
               data-dest="preview"
@@ -109,7 +109,7 @@
                 </select>
                 <button
                   class="ctl-trigger inline-grid [flex:none] [place-items:center] [width:34px] [margin-inline-start:calc(var(--ds-border-width)*-1)]! [border:1px_solid_var(--line)] text-muted bg-surface [cursor:pointer] [border-start-end-radius:var(--ds-radius-medium)] [border-end-end-radius:var(--ds-radius-medium)] [&:hover:not(:disabled)]:text-ink [&:hover:not(:disabled)]:bg-[var(--line-2)] [&:focus-visible]:relative [&:focus-visible]:[z-index:1] [&:focus-visible]:[outline:2px_solid_var(--accent)] [&:focus-visible]:[outline-offset:1px]"
-                  aria-label="Edit report styles">
+                  aria-label="Edit report styles" data-i18n-aria-label="Edit report styles">
                   <svg width="15" height="15" aria-hidden="true"><use href="#i-dots" /></svg
                   ><span class="tip" data-i18n="Edit report styles">Edit report styles</span>
                 </button>

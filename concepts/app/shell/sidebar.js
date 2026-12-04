@@ -558,7 +558,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       if (handle)
         handle.setAttribute(
           'aria-label',
-          sideCollapsed ? 'Expand sidebar' : 'Collapse sidebar'
+          sideCollapsed ? t('Expand sidebar') : t('Collapse sidebar')
         )
       const content = side.parentElement?.querySelector(':scope > .content')
       if (content) content.inert = compactShell.matches && !sideCollapsed

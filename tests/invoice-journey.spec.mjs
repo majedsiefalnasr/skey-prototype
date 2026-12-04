@@ -97,7 +97,7 @@ test.describe('INV-02 every status value round-trips list and record', () => {
 
 test.describe('INV-05 list row menu follows the one status table', () => {
   const rowMenuTargets = async (page, no) => {
-    await page.locator(`summary[aria-label="Actions for invoice ${no}"]:visible`).click();
+    await page.locator(`details.data-row-menu > summary[aria-label$=" ${no}"]:visible`).click();
     const submenu = page.locator('.data-manage-submenu >> visible=true >> summary');
     if (!(await submenu.count())) return [];
     await submenu.first().click();
@@ -121,7 +121,7 @@ test.describe('INV-05 list row menu follows the one status table', () => {
       await open(page, '145');
       await setKitStatus(page, key);
       await back(page);
-      await page.locator('summary[aria-label="Actions for invoice 145"]:visible').click();
+      await page.locator('details.data-row-menu > summary[aria-label$=" 145"]:visible').click();
       await page.locator('.data-manage-submenu >> visible=true >> summary').first().click();
       await page.locator(`[data-list-row-action="change-status"][data-status-target="${target}"]:visible`).click();
       await expect(page.locator('#canvas-root')).toBeVisible();
@@ -134,7 +134,7 @@ test.describe('INV-05 list row menu follows the one status table', () => {
 
   test('Open and Pending row targets still use the list status dialog', async ({page}, info) => {
     await boot(page, info);
-    await page.locator('summary[aria-label="Actions for invoice 145"]:visible').click();
+    await page.locator('details.data-row-menu > summary[aria-label$=" 145"]:visible').click();
     await page.locator('.data-manage-submenu >> visible=true >> summary').first().click();
     await page.locator('[data-list-row-action="change-status"][data-status-target="Pending"]:visible').click();
     await expect(page.locator('#invoice-status-title')).toHaveText(info.project.use.rtl ? 'تعليق الفاتورة 145' : 'Mark invoice 145 as pending');

@@ -23,16 +23,16 @@
     <div class="flex flex-none items-center gap-2">
       <button type="button" class="lbtn out" data-panel-edit hidden data-i18n="Edit">Edit</button>
       <div class="relative" data-panel-menu-wrap>
-        <button type="button" class="ibtn" data-panel-menu aria-haspopup="menu" aria-expanded="false" aria-label="More actions">
+        <button type="button" class="ibtn" data-panel-menu aria-haspopup="menu" aria-expanded="false" aria-label="More actions" data-i18n-aria-label="More actions">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-dots" /></svg>
         </button>
         <div
           class="absolute end-0 top-full z-10 mt-1 hidden min-w-[190px] gap-0.5 rounded-lg border border-line bg-surface p-1.5 shadow-shell [&.open]:grid"
           role="menu"
-          aria-label="More actions"
+          aria-label="More actions" data-i18n-aria-label="More actions"
           data-panel-menu-list></div>
       </div>
-      <button type="button" class="ibtn" data-panel-close aria-label="Close">
+      <button type="button" class="ibtn" data-panel-close aria-label="Close" data-i18n-aria-label="Close">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
     </div>
@@ -40,7 +40,7 @@
   <form class="flex min-h-0 flex-1 flex-col" data-panel-form novalidate>
     <div class="min-h-0 flex-1 overflow-auto px-5 py-4">
       <div data-panel-body></div>
-      <section class="mt-5 border-t border-line pt-4" data-panel-related aria-label="Related items"></section>
+      <section class="mt-5 border-t border-line pt-4" data-panel-related aria-label="Related items" data-i18n-aria-label="Related items"></section>
     </div>
     <footer class="flex flex-none items-center justify-end gap-2 border-t border-line bg-[var(--line-2)] px-5 py-3" data-panel-footer>
       <button type="button" class="lbtn out" data-panel-cancel data-i18n="Cancel">Cancel</button>
@@ -62,14 +62,14 @@
       <input
         type="search"
         class="w-full rounded-md border border-line bg-surface px-2 py-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"
-        placeholder="Search notes, activities, events, mail, people…"
-        aria-label="Search items"
+        placeholder="Search notes, activities, events, mail, people…" data-i18n-placeholder="Search notes, activities, events, mail, people…"
+        aria-label="Search items" data-i18n-aria-label="Search items"
         aria-controls="collab-picker-results"
         autocomplete="off"
         data-picker-search />
-      <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter by type" data-picker-types></div>
+      <div class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Filter by type" data-i18n-aria-label="Filter by type" data-picker-types></div>
     </div>
-    <ul id="collab-picker-results" class="m-0 min-h-[120px] flex-1 list-none overflow-auto p-2" role="listbox" aria-label="Results" data-picker-results></ul>
+    <ul id="collab-picker-results" class="m-0 min-h-[120px] flex-1 list-none overflow-auto p-2" role="listbox" aria-label="Results" data-i18n-aria-label="Results" data-picker-results></ul>
     <div class="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
       <span class="text-xs text-muted" aria-live="polite" data-picker-status></span>
       <button type="button" class="lbtn pri" data-picker-done>Done</button>
@@ -84,7 +84,7 @@
         <h3 id="collab-preview-title" class="text-heading font-semibold [overflow-wrap:anywhere]" dir="auto"></h3>
         <p id="collab-preview-meta" class="dhd-subtitle"></p>
       </div>
-      <button type="button" class="ibtn" data-preview-close aria-label="Close preview"><svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg></button>
+      <button type="button" class="ibtn" data-preview-close aria-label="Close preview" data-i18n-aria-label="Close preview"><svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg></button>
     </div>
     <div class="dlg-inner">
       <div class="dbody min-h-0 overflow-auto px-5 py-4 text-sm text-ink" data-preview-body></div>

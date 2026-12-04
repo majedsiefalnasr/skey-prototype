@@ -26,6 +26,7 @@
 // legacy-app.js's own createDataList call sites), rather than this module
 // re-introducing a global itself.
 
+import {uiLocale} from '../../core/locale.js'
 import {createListModel, DATA_LIST_VALID_VIEWS} from './model.js'
 import {createListChart} from './charts.js'
 
@@ -280,7 +281,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
       ? deps.renderDataListGroupTrigger(config, listState)
       : ''
   const overflowMenu = `<details class="data-menu end data-toolbar-overflow relative hidden max-md:inline-flex [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${printButton}${chartButton}${groupTrigger}</div></details>`
-  return `<div class="data-list-toolbar data-browse-toolbar flex min-h-[46px] flex-wrap items-center gap-2 py-1.5 max-md:items-stretch" role="toolbar" aria-label="${encodeHtml(config.label)} ${t('table controls', 'table controls')}">
+  return `<div class="data-list-toolbar data-browse-toolbar flex min-h-[46px] flex-wrap items-center gap-2 py-1.5 max-md:items-stretch" role="toolbar" aria-label="${encodeHtml(uiLocale.tr('{noun} table controls', {noun: uiLocale.t(config.label)}))}">
     <div class="data-toolbar-cluster data-list-view-controls flex min-w-0 [flex:1_1_auto] flex-wrap items-center gap-1.5">
       ${filterCluster}
       ${listState.layoutDirty ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} is-active text-accent-selected-ink bg-[var(--accent-soft)]" type="button" data-list-save-layout>${dataListIcon('i-save')} ${t('Save layout', 'Save layout')}</button>` : ''}
@@ -442,10 +443,10 @@ export function renderDataList(
               // (views.js's renderDataListRecordRows).
               const selectAllHeader = config.noRowActions && !config.selectable
                 ? ''
-                : `<th class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px]! min-h-0! min-w-0! p-0! accent-accent" type="checkbox" data-list-select-all aria-label="Select all ${config.selectable ? 'matching' : 'visible'} ${deps.encodeHtml(config.label)}"${allSelected ? ' checked' : ''}></label></th>`
+                : `<th class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px]! min-h-0! min-w-0! p-0! accent-accent" type="checkbox" data-list-select-all aria-label="${deps.encodeHtml(uiLocale.tr(config.selectable ? 'Select all matching {noun}' : 'Select all visible {noun}', {noun: uiLocale.t(config.label)}))}"${allSelected ? ' checked' : ''}></label></th>`
               const actionsHeader = config.noRowActions
                 ? ''
-                : `<th class="data-row-actions-cell" aria-label="Record actions"></th>`
+                : `<th class="data-row-actions-cell" aria-label="${deps.encodeHtml(uiLocale.t('Record actions'))}"></th>`
               // Sticky header: `position: sticky` on every `<th>` binds to
               // whichever ancestor actually scrolls vertically (a list
               // page's `.canvas`, or a dialog's `.dbody` — Screen

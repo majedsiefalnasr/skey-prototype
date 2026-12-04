@@ -3,14 +3,14 @@
   class="customer-lookup-menu fixed [z-index:170] [width:252px] [padding:var(--ds-space-075)] [border:1px_solid_var(--line)] rounded-lg bg-surface [box-shadow:var(--shadow-2)] [&[hidden]]:hidden [&_button]:flex [&_button]:w-full [&_button]:[min-height:32px] [&_button]:[gap:var(--ds-space-100)] [&_button]:items-center [&_button]:[padding:var(--ds-space-075)_var(--ds-space-100)] [&_button]:[border:0] [&_button]:[border-radius:var(--ds-radius-medium)] [&_button]:text-ink [&_button]:[background:transparent] [&_button]:[font:inherit] [&_button]:text-start [&_button]:[cursor:pointer] [&_button:hover]:[outline:0] [&_button:hover]:bg-[var(--line-2)] [&_button:focus-visible]:[outline:0] [&_button:focus-visible]:bg-[var(--line-2)] [&_button_svg]:[flex:none] [&_button_svg]:text-muted [&_hr]:[height:1px] [&_hr]:[margin:var(--ds-space-050)_calc(var(--ds-space-075)*-1)]! [&_hr]:[border:0] [&_hr]:[background:var(--line)]"
   id="customer-lookup-menu"
   role="menu"
-  aria-label="Lookup options"
+  aria-label="Lookup options" data-i18n-aria-label="Lookup options"
   hidden></div>
 
 <div
   class="customer-lookup-menu customer-unit-lookup-menu fixed [z-index:170] [width:252px] [padding:var(--ds-space-075)] [border:1px_solid_var(--line)] rounded-lg bg-surface [box-shadow:var(--shadow-2)] [&[hidden]]:hidden [&_button]:flex [&_button]:w-full [&_button]:[min-height:32px] [&_button]:[gap:var(--ds-space-100)] [&_button]:items-center [&_button]:[padding:var(--ds-space-075)_var(--ds-space-100)] [&_button]:[border:0] [&_button]:[border-radius:var(--ds-radius-medium)] [&_button]:text-ink [&_button]:[background:transparent] [&_button]:[font:inherit] [&_button]:text-start [&_button]:[cursor:pointer] [&_button:hover]:[outline:0] [&_button:hover]:bg-[var(--line-2)] [&_button:focus-visible]:[outline:0] [&_button:focus-visible]:bg-[var(--line-2)] [&_button_svg]:[flex:none] [&_button_svg]:text-muted [&_hr]:[height:1px] [&_hr]:[margin:var(--ds-space-050)_calc(var(--ds-space-075)*-1)]! [&_hr]:[border:0] [&_hr]:[background:var(--line)] [z-index:230]"
   id="customer-unit-lookup-menu"
   role="menu"
-  aria-label="Operation unit field options"
+  aria-label="Operation unit field options" data-i18n-aria-label="Operation unit field options"
   hidden></div>
 
 <div
@@ -32,7 +32,7 @@
       <button
         class="ibtn customer-lookup-search-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close search"
+        aria-label="Close search" data-i18n-aria-label="Close search"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -65,7 +65,7 @@
                     id="customer-lookup-search-query"
                     type="search"
                     autocomplete="off"
-                    placeholder="Search" />
+                    placeholder="Search" data-i18n-placeholder="Search" />
                 </span>
               </label>
               <label
@@ -93,7 +93,7 @@
           id="customer-lookup-search-results"
           role="region"
           aria-live="polite"
-          aria-label="Search results"></div>
+          aria-label="Search results" data-i18n-aria-label="Search results"></div>
       </div>
       <div class="dfoot flex gap-2 justify-end [padding:var(--ds-space-150)_var(--ds-space-250)]">
         <button class="lbtn out customer-lookup-search-close" type="button" data-i18n="Cancel">Cancel</button>
@@ -122,7 +122,7 @@
       <button
         class="ibtn customer-type-add-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close Add Customer Type"
+        aria-label="Close Add Customer Type" data-i18n-aria-label="Close Add Customer Type"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -196,7 +196,7 @@
       <button
         class="ibtn unit-picker-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close operation unit picker"
+        aria-label="Close operation unit picker" data-i18n-aria-label="Close operation unit picker"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -206,7 +206,7 @@
         <div
           class="geo-view-switch grid grid-cols-2 gap-0.5 p-0.5 rounded-lg bg-[var(--line-2)] [margin:var(--ds-space-100)_var(--ds-space-100)_0]"
           role="tablist"
-          aria-label="Unit picker view">
+          aria-label="Unit picker view" data-i18n-aria-label="Unit picker view">
           <button
             type="button"
             role="tab"
@@ -236,7 +236,7 @@
             class="geo-tree unit-picker-tree min-h-0 flex-1 pt-0 px-2 pb-2 overflow-auto max-h-[360px]"
             id="unit-picker-tree"
             role="tree"
-            aria-label="Operation units"></div>
+            aria-label="Operation units" data-i18n-aria-label="Operation units"></div>
         </div>
         <div id="unit-picker-flow-pane" role="tabpanel" hidden>
           <div
@@ -272,16 +272,16 @@
         <button
           class="lbtn out customer-unit-open-page inline-flex [gap:var(--ds-space-075)] items-center max-sm:[&_span]:hidden"
           type="button"
-          aria-label="Open in new tab"
+          aria-label="Open in new tab" data-i18n-aria-label="Open in new tab"
           aria-pressed="false"
-          title="Open in new tab">
+          title="Open in new tab" data-i18n-title="Open in new tab">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-external" /></svg>
           <span data-i18n="Open in new tab">Open in new tab</span>
         </button>
         <button
           class="ibtn customer-unit-drawer-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
           type="button"
-          aria-label="Close Add Operation Unit">
+          aria-label="Close Add Operation Unit" data-i18n-aria-label="Close Add Operation Unit">
           <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
         </button>
       </div>
@@ -311,7 +311,7 @@
                   type="button"
                   data-unit-picker-open="customer-unit-parent"
                   aria-haspopup="dialog"
-                  aria-label="Choose Parent Unit from hierarchy">
+                  aria-label="Choose Parent Unit from hierarchy" data-i18n-aria-label="Choose Parent Unit from hierarchy">
                   <svg width="16" height="16" aria-hidden="true"><use href="#i-flow" /></svg>
                 </button>
                 <button
@@ -323,7 +323,7 @@
                   aria-haspopup="menu"
                   aria-controls="customer-unit-lookup-menu"
                   aria-expanded="false"
-                  aria-label="More options for Parent Unit">
+                  aria-label="More options for Parent Unit" data-i18n-aria-label="More options for Parent Unit">
                   <svg width="16" height="16" aria-hidden="true"><use href="#i-dots" /></svg>
                 </button>
               </div>
@@ -410,7 +410,7 @@
                   aria-haspopup="menu"
                   aria-controls="customer-unit-lookup-menu"
                   aria-expanded="false"
-                  aria-label="More options for Geo. Location">
+                  aria-label="More options for Geo. Location" data-i18n-aria-label="More options for Geo. Location">
                   <svg width="16" height="16" aria-hidden="true"><use href="#i-dots" /></svg>
                 </button>
               </div>
@@ -443,7 +443,7 @@
         <div
           class="rec-tabs customer-unit-tabs sticky [top:0] [z-index:2] flex gap-0.5 bg-surface [border-bottom:1px_solid_var(--line)] mb-3 overflow-x-auto [margin:0_0_var(--ds-space-150)] [padding:0] [body.density-compact_&_button]:[min-height:34px] [body.density-compact_&_button]:[padding:var(--ds-space-050)_var(--ds-space-100)] [body.density-compact_&_button]:text-xs [body.density-comfortable_&_button]:[min-height:46px] [body.density-comfortable_&_button]:[padding:var(--ds-space-150)_var(--ds-space-200)]"
           role="tablist"
-          aria-label="Operation unit details">
+          aria-label="Operation unit details" data-i18n-aria-label="Operation unit details">
           <button
             class="rec-tab on [padding:var(--ds-space-075)_var(--ds-space-100)] [font-size:13px]! font-medium! text-muted! bg-transparent! border-0! [border-bottom:2px_solid_transparent]! [cursor:pointer] [&.on]:text-accent! [&.on]:[border-bottom-color:var(--accent)]! [&:hover:not(.on)]:text-ink! [&:hover:not(.on)]:bg-[var(--line-2)]! [&:focus-visible]:[outline:2px_solid_var(--focus)] [&:focus-visible]:[outline-offset:-2px] [.customer-unit-tabs_&]:[flex:none] [.customer-unit-tabs_&]:[min-height:40px] [.customer-unit-tabs_&]:whitespace-nowrap [.customer-record-canvas_.customer-guided_&]:inline-flex [.customer-record-canvas_.customer-guided_&]:[gap:var(--ds-space-075)] [.customer-record-canvas_.customer-guided_&]:items-center [.customer-record-canvas_.customer-guided_&]:whitespace-nowrap"
             id="customer-unit-tab-address"
@@ -604,7 +604,7 @@
           <div
             class="customer-unit-editor-tabs flex gap-1.5 mb-2!"
             role="group"
-            aria-label="Report header type">
+            aria-label="Report header type" data-i18n-aria-label="Report header type">
             <button class="lbtn out" type="button" aria-pressed="false" data-i18n="Logo">Logo</button>
             <button class="lbtn pri" type="button" aria-pressed="true" data-i18n="Text">Text</button>
           </div>
@@ -698,7 +698,7 @@
       <button
         class="ibtn customer-parent-unit-drawer-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close Add Parent Unit"
+        aria-label="Close Add Parent Unit" data-i18n-aria-label="Close Add Parent Unit"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>
@@ -802,7 +802,7 @@
                 aria-haspopup="menu"
                 aria-controls="customer-unit-lookup-menu"
                 aria-expanded="false"
-                aria-label="More options for Geo. Location">
+                aria-label="More options for Geo. Location" data-i18n-aria-label="More options for Geo. Location">
                 <svg width="16" height="16" aria-hidden="true"><use href="#i-dots" /></svg>
               </button>
             </div>
@@ -856,7 +856,7 @@
       <button
         class="ibtn customer-location-add-close [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]!"
         type="button"
-        aria-label="Close Add Geo. Location"
+        aria-label="Close Add Geo. Location" data-i18n-aria-label="Close Add Geo. Location"
         style="margin-inline-start: auto">
         <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
       </button>

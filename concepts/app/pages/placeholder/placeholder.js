@@ -34,6 +34,9 @@ export function createPlaceholder({t, locale, openForYou}) {
     root.querySelectorAll('[data-i18n]').forEach(node => {
       node.textContent = t(node.dataset.i18n)
     })
+    root.querySelectorAll('[data-i18n-aria-label]').forEach(node => {
+      node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel))
+    })
     const screenName = label ? t(label) : t('Not in this prototype')
     const appName = t(app)
     root.querySelector('[data-placeholder-app]').textContent = appName

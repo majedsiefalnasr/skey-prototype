@@ -1,4 +1,4 @@
-import {encodeHtml} from '../../core/locale.js'
+import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
 import {POS_ORDER_STATUSES, POS_POINT_STATUSES, POS_RETURN_STATES} from '../../prototype/fixtures/pos.js'
 import {notificationActionButtons} from '../notifications/actions.js'
@@ -72,7 +72,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       return `<button type="button" class="flex w-full min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-start ${tone} hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${row.unread ? `<span class="sr-only">${encodeHtml(t('Unread'))}: </span>` : ''}<span class="min-w-48 whitespace-normal break-words">${encodeHtml(row.what)}</span></button>`
     }
     if (context === 'notifications' && column.key === 'actions') return notificationActionButtons(row)
-    if (context === 'people' && column.key === 'lifecycle') return `<span class="flex flex-wrap gap-1"><span class="badge gray">${t(row.lifecycle === 'contact' ? 'Contact' : 'Lead')}</span>${row.conversionLabel ? `<span class="badge ok">${t('Converted to')} ${encodeHtml(row.conversionLabel)}</span>` : ''}${row.archived ? `<span class="badge gray">${t('Archived')}</span>` : ''}</span>`
+    if (context === 'people' && column.key === 'lifecycle') return `<span class="flex flex-wrap gap-1"><span class="badge gray">${t(row.lifecycle === 'contact' ? 'Contact' : 'Lead')}</span>${row.conversionLabel ? `<span class="badge ok">${encodeHtml(uiLocale.tr('Converted to {type}', {type: row.conversionLabel}))}</span>` : ''}${row.archived ? `<span class="badge gray">${t('Archived')}</span>` : ''}</span>`
     if (context === 'people' && ['phone', 'email'].includes(column.key)) return `<span dir="ltr">${encodeHtml(value || '—')}</span>`
     if (context === 'customer' && column.key === 'avatar') {
       return renderCustomerAvatar(row, {encodeHtml})
@@ -82,10 +82,10 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       (context === 'invoice' && column.key === 'no') ||
       (context === 'geo' && column.key === 'code')
     ) {
-      return `<button class="customer-record-link text-accent! [text-decoration:underline] [text-underline-offset:2px] [&:hover]:[color:var(--accent-hover)] [&:focus-visible]:[outline:2px_solid_var(--accent)]" type="button" data-list-open-record="${encodeHtml(String(value))}" aria-label="Open ${context} ${encodeHtml(String(value))}">${encodeHtml(String(value))}</button>`
+      return `<button class="customer-record-link text-accent! [text-decoration:underline] [text-underline-offset:2px] [&:hover]:[color:var(--accent-hover)] [&:focus-visible]:[outline:2px_solid_var(--accent)]" type="button" data-list-open-record="${encodeHtml(String(value))}" aria-label="${encodeHtml(uiLocale.tr('Open {noun} {id}', {noun: uiLocale.t(DATA_LIST_CONFIG[context]?.singular || context), id: value}))}">${encodeHtml(String(value))}</button>`
     }
     if (['customer', 'geo'].includes(context) && column.key === 'active') {
-      return value ? '' : '<span class="badge danger">Inactive</span>'
+      return value ? '' : `<span class="badge danger">${encodeHtml(uiLocale.t('Inactive'))}</span>`
     }
     if (context === 'invoice' && column.key === 'status') {
       return invoiceStatusBadge(value)
@@ -186,7 +186,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       return `${contextActions}<div class="data-menu-separator"></div>${deleteAction}`
     }
     const quickViewDisabled = view === 'kanban'
-    const commonActions = `<button type="button" role="menuitem" data-list-row-action="quick-view"${quickViewDisabled ? ' disabled aria-disabled="true" title="Switch out of Kanban to jump to a single record"' : ''}>${dataListIcon('i-panel')} ${t('Open in Adaptive view', 'Open in Adaptive view')}</button><button type="button" role="menuitem" data-list-row-action="display">${dataListIcon('i-external')} ${t('Display', 'Display')}</button><button type="button" role="menuitem" data-list-row-action="modify">${dataListIcon('i-edit')} ${t('Modify', 'Modify')}</button>`
+    const commonActions = `<button type="button" role="menuitem" data-list-row-action="quick-view"${quickViewDisabled ? ` disabled aria-disabled="true" title="${encodeHtml(uiLocale.t('Switch out of Kanban to jump to a single record'))}"` : ''}>${dataListIcon('i-panel')} ${t('Open in Adaptive view', 'Open in Adaptive view')}</button><button type="button" role="menuitem" data-list-row-action="display">${dataListIcon('i-external')} ${t('Display', 'Display')}</button><button type="button" role="menuitem" data-list-row-action="modify">${dataListIcon('i-edit')} ${t('Modify', 'Modify')}</button>`
     const recordActions =
       context === 'customer'
         ? `<button type="button" role="menuitem" data-list-row-action="accounts-movement">${dataListIcon('i-flow')} ${t('Accounts movement', 'Accounts movement')}</button>${customerStatusMenuItem(row)}`

@@ -162,8 +162,8 @@ test('customer row menu activates with the stored reason and deactivates with a 
   // its own statusReason (prototype/fixtures/customers.js) — targeted by
   // row key directly rather than assuming a sort position.
   const row = page.locator('[data-data-list="customer"] [data-list-row-key="200001"]');
-  await expect(row.locator('.badge.danger')).toHaveText('Inactive');
-  const rowMenuTrigger = row.locator('summary[aria-label^="Actions for customer"]');
+  await expect(row.locator('.badge.danger')).toHaveText(info.project.use.rtl ? 'غير نشط' : 'Inactive');
+  const rowMenuTrigger = row.locator('details.data-row-menu > summary');
   await rowMenuTrigger.click();
   const activateItem = page.locator('[data-list-row-action="change-status"]:visible');
   await activateItem.first().click();
@@ -186,7 +186,7 @@ test('customer row menu activates with the stored reason and deactivates with a 
   await page.locator('#customer-status-reason').fill('Trade license expired again.');
   await page.locator('#customer-status-confirm').click();
   await expect(page.locator('.toast').last()).toContainText(info.project.use.rtl ? 'تم الإيقاف' : 'deactivated');
-  await expect(row.locator('.badge.danger')).toHaveText('Inactive');
+  await expect(row.locator('.badge.danger')).toHaveText(info.project.use.rtl ? 'غير نشط' : 'Inactive');
 });
 
 // ---------------------------------------------------------------------

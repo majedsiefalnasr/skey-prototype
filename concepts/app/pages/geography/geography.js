@@ -217,6 +217,8 @@ export function createGeography({
     }
     root.querySelectorAll('[data-i18n]').forEach(node => {node.textContent = t(node.dataset.i18n)})
     root.querySelectorAll('[data-i18n-placeholder]').forEach(node => {node.placeholder = t(node.dataset.i18nPlaceholder)})
+    root.querySelectorAll('[data-i18n-aria-label]').forEach(node => {node.setAttribute('aria-label', t(node.dataset.i18nAriaLabel))})
+    root.querySelectorAll('[data-i18n-title]').forEach(node => {node.title = t(node.dataset.i18nTitle)})
     syncGeoRecordPager()
     syncGeoFlowNodeDialog()
   }
