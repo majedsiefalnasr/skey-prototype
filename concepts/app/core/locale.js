@@ -185,7 +185,7 @@ export function createLocale() {
           'Lock Screen': 'قفل الشاشة',
           Reports: 'التقارير',
           Print: 'طباعة',
-          'Screen Parameters': 'إعدادات الشاشة',
+          'Screen Parameters': 'ثوابت الشاشة',
           Help: 'مساعدة',
           'Accounts Movement': 'حركة الحسابات',
           'New Customer': 'عميل جديد',
