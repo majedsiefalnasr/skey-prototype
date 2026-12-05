@@ -3,6 +3,8 @@ import {nextTab} from '../../core/tabs.js'
 import {uiLocale} from '../../core/locale.js'
 
 const t = uiLocale.t
+const statusText = label => t('Invoice status: ' + label, label)
+const changeValue = (field, value) => (field === 'Status' ? statusText(value) : t(value))
 
 const ACTIVITY_DRAWER_NOTE_CLASS = 'drnote px-4 py-3 text-xs text-faint'
 const ACTIVITY_SECONDARY_BUTTON_CLASS =
@@ -87,7 +89,7 @@ export function createInvoiceActivity({state, trapFocus, releaseFocus, closePop,
     document
       .querySelectorAll('.cur-name,.cur-badge')
       .forEach(
-        e => (e.textContent = t(state.mode === 'create' ? 'Draft' : STATUSES[state.status].short))
+        e => (e.textContent = state.mode === 'create' ? t('Draft') : statusText(STATUSES[state.status].short))
       )
   }
   const renderActivity = () => {
@@ -123,7 +125,7 @@ export function createInvoiceActivity({state, trapFocus, releaseFocus, closePop,
               ? `<div class="${ACTIVITY_CHIPS_CLASS}">${it.chips.map(c => `<span class="${ACTIVITY_CHIP_CLASS}"><svg width="13" height="13"><use href="#${c.i}"/></svg> ${t(c.t)}</span>`).join('')}</div>`
               : ''
             const chg = it.chg
-              ? `<div class="${ACTIVITY_CHANGE_CLASS}">${t(it.chg.l)} <s>${t(it.chg.f)}</s> ${uiLocale.getLocale() === 'ar' ? '←' : '→'} <b>${t(it.chg.t)}</b></div>`
+              ? `<div class="${ACTIVITY_CHANGE_CLASS}">${t(it.chg.l)} <s>${changeValue(it.chg.l, it.chg.f)}</s> ${uiLocale.getLocale() === 'ar' ? '←' : '→'} <b>${changeValue(it.chg.l, it.chg.t)}</b></div>`
               : ''
             const notes = it.notes
               ? `<div class="${ACTIVITY_TOGGLE_GROUP_CLASS}"><button class="${ACTIVITY_TOGGLE_CLASS}" aria-expanded="false"><svg width="13" height="13"><use href="#i-caret"/></svg> ${uiLocale.tr('{n} notes', {n: it.notes.length})}</button></div>

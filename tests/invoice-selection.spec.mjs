@@ -64,7 +64,7 @@ test('saved Draft edits and selected invoice dialog identities preserve existing
   await page.locator('#pscrim .p-close').first().click();
   await (await recordAction(page, '.dr-open[data-tab="stages"]')).item.click();
   await expect(page.locator('#drawer .drhd .sub')).toContainText('001000352026143');
-  await expect(page.locator('#drawer .cur-name')).toHaveText(info.project.use.rtl ? 'مرحّلة' : 'Posted');
+  await expect(page.locator('#drawer .cur-name')).toHaveText(info.project.use.rtl ? 'مرحل' : 'Posted');
 });
 
 test('a status action updates the selected live row and survives switching records', async ({page}, info) => {
