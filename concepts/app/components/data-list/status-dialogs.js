@@ -103,7 +103,7 @@ export function createStatusDialogs({trapFocus, releaseFocus, toast, renderDataL
       renderDataList('invoice')
       toast({
         tone: action.tone === 'default' ? 'ok' : 'warn',
-        title: uiLocale.t("Invoice {v0} changed to {v1}").replace('{v0}', () => uiLocale.t(String(row.no))).replace('{v1}', () => uiLocale.t(String(status))),
+        title: uiLocale.t("Invoice {v0} changed to {v1}").replace('{v0}', () => uiLocale.t(String(row.no))).replace('{v1}', () => uiLocale.t('Invoice status: ' + status, status)),
         body: action.description,
       })
     }

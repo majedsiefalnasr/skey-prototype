@@ -27,7 +27,7 @@ export function createKanban({trapFocus, releaseFocus, toast, renderDataList, re
   function renderDataListKanbanCard(row, config, listState) {
     const key = String(row[config.key])
     const selected = listState.selected.has(key)
-    return `<article class="data-kanban-card grid cursor-grab gap-2 rounded-lg border border-line bg-surface p-2 transition-[box-shadow] duration-[120ms] ease-[ease] hover:[box-shadow:var(--shadow-1)]" role="listitem" draggable="true" data-list-row-key="${encodeHtml(key)}" data-kanban-status="${encodeHtml(row.status)}" aria-selected="${selected}"><header class="flex items-start justify-between gap-1.5"><button class="${DATA_KANBAN_IDENTITY_CLASS}" type="button" data-list-open-record="${encodeHtml(key)}" aria-label="Open ${encodeHtml(config.singular)} ${encodeHtml(key)}"><div><strong>Sales Invoice ${encodeHtml(row.no)}</strong><span>${encodeHtml(row.seq)}</span></div></button>${renderDataListRowActions('invoice', row, config, 'kanban')}</header><div class="data-kanban-card-total text-subtitle font-bold text-accent">${encodeHtml(row.currency)} ${encodeHtml(row.total)}</div><dl class="data-kanban-card-meta m-0! grid gap-1 [&>div]:flex [&>div]:justify-between [&>div]:gap-2 [&_dd]:m-0! [&_dd]:text-small [&_dd]:font-semibold [&_dd]:text-ink [&_dt]:text-small [&_dt]:text-muted"><div><dt>${uiLocale.t('Customer')}</dt><dd>${encodeHtml(row.custName)}</dd></div><div><dt>${uiLocale.t('Date')}</dt><dd>${encodeHtml(row.date)}</dd></div><div><dt>${uiLocale.t('Payment')}</dt><dd>${encodeHtml(uiLocale.t(row.pay))}</dd></div></dl></article>`
+    return `<article class="data-kanban-card grid cursor-grab gap-2 rounded-lg border border-line bg-surface p-2 transition-[box-shadow] duration-[120ms] ease-[ease] hover:[box-shadow:var(--shadow-1)]" role="listitem" draggable="true" data-list-row-key="${encodeHtml(key)}" data-kanban-status="${encodeHtml(row.status)}" aria-selected="${selected}"><header class="flex items-start justify-between gap-1.5"><button class="${DATA_KANBAN_IDENTITY_CLASS}" type="button" data-list-open-record="${encodeHtml(key)}" aria-label="${encodeHtml(uiLocale.tr('Open {noun} {id}', {noun: uiLocale.t(config.singular), id: key}))}"><div><strong>${encodeHtml(uiLocale.tr('Sales Invoice {no}', {no: row.no}))}</strong><span>${encodeHtml(row.seq)}</span></div></button>${renderDataListRowActions('invoice', row, config, 'kanban')}</header><div class="data-kanban-card-total text-subtitle font-bold text-accent">${encodeHtml(row.currency)} ${encodeHtml(row.total)}</div><dl class="data-kanban-card-meta m-0! grid gap-1 [&>div]:flex [&>div]:justify-between [&>div]:gap-2 [&_dd]:m-0! [&_dd]:text-small [&_dd]:font-semibold [&_dd]:text-ink [&_dt]:text-small [&_dt]:text-muted"><div><dt>${uiLocale.t('Customer')}</dt><dd>${encodeHtml(row.custName)}</dd></div><div><dt>${uiLocale.t('Date')}</dt><dd>${encodeHtml(row.date)}</dd></div><div><dt>${uiLocale.t('Payment')}</dt><dd>${encodeHtml(uiLocale.t(row.pay))}</dd></div></dl></article>`
   }
 
   function renderDataListKanban(context, rows, config, listState) {
@@ -46,7 +46,11 @@ export function createKanban({trapFocus, releaseFocus, toast, renderDataList, re
   function openKanbanBlockedDialog(row, fromStatus, toStatus) {
     const allowedFrom = INVOICE_STATUS_TRANSITIONS[fromStatus] || []
     document.getElementById('kanban-blocked-body').textContent =
-      `Sales Invoice ${row.no} is ${fromStatus} and can't move directly to ${toStatus}. It must follow the document status flow.`
+      uiLocale.tr("Sales Invoice {no} is {from} and can't move directly to {to}. It must follow the document status flow.", {
+        no: row.no,
+        from: uiLocale.t('Invoice status: ' + fromStatus, fromStatus),
+        to: uiLocale.t('Invoice status: ' + toStatus, toStatus),
+      })
     const allowedBlock = document.getElementById('kanban-blocked-allowed')
     const allowedList = document.getElementById('kanban-blocked-allowed-list')
     if (allowedFrom.length) {
