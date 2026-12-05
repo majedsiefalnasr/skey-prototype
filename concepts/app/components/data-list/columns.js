@@ -32,6 +32,11 @@ import {JOURNAL_ENTRY_ROWS} from '../../prototype/fixtures/journal-entry.js'
 // organization.js's own render cycle — this array is only ever the
 // pre-first-render placeholder.
 
+// On phones the fixed, percentage-width layout squeezed every column to a
+// few letters. Below sm these tables take their natural width and scroll
+// sideways inside the list, as Customers does; desktop keeps its layout.
+const ORG_TABLE_PHONE_CLASS = 'max-sm:[table-layout:auto]! max-sm:w-max! max-sm:min-w-full! max-sm:[&_col]:w-auto!'
+
 export const DATA_LIST_CONFIG = {
   people: {
     label: 'people', singular: 'person', key: 'id', rows: [],
@@ -333,6 +338,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    tableClass: ORG_TABLE_PHONE_CLASS,
     columns: [
       {key: 'name', label: 'User'},
       {key: 'role', label: 'Role'},
@@ -354,6 +360,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    tableClass: ORG_TABLE_PHONE_CLASS,
     columns: [
       {key: 'user', label: 'User'},
       {key: 'branch', label: 'Branch'},
@@ -374,6 +381,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    tableClass: `${ORG_TABLE_PHONE_CLASS} [&_td[data-col=query]]:[unicode-bidi:plaintext] [[dir=rtl]_&_td[data-col=query]]:text-right`,
     columns: [
       {key: 'id', label: 'Session'},
       {key: 'workload', label: 'Workload'},
