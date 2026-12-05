@@ -131,6 +131,22 @@
   .nc2-icn.active:focus-visible::before {
     inset-inline-start: var(--ds-space-050);
   }
+  /* Section navs on record and settings pages mark the current item like the
+     side navigation: the same bar from `sm` up. Below `sm` they are underline
+     tabs, and the standard settings style draws its own underline. */
+  @media (width >= theme(--breakpoint-sm)) {
+    :is(.profile-scroll-nav, .organization-nav, .customer-scroll-nav, .people-scroll-nav) button[aria-current='page']::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - var(--ds-space-075));
+      inset-inline-start: 0;
+      block-size: var(--ds-space-150);
+      border-inline-start: var(--ds-space-025) solid var(--accent);
+    }
+    [data-settings-navigation-style='standard'] :is(.profile-scroll-nav, .organization-nav) button[aria-current='page']::before {
+      content: none;
+    }
+  }
   /* Light theme only: --accent on --accent-soft measures 4.28:1, below the 4.5:1
      AA minimum for the nav label. The darker hover accent clears it; dark and
      high-contrast themes already pass and keep --accent. */
@@ -2306,7 +2322,6 @@
   }
   body.density-comfortable .profile-scroll-nav,
   body.density-comfortable .customer-scroll-nav {
-    padding: var(--ds-space-150);
     gap: var(--ds-space-025);
   }
   body.density-comfortable .profile-scroll-nav button {
@@ -2345,7 +2360,6 @@
   }
   body.density-compact .profile-scroll-nav,
   body.density-compact .customer-scroll-nav {
-    padding: var(--ds-space-050);
     gap: 0;
   }
   body.density-compact .profile-scroll-nav button {
