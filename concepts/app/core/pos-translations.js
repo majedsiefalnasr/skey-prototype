@@ -184,6 +184,7 @@ export const POS_AR = {
   '{guests} of {seats} seated': '{guests} من {seats} جالسون',
   '{count} min': '{count} د',
   'Open for {count} min': 'مفتوحة منذ {count} د',
+  'Open for': 'مفتوحة منذ',
   '{count} not sent to the kitchen': 'لم يُرسل للمطبخ: {count}',
   'Not sent to the kitchen': 'لم يُرسل للمطبخ',
   'Seated guest': 'ضيف جالس',
