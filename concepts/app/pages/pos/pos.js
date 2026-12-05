@@ -2013,22 +2013,44 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const status = open ? 'occupied' : table.reservation ? 'reserved' : 'free'
     const own = Boolean(state.moving) && open?.number === state.moving
     const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved'}[status])
-    const seatsLabel = tr('{count} seats', {count: table.seats})
+    // Guests against seats: seated on an open order, expected on a booking.
+    const guests = Number(open ? open.guests : status === 'reserved' ? table.reservation.guests : 0) || 0
+    const seatsLabel = open ? tr('{guests} of {seats} seated', {guests, seats: table.seats}) : tr('{count} seats', {count: table.seats})
+    const total = open ? money(totalsOf(open).total) : ''
     const detail = open
-      ? `${tr('Order #{number}', {number: open.number})} · ${money(totalsOf(open).total)}`
+      ? `${tr('Order #{number}', {number: open.number})} · ${total}`
       : table.reservation
         ? `${tr('Reserved at {time}', {time: table.reservation.time})} · ${table.reservation.name}`
         : ''
-    const detailLines = open ? [`#${open.number}`, money(totalsOf(open).total)] : table.reservation ? [table.reservation.time, table.reservation.name] : []
+    // Minutes since the order opened; from 30 and from 60 the plan marks them.
+    const minutes = open ? Math.max(0, Math.round((Date.now() - open.time) / 60000)) : 0
+    const unsent = open ? unsentUnits(open) : 0
     return {
       ...table,
       status,
       statusLabel,
+      guests,
       seatsLabel,
+      capacity: status === 'free' ? String(table.seats) : `${guests}/${table.seats}`,
       detail,
-      detailLines,
+      number: open?.number ?? null,
+      total,
+      minutes,
+      step: !open ? 0 : minutes >= 60 ? 2 : minutes >= 30 ? 1 : 0,
+      unsent,
+      own,
       disabled: Boolean(state.moving) && status === 'occupied',
-      ariaLabel: [table.id, statusLabel, seatsLabel, detail].filter(Boolean).join(', '),
+      ariaLabel: [
+        table.id,
+        statusLabel,
+        seatsLabel,
+        detail,
+        open && tr('Open for {count} min', {count: minutes}),
+        unsent && tr('{count} not sent to the kitchen', {count: unsent}),
+      ]
+        .filter(Boolean)
+        .join(', '),
+      labels: {minutes: tr('{count} min', {count: minutes}), unsent: t('Not sent to the kitchen')},
     }
   }
 
@@ -2058,7 +2080,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         {status: 'reserved', text: tr('Reserved: {count}', {count: count('reserved')})},
       ],
       tiles,
-      labels: {title: moving ? tr('Move order #{number}', {number: moving.number}) : t('Tables'), plan: tr('Tables on {floor}', {floor: t(floor.label)})},
+      labels: {
+        title: moving ? tr('Move order #{number}', {number: moving.number}) : t('Tables'),
+        plan: tr('Tables on {floor}', {floor: t(floor.label)}),
+        seated: t('Seated guest'),
+        booked: t('Booked guest'),
+        step1: t('30 min or more'),
+        step2: t('60 min or more'),
+        unsent: t('Not sent to the kitchen'),
+      },
       action,
       notice,
     })

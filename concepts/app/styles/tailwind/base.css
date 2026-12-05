@@ -78,6 +78,13 @@
     --ds-background-success-bold-hovered: #4c6b1f;
     --ds-background-discovery: #f8eefe;
     --ds-background-information: #e9f2fe;
+    --ds-background-warning-hovered: #fce4a6;
+    --ds-background-warning-bold: #fbc828;
+    --ds-background-information-hovered: #cfe1fd;
+    --ds-background-information-bold: #1868db;
+    --ds-text-warning-inverse: #292a2e;
+    --ds-icon-warning: #e06c00;
+    --ds-icon-information: #357de8;
     --ds-blanket: #050c1f75;
     --ds-shadow-raised: 0px 1px 1px #1e1f2140, 0px 0px 1px #1e1f214f;
     --ds-shadow-overlay: 0px 8px 12px #1e1f2126, 0px 0px 1px #1e1f214f;
@@ -209,6 +216,13 @@
     --ds-background-success-bold-hovered: #b3df72;
     --ds-background-discovery: #35243f;
     --ds-background-information: #1c2b42;
+    --ds-background-warning-hovered: #693200;
+    --ds-background-warning-bold: #fbc828;
+    --ds-background-information-hovered: #123263;
+    --ds-background-information-bold: #669df1;
+    --ds-text-warning-inverse: #1f1f21;
+    --ds-icon-warning: #fbc828;
+    --ds-icon-information: #4688ec;
     --ds-blanket: #10121499;
     --ds-shadow-raised: 0px 0px 0px 1px #00000000, 0px 1px 1px #01040480, 0px 0px 1px #01040480;
     --ds-shadow-overlay:
@@ -268,6 +282,13 @@
     --ds-background-success-bold-hovered: #1c3329;
     --ds-background-discovery: #eed7fc;
     --ds-background-information: #cfe1fd;
+    --ds-background-warning-hovered: #fbd779;
+    --ds-background-warning-bold: #533f04;
+    --ds-background-information-hovered: #adcbfb;
+    --ds-background-information-bold: #123263;
+    --ds-text-warning-inverse: #ffffff;
+    --ds-icon-warning: #9e4c00;
+    --ds-icon-information: #1558bc;
     --ds-blanket: #050c1fc4;
     --ds-shadow-raised: inset 0px 0px 0px 1px #1e1f2180;
     --ds-shadow-overlay: inset 0px 0px 0px 1px #1e1f2180;
@@ -322,6 +343,13 @@
     --ds-background-success-bold-hovered: #dcfff1;
     --ds-background-discovery: #35243f;
     --ds-background-information: #1c2b42;
+    --ds-background-warning-hovered: #693200;
+    --ds-background-warning-bold: #f5e989;
+    --ds-background-information-hovered: #123263;
+    --ds-background-information-bold: #cfe1fd;
+    --ds-text-warning-inverse: #18191a;
+    --ds-icon-warning: #fbc828;
+    --ds-icon-information: #8fb8f6;
     --ds-blanket: #10121499;
     --ds-shadow-raised: inset 0px 0px 0px 1px #e9f0fb80;
     --ds-shadow-overlay: inset 0px 0px 0px 1px #e9f0fb80;

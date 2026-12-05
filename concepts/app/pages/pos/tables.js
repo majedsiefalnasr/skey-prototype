@@ -1,56 +1,99 @@
 // The tables screen of one POS point: a floor plan (the default on wider
 // screens) or a grid of the same tables, with the floors and a legend of
-// how many tables are free, occupied and reserved. Tiles carry their
-// status in text as well as colour, and touch mode makes them taller.
-// Positions are grid cells, so the plan keeps its shape at every width.
+// how many tables are free, occupied and reserved. Each table is drawn with
+// its chairs and its name on a chip in the status colour (the .pos-table
+// rules in shell.css); the status is in text as well as colour, and touch
+// mode makes the rows taller. Positions are grid cells, so the plan keeps its
+// shape at every width.
 import {escapeHtml as esc, icon, segmented} from '../../components/collab/fields.js'
 
 const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
 const TOUCH = 'touch:min-h-11'
 const DISABLED = 'disabled:cursor-not-allowed disabled:opacity-55'
-const TILE_TONE = {
-  free: 'border-line bg-surface text-ink hover:border-[var(--accent-line)]',
-  occupied: 'border-[var(--st-pend-ink)] bg-[var(--st-pend-bg)] text-ink',
-  reserved: 'border-[var(--info)] bg-[var(--info-soft-bg)] text-ink',
-}
-const BADGE_TONE = {free: 'gray', occupied: 'warn', reserved: 'fix'}
+// The table an order is being moved from stays marked and readable.
+const OWN = 'outline-2 outline-offset-2 outline-[var(--accent-line)] disabled:cursor-default disabled:opacity-100'
 const STATUS_ICON = {reserved: 'i-clock'}
-const LEGEND_DOT = {
-  free: 'bg-surface border-line',
-  occupied: 'bg-[var(--st-pend-bg)] border-[var(--st-pend-ink)]',
-  reserved: 'bg-[var(--info-soft-bg)] border-[var(--info)]',
-}
 
 const statusIcon = status => (STATUS_ICON[status] ? icon(STATUS_ICON[status], 12) : '')
 
+// Seats split along the two long sides; guests fill them alternately, so two
+// guests sit facing each other. Filled is seated, outlined is booked.
+function chairs(tile) {
+  const seated = tile.status === 'free' ? 0 : tile.guests
+  const kind = tile.status === 'occupied' ? ' seated' : ' booked'
+  const side = (count, offset) =>
+    `<span class="pos-chairs" aria-hidden="true">${Array.from({length: count}, (_, i) => `<span class="pos-chair${i * 2 + offset < seated ? kind : ''}"></span>`).join('')}</span>`
+  return [side(Math.ceil(tile.seats / 2), 0), side(Math.floor(tile.seats / 2), 1)]
+}
+
+const chip = tile =>
+  `<span class="pos-table-chip">${esc(tile.id)}${tile.unsent ? `<span class="pos-table-dot" title="${esc(tile.labels.unsent)}">${tile.unsent}</span>` : ''}</span>`
+const capacity = tile =>
+  `<span class="inline-flex items-center gap-0.5 whitespace-nowrap font-medium tabular-nums text-ink">${icon('i-user', 12)}${esc(tile.capacity)}</span>`
+// Minutes open: plain, then bold with a clock from 30, then a warning sign from 60. Never red.
+const timer = tile =>
+  tile.number == null
+    ? ''
+    : `<span class="inline-flex items-center gap-1 whitespace-nowrap tabular-nums${tile.step ? ' font-semibold text-[var(--ds-text-warning)] [&_svg]:text-[var(--ds-icon-warning)]' : ''}">${tile.step === 2 ? icon('i-warn', 12) : tile.step === 1 ? icon('i-clock', 12) : ''}${esc(tile.labels.minutes)}</span>`
+const line = content => `<span class="flex min-w-0 items-center gap-1">${content}</span>`
+const truncated = (text, extra = '') => `<span class="min-w-0 truncate${extra}">${esc(text)}</span>`
+const reservedWord = tile =>
+  `<span class="inline-flex min-w-0 items-center gap-1 [&_svg]:text-[var(--ds-icon-information)]">${icon('i-clock', 12)}${truncated(`${tile.statusLabel} · ${tile.reservation.time}`, ' tabular-nums')}</span>`
+
+// Wide tables: two lines beside the chip. The status with its time, then the
+// guests against the seats with the order or the booking's name.
+function twoLines(tile) {
+  if (tile.number != null) return [line(`${truncated(tile.statusLabel)}<span aria-hidden="true">·</span>${timer(tile)}`), line(`${capacity(tile)}${truncated(`#${tile.number} · ${tile.total}`, ' tabular-nums')}`)]
+  if (tile.status === 'reserved') return [line(reservedWord(tile)), line(`${capacity(tile)}${truncated(tile.reservation.name)}`)]
+  return [line(`${truncated(tile.statusLabel)}${capacity(tile)}`)]
+}
+// Narrow tables: one short line under the chip.
+function oneLine(tile) {
+  if (tile.number != null) return [line(`${capacity(tile)}${timer(tile)}`)]
+  if (tile.status === 'reserved')
+    return [line(`<span class="inline-flex items-center gap-1 tabular-nums [&_svg]:text-[var(--ds-icon-information)]">${icon('i-clock', 12)}${esc(tile.reservation.time)}</span>`)]
+  return [line(capacity(tile))]
+}
+
 function planTile(tile) {
-  const detail = tile.detailLines.map(line => `<span class="hidden max-w-full truncate text-caption tabular-nums text-ink sm:block">${esc(line)}</span>`).join('')
-  return `<button type="button" class="flex h-full min-h-0 w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border-2 p-1 text-center [[dir=rtl]_&]:[direction:rtl] ${FOCUS_RING} ${TOUCH} ${DISABLED} ${TILE_TONE[tile.status]}" style="grid-column:${tile.col} / span ${tile.w};grid-row:${tile.row} / span ${tile.h}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
-    <span class="text-body font-semibold tabular-nums">${esc(tile.id)}</span>
-    <span class="hidden max-w-full items-center gap-1 truncate text-caption text-muted sm:inline-flex">${statusIcon(tile.status)}${esc(tile.statusLabel)}</span>${detail}
+  const tall = tile.h > tile.w
+  const narrow = tile.w === 1
+  const [before, after] = chairs(tile)
+  const lines = (narrow ? oneLine(tile) : twoLines(tile)).join('')
+  return `<button type="button" class="pos-table ${tile.status} ${tall ? 'v' : 'h'} relative h-full min-h-0 w-full min-w-0 rounded-lg [[dir=rtl]_&]:[direction:rtl] ${FOCUS_RING} ${TOUCH} ${DISABLED}${tile.own ? ` ${OWN}` : ''}" style="grid-column:${tile.col} / span ${tile.w};grid-row:${tile.row} / span ${tile.h}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
+    ${before}<span class="pos-table-body flex items-center justify-center gap-2 max-sm:px-0.5 px-2 py-1${narrow ? ' flex-col gap-1' : ''}">${chip(tile)}<span class="hidden sm:flex min-w-0 flex-col gap-0.5 text-caption text-muted${narrow ? ' items-center' : ''}">${lines}</span></span>${after}
   </button>`
 }
 
+// Grid card: the chip and the status, the table picture beside the seats and
+// minutes, then the order or the booking.
 function gridTile(tile) {
-  return `<li class="min-w-0"><button type="button" class="flex min-h-24 w-full flex-col items-start justify-between gap-2 rounded-lg border p-3 text-start ${FOCUS_RING} ${TOUCH} ${DISABLED} ${TILE_TONE[tile.status]}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
-    <span class="flex w-full items-center justify-between gap-2"><span class="text-heading font-semibold tabular-nums">${esc(tile.id)}</span><span class="badge inline-flex items-center gap-1 ${BADGE_TONE[tile.status]}">${statusIcon(tile.status)}${esc(tile.statusLabel)}</span></span>
-    <span class="inline-flex items-center gap-1.5 text-small text-muted">${icon('i-user', 14)}${esc(tile.seatsLabel)}</span>
-    ${tile.detail ? `<span class="text-body tabular-nums text-ink">${esc(tile.detail)}</span>` : ''}
+  const [before, after] = chairs(tile)
+  return `<li class="min-w-0"><button type="button" class="pos-table ${tile.status} flex h-full w-full rounded-lg text-start ${FOCUS_RING} ${TOUCH} ${DISABLED}${tile.own ? ` ${OWN}` : ''}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
+    <span class="pos-table-body flex w-full flex-col gap-3 p-3">
+      <span class="flex items-center justify-between gap-2">${chip(tile)}<span class="inline-flex min-w-0 items-center gap-1 text-small font-semibold text-muted${tile.status === 'reserved' ? ' [&_svg]:text-[var(--ds-icon-information)]' : ''}">${statusIcon(tile.status)}${truncated(tile.statusLabel)}</span></span>
+      <span class="flex min-w-0 items-center gap-3 text-small text-muted"><span class="pos-table-mini${tile.h > tile.w ? ' v' : ''}" aria-hidden="true">${before}<span class="pos-table-mini-top"></span>${after}</span><span class="flex min-w-0 flex-col gap-0.5"><span>${esc(tile.seatsLabel)}</span>${timer(tile)}</span></span>
+      ${tile.detail ? `<span class="mt-auto text-body tabular-nums text-ink">${esc(tile.detail)}</span>` : ''}
+    </span>
   </button></li>`
 }
+
+const legendItem = (mark, text) => `<span class="inline-flex items-center gap-1.5 text-small text-muted">${mark}${esc(text)}</span>`
 
 export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, action = '', notice = ''}) {
   const body =
     view === 'plan'
-      ? `<div class="grid min-w-0 grid-cols-8 gap-2 overflow-hidden rounded-lg border border-line bg-[var(--bg)] p-3 [grid-auto-rows:5.5rem] touch:[grid-auto-rows:6rem]" dir="ltr" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
-      : `<ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-2 p-0" aria-label="${esc(labels.plan)}">${tiles.map(gridTile).join('')}</ul>`
-  const legendMarkup = legend
-    .map(
-      entry =>
-        `<span class="inline-flex items-center gap-1.5 text-small text-muted"><span class="size-3 rounded-full border ${LEGEND_DOT[entry.status]}" aria-hidden="true"></span>${esc(entry.text)}</span>`
-    )
-    .join('')
+      ? `<div class="grid min-w-0 grid-cols-8 gap-4 overflow-hidden rounded-lg border border-line bg-surface p-4 [grid-auto-rows:5.5rem] touch:[grid-auto-rows:6rem] max-sm:gap-2 max-sm:p-2" dir="ltr" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
+      : `<ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 p-0" aria-label="${esc(labels.plan)}">${tiles.map(gridTile).join('')}</ul>`
+  const legendMarkup = [
+    ...legend.map(entry => legendItem(`<span class="pos-table ${entry.status} size-3 rounded-sm bg-[var(--table-chip-bg)]" aria-hidden="true"></span>`, entry.text)),
+    legendItem('<span class="pos-chair seated inline-block h-2 w-6" aria-hidden="true"></span>', labels.seated),
+    legendItem('<span class="pos-chair booked inline-block h-2 w-6" aria-hidden="true"></span>', labels.booked),
+    legendItem(`<span class="inline-flex text-[var(--ds-icon-warning)]">${icon('i-clock', 12)}</span>`, labels.step1),
+    legendItem(`<span class="inline-flex text-[var(--ds-icon-warning)]">${icon('i-warn', 12)}</span>`, labels.step2),
+    legendItem('<span class="pos-table-dot in-legend" aria-hidden="true">1</span>', labels.unsent),
+  ].join('')
   return `<section class="flex min-h-0 flex-1 flex-col gap-3 rounded-lg border border-line bg-surface p-3" aria-labelledby="pos-tables-title">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 class="m-0 text-heading font-semibold text-ink" id="pos-tables-title">${esc(labels.title)}</h2>
@@ -62,7 +105,7 @@ export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, act
     ${notice}
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Floor', views: floorTabs, current: floor, dataAttr: 'data-pos-floor'})}</div>
-      <p class="m-0 flex flex-wrap gap-3">${legendMarkup}</p>
+      <p class="m-0 flex flex-wrap gap-x-3 gap-y-1">${legendMarkup}</p>
     </div>
     ${body}
   </section>`

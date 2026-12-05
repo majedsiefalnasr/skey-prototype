@@ -1716,6 +1716,210 @@
   [data-pos-work] :is(a[href], button, input, select, textarea, [tabindex]):not([data-pos-end-bar] *) {
     scroll-margin-block-end: var(--pos-end-bar, 0px);
   }
+  /* POS tables (pages/pos/tables.js). A table is a body tinted with its
+     status, like a badge, with chairs along its long sides and its name on a
+     chip in the bold status colour. Free is neutral, occupied amber, reserved
+     blue; red stays for errors (#67). A filled chair is a seated guest, an
+     outlined one a booked guest. */
+  .pos-table {
+    --table-bg: var(--ds-background-neutral);
+    --table-bg-hovered: var(--ds-background-neutral-hovered);
+    --table-chip-bg: var(--ds-background-neutral-hovered);
+    --table-chip-ink: var(--ds-text);
+    padding: 0;
+  }
+  .pos-table.occupied {
+    --table-bg: var(--ds-background-warning);
+    --table-bg-hovered: var(--ds-background-warning-hovered);
+    --table-chip-bg: var(--ds-background-warning-bold);
+    --table-chip-ink: var(--ds-text-warning-inverse);
+  }
+  .pos-table.reserved {
+    --table-bg: var(--ds-background-information);
+    --table-bg-hovered: var(--ds-background-information-hovered);
+    --table-chip-bg: var(--ds-background-information-bold);
+    --table-chip-ink: var(--ds-text-inverse);
+  }
+  .pos-table-body {
+    min-width: 0;
+    min-height: 0;
+    border-radius: var(--ds-radius-large);
+    background: var(--table-bg);
+    transition: background-color 120ms;
+  }
+  .pos-table:hover:not(:disabled) .pos-table-body {
+    background: var(--table-bg-hovered);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pos-table-body {
+      transition: none;
+    }
+  }
+  /* On the plan the chairs take a track of their own, 6px from the table. */
+  .pos-table.h {
+    display: grid;
+    grid-template-rows: var(--ds-space-100) minmax(0, 1fr) var(--ds-space-100);
+    row-gap: var(--ds-space-075);
+  }
+  .pos-table.v {
+    display: grid;
+    grid-template-columns: var(--ds-space-100) minmax(0, 1fr) var(--ds-space-100);
+    column-gap: var(--ds-space-075);
+  }
+  .pos-chairs {
+    display: flex;
+    justify-content: center;
+    gap: var(--ds-space-100);
+    min-width: 0;
+    min-height: 0;
+    padding-inline: var(--ds-space-150);
+  }
+  .pos-table.v .pos-chairs {
+    flex-direction: column;
+    padding-inline: 0;
+    padding-block: var(--ds-space-150);
+  }
+  .pos-chair {
+    flex: 1 1 0;
+    min-width: 0;
+    max-inline-size: var(--ds-space-600);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-background-neutral-hovered);
+  }
+  .pos-table.v .pos-chair {
+    max-inline-size: none;
+    max-block-size: var(--ds-space-600);
+  }
+  /* Phones: narrower chairs, and a tall table puts them above and below too. */
+  @media (width < theme(--breakpoint-sm)) {
+    .pos-table:is(.h, .v) {
+      grid-template-columns: none;
+      grid-template-rows: var(--ds-space-075) minmax(0, 1fr) var(--ds-space-075);
+      gap: var(--ds-space-050) 0;
+    }
+    .pos-chairs,
+    .pos-table.v .pos-chairs {
+      flex-direction: row;
+      gap: var(--ds-space-050);
+      padding-block: 0;
+      padding-inline: var(--ds-space-050);
+    }
+    .pos-table.v .pos-chair {
+      max-inline-size: var(--ds-space-600);
+      max-block-size: none;
+    }
+  }
+  .pos-chair.seated {
+    background: var(--ds-background-warning-bold);
+  }
+  .pos-chair.booked {
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--ds-background-information-bold);
+  }
+  .pos-table-chip {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    min-inline-size: var(--ds-space-500);
+    block-size: var(--ds-space-300);
+    padding-inline: var(--ds-space-100);
+    border-radius: var(--ds-radius-medium);
+    background: var(--table-chip-bg);
+    color: var(--table-chip-ink);
+    font-size: var(--text-body);
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (width < theme(--breakpoint-sm)) {
+    .pos-table.h .pos-table-chip,
+    .pos-table.v .pos-table-chip {
+      min-inline-size: 0;
+      padding-inline: var(--ds-space-050);
+      font-size: var(--text-caption);
+    }
+  }
+  /* Items on the order not sent to the kitchen yet: a count on the chip. */
+  .pos-table-dot {
+    position: absolute;
+    inset-block-start: calc(var(--ds-space-075) * -1);
+    inset-inline-end: calc(var(--ds-space-075) * -1);
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--ds-space-200);
+    block-size: var(--ds-space-200);
+    padding-inline: var(--ds-space-050);
+    border-radius: var(--ds-radius-full);
+    background: var(--ds-text);
+    color: var(--ds-text-inverse);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    box-shadow: 0 0 0 2px var(--surface);
+  }
+  .pos-table-dot.in-legend {
+    position: static;
+    box-shadow: none;
+  }
+  /* The small table picture on a grid card */
+  .pos-table-mini {
+    display: grid;
+    flex: none;
+    inline-size: var(--ds-space-600);
+    block-size: var(--ds-space-500);
+    grid-template-rows: var(--ds-space-075) minmax(0, 1fr) var(--ds-space-075);
+    row-gap: var(--ds-space-050);
+  }
+  .pos-table-mini.v {
+    inline-size: var(--ds-space-500);
+    block-size: var(--ds-space-600);
+    grid-template-rows: none;
+    grid-template-columns: var(--ds-space-075) minmax(0, 1fr) var(--ds-space-075);
+    column-gap: var(--ds-space-050);
+  }
+  .pos-table-mini .pos-chairs {
+    gap: var(--ds-space-050);
+    padding-inline: var(--ds-space-075);
+  }
+  .pos-table-mini.v .pos-chairs {
+    flex-direction: column;
+    padding-inline: 0;
+    padding-block: var(--ds-space-075);
+  }
+  .pos-table-mini .pos-chair {
+    max-inline-size: var(--ds-space-150);
+  }
+  .pos-table-mini.v .pos-chair {
+    max-inline-size: none;
+    max-block-size: var(--ds-space-150);
+  }
+  .pos-table-mini .pos-chair.booked {
+    box-shadow: inset 0 0 0 1px var(--ds-background-information-bold);
+  }
+  .pos-table-mini-top {
+    border-radius: var(--ds-radius-small);
+    background: var(--ds-background-neutral-hovered);
+  }
+  /* Forced colours drop backgrounds and shadows, so draw chairs and chips again. */
+  @media (forced-colors: active) {
+    .pos-chair {
+      forced-color-adjust: none;
+      background: Canvas;
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+    .pos-chair.seated {
+      background: CanvasText;
+    }
+    .pos-chair.booked {
+      box-shadow: inset 0 0 0 2px CanvasText;
+    }
+    .pos-table-body,
+    .pos-table-chip,
+    .pos-table-dot,
+    .pos-table-mini-top {
+      border: 1px solid CanvasText;
+    }
+  }
   /* Boxed is a fixed-wide content grid: the application chrome remains fluid,
      while one shared page-content canvas aligns headers, forms, tables, and
      footers. 1296px is Atlassian's fixed-wide maximum, including page margins.
