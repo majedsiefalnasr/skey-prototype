@@ -28,6 +28,11 @@ export const POS_AR = {
   'Order types': 'أنواع الطلبات',
   Cashier: 'الكاشير',
   'Last closing date': 'تاريخ آخر إقفال',
+  'Last closing': 'آخر إقفال',
+  'Selling since {time}': 'يبيع منذ {time}',
+  'By a manager': 'بقرار المدير',
+  'No open shift': 'لا توجد وردية مفتوحة',
+  'Ready to start': 'جاهزة للبدء',
   'This POS point cannot be opened': 'لا يمكن فتح نقطة البيع هذه',
   'Shift started': 'بدأت الوردية',
 

@@ -1900,6 +1900,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         : point.status === 'mine'
           ? 'Continue selling'
           : 'Start selling'
+    const clearanceLabel = waiting ? waitingLabel(waiting.closedAt, {t, tr}) : ''
+    // The card's shift summary: who sells here and since when, or why nobody does.
+    const [shiftLabel, shiftNote] =
+      point.status === 'mine'
+        ? [t('Your shift'), tr('Since {time}', {time: shiftClock(point.shiftStart)})]
+        : point.status === 'in-use'
+          ? [point.cashier, tr('Selling since {time}', {time: shiftClock(point.shiftStart)})]
+          : point.status === 'closed'
+            ? [t('Closed'), t('By a manager')]
+            : [t('No open shift'), blocked ? t('Setup needed') : clearanceLabel || t('Ready to start')]
     return {
       ...point,
       name: t(point.name),
@@ -1912,7 +1922,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       setupLabel: readiness.issues.map(issue => t(issue.label)).join(' ') || '—',
       blocked,
       actionLabel: t(actionLabel),
-      clearanceLabel: waiting ? waitingLabel(waiting.closedAt, {t, tr}) : '',
+      clearanceLabel,
+      shiftLabel,
+      shiftNote,
       offline,
       offlineLabel: point.unsynced ? tr('Offline · {count} to sync', {count: point.unsynced}) : t('Offline'),
       reason:
