@@ -439,7 +439,7 @@ export const DATA_LIST_CONFIG = {
     selectionActions: [
       {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell'},
     ],
-    tableClass: '[&_.data-row-select-cell_label]:max-w-full [&_td[data-col=what]]:[max-width:none] [&_td[data-col=actions]]:[text-overflow:clip]',
+    tableClass: '[&_.data-row-select-cell_label]:max-w-full [&_td[data-col=what]]:[max-width:none] [&_td[data-col=actions]]:[text-overflow:clip] max-sm:[&_col:last-child]:w-[6.5rem]!',
     columns: [
       {key: 'what', label: 'Subject', cardPrimary: true},
       {key: 'source', label: 'Source'},
