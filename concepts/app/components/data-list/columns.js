@@ -559,6 +559,37 @@ export const DATA_LIST_CONFIG = {
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
     ],
   },
+  // The Chef display's orders. Rows are set by pages/pos/kitchen.js before each
+  // render, with labels already translated; the station is chosen by the tabs
+  // above the list, not by a filter.
+  kitchen: {
+    label: 'Kitchen orders',
+    singular: 'kitchen order',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    supportsKanban: true,
+    defaultView: 'cards',
+    // The kitchen's own order: cancelled notices, then pending, preparing and ready, oldest first.
+    defaultSortKey: 'sortOrder',
+    columns: [
+      {key: 'number', label: 'Order number'},
+      {key: 'typeLabel', label: 'Order type'},
+      {key: 'place', label: 'Table or customer'},
+      {key: 'itemsLabel', label: 'Items'},
+      {key: 'waiting', label: 'Waiting'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'action', label: 'Action'},
+    ],
+    filters: [
+      {key: 'all', label: 'All orders', icon: 'i-grid'},
+      {key: 'pending', label: 'Pending', icon: 'i-clock', tone: 'pending'},
+      {key: 'preparing', label: 'Preparing', icon: 'i-flame', tone: 'open'},
+      {key: 'ready', label: 'Ready', icon: 'i-check', tone: 'posted'},
+      {key: 'canceled', label: 'Cancelled', icon: 'i-x', tone: 'canceled'},
+    ],
+    filterFields: [{key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'}],
+  },
   // Refunds paid after the return. Rows are set by pages/pos before each
   // render, with labels already translated, like `pos`.
   posRefunds: {

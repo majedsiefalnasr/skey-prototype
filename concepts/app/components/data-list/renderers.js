@@ -154,6 +154,11 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       const returned = row.returnState ? ` <span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
       return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>${returned}`
     }
+    // Kitchen rows carry the badge tone and the order's buttons (pages/pos/kitchen.js).
+    if (context === 'kitchen' && column.key === 'statusLabel') {
+      return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
+    }
+    if (context === 'kitchen' && column.key === 'action') return row.actionHtml
     if (context === 'posRefunds' && column.key === 'statusLabel') {
       const pay = row.status === 'due'
         ? ` <button type="button" class="lbtn out ms-2 touch:min-h-11" data-list-open-record="${encodeHtml(row.id)}" data-pos-pay-refund aria-label="${encodeHtml(`${row.payLabel}, ${row.number}`)}"${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`

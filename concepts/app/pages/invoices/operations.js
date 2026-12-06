@@ -790,7 +790,7 @@ const recordPagers = new Map(
           document.querySelectorAll('.canvas').forEach(c => {
             if (
               c.closest(
-                '.list-view, .customer-list-view, .customer-record-view, .geo-list-view, .geo-record-view, .profile-view, .organization-view, .collab-view, .notifications-list-view, .pos-view'
+                '.list-view, .customer-list-view, .customer-record-view, .geo-list-view, .geo-record-view, .profile-view, .organization-view, .collab-view, .notifications-list-view, .pos-view, .kitchen-view'
               )
             )
               return

@@ -18,7 +18,8 @@ async function openTable(page) {
 }
 
 const card = (page, number) => page.locator(`.kitchen-view article[data-order="${number}"]`)
-const station = (page, name) => page.getByRole('group', {name: 'Station'}).getByRole('button', {name, exact: true})
+// Each station tab ends with the count of its orders ("Grill1"), so allow trailing digits.
+const station = (page, name) => page.getByRole('group', {name: 'Station'}).getByRole('button', {name: new RegExp(`^${name}\\d*$`)})
 const lines = page => page.locator('.pos-view [data-pos-line]')
 const dialog = page => page.locator('[data-pos-dialog] [role="dialog"]')
 

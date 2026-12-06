@@ -22,8 +22,6 @@ import {
   countTabs,
   escapeHtml,
   icon,
-  sectionMessage,
-  segmented,
 } from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {coverShell} from './full-screen.js'
@@ -90,22 +88,23 @@ function reasonLabel(t, reason, note) {
   return reason === 'other' ? note : t(POS_CANCEL_REASONS.find(entry => entry.id === reason).label)
 }
 
-export function createKitchen({t, locale, formatDate = value => value, toast, trapFocus, releaseFocus}) {
+export function createKitchen({t, locale, formatDate = value => value, toast, trapFocus, releaseFocus, listInstance}) {
   const statusText = status => t(KITCHEN_STATUS_KEY[status], KITCHEN_STATUS_LABEL[status])
   const root = document.createElement('div')
   root.className = KITCHEN_ROOT
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-kitchen-live></p>
     <header class="md:sticky md:top-0 md:z-5 md:bg-surface md:[.fixed>&]:bg-bg" data-kitchen-strip></header>
-    <div class="flex min-h-0 flex-1 flex-col gap-3" data-kitchen-orders></div>
+    <div class="canvas" data-kitchen-canvas></div>
+    <div class="fnav fnav-list" data-kitchen-fnav></div>
   `
   const strip = root.querySelector('[data-kitchen-strip]')
-  const ordersRegion = root.querySelector('[data-kitchen-orders]')
+  const canvas = root.querySelector('[data-kitchen-canvas]')
+  const footer = root.querySelector('[data-kitchen-fnav]')
   const live = root.querySelector('[data-kitchen-live]')
 
   // Kitchen-specific state
   const state = {
-    filter: 'all', // all, pending, preparing, ready
     station: 'all', // all, or a POS_STATIONS id
     sound: true,
     fullscreen: false,
@@ -120,7 +119,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   const tr = (key, values = {}) =>
     Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
 
-  const atStation = itemId => state.station === 'all' || stationOf(itemId) === state.station
+  const atStation = (itemId, station = state.station) => station === 'all' || stationOf(itemId) === station
 
   const waitingText = since => {
     const minutes = Math.max(0, Math.floor((Date.now() - since) / 60000))
@@ -141,13 +140,13 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   // so they stay until every sent item is ready. A cancelled order stays as a
   // notice until the kitchen acknowledges it. A station sees only its own
   // lines and cancelled items, and the orders that have some.
-  function kitchenOrders() {
+  function kitchenOrders(station = state.station) {
     return getOrders()
       .filter(entry => {
         const point = pointById(entry.pointId)
         if (!point || point.business !== 'restaurant') return false
-        const sent = entry.lines.filter(line => line.sent > 0 && atStation(line.itemId))
-        const voided = (entry.voids || []).filter(entryVoid => atStation(entryVoid.itemId))
+        const sent = entry.lines.filter(line => line.sent > 0 && atStation(line.itemId, station))
+        const voided = (entry.voids || []).filter(entryVoid => atStation(entryVoid.itemId, station))
         if (entry.status === 'canceled') return !entry.kitchenAck && (voided.length > 0 || sent.some(line => line.kitchenStatus !== 'ready'))
         if (!sent.length) return false
         if (['open', 'hold'].includes(entry.status)) return true
@@ -156,7 +155,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       .map(entry => {
         const point = pointById(entry.pointId)
         const cancelled = entry.status === 'canceled'
-        const sentLines = entry.lines.filter(line => line.sent > 0 && atStation(line.itemId))
+        const sentLines = entry.lines.filter(line => line.sent > 0 && atStation(line.itemId, station))
         const lineStatuses = sentLines.map(line => line.kitchenStatus || 'pending')
         const orderStatus = lineStatuses.every(s => s === 'ready') ? 'ready'
           : lineStatuses.some(s => s === 'preparing') ? 'preparing'
@@ -176,7 +175,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
             : '',
           cancelReason: cancelled ? reasonLabel(t, entry.canceled.reason, entry.canceled.note) : '',
           typeLabel: t(POS_ORDER_TYPES.find(type => type.id === entry.type).label),
-          voids: (entry.voids || []).filter(voided => atStation(voided.itemId)).map(voided => ({
+          voids: (entry.voids || []).filter(voided => atStation(voided.itemId, station)).map(voided => ({
             ...voided,
             itemName: t(itemById(voided.itemId)?.name || voided.itemId),
             reasonLabel: reasonLabel(t, voided.reason, voided.note),
@@ -198,14 +197,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         if (aPriority !== bPriority) return aPriority - bPriority
         return a.cancelled ? a.canceled.time - b.canceled.time : a.time - b.time
       })
-  }
-
-  function filteredOrders() {
-    const list = kitchenOrders()
-    if (state.filter !== 'all') {
-      return list.filter(order => order.cancelled || order.status === state.filter)
-    }
-    return list
   }
 
   function announce(message) {
@@ -301,11 +292,11 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       </li>
     `).join('')
     return `
-      <article class="rounded-lg border border-danger bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
+      <article class="rounded-lg border border-danger bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
-            <span class="badge danger">${esc(order.statusLabel)}</span>
+            <span class="badge ${order.statusTone}">${esc(order.statusLabel)}</span>
           </div>
           ${orderMeta(order)}
         </header>
@@ -354,7 +345,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     }).join('')
 
     return `
-      <article class="${PANEL} ${FOCUS_RING} flex flex-col overflow-hidden" data-order="${esc(order.number)}" tabindex="-1">
+      <article class="${PANEL} ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-order="${esc(order.number)}" tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
@@ -386,11 +377,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   }
 
   function stripMarkup() {
-    const cooking = kitchenOrders().filter(o => !o.cancelled)
-    const pendingCount = cooking.filter(o => o.status === 'pending').length
-    const preparingCount = cooking.filter(o => o.status === 'preparing').length
-    const readyCount = cooking.filter(o => o.status === 'ready').length
-    const counts = {all: cooking.length, pending: pendingCount, preparing: preparingCount, ready: readyCount}
     const soundLabel = t(state.sound ? 'Mute alerts' : 'Enable alerts')
     const soundIcon = state.sound ? 'i-bell' : 'i-bell-off'
     return `
@@ -415,33 +401,56 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         </div>
       </div>
       ${countTabs({
-        label: 'Order status',
-        current: state.filter,
-        dataAttr: 'data-kitchen-status',
-        tabs: ['all', 'pending', 'preparing', 'ready'].map(f => ({
-          value: f,
-          text: f === 'all' ? 'All' : statusText(f),
-          count: counts[f],
-          attrs: `data-action="filter" data-filter="${f}"`,
+        label: 'Station',
+        current: state.station,
+        dataAttr: 'data-kitchen-station',
+        tabs: [{id: 'all', label: 'All stations'}, ...POS_STATIONS].map(station => ({
+          value: station.id,
+          text: t(station.label),
+          count: kitchenOrders(station.id).filter(order => !order.cancelled).length,
         })),
       })}
-      <div class="flex flex-wrap items-center gap-2 py-3">
-        <span class="text-small text-muted" aria-hidden="true">${esc(t('Station'))}</span>
-        <div class="max-w-full overflow-x-auto [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Station', views: [['all', 'All stations'], ...POS_STATIONS.map(station => [station.id, station.label])], current: state.station, dataAttr: 'data-kitchen-station'})}</div>
-      </div>
     `
   }
 
-  function ordersMarkup() {
-    const list = filteredOrders()
-    if (!list.length) {
-      return sectionMessage({
-        iconName: 'i-check',
-        title: t('All caught up'),
-        body: t('No orders waiting in the kitchen.'),
-      })
+  // The order's one button: Mark ready, Reset once ready, Got it for a cancellation.
+  function orderAction(order, extra = '') {
+    const number = esc(order.number)
+    if (order.cancelled)
+      return `<button type="button" class="lbtn pri ${TOUCH} ${extra}" data-action="ack-cancel" data-order="${number}" aria-label="${esc(tr('Got it, order #{number} is cancelled', {number: order.number}))}">${icon('i-check', 14)}${esc(t('Got it'))}</button>`
+    if (order.status === 'ready')
+      return `<button type="button" class="lbtn out ${TOUCH} ${extra}" data-action="reset-order" data-order="${number}" aria-label="${esc(tr('Reset order #{number} to pending', {number: order.number}))}">${icon('i-undo', 14)}${esc(t('Reset'))}</button>`
+    return `<button type="button" class="lbtn pri ${TOUCH} ${extra}" data-action="ready-order" data-order="${number}" aria-label="${esc(tr('Mark order #{number} as ready', {number: order.number}))}">${icon('i-check', 14)}${esc(t('Mark ready'))}</button>`
+  }
+
+  // One row of the shared list per order: the cards view shows the full card, the
+  // list a row, the board a short card with the same button.
+  function orderRow(order) {
+    const place = order.table ? tr('Table {table}', {table: order.table}) : order.typeLabel
+    const waiting = order.cancelled || order.status === 'ready' ? '' : waitingText(order.sentAt ?? order.time)
+    const priority = {canceled: 0, pending: 1, preparing: 2, ready: 3}[order.status]
+    return {
+      id: String(order.number),
+      number: tr('Order #{number}', {number: order.number}),
+      typeLabel: order.typeLabel,
+      place,
+      itemsLabel: tr(order.lines.length === 1 ? '{count} item' : '{count} items', {count: order.lines.length}),
+      waiting,
+      status: order.status,
+      statusLabel: order.statusLabel,
+      statusTone: order.statusTone,
+      sortOrder: `${priority}${String(order.cancelled ? order.canceled.time : order.time).padStart(16, '0')}`,
+      cardHtml: orderCard(order),
+      actionHtml: orderAction(order),
+      face: {
+        title: tr('Order #{number}', {number: order.number}),
+        subtitle: `${order.typeLabel} · ${place}`,
+        total: order.cancelled ? order.cancelNote : waiting,
+        facts: order.lines.map(line => [line.itemName, `${line.qty}×`]),
+        plain: true,
+        action: `<div class="flex">${orderAction(order, 'flex-1 justify-center')}</div>`,
+      },
     }
-    return `<div class="grid gap-3" role="list" aria-label="${esc(t('Kitchen orders'))}">${list.map(orderCard).join('')}</div>`
   }
 
   // Keyboard handler (minimal for kitchen)
@@ -459,19 +468,16 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function bindEvents() {
     // Strip events
     strip.addEventListener('click', e => {
-      const segment = e.target.closest('[data-kitchen-station] button')
-      if (segment) {
-        state.station = segment.dataset.value
+      const tab = e.target.closest('[data-kitchen-station] button')
+      if (tab) {
+        state.station = tab.dataset.value
         render()
         return strip.querySelector(`[data-kitchen-station] button[data-value="${CSS.escape(state.station)}"]`).focus()
       }
       const action = e.target.closest('[data-action]')
       if (!action) return
       const {action: act} = action.dataset
-      if (act === 'filter') {
-        state.filter = action.dataset.filter
-        render()
-      } else if (act === 'sound') {
+      if (act === 'sound') {
         state.sound = !state.sound
         render()
       } else if (act === 'fullscreen') {
@@ -483,7 +489,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     })
 
     // Orders events
-    ordersRegion.addEventListener('click', e => {
+    canvas.addEventListener('click', e => {
       const action = e.target.closest('[data-action]')
       if (!action) return
       const {action: act} = action.dataset
@@ -511,21 +517,22 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const held = document.activeElement?.closest('[data-action], article[data-order]')
     const byKeyboard = held?.matches(':focus-visible')
     strip.innerHTML = stripMarkup()
-    ordersRegion.innerHTML = ordersMarkup()
+    listInstance.setRows(kitchenOrders().map(orderRow))
+    listInstance.activate({root: canvas, footer})
     if (held && !held.isConnected) restoreFocus(held.dataset, byKeyboard)
   }
 
   // Redrawing removes the focused control. Focus returns to it, else to its
-  // order card, else to the chosen filter, and never to another action.
+  // order card, else to the chosen station, and never to another action.
   // The page follows only for keyboard users.
-  function restoreFocus({action, filter, station, order, line}, byKeyboard) {
+  function restoreFocus({action, order, line}, byKeyboard) {
     const same = [...root.querySelectorAll('[data-action]')].find(
-      ({dataset}) => dataset.action === action && dataset.filter === filter && dataset.station === station && dataset.order === order && dataset.line === line,
+      ({dataset}) => dataset.action === action && dataset.order === order && dataset.line === line,
     )
     const target =
       same ||
-      ordersRegion.querySelector(`article[data-order="${order}"]`) ||
-      strip.querySelector(`[data-filter="${state.filter}"]`)
+      canvas.querySelector(`article[data-order="${order}"]`) ||
+      strip.querySelector(`[data-kitchen-station] button[aria-pressed="true"]`)
     target.focus({preventScroll: !byKeyboard})
   }
 
@@ -545,6 +552,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     if (!mounted) return
     unsubscribeOrders?.()
     unsubscribeLocale?.()
+    listInstance.deactivate()
     keyAbort?.abort()
     keyAbort = null
     clearInterval(waitingTimer)

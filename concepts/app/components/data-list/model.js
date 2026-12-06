@@ -101,6 +101,7 @@ export const DATA_LIST_VALID_VIEWS = {
   notificationDetail: ['list'],
   pos: ['cards', 'list'],
   posOrders: ['cards', 'list', 'kanban'],
+  kitchen: ['cards', 'list', 'kanban'],
   posRefunds: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
@@ -308,7 +309,10 @@ export function createListModel({config, rows, storage, context = config.singula
         if (state.filter === 'unread' && !row.unread) return false
         if (state.filter === 'read' && row.unread) return false
       }
-      if (['pos', 'posOrders', 'posRefunds'].includes(context) && state.filter !== 'all' && row.status !== state.filter) return false
+      if (['pos', 'posOrders', 'posRefunds', 'kitchen'].includes(context) && state.filter !== 'all' && row.status !== state.filter) {
+        // A cancelled order is a notice the kitchen must see, whatever the status filter.
+        if (!(context === 'kitchen' && row.status === 'canceled')) return false
+      }
       return state.fieldFilters.every(filter =>
         rowMatchesFieldFilter(row, filter, config.filterFields.find(field => field.key === filter.key))
       )

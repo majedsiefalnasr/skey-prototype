@@ -849,7 +849,7 @@ const forYou = createForYou({t})
    result without a screen opens. */
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
 const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then)})
-const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
+const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args)})
 const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
 const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
@@ -967,7 +967,7 @@ const kanban = createKanban({
   toast,
   renderDataList: (...args) => listRuntime.renderDataList(...args),
   renderDataListRowActions: (...args) => listViews.renderDataListRowActions(...args),
-  kanbanFaces: {posOrders: row => posOrderFace(row, t)}
+  kanbanFaces: {posOrders: row => posOrderFace(row, t), kitchen: row => row.face}
 })
 
 const statusDialogs = createStatusDialogs({

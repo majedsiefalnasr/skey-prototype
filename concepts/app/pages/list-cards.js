@@ -230,6 +230,8 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
         cardClass: DATA_RECORD_CARD_CLASS,
         identityClass: DATA_RECORD_CARD_IDENTITY_CLASS,
       })
+    // The Chef display builds its own cards: their buttons advance the order (pages/pos/kitchen.js).
+    if (context === 'kitchen') return row.cardHtml
     if (context === 'posRefunds')
       return renderPosRefundCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     return renderInvoiceSnapshotCard(row, config, listState)

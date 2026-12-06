@@ -114,6 +114,12 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
+    // A kitchen order is worked from its own buttons (pages/pos/kitchen.js); it has no record to open.
+    kitchen: () => ({
+      openRecord: () => false,
+      newRecord: () => {},
+      run: () => false,
+    }),
     // A deferred refund is paid from its card or row (pages/pos).
     posRefunds: () => ({
       openRecord: key => {

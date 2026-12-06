@@ -563,6 +563,8 @@ export const POS_AR = {
   'All caught up': 'كل الطلبات مكتملة',
   'No orders waiting in the kitchen.': 'لا توجد طلبات بانتظار المطبخ.',
   'Kitchen orders': 'طلبات المطبخ',
+  Action: 'الإجراء',
+  'Order number': 'رقم الطلب',
   'Kitchen pending': 'قيد الانتظار',
   'Preparing': 'قيد التحضير',
   'Ready': 'جاهز',
