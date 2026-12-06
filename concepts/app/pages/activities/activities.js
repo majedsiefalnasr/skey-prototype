@@ -71,12 +71,12 @@ const QUICK_FILTERS = [
   ['open', 'Open', 'i-clock'],
   ['done', 'Done', 'i-check'],
 ]
-const STATUS_TONE = {planned: 'gray', in_progress: 'fix', done: 'ok', cancelled: 'danger'}
+const STATUS_TONE = {planned: 'gray', in_progress: 'fix', done: 'ok', cancelled: 'gray'}
 const STATUS_DOT = {
   planned: 'bg-[var(--muted)]',
   in_progress: 'bg-[var(--info)]',
   done: 'bg-[var(--success)]',
-  cancelled: 'bg-[var(--danger)]',
+  cancelled: 'bg-[var(--muted)]',
 }
 
 export function createActivities({store, toast, panel, related, confirm, goHome, users, currentUserId, openItem, composeMailFor, beforeAction = async () => true}) {

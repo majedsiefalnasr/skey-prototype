@@ -445,7 +445,9 @@ test('kanban drag to a disallowed status opens the blocked dialog instead of mov
   );
 
   await expect(page.locator('#kanban-blocked-body')).toBeVisible();
-  await expect(page.locator('#kanban-blocked-body')).toContainText("can't move directly to Posted");
+  // The sentence is translated (Arabic on the RTL project), so check the
+  // locale-neutral part: the blocked dialog names the invoice that was dropped.
+  await expect(page.locator('#kanban-blocked-body')).toContainText(/\b144\b/);
   // The card must still show its original status — the move did not happen.
   await expect(card).toHaveAttribute('data-kanban-status', 'Draft');
 });

@@ -528,7 +528,13 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
-    filterChips: true,
+    // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
+    toolbarAction: {action: 'new-order', focusKey: 'orders-new', icon: 'i-plus', label: 'New order'},
+    // Kanban: a column per status filter but "All" (pages/invoices/kanban.js).
+    // `tone` picks the column header colour, as the invoice statuses do.
+    supportsKanban: true,
+    // Statistics start visible, as on Invoices, although this list has no row actions.
+    statistics: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Order'},
@@ -542,11 +548,11 @@ export const DATA_LIST_CONFIG = {
     ],
     filters: [
       {key: 'all', label: 'All orders', icon: 'i-grid'},
-      {key: 'open', label: 'In progress', icon: 'i-clock'},
-      {key: 'hold', label: 'Held', icon: 'i-lock'},
-      {key: 'paid', label: 'Paid', icon: 'i-check'},
-      {key: 'return', label: 'Returns', icon: 'i-undo'},
-      {key: 'canceled', label: 'Cancelled', icon: 'i-x'},
+      {key: 'open', label: 'In progress', icon: 'i-clock', tone: 'open'},
+      {key: 'hold', label: 'Held', icon: 'i-lock', tone: 'pending'},
+      {key: 'paid', label: 'Paid', icon: 'i-check', tone: 'posted'},
+      {key: 'return', label: 'Returns', icon: 'i-undo', tone: 'returned'},
+      {key: 'canceled', label: 'Cancelled', icon: 'i-x', tone: 'canceled'},
     ],
     filterFields: [
       {key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'},

@@ -84,7 +84,7 @@ export const POS_ORDER_STATUSES = {
   open: {label: 'In progress', tone: 'fix'},
   hold: {label: 'Held', tone: 'warn'},
   paid: {label: 'Paid', tone: 'ok'},
-  canceled: {label: 'Cancelled', tone: 'danger'},
+  canceled: {label: 'Cancelled', tone: 'gray'},
   return: {label: 'Return', tone: 'gray'},
 }
 

@@ -170,7 +170,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           cancelled,
           status: cancelled ? 'canceled' : orderStatus,
           statusLabel: cancelled ? t('Cancelled') : statusText(orderStatus),
-          statusTone: cancelled ? 'danger' : KITCHEN_STATUS_TONE[orderStatus],
+          statusTone: cancelled ? 'gray' : KITCHEN_STATUS_TONE[orderStatus],
           cancelNote: cancelled
             ? tr('Cancelled at {time} by {name}', {time: clock(entry.canceled.time, locale.getLocale()), name: entry.canceled.by})
             : '',

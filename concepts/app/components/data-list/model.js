@@ -100,7 +100,7 @@ export const DATA_LIST_VALID_VIEWS = {
   notifications: ['list', 'cards'],
   notificationDetail: ['list'],
   pos: ['cards', 'list'],
-  posOrders: ['cards', 'list'],
+  posOrders: ['cards', 'list', 'kanban'],
   posRefunds: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
@@ -198,7 +198,7 @@ function createInitialState(config, rows, storage, context) {
   // columns to summarize, so its statistics panel starts hidden rather
   // than showing an empty row of cards — same rule everywhere this flag
   // applies (views.js/list.js's row-chrome suppression).
-  const statisticsVisible = config.noRowActions ? false : saved.statisticsVisible
+  const statisticsVisible = config.noRowActions && !config.statistics ? false : saved.statisticsVisible
   return {
     sourceRows: rows,
     baseRows: rows,

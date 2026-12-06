@@ -299,6 +299,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
       ${(DATA_LIST_VALID_VIEWS[context] || ['list']).length > 1
         ? renderDataListViewMenu(context, config, listState, deps)
         : ''}
+      ${config.toolbarAction ? `<button type="button" class="lbtn pri touch:min-h-11" data-action="${encodeHtml(config.toolbarAction.action)}" data-fk="${encodeHtml(config.toolbarAction.focusKey)}">${dataListIcon(config.toolbarAction.icon, 14)}<span>${encodeHtml(t(config.toolbarAction.label))}</span></button>` : ''}
     </div>
   </div>`
 }

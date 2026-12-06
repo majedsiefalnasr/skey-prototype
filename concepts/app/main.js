@@ -72,6 +72,7 @@ import {createListStatistics} from './components/data-list/statistics-controller
 import {createListViews} from './components/data-list/renderers.js'
 import {createListCards} from './pages/list-cards.js'
 import {createKanban} from './pages/invoices/kanban.js'
+import {createPosOrderStatistics, posOrderFace} from './pages/pos/orders-list.js'
 import {createStatusDialogs} from './components/data-list/status-dialogs.js'
 import {createScreenParametersDialog} from './components/screen-parameters/screen-parameters.js'
 import {createJournalEntryTable} from './components/screen-parameters/journal-entry.js'
@@ -920,7 +921,14 @@ const listStatistics = createListStatistics({
   invoiceListStatistics: (...args) => invoiceStatistics.invoiceListStatistics(...args),
   customerListStatistics: (...args) => customerStatistics.customerListStatistics(...args),
   geoListStatistics: (...args) => geoStatistics.geoListStatistics(...args),
+  posOrderStatistics: (...args) => posOrderStatistics.posOrderStatistics(...args),
   resolvedDataListStatisticsConcept: (...args) => listMenus.resolvedDataListStatisticsConcept(...args)
+})
+
+const posOrderStatistics = createPosOrderStatistics({
+  sourceCount: () => listRuntime.dataListState.posOrders?.sourceRows.length ?? 0,
+  dataListPercent: (...args) => listStatistics.dataListPercent(...args),
+  formatCurrency: formatLocaleCurrency
 })
 
 const invoiceStatistics = createInvoiceStatistics({
@@ -958,7 +966,8 @@ const kanban = createKanban({
   releaseFocus,
   toast,
   renderDataList: (...args) => listRuntime.renderDataList(...args),
-  renderDataListRowActions: (...args) => listViews.renderDataListRowActions(...args)
+  renderDataListRowActions: (...args) => listViews.renderDataListRowActions(...args),
+  kanbanFaces: {posOrders: row => posOrderFace(row, t)}
 })
 
 const statusDialogs = createStatusDialogs({

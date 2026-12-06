@@ -169,14 +169,6 @@ const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
 const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
 const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-scale-x-100"><use href="#i-prev"/></svg>'
-const ORDER_STATUS_FILTERS = [
-  {id: 'all', label: 'All orders'},
-  {id: 'open', label: 'In progress'},
-  {id: 'hold', label: 'Held'},
-  {id: 'paid', label: 'Paid'},
-  {id: 'return', label: 'Returns'},
-  {id: 'canceled', label: 'Cancelled'},
-]
 const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
@@ -199,8 +191,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       <div class="fnav fnav-list" id="pos-list-fnav"></div>
     </section>
     <section class="flex flex-col gap-3" id="pos-panel-orders" data-pos-orders hidden>
-      <div class="flex flex-wrap items-center justify-between gap-3" data-pos-orders-head></div>
-      <div class="flex flex-wrap gap-2" role="group" data-pos-order-status data-pos-roving="order-status"></div>
       <div class="canvas" id="pos-orders-canvas"></div>
       <div class="fnav fnav-list" id="pos-orders-fnav"></div>
     </section>
@@ -212,13 +202,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const canvas = root.querySelector('#pos-list-canvas')
   const listFooter = root.querySelector('#pos-list-fnav')
   const ordersRegion = root.querySelector('[data-pos-orders]')
-  const ordersHead = root.querySelector('[data-pos-orders-head]')
   const ordersCanvas = root.querySelector('#pos-orders-canvas')
   const ordersFooter = root.querySelector('#pos-orders-fnav')
-  const ordersStatus = root.querySelector('[data-pos-order-status]')
-  ordersCanvas.addEventListener('click', event => {
-    if (event.target.closest('[data-list-clear-filter]')) setTimeout(paintOrderStatus)
-  })
   const work = root.querySelector('[data-pos-work]')
   const dialogHost = root.querySelector('[data-pos-dialog]')
   const live = root.querySelector('[data-pos-live]')
@@ -2199,6 +2184,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       itemsLabel: tr('{count} items', {count: totals.count + (entry.returned || []).reduce((sum, line) => sum + line.qty, 0)}),
       items: totals.count + (entry.returned || []).reduce((sum, line) => sum + line.qty, 0),
       total: signed(totals.total),
+      amount: totals.total,
       time: clock(entry.time),
       status: entry.status,
       statusLabel: t(returning && entry.lines.length ? 'Exchange' : POS_ORDER_STATUSES[entry.status].label),
@@ -2208,11 +2194,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
   }
 
-  function ordersHeadMarkup() {
-    return `<h2 class="m-0 text-heading font-semibold text-ink">${esc(t('Orders'))}</h2>
-      <button type="button" class="lbtn pri ${TOUCH}" data-action="new-order" data-fk="orders-new">${icon('i-plus', 14)}${esc(t('New order'))}</button>`
-  }
-
   function syncOrders() {
     if (!ordersListInstance) return
     const rows = pointOrders()
@@ -2220,30 +2201,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       .sort((first, second) => second.time - first.time)
       .map(orderRow)
     ordersListInstance.setRows(rows)
-    ordersStatus.setAttribute('aria-label', t('Order status'))
-    ordersStatus.innerHTML = ORDER_STATUS_FILTERS.map(filter => {
-      const on = ordersListInstance.getState().filter === filter.id
-      const count = filter.id === 'all' ? rows.length : rows.filter(row => row.status === filter.id).length
-      return `<button type="button" class="${PICK_CLASS} min-h-8 px-3 ${TOUCH}" data-action="order-status" data-id="${filter.id}" tabindex="${on ? 0 : -1}" aria-pressed="${on}">${esc(t(filter.label))}<span class="text-small font-normal tabular-nums text-muted">${count}</span></button>`
-    }).join('')
     ordersListInstance.activate({root: ordersCanvas, footer: ordersFooter})
-  }
-
-  function paintOrderStatus() {
-    const active = ordersListInstance.getState().filter
-    for (const chip of ordersStatus.querySelectorAll('button')) {
-      const on = chip.dataset.id === active
-      chip.setAttribute('aria-pressed', String(on))
-      chip.tabIndex = on ? 0 : -1
-    }
-  }
-
-  function setOrderStatus(id) {
-    const listState = ordersListInstance.getState()
-    Object.assign(listState, {filter: id, page: 1})
-    listState.selected.clear()
-    ordersListInstance.render()
-    paintOrderStatus()
   }
 
   /* ---------- order screen ---------- */
@@ -3070,7 +3028,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       restoreFocus(previous, focus)
     } else if (onOrders) {
       listInstance?.deactivate()
-      ordersHead.innerHTML = ordersHeadMarkup()
       syncOrders()
       restoreFocus(previous, focus)
     } else {
@@ -3224,7 +3181,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       state.category = id
       return renderWork()
     }
-    if (action === 'order-status') return setOrderStatus(id)
     if (action === 'item') return chooseItem(id)
     if (action === 'table') return chooseTable(id)
     if (action === 'no-table') {
