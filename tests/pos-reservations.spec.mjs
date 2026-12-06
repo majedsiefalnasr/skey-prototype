@@ -68,7 +68,7 @@ test('keyboard focus lands on the tables screen and comes back after a redrawn d
   await openReservations(page)
   await openMainHall(page)
   await expect(page.locator('.pos-view [data-action="reserve-new"]')).toBeFocused()
-  await page.getByRole('button', {name: '1st floor', exact: true}).click()
+  await page.getByRole('button', {name: /^1st floor\b/}).click()
   const reserved = tile(page, /^A9, Reserved/)
   await reserved.focus()
   await page.keyboard.press('Enter')

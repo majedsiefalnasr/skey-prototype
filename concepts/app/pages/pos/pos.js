@@ -85,7 +85,8 @@ import {
   unitPrice,
 } from './order-math.js'
 import {tablesMarkup} from './tables.js'
-import {bookingPhase, minutesUntil} from './table-state.js'
+import {RESERVED_WINDOW_MIN, bookingPhase, minutesUntil} from './table-state.js'
+import {createTableCanvas} from './table-canvas.js'
 import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
@@ -271,6 +272,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
   const endBarSize = new ResizeObserver(syncEndBar)
   const narrow = window.matchMedia(belowQuery('sm'))
+  // The floor plan pans and zooms inside its frame; one view is kept across redraws.
+  const tableCanvas = createTableCanvas(work, {isTouch: () => window.matchMedia('(pointer: coarse)').matches})
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
@@ -2127,25 +2130,48 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         }<button type="button" class="lbtn out ${TOUCH}" data-action="reserve-new" data-fk="reserve-new"${reservableTables().length ? '' : ' disabled'}>${icon('i-cal', 14)}${esc(t('New reservation'))}</button>`
     return tablesMarkup({
       view: tablesView(),
-      floorTabs: POS_FLOORS.map(entry => [entry.id, entry.label]),
+      floors: POS_FLOORS.map(entry => [entry.id, t(entry.label), tablePlan.filter(table => table.floor === entry.id).length]),
       floor: state.floor,
-      legend: [
+      counts: [
         {status: 'free', text: tr('Free: {count}', {count: count('free')})},
         {status: 'occupied', text: tr('Occupied: {count}', {count: count('occupied')})},
         {status: 'reserved', text: tr('Reserved: {count}', {count: count('reserved')})},
         ...(count('cleaning') ? [{status: 'cleaning', text: tr('Needs cleaning: {count}', {count: count('cleaning')})}] : []),
       ],
+      keyStatus: [
+        {status: 'free', name: t('Free'), note: t('No open order')},
+        {status: 'occupied', name: t('Occupied'), note: t('Has an open order')},
+        {status: 'reserved', name: t('Reserved'), note: tr('Booking within {minutes} min', {minutes: RESERVED_WINDOW_MIN})},
+        {status: 'cleaning', name: t('Needs cleaning'), note: t('Paid, not cleaned yet')},
+      ],
       tiles,
       labels: {
         title: moving ? tr('Move order #{number}', {number: moving.number}) : t('Tables'),
         plan: tr('Tables on {floor}', {floor: t(floor.label)}),
+        canvas: t('Floor plan'),
+        status: t('Status'),
+        floor: t('Floor'),
         seated: t('Seated guest'),
         booked: t('Booked guest'),
-        step1: t('30 min or more'),
-        step2: t('60 min or more'),
+        step1: t('Open for 30 min or more'),
+        step2: t('Open for 60 min or more'),
         unsent: t('Not sent to the kitchen'),
         billPrinted: t('Bill printed'),
         bookedLater: t('Booked for later'),
+        key: {
+          tip: t('What the colours and symbols mean'),
+          title: t('Colours and symbols'),
+          status: t('Status'),
+          onTable: t('On the table'),
+          time: t('Time'),
+        },
+        tools: {
+          zoomOut: t('Zoom out'),
+          zoomIn: t('Zoom in'),
+          fit: t('Fit'),
+          center: t('Center'),
+          fullscreen: t('Full screen'),
+        },
       },
       action,
       notice,
@@ -2997,6 +3023,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     endBarSize.disconnect()
     work.querySelectorAll('[data-pos-end-bar]').forEach(bar => endBarSize.observe(bar))
     syncEndBar()
+    if (state.screen === 'tables') tableCanvas.sync()
+    else tableCanvas.leave()
     restoreFocus(previous, state.screen === 'done' ? 'pos-new-order' : focus)
     revealAddedLine()
     syncPinned()
@@ -3654,6 +3682,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       keyAbort = new AbortController()
       document.addEventListener('keydown', onKeydown, {signal: keyAbort.signal})
       window.addEventListener('resize', syncPinned, {signal: keyAbort.signal})
+      window.addEventListener('resize', () => state.screen === 'tables' && tableCanvas.sync(), {signal: keyAbort.signal})
       stripSize.observe(strip)
       if (data?.seatTable) seatArrivingGuests(data.seatTable)
       else if (data?.showTables) showTables()
@@ -3680,6 +3709,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     },
     dispose() {
       this.deactivate()
+      tableCanvas.destroy()
       unsubscribeInput()
       document.removeEventListener('pos:open-point', onOpenPoint)
       document.removeEventListener('pos:open-order', onOpenOrder)

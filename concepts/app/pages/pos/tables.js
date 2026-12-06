@@ -110,43 +110,105 @@ function gridTile(tile) {
   </button></li>`
 }
 
-const legendItem = (mark, text) => `<span class="inline-flex items-center gap-1.5 text-small text-muted">${mark}${esc(text)}</span>`
+// A ghost button: no border, a quiet hover, tinted while pressed (the toolbar buttons of the lists).
+const GHOST = `inline-flex min-h-8 items-center gap-1.5 rounded-md border border-transparent bg-transparent px-2 py-1 text-dense font-medium text-ink cursor-pointer hover:bg-[var(--line-2)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink ${FOCUS_RING} touch:min-h-11 touch:min-w-11 touch:justify-center`
+const FLOAT = 'rounded-lg border border-line bg-surface [box-shadow:var(--shadow-1)]'
+const SWATCH = status =>
+  status === 'cleaning'
+    ? '<span class="size-3 flex-none rounded-sm border-2 border-dashed border-[var(--ds-border-bold)]" aria-hidden="true"></span>'
+    : `<span class="pos-table ${status} size-3 flex-none rounded-sm bg-[var(--table-chip-bg)]" aria-hidden="true"></span>`
 
-export function tablesMarkup({view, floorTabs, floor, legend, tiles, labels, action = '', notice = ''}) {
+// The counts of free, occupied and reserved tables, as one rounded strip.
+const countsMarkup = (counts, label) =>
+  `<p class="m-0 inline-flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-full border border-line bg-surface px-4 py-1.5 text-small text-muted [box-shadow:var(--shadow-1)]" role="group" aria-label="${esc(label)}">${counts
+    .map(entry => `<span class="inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums">${SWATCH(entry.status)}${esc(entry.text)}</span>`)
+    .join('')}</p>`
+
+// Floors as round pills with their table count. The group keeps the hooks the
+// screen's click handler reads (data-pos-floor, data-value, aria-pressed).
+const floorsMarkup = (floors, current, label) =>
+  `<div class="flex max-w-full flex-wrap items-center justify-center gap-2" role="group" aria-label="${esc(label)}" data-pos-floor>${floors
+    .map(
+      ([id, text, count]) =>
+        `<button type="button" data-value="${esc(id)}" aria-pressed="${id === current}" class="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-body font-medium text-ink [box-shadow:var(--shadow-1)] hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink ${FOCUS_RING} touch:min-h-11 max-sm:px-3">${esc(text)}<span class="text-small font-normal tabular-nums text-muted [[aria-pressed=true]_&]:text-accent-selected-ink">${esc(count)}</span></button>`
+    )
+    .join('')}</div>`
+
+const keyRow = (mark, name, note = '') =>
+  `<li class="flex items-start gap-3"><span class="inline-flex h-5 w-8 flex-none items-center justify-center" aria-hidden="true">${mark}</span><span class="min-w-0 text-dense text-ink">${esc(name)}${note ? `<span class="block text-small text-muted">${esc(note)}</span>` : ''}</span></li>`
+const keySection = (heading, rows) =>
+  `<section><h3 class="m-0 mb-2 text-small font-semibold text-muted">${esc(heading)}</h3><ul class="m-0 grid list-none gap-2 p-0">${rows.join('')}</ul></section>`
+const WARN_ICON = name => `<span class="inline-flex text-[var(--ds-icon-warning)]">${icon(name, 14)}</span>`
+
+// The key: an icon button that opens a short guide to the colours and
+// symbols, in three groups. Its tooltip says what it is for.
+function keyMarkup({labels, status, placement}) {
+  const k = labels.key
+  const panel = placement === 'above' ? 'bottom-full mb-2 start-0' : 'top-full mt-2 end-0'
+  return `<span class="relative inline-flex">
+    <button type="button" class="ibtn ${FOCUS_RING}" data-keytoggle aria-expanded="false" aria-controls="pos-table-key" aria-label="${esc(k.tip)}" title="${esc(k.tip)}">${icon('i-info', 16)}</button>
+    <div class="absolute z-30 grid max-h-[min(34rem,60vh)] w-72 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] ${panel}" id="pos-table-key" data-key-panel role="group" aria-label="${esc(k.title)}" hidden>
+      <p class="m-0 text-body font-semibold text-ink">${esc(k.title)}</p>
+      ${keySection(k.status, status.map(entry => keyRow(SWATCH(entry.status), entry.name, entry.note)))}
+      ${keySection(k.onTable, [
+        keyRow('<span class="pos-chair seated inline-block h-2 w-6"></span>', labels.seated),
+        keyRow('<span class="pos-chair booked inline-block h-2 w-6"></span>', labels.booked),
+        keyRow('<span class="pos-table-dot in-legend">1</span>', labels.unsent),
+        keyRow(icon('i-print', 14), labels.billPrinted),
+      ])}
+      ${keySection(k.time, [
+        keyRow(WARN_ICON('i-clock'), labels.step1),
+        keyRow(WARN_ICON('i-warn'), labels.step2),
+        keyRow(`<span class="inline-flex text-[var(--ds-icon-information)]">${icon('i-cal', 14)}</span>`, labels.bookedLater),
+      ])}
+    </div>
+  </span>`
+}
+
+// Zoom, fit, centre and full screen, like the hierarchy flow in Geography.
+const toolsMarkup = labels => {
+  const tools = labels.tools
+  const word = text => `<span class="max-sm:hidden">${esc(text)}</span>`
+  return `<span class="inline-flex items-center gap-1" dir="ltr">
+    <button type="button" class="ibtn ${FOCUS_RING}" data-canvas="out" aria-label="${esc(tools.zoomOut)}" title="${esc(tools.zoomOut)}">−</button>
+    <span class="min-w-11 text-center text-small tabular-nums text-muted max-sm:hidden" data-canvas-zoom>100%</span>
+    <button type="button" class="ibtn ${FOCUS_RING}" data-canvas="in" aria-label="${esc(tools.zoomIn)}" title="${esc(tools.zoomIn)}">+</button>
+    <span class="mx-0.5 h-5 w-px bg-line max-sm:hidden" aria-hidden="true"></span>
+    <button type="button" class="${GHOST}" data-canvas="fit" aria-label="${esc(tools.fit)}" title="${esc(tools.fit)}">${icon('i-panel', 15)}${word(tools.fit)}</button>
+    <button type="button" class="${GHOST}" data-canvas="center" aria-label="${esc(tools.center)}" title="${esc(tools.center)}">${icon('i-frame-center', 15)}${word(tools.center)}</button>
+    <button type="button" class="${GHOST}" data-canvas="fs" aria-pressed="false" aria-label="${esc(tools.fullscreen)}" title="${esc(tools.fullscreen)}">${icon('i-expand', 15)}${word(tools.fullscreen)}</button>
+  </span>`
+}
+
+export function tablesMarkup({view, floors, floor, counts, tiles, labels, action = '', notice = '', keyStatus}) {
+  const planGrid = `<div class="grid w-full min-w-0 grid-cols-8 gap-4 p-4 [grid-auto-rows:5.5rem] touch:[grid-auto-rows:6rem] max-sm:gap-2 max-sm:p-2" dir="ltr" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
   const body =
     view === 'plan'
-      ? `<div class="grid min-w-0 grid-cols-8 gap-4 overflow-hidden rounded-lg border border-line bg-surface p-4 [grid-auto-rows:5.5rem] touch:[grid-auto-rows:6rem] max-sm:gap-2 max-sm:p-2" dir="ltr" role="group" aria-label="${esc(labels.plan)}">${tiles.map(planTile).join('')}</div>`
-      : `<ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 p-0" aria-label="${esc(labels.plan)}">${tiles.map(gridTile).join('')}</ul>`
-  const legendMarkup = [
-    ...legend.map(entry =>
-      legendItem(
-        entry.status === 'cleaning'
-          ? '<span class="size-3 rounded-sm border-2 border-dashed border-[var(--ds-border-bold)]" aria-hidden="true"></span>'
-          : `<span class="pos-table ${entry.status} size-3 rounded-sm bg-[var(--table-chip-bg)]" aria-hidden="true"></span>`,
-        entry.text
-      )
-    ),
-    legendItem('<span class="pos-chair seated inline-block h-2 w-6" aria-hidden="true"></span>', labels.seated),
-    legendItem('<span class="pos-chair booked inline-block h-2 w-6" aria-hidden="true"></span>', labels.booked),
-    legendItem(`<span class="inline-flex text-[var(--ds-icon-warning)]">${icon('i-clock', 12)}</span>`, labels.step1),
-    legendItem(`<span class="inline-flex text-[var(--ds-icon-warning)]">${icon('i-warn', 12)}</span>`, labels.step2),
-    legendItem('<span class="pos-table-dot in-legend" aria-hidden="true">1</span>', labels.unsent),
-    legendItem(`<span class="inline-flex">${icon('i-print', 12)}</span>`, labels.billPrinted),
-    legendItem(`<span class="inline-flex text-[var(--ds-icon-information)]">${icon('i-cal', 12)}</span>`, labels.bookedLater),
-  ].join('')
-  return `<section class="flex min-h-0 flex-1 flex-col gap-3 rounded-lg border border-line bg-surface p-3" aria-labelledby="pos-tables-title">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="m-0 text-heading font-semibold text-ink" id="pos-tables-title">${esc(labels.title)}</h2>
-      <div class="flex flex-wrap items-center gap-2">
-        ${action}
-        <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Table view', views: [['plan', 'Floor plan'], ['grid', 'Grid']], current: view, dataAttr: 'data-pos-table-view'})}</div>
-      </div>
+      ? `<div class="pos-canvas" data-canvas-wrap>
+          <div class="pos-canvas-frame">
+            <div class="pos-canvas-viewport" data-canvas-viewport tabindex="0" role="group" aria-label="${esc(labels.canvas)}">
+              <div class="pos-canvas-inner" data-canvas-inner data-canvas-sig="${esc(floor)}">${planGrid}</div>
+            </div>
+            <div class="pointer-events-none absolute inset-x-2 top-2 z-[4] flex flex-col items-center gap-2 [&>*]:pointer-events-auto" data-canvas-overlay>
+              ${countsMarkup(counts, labels.status)}
+              ${floorsMarkup(floors, floor, labels.floor)}
+            </div>
+            <div class="absolute bottom-2 start-2 z-[4] p-0.5 max-sm:bottom-16 ${FLOAT}" data-canvas-overlay>${keyMarkup({labels, status: keyStatus, placement: 'above'})}</div>
+            <div class="absolute bottom-2 end-2 max-sm:end-14 max-w-[calc(100%-1rem)] z-[4] p-0.5 ${FLOAT}" data-canvas-overlay>${toolsMarkup(labels)}</div>
+          </div>
+        </div>`
+      : `<div class="flex flex-wrap items-center justify-between gap-3">
+          ${floorsMarkup(floors, floor, labels.floor)}
+          <div class="inline-flex flex-wrap items-center gap-2">${countsMarkup(counts, labels.status)}${keyMarkup({labels, status: keyStatus, placement: 'below'})}</div>
+        </div>
+        <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3 p-0" aria-label="${esc(labels.plan)}">${tiles.map(gridTile).join('')}</ul>`
+  // No heading: the Tables tab above already names the screen.
+  return `<section class="flex min-h-0 flex-1 flex-col gap-3" aria-label="${esc(labels.title)}">
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      ${action}
+      <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Table view', views: [['plan', 'Floor plan'], ['grid', 'Grid']], current: view, dataAttr: 'data-pos-table-view'})}</div>
     </div>
     ${notice}
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Floor', views: floorTabs, current: floor, dataAttr: 'data-pos-floor'})}</div>
-      <p class="m-0 flex flex-wrap gap-x-3 gap-y-1">${legendMarkup}</p>
-    </div>
     ${body}
   </section>`
 }

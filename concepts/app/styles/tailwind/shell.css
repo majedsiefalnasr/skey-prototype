@@ -1933,6 +1933,65 @@
     position: static;
     box-shadow: none;
   }
+  /* The floor plan canvas: a framed, dotted surface the plan is panned and
+     zoomed inside, like the hierarchy flow in Geography. table-canvas.js sets
+     the transform and the dot grid; the plan itself keeps its fixed width, so
+     tables never shrink below a readable size. */
+  .pos-canvas {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .pos-canvas.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    padding: var(--ds-space-150);
+    background: var(--surface);
+  }
+  .pos-canvas-frame {
+    position: relative;
+    flex: 1;
+    min-height: 30rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--ds-radius-large);
+    background: var(--bg);
+  }
+  .pos-canvas-viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 16px 16px;
+    outline-offset: -2px;
+  }
+  .pos-canvas-viewport:focus-visible {
+    outline: 2px solid var(--focus);
+  }
+  .pos-canvas-viewport.is-dragging {
+    cursor: grabbing;
+  }
+  .pos-canvas-viewport.is-dragging .pos-table {
+    pointer-events: none;
+  }
+  .pos-canvas-inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 62.5rem;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  @media (width < theme(--breakpoint-sm)) {
+    .pos-canvas-inner {
+      width: 50rem;
+    }
+  }
   /* The small table picture on a grid card */
   .pos-table-mini {
     display: grid;
