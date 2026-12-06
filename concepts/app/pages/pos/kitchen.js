@@ -278,7 +278,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       </li>
     `).join('')
     return `
-      <article class="rounded-lg border border-danger bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
+      <article class="rounded-lg border border-line-2 bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
@@ -286,7 +286,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           </div>
           ${orderMeta(order)}
         </header>
-        <p class="m-0 p-3 text-body text-danger wrap-anywhere">${esc(order.cancelNote)} · <bdi>${esc(order.cancelReason)}</bdi></p>
+        <p class="m-0 p-3 text-body text-muted wrap-anywhere">${esc(order.cancelNote)} · <bdi>${esc(order.cancelReason)}</bdi></p>
         ${lines ? `<ul class="m-0 list-none border-t border-line p-0" aria-label="${esc(tr('Items for order #{number}', {number: order.number}))}">${lines}</ul>` : ''}
         ${voidsMarkup(order)}
         <footer class="flex items-center justify-end border-t border-line p-3">
