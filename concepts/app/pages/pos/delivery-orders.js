@@ -124,7 +124,7 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
       customer: t(order.customer),
       area,
       address: order.delivery?.address ?? '',
-      itemsLabel: tr(units === 1 ? '{count} item' : '{count} items', {count: units}),
+      units,
       total,
       driverId: order.delivery?.driverId || 'none',
       driverName: driver || t('No driver'),
