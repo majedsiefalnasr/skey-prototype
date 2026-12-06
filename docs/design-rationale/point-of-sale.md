@@ -101,7 +101,8 @@ The Point of Sale and the Reservations screen share one in-memory table plan (`g
 
 ## POS Settings
 
-- Three sections beside the Profile and Organization section list: This device (input mode with a link to Appearance, screen lock, keyboard shortcuts F2, F12 and Enter), Chef display (sound alerts, open in full screen) and Set by the administrator (VAT rate, order types; read only). The Chef display reads the same two preferences, so changing them there or here is the same setting. Each change saves at once.
+- **Menu item images:** photo on top of the tile on touch (the tap target is large, so the picture helps recognition), a small photo before the name in mouse and keyboard rows (the row keeps its height, so scanning stays fast), hover zoom with a mouse like the customers' photos. Items without a photo show initials. Two switches in the Menu section turn the photos and the photo in the item dialog off.
+- Four sections beside the Profile and Organization section list: This device (input mode with a link to Appearance, screen lock, keyboard shortcuts F2, F12 and Enter), Menu (item images), Chef display (sound alerts, open in full screen) and Set by the administrator (VAT rate, order types; read only). The Chef display reads the same two preferences, so changing them there or here is the same setting. Each change saves at once.
 
 ## Input mode
 

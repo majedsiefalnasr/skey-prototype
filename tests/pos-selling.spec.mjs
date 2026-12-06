@@ -152,3 +152,23 @@ test('Enter on a link or a button does not take the payment, and Enter in the am
   await page.keyboard.press('Enter')
   await expect(page.locator('#pos-new-order')).toBeVisible()
 })
+
+test('menu items with a photo show it, as decoration, and the hover zoom does not take the click', async ({page}, info) => {
+  await openOrder(page)
+  const photos = page.locator('.pos-view [data-action="item"] img')
+  await expect(photos).toHaveCount(5)
+  expect(await photos.evaluateAll(list => list.every(image => image.getAttribute('alt') === ''))).toBe(true)
+  const foul = page.locator('#pos-item-foul')
+  await expect(foul).toContainText('Foul medames')
+  if (!info.project.use.hasTouch) {
+    await foul.locator('img').hover()
+    await expect(page.locator('#customer-image-popover')).toBeVisible()
+    await page.mouse.move(2, 2)
+    await expect(page.locator('#customer-image-popover')).toBeHidden()
+  }
+  await foul.click()
+  await expect(foul).toContainText('×1')
+  await page.evaluate(() => localStorage.setItem('skey-pos-item-images', 'off'))
+  await page.reload()
+  await expect(page.locator('.pos-view [data-action="item"] img')).toHaveCount(0)
+})

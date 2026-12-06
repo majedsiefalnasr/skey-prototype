@@ -162,7 +162,8 @@ export function createImagePreview({popover}) {
 
   function open(anchorTrigger, {pinned: pin = false} = {}) {
     const src = anchorTrigger?.dataset.customerImageSrc
-    if (!CUSTOMER_IMAGE_SOURCES.has(src) && !/^data:image\/[a-z0-9.+-]+;base64,/i.test(src || '')) return
+    // The POS menu's item photos (assets/pos/) zoom the same way.
+    if (!CUSTOMER_IMAGE_SOURCES.has(src) && !/^assets\/pos\/[a-z0-9-]+\.webp$/.test(src || '') && !/^data:image\/[a-z0-9.+-]+;base64,/i.test(src || '')) return
     clearTimers()
     if (trigger !== anchorTrigger) trigger?.setAttribute('aria-expanded', 'false')
     trigger = anchorTrigger
@@ -241,7 +242,8 @@ export function createImagePreview({popover}) {
       return
     }
     const anchorTrigger = event.target.closest?.('[data-customer-image-preview]')
-    if (!anchorTrigger) return
+    // A hover-only photo sits inside a control with its own click (a menu item): leave the click alone.
+    if (!anchorTrigger || anchorTrigger.hasAttribute('data-image-hover-only')) return
     event.preventDefault()
     if (anchorTrigger === trigger && pinned) close()
     else open(anchorTrigger, {pinned: true})

@@ -13,9 +13,9 @@ async function boot(page, path = '/pos-system-management/settings') {
 const view = page => page.locator('.pos-settings-view')
 const section = (page, key) => view(page).locator(`[data-pos-settings-section="${key}"]`)
 
-test('POS Settings lists three sections and shows the current one', async ({page}) => {
+test('POS Settings lists four sections and shows the current one', async ({page}) => {
   await boot(page)
-  await expect(view(page).locator('[data-pos-settings-section]')).toHaveCount(3)
+  await expect(view(page).locator('[data-pos-settings-section]')).toHaveCount(4)
   await expect(section(page, 'device')).toHaveAttribute('aria-current', 'page')
   await expect(view(page).locator('#pos-auto-lock')).toBeVisible()
   await expect(view(page).locator('kbd')).toHaveCount(3)
@@ -41,6 +41,25 @@ test('the Chef display settings are kept on this device and read by the Chef dis
   expect(await page.evaluate(() => localStorage.getItem('skey-chef-sound'))).toBe('off')
   await page.goto('/pos-system-management/kitchen')
   await expect(page.locator('.kitchen-view [data-action="sound"]')).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('the Menu section keeps the item image choices and ties the details choice to the first', async ({page}) => {
+  await boot(page)
+  await section(page, 'menu').click()
+  const images = view(page).locator('#pos-item-images')
+  const details = view(page).locator('#pos-item-detail-images')
+  await expect(images).toBeChecked()
+  await expect(details).toBeChecked()
+  await expect(details).toBeEnabled()
+  await images.focus()
+  await page.keyboard.press('Space')
+  await expect(images).not.toBeChecked()
+  await expect(details).toBeDisabled()
+  await expect(images).toBeFocused()
+  expect(await page.evaluate(() => localStorage.getItem('skey-pos-item-images'))).toBe('off')
+  await page.reload()
+  await section(page, 'menu').click()
+  await expect(view(page).locator('#pos-item-images')).not.toBeChecked()
 })
 
 test('the administrator section is read only', async ({page}) => {

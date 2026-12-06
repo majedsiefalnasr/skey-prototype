@@ -87,6 +87,8 @@ import {
 import {tablesMarkup} from './tables.js'
 import {RESERVED_WINDOW_MIN, bookingPhase, minutesUntil} from './table-state.js'
 import {createTableCanvas} from './table-canvas.js'
+import {createImagePreview, dataRecordInitials} from '../customers/images.js'
+import {readItemDetailImages, readItemImages} from './menu-preferences.js'
 import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
@@ -257,6 +259,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
   const endBarSize = new ResizeObserver(syncEndBar)
   const narrow = window.matchMedia(belowQuery('sm'))
+  // The hover zoom of the customers' photos, for the menu's item photos. One
+  // preview at a time, made while this page is active (the popover is shared).
+  let imagePreview = null
+  const closeImagePreview = () => imagePreview?.close()
   // The floor plan pans and zooms inside its frame; one view is kept across redraws.
   const tableCanvas = createTableCanvas(work, {isTouch: () => window.matchMedia('(pointer: coarse)').matches})
 
@@ -1590,7 +1596,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const subtitle = store
       ? tr('{price}, VAT included', {price: money(item.price)})
       : tr(item.options ? 'From {price}, before VAT' : '{price}, before VAT', {price: money(item.price)})
-    return dialogShell({title: esc(t(item.name)), subtitle: esc(subtitle), body, footer, size: 'medium'})
+    // The item's photo, large at the top on touch and small beside the title with a mouse.
+    // An item without a photo shows none here: an initials banner would add nothing.
+    const picture = item.image && itemImagesOn() && readItemDetailImages()
+    const hero = picture && touchActive()
+      ? `<div class="flex-none overflow-hidden bg-[var(--line-2)] [block-size:180px] max-sm:[block-size:112px]" aria-hidden="true"><img class="block size-full object-cover" src="${esc(item.image)}" alt="" draggable="false"></div>`
+      : ''
+    const thumb = picture && !touchActive() ? itemPhoto(item, 'size-12 rounded-md') : ''
+    return dialogShell({title: esc(t(item.name)), subtitle: esc(subtitle), body, footer, size: 'medium', hero, thumb})
   }
 
   function heldDialogMarkup() {
@@ -1617,6 +1630,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
 
   function renderDialog() {
+    closeImagePreview()
     if (!state.dialog) return
     const markup =
       {
@@ -2252,11 +2266,34 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return `<span class="inline-flex items-center gap-1">${colors.map(color => swatchDot(color.swatch)).join('')}<span class="sr-only">${esc(colors.map(color => t(color.label)).join(', '))}</span></span>`
   }
 
+  // Photos show where the menu has some, and while this device has them on.
+  // Items without a photo show their initials, so a row of tiles stays even.
+  const itemImagesOn = () => readItemImages() && catalog().some(entry => entry.image)
+
+  // The photo is decoration: the button's name is the item's name, so alt stays
+  // empty. With a mouse it zooms on hover, as the customer photos do (the shared
+  // preview in pages/customers/images.js); touch shows it large enough already.
+  function itemPhoto(item, sizeClass) {
+    if (!item.image)
+      return `<span class="grid flex-none place-items-center overflow-hidden bg-[var(--line-2)] font-semibold text-muted ${sizeClass}" aria-hidden="true">${esc(dataRecordInitials(t(item.name)))}</span>`
+    const zoom = touchActive()
+      ? ''
+      : ` data-customer-image-preview data-image-hover-only data-customer-image-src="${esc(item.image)}" data-customer-image-alt="${esc(t(item.name))}" data-customer-image-fit="cover" data-customer-image-name="${esc(t(item.name))}" data-customer-image-number="${esc(itemPrice(item))}"`
+    return `<span class="block flex-none overflow-hidden bg-[var(--line-2)] ${sizeClass}" aria-hidden="true"${zoom}><img class="block size-full object-cover group-disabled:grayscale" src="${esc(item.image)}" alt="" loading="lazy" draggable="false"></span>`
+  }
+
+  // Touch: the photo on top, the name and price under it.
   function itemTile(item, stop) {
     const count = qtyInOrder(item.id)
-    return `<li class="min-w-0"><button type="button" id="pos-item-${item.id}" class="flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-lg border p-3 text-start hover:border-[var(--accent-line)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} touch:min-h-28 ${count ? 'border-[var(--accent-line)] bg-[var(--accent-soft)]' : 'border-line bg-surface'}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
-      <span class="flex items-start justify-between gap-2"><span class="grid gap-1"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${swatches(item)}</span>${count ? `<span class="badge fix flex-none">×${count}</span>` : ''}</span>
-      <span class="flex flex-wrap items-center justify-between gap-1.5"><span class="text-body text-ink tabular-nums">${esc(itemPrice(item))}</span>${itemTag(item)}</span>
+    const photo = itemImagesOn()
+    const price = `<span class="flex flex-wrap items-center justify-between gap-1.5"><span class="text-body text-ink tabular-nums">${esc(itemPrice(item))}</span>${itemTag(item)}</span>`
+    const inner = photo
+      ? `${itemPhoto(item, 'w-full [aspect-ratio:4/3] text-heading')}${count ? `<span class="badge fix absolute end-2 top-2">×${count}</span>` : ''}
+      <span class="grid w-full flex-1 content-between gap-2 p-3"><span class="grid gap-1"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${swatches(item)}</span>${price}</span>`
+      : `<span class="flex items-start justify-between gap-2"><span class="grid gap-1"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${swatches(item)}</span>${count ? `<span class="badge fix flex-none">×${count}</span>` : ''}</span>
+      ${price}`
+    return `<li class="min-w-0"><button type="button" id="pos-item-${item.id}" class="group relative flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-lg border ${photo ? 'overflow-hidden p-0' : 'p-3'} text-start hover:border-[var(--accent-line)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} touch:min-h-28 ${count ? 'border-[var(--accent-line)] bg-[var(--accent-soft)]' : 'border-line bg-surface'}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
+      ${inner}
     </button></li>`
   }
 
@@ -2264,8 +2301,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const count = qtyInOrder(item.id)
     const category = categories().find(entry => entry.id === item.category)
     const showCategory = ['all', 'favorite'].includes(state.category)
-    return `<li class="border-b border-[var(--line-2)] last:border-b-0"><button type="button" id="pos-item-${item.id}" class="flex min-h-8 w-full items-center gap-3 rounded-md px-2 text-start hover:bg-[var(--line-2)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${TOUCH}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
-      <span class="flex min-w-0 flex-1 items-center gap-2"><span class="truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${swatches(item)}</span>
+    const photo = itemImagesOn()
+    return `<li class="border-b border-[var(--line-2)] last:border-b-0"><button type="button" id="pos-item-${item.id}" class="group flex ${photo ? 'min-h-10' : 'min-h-8'} w-full items-center gap-3 rounded-md px-2 text-start hover:bg-[var(--line-2)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${TOUCH}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
+      <span class="flex min-w-0 flex-1 items-center gap-2">${photo ? itemPhoto(item, 'size-8 rounded-sm text-small') : ''}<span class="truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${swatches(item)}</span>
       ${itemTag(item)}
       ${showCategory ? `<span class="hidden w-28 truncate text-small text-muted sm:block">${esc(t(category.label))}</span>` : ''}
       <span class="w-32 text-end text-body tabular-nums">${esc(itemPrice(item))}</span>
@@ -2954,6 +2992,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function renderWork({focus} = {}) {
     if (!mounted || state.screen === 'points' || state.screen === 'orders') return
+    closeImagePreview()
     const previous = focusKeyOf(document.activeElement)
     // A redraw keeps each part of the order screen where it was scrolled.
     const scrolled = new Map([...work.querySelectorAll('[data-pos-scroll]')].map(node => [node.dataset.posScroll, node.scrollTop]))
@@ -3640,6 +3679,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       window.addEventListener('resize', syncPinned, {signal: keyAbort.signal})
       window.addEventListener('resize', () => state.screen === 'tables' && tableCanvas.sync(), {signal: keyAbort.signal})
       stripSize.observe(strip)
+      const popover = document.getElementById('customer-image-popover')
+      imagePreview = popover ? createImagePreview({popover}) : null
       if (data?.seatTable) seatArrivingGuests(data.seatTable)
       else if (data?.showTables) showTables()
       else render()
@@ -3650,6 +3691,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       unsubscribeLocale = null
       keyAbort?.abort()
       keyAbort = null
+      imagePreview?.dispose()
+      imagePreview = null
       stripSize.disconnect()
       fadeSize.disconnect()
       endBarSize.disconnect()

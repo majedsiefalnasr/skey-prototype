@@ -765,6 +765,13 @@ export const POS_AR = {
   'Sound alerts are off.': 'التنبيهات الصوتية متوقفة.',
   'The Chef display opens in full screen.': 'تفتح شاشة الشيف بملء الشاشة.',
   'The Chef display opens in a window.': 'تفتح شاشة الشيف في نافذة.',
+  'Show item images': 'عرض صور الأصناف',
+  'Shows a photo on each item. Items without a photo show their initials.': 'تظهر صورة على كل صنف. الأصناف بلا صورة تظهر بأحرفها الأولى.',
+  'Show images in item details': 'عرض الصور في تفاصيل الصنف',
+  'Shows the photo in the item dialog.': 'تظهر الصورة في نافذة الصنف.',
+  'Needs “Show item images” to be on.': 'تتطلب تشغيل «عرض صور الأصناف».',
+  'Item images are on.': 'صور الأصناف مفعّلة.',
+  'Item images are off.': 'صور الأصناف متوقفة.',
 
   // Screen lock
   'Lock screen': 'قفل الشاشة',

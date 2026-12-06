@@ -8,6 +8,7 @@ import {AUTO_LOCK_RANGE, readAutoLockMinutes, saveAutoLockMinutes} from '../../c
 import {intlLocale} from '../../core/locale.js'
 import {POS_ORDER_TYPES, POS_VAT_RATE} from '../../prototype/fixtures/pos.js'
 import {readChefFullscreen, readChefSound, saveChefFullscreen, saveChefSound} from './chef-preferences.js'
+import {readItemDetailImages, readItemImages, saveItemDetailImages, saveItemImages} from './menu-preferences.js'
 
 const ROOT_CLASS = 'pos-settings-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const MINUTES = Array.from({length: AUTO_LOCK_RANGE.max - AUTO_LOCK_RANGE.min + 1}, (_, index) => AUTO_LOCK_RANGE.min + index)
@@ -19,6 +20,7 @@ const SHORTCUTS = [
 ]
 const SECTIONS = [
   ['device', 'This device'],
+  ['menu', 'Menu'],
   ['chef', 'Chef display'],
   ['admin', 'Set by the administrator'],
 ]
@@ -56,9 +58,9 @@ export function createPosSettings({t, locale, inputMode, toast, navigate}) {
   </div>`
 
   // The switch of a switch row in the collaboration screens, without its frame.
-  const toggle = ({id, checked}) => `<span class="relative inline-flex h-5 w-[34px] flex-none touch:h-6 touch:w-11">
-    <input type="checkbox" role="switch" id="${esc(id)}" name="${esc(id)}" class="peer absolute inset-0 m-0 cursor-pointer opacity-0" aria-labelledby="${esc(id)}-label" aria-describedby="${esc(id)}-hint"${checked ? ' checked' : ''}>
-    <span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-colors duration-[120ms] before:absolute before:start-[var(--ds-space-025)] before:top-[var(--ds-space-025)] before:size-4 before:rounded-full before:bg-inverse before:transition-transform before:duration-[120ms] before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[14px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[14px] touch:before:size-5 touch:peer-checked:before:translate-x-5 touch:rtl:peer-checked:before:-translate-x-5"></span>
+  const toggle = ({id, checked, disabled = false}) => `<span class="relative inline-flex h-5 w-[34px] flex-none touch:h-6 touch:w-11">
+    <input type="checkbox" role="switch" id="${esc(id)}" name="${esc(id)}" class="peer absolute inset-0 m-0 cursor-pointer opacity-0" aria-labelledby="${esc(id)}-label" aria-describedby="${esc(id)}-hint"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''}>
+    <span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-colors duration-[120ms] before:absolute before:start-[var(--ds-space-025)] before:top-[var(--ds-space-025)] before:size-4 before:rounded-full before:bg-inverse before:transition-transform before:duration-[120ms] before:content-[''] peer-checked:bg-accent peer-disabled:opacity-50 peer-checked:before:translate-x-[14px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[14px] touch:before:size-5 touch:peer-checked:before:translate-x-5 touch:rtl:peer-checked:before:-translate-x-5"></span>
   </span>`
 
   const readOnly = value => `<span class="text-body text-ink" dir="auto">${esc(value)}</span><span class="badge gray">${esc(t('Read only'))}</span>`
@@ -88,6 +90,25 @@ export function createPosSettings({t, locale, inputMode, toast, navigate}) {
       ([key, label]) => `<div class="flex items-center justify-between gap-3 border-b border-line-2 px-3 py-2 last:border-b-0"><span class="text-body text-ink">${esc(t(label))}</span><kbd class="rounded-sm border border-line bg-surface px-1.5 text-small font-semibold text-ink">${key}</kbd></div>`
     ).join('')
     return `<div class="grid gap-3">${card('This device', input + lock)}${card('Keyboard shortcuts', keys)}</div>`
+  }
+
+  function menuSection() {
+    const images = readItemImages()
+    const rows = [
+      row({
+        id: 'pos-item-images',
+        label: 'Show item images',
+        hint: 'Shows a photo on each item. Items without a photo show their initials.',
+        control: toggle({id: 'pos-item-images', checked: images}),
+      }),
+      row({
+        id: 'pos-item-detail-images',
+        label: 'Show images in item details',
+        hint: images ? 'Shows the photo in the item dialog.' : 'Needs “Show item images” to be on.',
+        control: toggle({id: 'pos-item-detail-images', checked: readItemDetailImages(), disabled: !images}),
+      }),
+    ].join('')
+    return card('Menu', rows)
   }
 
   function chefSection() {
@@ -121,7 +142,7 @@ export function createPosSettings({t, locale, inputMode, toast, navigate}) {
     const nav = SECTIONS.map(
       ([key, title]) => `<button type="button" id="pos-settings-tab-${key}" data-pos-settings-section="${key}" aria-controls="pos-settings-section-${key}"${key === section ? ' aria-current="page"' : ''}>${esc(t(title))}</button>`
     ).join('')
-    const body = {device: deviceSection, chef: chefSection, admin: adminSection}[section]()
+    const body = {device: deviceSection, menu: menuSection, chef: chefSection, admin: adminSection}[section]()
     root.innerHTML = `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
         <div class="l min-w-0 flex-[1_1_20rem]">
           <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Settings'))}</span></nav>
@@ -148,6 +169,14 @@ export function createPosSettings({t, locale, inputMode, toast, navigate}) {
     if (id === 'pos-auto-lock') {
       const minutes = saveAutoLockMinutes(value)
       toast({tone: 'ok', title: 'Auto-lock saved', body: tr('Locks after {count} idle minutes.', {count: minutes})})
+    } else if (id === 'pos-item-images' || id === 'pos-item-detail-images') {
+      if (id === 'pos-item-images') saveItemImages(checked)
+      else saveItemDetailImages(checked)
+      toast({tone: 'ok', title: 'Saved', body: t(checked ? 'Item images are on.' : 'Item images are off.')})
+      if (id === 'pos-item-images') {
+        render()
+        root.querySelector('#pos-item-images')?.focus()
+      }
     } else if (id === 'pos-chef-sound') {
       saveChefSound(checked)
       toast({tone: 'ok', title: 'Saved', body: t(checked ? 'Sound alerts are on.' : 'Sound alerts are off.')})
