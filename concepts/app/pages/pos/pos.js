@@ -190,7 +190,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const toast = options => showToast({avoid: mainAction, ...(options.tone === 'ok' ? {ms: CONFIRMATION_MS} : {}), ...options})
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-pos-live></p>
-    <header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-pos-strip></header>
+    <header class="md:sticky md:top-0 md:z-[5] md:bg-surface md:[.pos-fullscreen>&]:bg-[var(--bg)]" data-pos-strip></header>
     <section class="flex flex-col gap-3" data-pos-points>
       <div class="grid gap-4" data-pos-points-head></div>
       <div class="canvas" id="pos-list-canvas"></div>
@@ -1826,14 +1826,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   function stripMarkup() {
     const point = currentPoint()
     const selling = state.screen !== 'points' && pointById(state.pointId)
-    const section = (label, value) =>
-      `<div class="flex min-w-0 flex-col"><span class="text-caption text-muted${selling ? ' max-sm:sr-only' : ''}">${esc(t(label))}</span><span class="truncate text-body font-semibold text-ink">${value}</span></div>`
-    const shift = point?.shiftStart ? tr('Since {time}', {time: shiftClock(point.shiftStart)}) : '—'
+    const shift = point?.shiftStart ? tr('Shift since {time}', {time: shiftClock(point.shiftStart)}) : ''
     const heldCount = selling ? pointHeld().length : 0
     const waiting = point?.unsynced || 0
-    const connection = state.offline
-      ? `<span class="inline-flex flex-wrap items-center gap-1.5"><span class="badge warn">${esc(t('Offline'))}</span><span class="text-small font-normal text-muted">${esc(waiting ? trCount('{count} order waiting to sync', '{count} orders waiting to sync', waiting) : t('Cash only'))}</span></span>`
-      : `<span class="badge ok">${esc(t('Online'))}</span>`
+    const connection = `<span class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5" role="status"><span class="sr-only">${esc(t('Connection'))}</span>${
+      state.offline
+        ? `<span class="badge warn">${esc(t('Offline'))}</span><span class="text-small text-muted">${esc(waiting ? trCount('{count} order waiting to sync', '{count} orders waiting to sync', waiting) : t('Cash only'))}</span>`
+        : `<span class="badge ok">${esc(t('Online'))}</span>`
+    }</span>`
+    const who = `<span class="font-medium text-ink">${esc(POS_CURRENT_CASHIER)}</span>${shift ? ` · ${esc(shift)}` : ''}`
     const menuItem = (action, iconName, label, extra = '') =>
       `<button type="button" role="menuitem" class="${TOUCH}" data-action="${action}"${extra}>${icon(iconName, 14)}${esc(t(label))}</button>`
     const label = text => `<span class="max-sm:sr-only">${esc(t(text))}</span>`
@@ -1852,19 +1853,28 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         ? `${menuItem('cash', 'i-cash', 'Cash in / out', ' aria-disabled="true" aria-describedby="pos-cash-denied-reason" data-denied')}<p class="m-0 px-2 pb-1 text-small text-muted" id="pos-cash-denied-reason">${esc(t('Needs your branch manager’s permission'))}</p>`
         : menuItem('cash', 'i-cash', 'Cash in / out')
     const tabs = ['tables', 'order', 'orders', 'done'].includes(state.screen) ? sectionsMarkup() : ''
-    return `<div class="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-2 ${selling ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0 ' : ''}${PANEL} px-3 py-2 max-sm:px-2">
-      ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON} max-sm:row-span-2" data-action="points" data-fk="points">${BACK_ICON}${label('POS points')}</button>${section('POS point', esc(t(selling.name)))}` : ''}
-      <div class="flex min-w-0 gap-x-4${selling ? ' max-sm:hidden' : ''}">${section('Cashier', esc(POS_CURRENT_CASHIER))}${section('Shift', esc(shift))}</div>
-      <div class="flex min-w-0 flex-col${selling ? ' max-sm:items-start' : ''}" role="status"><span class="text-caption text-muted${selling ? ' max-sm:sr-only' : ''}">${esc(t('Connection'))}</span>${connection}</div>
-      ${tabs ? `<div class="flex min-w-0 max-sm:-mb-2 max-sm:border-t max-sm:border-line sm:-my-2 sm:self-stretch ${selling ? ' max-sm:col-span-full' : ''}">${tabs}</div>` : ''}
-      <span class="ms-auto flex items-center gap-2${selling ? ' max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1' : ''}">
+    // Laid out like a record header, with no card: the point as the title
+    // with its connection, the cashier and shift under it, the actions at
+    // the end, and the sections as tabs on their own line. On the POS
+    // points screen only the cashier line and the actions show.
+    const intro = selling
+      ? `<button type="button" class="lbtn out min-h-8 min-w-8 justify-center ${TOUCH_ICON}" data-action="points" data-fk="points">${BACK_ICON}<span class="sr-only">${esc(t('POS points'))}</span></button>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><h1 class="m-0 truncate text-title font-semibold text-ink max-sm:text-heading">${esc(t(selling.name))}</h1>${connection}</div>
+        <p class="m-0 truncate text-small text-muted max-sm:hidden">${who}</p>
+      </div>`
+      : `<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"><p class="m-0 truncate text-body text-muted">${who}</p>${connection}</div>`
+    return `<div class="flex flex-col${selling ? '' : ' border-b border-line pb-3'}">
+      <div class="flex items-center gap-3 max-sm:gap-2${tabs ? ' pb-2' : ''}">
+      ${intro}
+      <span class="flex flex-none items-center gap-2">
         ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>` : ''}
         <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="lock" data-fk="lock">${icon('i-lock', 14)}${label('Lock')}</button>
         <button type="button" class="ibtn hide-below-sm ${TOUCH_ICON}" data-action="fullscreen" data-fk="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 16)}</button>
         <span class="menu relative inline-flex flex-none">
           <button type="button" class="ibtn ${TOUCH_ICON}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('More actions'))}" data-fk="more">${icon('i-dots', 16)}</button>
           <div class="mlist mend" role="menu" aria-label="${esc(t('More actions'))}">
-            ${selling ? `<div class="glbl sm:hidden">${esc(`${POS_CURRENT_CASHIER} · ${shift}`)}</div>` : ''}
+            ${selling ? `<div class="glbl sm:hidden">${esc(shift ? `${POS_CURRENT_CASHIER} · ${shift}` : POS_CURRENT_CASHIER)}</div>` : ''}
             ${cashItem}
             ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
             <button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
@@ -1878,6 +1888,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           </div>
         </span>
       </span>
+      </div>
+      ${tabs ? `<div class="border-b border-line">${tabs}</div>` : ''}
     </div>`
   }
 

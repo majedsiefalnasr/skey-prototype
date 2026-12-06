@@ -39,6 +39,7 @@ export const POS_AR = {
   // Top strip
   Shift: 'الوردية',
   'Since {time}': 'منذ {time}',
+  'Shift since {time}': 'الوردية منذ {time}',
   Connection: 'الاتصال',
   Online: 'متصل',
   Offline: 'غير متصل',
