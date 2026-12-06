@@ -232,7 +232,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   let creditIndex = 0
   const state = {
     screen: 'points',
-    branch: 'all',
     pointId: null,
     orderNumber: null,
     floor: 'first',
@@ -1997,20 +1996,18 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           </div>
         </section>`
       : ''
-    const branches = [['all', 'All branches'], ...POS_BRANCHES.map(branch => [branch.id, branch.label])]
     return `<div>
         <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('Point of Sale'))}</span></nav>
         <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Where are you selling from?'))}</h1>
         <p class="text-body text-muted">${esc(t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.'))}</p>
       </div>
       ${notice}
-      ${resume}
-      <div class="overflow-x-auto [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Branch', views: branches, current: state.branch, dataAttr: 'data-pos-branches'})}</div>`
+      ${resume}`
   }
 
   function syncList() {
     if (!listInstance) return
-    listInstance.setRows(points.filter(point => state.branch === 'all' || point.branch === state.branch).map(pointRow))
+    listInstance.setRows(points.map(pointRow))
     listInstance.activate({root: canvas, footer: listFooter})
   }
 
@@ -3072,7 +3069,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const rovingButton = event.target.closest('[data-pos-roving] button')
     if (rovingButton) noteRoving(rovingButton)
     const segment = event.target.closest(
-      '[data-pos-branches] button, [data-pos-order-type] button, [data-pos-discount-type] button, [data-pos-line-discount-type] button, [data-pos-sections] button, [data-pos-floor] button, [data-pos-table-view] button, [data-pos-cash-type] button, [data-pos-refund-as] button, [data-pos-refund-cash] button'
+      '[data-pos-order-type] button, [data-pos-discount-type] button, [data-pos-line-discount-type] button, [data-pos-sections] button, [data-pos-floor] button, [data-pos-table-view] button, [data-pos-cash-type] button, [data-pos-refund-as] button, [data-pos-refund-cash] button'
     )
     if (segment) {
       const group = segment.parentElement
@@ -3101,10 +3098,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         state.tablesView = segment.dataset.value
         renderWork()
         refocus('data-pos-table-view')
-      } else if (group.hasAttribute('data-pos-branches')) {
-        state.branch = segment.dataset.value
-        render({focus: null})
-        root.querySelector(`[data-pos-branches] button[data-value="${CSS.escape(state.branch)}"]`)?.focus()
       } else if (group.hasAttribute('data-pos-order-type')) {
         order().type = segment.dataset.value
         state.tableError = false

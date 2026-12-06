@@ -122,9 +122,13 @@ export function renderDataListFilterEditor(config, filter, deps) {
   const operator =
     DATA_FILTER_OPERATORS.find(item => item.key === filter.operator) || DATA_FILTER_OPERATORS[0]
   const valueLabel = field.options
-    ? dataFilterOptionLabel(
-        field.options.find(option => dataFilterOptionValue(option) === filter.value) ||
-          filter.value
+    ? t(
+        String(
+          dataFilterOptionLabel(
+            field.options.find(option => dataFilterOptionValue(option) === filter.value) ||
+              filter.value
+          )
+        )
       )
     : filter.value
   const removeButton = `<button type="button" class="grid size-[18px] place-items-center rounded p-0 border-0 bg-transparent text-inherit cursor-pointer" data-list-remove-field-filter="${encodeHtml(field.key)}" aria-label="${t('Remove', 'Remove')} ${encodeHtml(t(field.label))} ${t('filter', 'filter')}">${dataListIcon('i-x', 12)}</button>`
@@ -134,7 +138,7 @@ export function renderDataListFilterEditor(config, filter, deps) {
       .map(option => {
         const optionValue = String(dataFilterOptionValue(option))
         const isSelected = optionValue === filter.value
-        return `<button class="${DATA_FILTER_OPTION_CLASS}" type="button" role="option" aria-selected="${isSelected}" data-list-filter-select-option="${encodeHtml(field.key)}" data-value="${encodeHtml(optionValue)}">${encodeHtml(String(dataFilterOptionLabel(option)))}${isSelected ? dataListIcon('i-check', 13) : ''}</button>`
+        return `<button class="${DATA_FILTER_OPTION_CLASS}" type="button" role="option" aria-selected="${isSelected}" data-list-filter-select-option="${encodeHtml(field.key)}" data-value="${encodeHtml(optionValue)}">${encodeHtml(t(String(dataFilterOptionLabel(option))))}${isSelected ? dataListIcon('i-check', 13) : ''}</button>`
       })
       .join('')
     return `<span class="${filterChipClass}"><details class="data-menu data-filter-editor data-list-filter-editor relative min-w-0" data-filter-editor-key="${encodeHtml(field.key)}"><summary class="flex min-w-0 items-center gap-1.5 whitespace-nowrap min-h-0! rounded-none! border-0! bg-transparent! p-0! text-[inherit]! hover:bg-transparent! [&::-webkit-details-marker]:hidden">${dataListIcon(field.icon)}<strong>${encodeHtml(t(field.label))}:</strong><span class="data-filter-value overflow-hidden text-ellipsis text-accent">${encodeHtml(valueLabel || t('Choose value', 'Choose value'))}</span></summary><div class="${DATA_MENU_POPOVER_CLASS} data-filter-select-popover min-w-[min(220px,calc(100vw-16px))] p-1" role="listbox" aria-label="${encodeHtml(t(field.label))} ${t('filter value', 'filter value')}">${options}</div></details>${removeButton}</span>`

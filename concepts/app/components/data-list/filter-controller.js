@@ -171,7 +171,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
           const input = `<select data-geo-filter-field="${encodeHtml(field.key)}"><option value="">${t('Any', 'Any')}</option>${field.options
             .map(
               option =>
-                `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(String(dataFilterOptionLabel(option)))}</option>`
+                `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(t(String(dataFilterOptionLabel(option))))}</option>`
             )
             .join('')}</select>`
           return `<label class="rec-field"><span>${encodeHtml(t(field.label))}</span>${input}</label>`
@@ -213,7 +213,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
         field.options.find(option => dataFilterOptionValue(option) === fieldFilter.value) ||
           fieldFilter.value
       )
-      return `${t(field.label)}: ${optionLabel}`
+      return `${t(field.label)}: ${t(String(optionLabel))}`
     }
     const operator =
       DATA_FILTER_OPERATORS.find(item => item.key === fieldFilter.operator) ||
@@ -406,7 +406,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
       const input = `<select class="data-manage-filter-field" data-manage-filter-field="${encodeHtml(field.key)}"><option value="">${t('Any', 'Any')}</option>${field.options
         .map(
           option =>
-            `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(String(dataFilterOptionLabel(option)))}</option>`
+            `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(t(String(dataFilterOptionLabel(option))))}</option>`
         )
         .join('')}</select>`
       return `<div class="data-manage-filter-condition-row grid [grid-template-columns:130px_1fr_auto] items-center gap-2 [padding:var(--ds-space-100)_var(--ds-space-100)] [border:1px_solid_var(--line)] [border-radius:var(--ds-radius-large)] mb-2! bg-surface [&_select]:[min-height:32px] [&_select]:[border:1px_solid_var(--line)] [&_select]:rounded-md [&_select]:[padding:var(--ds-space-075)_var(--ds-space-100)] [&_select]:[font:inherit] [&_select]:[font-size:12.5px] [&_select]:bg-surface [&_input]:[min-height:32px] [&_input]:[border:1px_solid_var(--line)] [&_input]:rounded-md [&_input]:[padding:var(--ds-space-075)_var(--ds-space-100)] [&_input]:[font:inherit] [&_input]:[font-size:12.5px] [&_input]:bg-surface"><span class="data-manage-filter-condition-label text-muted [font-size:12.5px] font-semibold">${encodeHtml(t(field.label))}</span>${input}${removeButton}</div>`

@@ -507,6 +507,17 @@ export const DATA_LIST_CONFIG = {
     filterFields: [
       {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+      {
+        key: 'branch',
+        label: 'Branch',
+        icon: 'i-location',
+        type: 'select',
+        options: [
+          {value: 'cairo', label: 'Cairo'},
+          {value: 'october', label: '6th of October'},
+          {value: 'alexandria', label: 'Alexandria'},
+        ],
+      },
     ],
   },
   // Point of Sale orders of the current point. Rows are set by pages/pos
