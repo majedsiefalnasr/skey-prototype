@@ -85,6 +85,7 @@ import {
   unitPrice,
 } from './order-math.js'
 import {tablesMarkup} from './tables.js'
+import {bookingPhase, minutesUntil} from './table-state.js'
 import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
@@ -866,8 +867,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       Object.assign(state, {orderNumber: existing.number, screen: 'order', tableError: false, scanError: ''})
       return render({focus: searchFocus()})
     }
-    if (table.reservation) return openReservation(id)
+    if (table.needsCleaning) return markClean(id)
+    if (table.reservation && bookingPhase(table.reservation.time) !== 'later') return openReservation(id)
     seatAt(id)
+  }
+
+  // A table that needs cleaning is marked clean first; the next tap seats guests.
+  function markClean(id) {
+    tablePlan.find(entry => entry.id === id).needsCleaning = false
+    toast({tone: 'ok', title: tr('{table} is clean', {table: id})})
+    renderWork({focus: `table-${id}`})
   }
 
   function seatAt(id, {customer, guests} = {}) {
@@ -900,6 +909,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       state.screen = 'order'
     }
     render({focus: state.screen === 'order' ? searchFocus() : null})
+  }
+
+  // The bill for the table is printed before the guests pay. The tables screen
+  // shows it until an item is added or removed.
+  function printBill() {
+    const current = order()
+    if (!current?.lines.length) return
+    current.billPrintedTotal = totalsOf(current).total
+    toast({tone: 'info', title: tr('Bill sent to the printer for {table}', {table: current.table})})
+    render({focus: 'print-bill'})
   }
 
   function holdOrder() {
@@ -967,8 +986,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   async function moveOrderTo(id) {
     const moving = orders.find(entry => entry.number === state.moving)
     const table = tablePlan.find(entry => entry.id === id)
-    if (!moving || !table || tableOrder(id)) return
-    if (table.reservation) {
+    if (!moving || !table || tableOrder(id) || table.needsCleaning) return
+    if (table.reservation && bookingPhase(table.reservation.time) !== 'later') {
       const ok = await confirm({
         title: 'Table reserved',
         body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: table.reservation.time}),
@@ -1312,6 +1331,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       by,
     }
     completeOrder(current.number, state.sale)
+    // A paid table is not free until it has been cleaned.
+    const paidTable = current.type === 'dine-in' && !current.returnOf && tablePlan.find(entry => entry.id === current.table)
+    if (paidTable) paidTable.needsCleaning = true
     current.lines
       .filter(line => tracked(itemById(line.itemId)))
       .forEach(line => {
@@ -2020,38 +2042,53 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
   }
 
+  // A booking marks its table Reserved only from 45 minutes before its time;
+  // earlier the table is Free and carries the booking as a note. A table that
+  // was paid for is Needs cleaning until someone marks it clean.
   function tableTile(table) {
     const open = tableOrder(table.id)
-    const status = open ? 'occupied' : table.reservation ? 'reserved' : 'free'
+    const phase = !open && table.reservation ? bookingPhase(table.reservation.time) : ''
+    const status = open ? 'occupied' : table.needsCleaning ? 'cleaning' : phase === 'soon' || phase === 'late' ? 'reserved' : 'free'
+    const later = status === 'free' && phase === 'later'
+    const lateBy = status === 'reserved' && phase === 'late' ? -minutesUntil(table.reservation.time) : 0
     const own = Boolean(state.moving) && open?.number === state.moving
-    const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved'}[status])
+    const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved', cleaning: 'Needs cleaning'}[status])
     // Guests against seats: seated on an open order, expected on a booking.
     const guests = Number(open ? open.guests : status === 'reserved' ? table.reservation.guests : 0) || 0
     const seatsLabel = open ? tr('{guests} of {seats} seated', {guests, seats: table.seats}) : tr('{count} seats', {count: table.seats})
     const total = open ? money(totalsOf(open).total) : ''
     const detail = open
       ? `${tr('Order #{number}', {number: open.number})} · ${total}`
-      : table.reservation
+      : status === 'reserved'
         ? `${tr('Reserved at {time}', {time: table.reservation.time})} · ${table.reservation.name}`
-        : ''
+        : later
+          ? `${tr('Booked for {time}', {time: table.reservation.time})} · ${table.reservation.name}`
+          : ''
     // Minutes since the order opened; from 30 and from 60 the plan marks them.
     const minutes = open ? Math.max(0, Math.round((Date.now() - open.time) / 60000)) : 0
     const unsent = open ? unsentUnits(open) : 0
+    // The bill was printed for this total; adding or removing an item makes it stale.
+    const billPrinted = Boolean(open) && open.billPrintedTotal != null && open.billPrintedTotal === totalsOf(open).total
+    const waiter = open?.waiter ? {name: open.waiter, initials: open.waiter.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()} : null
     return {
       ...table,
       status,
       statusLabel,
+      later,
+      lateBy,
       guests,
       seatsLabel,
-      capacity: status === 'free' ? String(table.seats) : `${guests}/${table.seats}`,
+      capacity: status === 'free' || status === 'cleaning' ? String(table.seats) : `${guests}/${table.seats}`,
       detail,
       number: open?.number ?? null,
       total,
       minutes,
       step: !open ? 0 : minutes >= 60 ? 2 : minutes >= 30 ? 1 : 0,
       unsent,
+      billPrinted,
+      waiter,
       own,
-      disabled: Boolean(state.moving) && status === 'occupied',
+      disabled: Boolean(state.moving) && (status === 'occupied' || status === 'cleaning'),
       ariaLabel: [
         table.id,
         statusLabel,
@@ -2059,10 +2096,19 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         detail,
         open && tr('Open for {count} min', {count: minutes}),
         unsent && tr('{count} not sent to the kitchen', {count: unsent}),
+        billPrinted && t('Bill printed'),
+        lateBy && tr('Late {count} min', {count: lateBy}),
+        waiter && tr('Waiter: {name}', {name: waiter.name}),
       ]
         .filter(Boolean)
         .join(', '),
-      labels: {minutes: tr('{count} min', {count: minutes}), unsent: t('Not sent to the kitchen')},
+      labels: {
+        minutes: tr('{count} min', {count: minutes}),
+        unsent: t('Not sent to the kitchen'),
+        billPrinted: t('Bill printed'),
+        late: lateBy ? tr('Late {count} min', {count: lateBy}) : '',
+        waiter: waiter ? tr('Waiter: {name}', {name: waiter.name}) : '',
+      },
     }
   }
 
@@ -2090,6 +2136,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         {status: 'free', text: tr('Free: {count}', {count: count('free')})},
         {status: 'occupied', text: tr('Occupied: {count}', {count: count('occupied')})},
         {status: 'reserved', text: tr('Reserved: {count}', {count: count('reserved')})},
+        ...(count('cleaning') ? [{status: 'cleaning', text: tr('Needs cleaning: {count}', {count: count('cleaning')})}] : []),
       ],
       tiles,
       labels: {
@@ -2100,6 +2147,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         step1: t('30 min or more'),
         step2: t('60 min or more'),
         unsent: t('Not sent to the kitchen'),
+        billPrinted: t('Bill printed'),
+        bookedLater: t('Booked for later'),
       },
       action,
       notice,
@@ -2484,7 +2533,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           ${
             returning
               ? `<button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-return" data-fk="cancel-return">${icon('i-x', 14)}${esc(t('Cancel return'))}</button>`
-              : `<div class="grid grid-cols-2 gap-2">
+              : `${
+                  current.type === 'dine-in' && current.table
+                    ? `<button type="button" class="lbtn out justify-center ${TOUCH}" data-action="print-bill" data-fk="print-bill"${empty ? ' disabled' : ''}>${icon('i-print', 14)}${esc(t('Print bill'))}</button>`
+                    : ''
+                }<div class="grid grid-cols-2 gap-2">
                   <button type="button" class="lbtn out justify-center ${TOUCH}" data-action="hold" data-fk="hold"${empty ? ' disabled' : ''}>${icon('i-clock', 14)}${esc(t('Hold'))}</button>
                   <button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-order" data-fk="cancel-order"${empty ? ' disabled' : ''}>${icon('i-x', 14)}${esc(t('Cancel order'))}</button>
                 </div>`
@@ -3181,6 +3234,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return render({focus: startFocus()})
     }
     else if (action === 'print') return toast({tone: 'info', title: 'Receipt sent to the printer'})
+    else if (action === 'print-bill') return printBill()
     else return
     const typedNext = !touchActive() && (action === 'take' || action === 'quick')
     render(typedNext && state.screen === 'payment' ? {focus: paymentFocus()} : {})

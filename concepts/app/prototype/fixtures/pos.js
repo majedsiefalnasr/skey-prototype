@@ -114,21 +114,29 @@ export const POS_FLOORS = [
   {id: 'out', label: 'Out area'},
 ]
 
+/* Today's bookings are placed relative to the moment the prototype loads, so
+   the tables always show one booking close to its time, one later and one
+   past it. `HH:MM` on the 24-hour clock. */
+const clockIn = minutes => {
+  const date = new Date(Date.now() + minutes * 60000)
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
 export const POS_TABLE_PLAN = [
   {id: 'A1', floor: 'first', col: 1, row: 1, w: 2, h: 1, seats: 4},
   {id: 'A2', floor: 'first', col: 4, row: 1, w: 1, h: 1, seats: 2},
   {id: 'A3', floor: 'first', col: 5, row: 1, w: 2, h: 1, seats: 4},
-  {id: 'A4', floor: 'first', col: 7, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'A4', floor: 'first', col: 7, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Nour Ali', time: clockIn(-20), guests: '2', phone: '', note: ''}},
   {id: 'A5', floor: 'first', col: 1, row: 2, w: 1, h: 1, seats: 2},
   {id: 'A6', floor: 'first', col: 2, row: 2, w: 2, h: 1, seats: 4},
   {id: 'A7', floor: 'first', col: 4, row: 2, w: 2, h: 1, seats: 4},
   {id: 'A8', floor: 'first', col: 6, row: 2, w: 1, h: 1, seats: 2},
-  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reservation: {name: 'Heba Mostafa', time: '20:30', guests: '6', phone: '0100 234 5678', note: 'Birthday, a cake at 21:00'}},
-  {id: 'A10', floor: 'first', col: 1, row: 3, w: 2, h: 1, seats: 4},
+  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reservation: {name: 'Heba Mostafa', time: clockIn(30), guests: '6', phone: '0100 234 5678', note: 'Birthday, a cake at 21:00'}},
+  {id: 'A10', floor: 'first', col: 1, row: 3, w: 2, h: 1, seats: 4, needsCleaning: true},
   {id: 'A11', floor: 'first', col: 3, row: 3, w: 1, h: 2, seats: 6},
   {id: 'A12', floor: 'first', col: 4, row: 3, w: 2, h: 1, seats: 4},
   {id: 'B1', floor: 'second', col: 1, row: 1, w: 2, h: 1, seats: 4},
-  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Karim Adel', time: '21:00', guests: '4', phone: '', note: ''}},
+  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Karim Adel', time: clockIn(120), guests: '4', phone: '', note: ''}},
   {id: 'B3', floor: 'second', col: 5, row: 1, w: 2, h: 1, seats: 4},
   {id: 'B4', floor: 'second', col: 1, row: 2, w: 1, h: 2, seats: 6},
   {id: 'B5', floor: 'second', col: 3, row: 2, w: 2, h: 1, seats: 4},
@@ -141,8 +149,8 @@ export const POS_TABLE_PLAN = [
 
 /* Orders that are already open when the prototype starts, for the main hall. */
 export const POS_SEED_ORDERS = [
-  {number: 1041, pointId: 'main-hall', type: 'dine-in', table: 'A3', guests: '4', customer: 'Walk-in customer', status: 'open', minutesAgo: 35, lines: [{itemId: 'kofta', size: 'regular', addons: ['rice'], qty: 2}, {itemId: 'lemon-mint', size: 'large', addons: [], qty: 2}]},
-  {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
+  {number: 1041, pointId: 'main-hall', type: 'dine-in', table: 'A3', guests: '4', waiter: 'Omar Hassan', customer: 'Walk-in customer', status: 'open', minutesAgo: 35, lines: [{itemId: 'kofta', size: 'regular', addons: ['rice'], qty: 2}, {itemId: 'lemon-mint', size: 'large', addons: [], qty: 2}]},
+  {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', waiter: 'Mona Adel', billPrinted: true, customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
   {number: 1043, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Ahmed Samir', status: 'hold', minutesAgo: 8, lines: [{itemId: 'koshari', size: 'regular', addons: ['crispy-onion'], qty: 1}, {itemId: 'water', size: '', addons: [], qty: 1}]},
   {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, cancelReason: 'changed-mind', lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
   /* Paid orders of the clothing store, to return or exchange: by cash, by

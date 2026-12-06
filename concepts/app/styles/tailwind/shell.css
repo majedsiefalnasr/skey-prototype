@@ -1840,6 +1840,78 @@
       font-size: var(--text-caption);
     }
   }
+  /* A table that was paid for waits for cleaning: a dashed edge, not a colour. */
+  .pos-table.cleaning .pos-table-body {
+    outline: 2px dashed var(--ds-border-bold);
+    outline-offset: -2px;
+  }
+  /* The waiter who owns the order, as initials. */
+  .pos-table-waiter {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--ds-space-300);
+    block-size: var(--ds-space-300);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-full);
+    background: var(--surface);
+    color: var(--ds-text);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    line-height: 1;
+  }
+  /* On the plan it sits in the corner so it never takes room from the text. */
+  .pos-table-row {
+    position: relative;
+  }
+  .pos-table-row > .pos-table-waiter {
+    position: absolute;
+    inset-block-start: var(--ds-space-050);
+    inset-inline-end: var(--ds-space-050);
+  }
+  @media (width < theme(--breakpoint-sm)) {
+    .pos-table-row > .pos-table-waiter {
+      display: none;
+    }
+  }
+  .pos-table-cal {
+    display: none;
+  }
+  /* A table too narrow for its text beside the chip puts the text under it and
+     keeps the guests, the timer and the late mark; the order, the booking's
+     name and the booking note stay in the table's name for a screen reader. */
+  .pos-table {
+    container-type: inline-size;
+  }
+  @container (max-width: 5rem) {
+    .pos-table-chip {
+      min-inline-size: 0;
+      padding-inline: var(--ds-space-025);
+      font-size: var(--text-caption);
+    }
+  }
+  @container (max-width: 14rem) {
+    .pos-table-row {
+      flex-direction: column;
+      gap: var(--ds-space-050);
+    }
+    .pos-table-row {
+      padding-block: 0;
+    }
+    .pos-table-row > .pos-table-text {
+      align-items: center;
+    }
+    .pos-table-extra,
+    .pos-table-band {
+      display: none;
+    }
+    .pos-table-cal {
+      display: inline-flex;
+    }
+    .pos-table-row > .pos-table-waiter {
+      display: none;
+    }
+  }
   /* Items on the order not sent to the kitchen yet: a count on the chip. */
   .pos-table-dot {
     position: absolute;
@@ -1916,6 +1988,7 @@
     .pos-table-body,
     .pos-table-chip,
     .pos-table-dot,
+    .pos-table-waiter,
     .pos-table-mini-top {
       border: 1px solid CanvasText;
     }

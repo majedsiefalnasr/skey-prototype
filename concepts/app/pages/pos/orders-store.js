@@ -32,6 +32,7 @@ function seededOrder(seed) {
     customer: seed.customer,
     table: seed.table || '',
     guests: seed.guests || '1',
+    waiter: seed.waiter || POS_CURRENT_CASHIER,
     status: seed.status,
     lines,
     sentAt: lines.some(line => line.sent > 0) ? time : null,
@@ -39,6 +40,8 @@ function seededOrder(seed) {
     sale: null,
     canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
   }
+  // The bill is printed for this total: any change to the order makes it stale.
+  if (seed.billPrinted) created.billPrintedTotal = orderTotals(lines, {discount: created.discount, vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business]}).total
   if (seed.payments) {
     const payments = seed.payments.map(payment => ({tendered: payment.amount, change: 0, ...payment}))
     created.sale = {
@@ -125,6 +128,7 @@ export function createOrder({pointId, type, table = '', guests = '2'}) {
     customer,
     table,
     guests,
+    waiter: POS_CURRENT_CASHIER,
     status: 'open',
     lines: [],
     discount: {type: 'percent', value: 0},
