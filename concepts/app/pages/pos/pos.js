@@ -2498,9 +2498,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const totals = totalsOf(current)
     const returning = Boolean(current.returnOf)
     const empty = !current.lines.length && !current.returned?.length
-    const keyboardHints = touchActive()
+    // The keys live inside the search field: F2 finds, and Enter adds the first
+    // match once there is something to match. Touch shows neither.
+    const KEY = 'flex-none rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption text-muted'
+    const searchKeys = touchActive()
       ? ''
-      : `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted"><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">F2</kbd> ${esc(t(retail() ? 'Find a product or scan a barcode' : 'Find an item'))}</span><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">Enter</kbd> ${esc(t('Add the first match'))}</span><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">F12</kbd> ${esc(t('Pay'))}</span></p>`
+      : `<kbd class="${KEY}" title="${esc(t(retail() ? 'Find a product or scan a barcode' : 'Find an item'))}">F2</kbd><kbd class="${KEY}" id="pos-item-add-hint" title="${esc(t('Add the first match'))}"${state.query ? '' : ' hidden'}>Enter</kbd>`
     const emptyBody = retail()
       ? touchActive()
         ? 'Tap a product or scan its barcode.'
@@ -2514,7 +2517,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return `<div class="grid flex-1 items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] md:items-stretch xl:grid-cols-[minmax(0,1fr)_400px] fit:min-h-0 fit:grid-rows-[minmax(0,1fr)]">
       <section class="${PANEL} flex min-w-0 flex-col gap-3 p-3 fit:min-h-0" aria-labelledby="pos-menu-title">
         <h2 class="sr-only" id="pos-menu-title">${esc(t(retail() ? 'Products' : 'Menu'))}</h2>
-        <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p>${keyboardHints}</div>
+        <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query, shortcut: touchActive() ? '' : 'F2', trailing: searchKeys})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p></div>
         <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1">
           <nav class="scroll-fade-x -m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-fade data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
           <div class="min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
@@ -2529,7 +2532,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         <div class="grid gap-3 rounded-b-lg border-t border-line bg-surface p-3 md:sticky md:bottom-0">
           ${sendMarkup(current)}
           ${totalsMarkup(totals, {vatIncluded: vatIncludedFor(current)})}
-          <div class="grid max-md:hidden"><button type="button" class="lbtn pri lg w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button></div>
+          <div class="grid max-md:hidden"><button type="button" class="lbtn pri lg w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${touchActive() ? '' : ' aria-keyshortcuts="F12"'}${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button></div>
           ${
             returning
               ? `<button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-return" data-fk="cancel-return">${icon('i-x', 14)}${esc(t('Cancel return'))}</button>`
@@ -3397,6 +3400,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     if (event.target.id !== 'pos-item-search') return
     state.query = event.target.value
+    root.querySelector('#pos-item-add-hint')?.toggleAttribute('hidden', !state.query)
     if (state.scanError) {
       state.scanError = ''
       setFieldError(root, 'pos-item-search', '')

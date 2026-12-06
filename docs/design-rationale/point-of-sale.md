@@ -115,7 +115,7 @@ The Point of Sale and the Reservations screen share one in-memory table plan (`g
 | Unlock PIN on the lock screen and when setting it | PIN boxes with a keypad | PIN boxes |
 | Shortcut hints | Hidden | Shown |
 
-- Keyboard: F2 focuses item search, Enter adds the first match, F12 pays. In payment, digits, `.`, Backspace, Enter, F12 and Escape work without touching the screen.
+- Keyboard: F2 focuses item search, Enter adds the first match, F12 pays. The keys are shown inside their controls, not in a row of hints: F2 at the end of the search field, an Enter chip beside it once the field has text, and F12 on Pay. Touch shows none of them. The search field and Pay carry `aria-keyshortcuts`. In payment, digits, `.`, Backspace, Enter, F12 and Escape work without touching the screen.
 - Barcode: at a retail point, Enter on a search of 8 digits or more reads it as a barcode, which is how a USB scanner types. A known code adds that exact colour and size without the dialog. An unknown code, or one with no stock left, is explained under the search as a field error (announced as an alert); the next scan or the next keystroke clears it. Either way the search clears and keeps focus, ready for the next scan.
 - Scan errors are not flags: an ADS error flag never closes by itself, so on a narrow screen a few missed scans would stack over Pay and Complete sale.
 - The keypad keeps 1-2-3 left to right in RTL, like a physical keypad.
