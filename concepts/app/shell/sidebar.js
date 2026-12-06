@@ -139,6 +139,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       'People Data': 'people',
       'Point of Sale': 'pos',
       'Chef display': 'kitchen',
+      'Customer display': 'customer-display',
       'Reservations': 'reservations',
       'POS Sales Clearance': 'pos-clearance',
       'Cash payment for returns': 'pos-return-payments',

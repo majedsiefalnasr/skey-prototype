@@ -37,6 +37,7 @@ import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
 import {getShifts} from './pages/pos/shift-store.js'
 import {createKitchen} from './pages/pos/kitchen.js'
+import {createCustomerDisplay} from './pages/pos/customer-display.js'
 import {createReservations} from './pages/pos/reservations.js'
 import {createClearance} from './pages/pos/clearance.js'
 import {createReturnPayments} from './pages/pos/return-payments.js'
@@ -204,6 +205,7 @@ const NAV_ITEM_LABEL_BY_ID = {
   email: 'Internal Mail',
   pos: 'Point of Sale',
   kitchen: 'Chef display',
+  'customer-display': 'Customer display',
   reservations: 'Reservations',
   'pos-clearance': 'POS Sales Clearance',
   'pos-return-payments': 'Cash payment for returns',
@@ -222,6 +224,7 @@ const NAV_GROUP_LABEL_BY_ID = {
   email: 'Help Screens',
   pos: 'POS System Management',
   kitchen: 'POS System Management',
+  'customer-display': 'POS System Management',
   reservations: 'POS System Management',
   'pos-clearance': 'POS System Management',
   'pos-return-payments': 'POS System Management',
@@ -847,6 +850,7 @@ const forYou = createForYou({t})
 
 /* "Not in this prototype": what a nav row, quick-list entry or search
    result without a screen opens. */
+const customerDisplay = createCustomerDisplay({t, locale})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
 const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
@@ -1095,6 +1099,7 @@ const pageRegistry = new Map([
   ['placeholder', placeholder],
   ['pos', pos],
   ['kitchen', kitchen],
+  ['customer-display', customerDisplay],
   ['reservations', reservations],
   ['pos-clearance', clearance],
   ['pos-return-payments', returnPayments],
@@ -1415,7 +1420,7 @@ const currentPlan = () => {
 // Screens that lock themselves when idle. Displays that people only watch
 // never do.
 const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-return-payments', 'pos-settings'])
-const IDLE_EXEMPT_VIEWS = new Set(['kitchen'])
+const IDLE_EXEMPT_VIEWS = new Set(['kitchen', 'customer-display'])
 const lock = createLock({
   t,
   locale,
