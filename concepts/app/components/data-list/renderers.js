@@ -173,6 +173,8 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
         : ''
       return `<span class="badge ${row.status === 'due' ? 'warn' : 'ok'}">${encodeHtml(String(value))}</span>${pay}`
     }
+    // A return's receipt button sits in its own column in the list (pages/pos/pos-return.js).
+    if (context === 'posReturns' && column.key === 'print') return row.printHtml
     if (SYSTEM_VALUE_COLUMNS[context]?.includes(column.key)) return encodeHtml(t(String(value ?? '')))
     return encodeHtml(String(value ?? ''))
   }

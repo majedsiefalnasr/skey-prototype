@@ -144,6 +144,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       'Customer display': 'customer-display',
       'Reservations': 'reservations',
       'POS Sales Clearance': 'pos-clearance',
+      'POS Return': 'pos-return',
       'Cash payment for returns': 'pos-return-payments',
       'POS Settings': 'pos-settings',
       ...ACCOUNT_VIEW_BY_LABEL,

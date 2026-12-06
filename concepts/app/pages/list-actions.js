@@ -126,6 +126,12 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
+    // A POS return is read only: its receipt prints from its card or row (pages/pos/pos-return.js).
+    posReturns: () => ({
+      openRecord: () => false,
+      newRecord: () => {},
+      run: () => false,
+    }),
     // A deferred refund is paid from its card or row (pages/pos).
     posRefunds: () => ({
       openRecord: key => {

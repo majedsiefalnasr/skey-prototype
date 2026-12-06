@@ -5,6 +5,7 @@ import {
   POS_ITEMS,
   POS_RETAIL_ITEMS,
   POS_SEED_ORDERS,
+  POS_SEED_RETURNS,
   POS_CUSTOMERS,
   POS_TABLE_PLAN,
   POS_VAT_RATE,
@@ -45,6 +46,12 @@ function seededOrder(seed) {
     const {outMinutesAgo, ...delivery} = seed.delivery
     created.delivery = {driverId: '', stage: '', reason: '', note: '', ...delivery, ...(outMinutesAgo ? {outAt: Date.now() - outMinutesAgo * 60000} : {})}
   }
+  // A return keeps the lines it gave back and the refund for each, as pos.js records them.
+  if (seed.returnOf) {
+    created.returnOf = seed.returnOf
+    created.returned = seed.returned.map(line => ({...line}))
+    created.returnReason = {...seed.returnReason}
+  }
   // The bill is printed for this total: any change to the order makes it stale.
   if (seed.billPrinted) created.billPrintedTotal = orderTotals(lines, {discount: created.discount, vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business]}).total
   if (seed.payments) {
@@ -79,7 +86,7 @@ function lineKey(line) {
 }
 
 // Initialize with seed data
-let orders = POS_SEED_ORDERS.map(seededOrder)
+let orders = [...POS_SEED_ORDERS, ...POS_SEED_RETURNS].map(seededOrder)
 let nextNumber = Math.max(...orders.map(o => o.number)) + 1
 const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
 

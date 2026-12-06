@@ -642,6 +642,31 @@ export const DATA_LIST_CONFIG = {
       {key: 'area', label: 'Area', icon: 'i-location', type: 'text'},
     ],
   },
+  // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js
+  // before each render, with labels already translated, like posRefunds.
+  posReturns: {
+    label: 'returns',
+    singular: 'return',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Return'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'amount', label: 'Refund'},
+      {key: 'original', label: 'Original order'},
+      {key: 'reason', label: 'Reason'},
+      {key: 'returned', label: 'Returned on'},
+      {key: 'point', label: 'POS point'},
+      {key: 'print', label: 'Receipt'},
+    ],
+    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filterFields: [
+      {key: 'number', label: 'Return', icon: 'i-doc', type: 'text'},
+      {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
+    ],
+  },
   // Refunds paid after the return. Rows are set by pages/pos before each
   // render, with labels already translated, like `pos`.
   posRefunds: {

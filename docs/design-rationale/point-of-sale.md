@@ -216,7 +216,7 @@ A POS role switch in the prototype controls changes the navigation and For You, 
 - POS System Management: For You, Point of Sale, POS Invoice, POS Return, Cash payment for returns, POS Sales Clearance, Document Sync (Issue Documents, Sync Logs), Restaurant operations (Follow delivery orders, Chef display, Waiter display, Customer display) and POS settings.
 - Kitchen Display became the Chef display. Reservations, the Chef display, the Waiter display and the Customer display sit under Restaurant operations (built); Follow delivery orders is built too.
 - Chef, waiter and customer displays fill the screen and never lock by themselves. The customer display is view only and shows no personal data.
-- POS Invoice and POS Return are read-only lists with details and reprint.
+- POS Return is a read-only list of the returns made at the POS points, each with a Print return button. Built with a browser print of a simple receipt; the final receipt design comes later. POS Invoice is still to build as a read-only list with details and reprint.
 - Cash Receipt and Cash Payment Pos wait for a later phase.
 - POS settings follows the Profile settings pattern, holds the Point of Sale settings of this device and stays separate from the administrator's point settings.
 

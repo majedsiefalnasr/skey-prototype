@@ -171,6 +171,9 @@ export const POS_SEED_ORDERS = [
   {number: 1036, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', minutesAgo: 120, lines: [{itemId: 'polo-shirt', color: 'navy', size: 'M', qty: 1}, {itemId: 'chino-trousers', color: 'beige', size: '32', qty: 1}], payments: [{method: 'card', amount: 700}, {method: 'cash', amount: 500}]},
   {number: 1033, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'paid', daysAgo: 1, minutesAgo: 0, discount: {type: 'percent', value: 10}, lines: [{itemId: 'slim-jeans', color: 'denim', size: '32', qty: 1}, {itemId: 'cotton-socks', qty: 1}], payments: [{method: 'card', amount: 909}]},
   {number: 1031, pointId: 'clothing-store', type: 'in-store', customer: 'Heba Mostafa', status: 'paid', daysAgo: 3, minutesAgo: 0, lines: [{itemId: 'oxford-shirt', color: 'white', size: 'M', qty: 1}, {itemId: 'basic-tee', color: 'black', size: 'L', qty: 2}], payments: [{method: 'cash', amount: 1150, tendered: 1200, change: 50}]},
+  // The sales that the sample returns below were made from.
+  {number: 1003, pointId: 'clothing-store', type: 'in-store', customer: 'Ahmed Samir', status: 'paid', daysAgo: 3, minutesAgo: 0, lines: [{itemId: 'basic-tee', color: 'black', size: 'M', qty: 1}], payments: [{method: 'card', amount: 250}]},
+  {number: 1006, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'paid', daysAgo: 1, minutesAgo: 0, lines: [{itemId: 'slim-jeans', color: 'denim', size: '32', qty: 1}], payments: [{method: 'card', amount: 890}]},
   {number: 1020, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', daysAgo: 20, minutesAgo: 0, lines: [{itemId: 'linen-shirt', color: 'beige', size: 'M', qty: 1}], payments: [{method: 'cash', amount: 720}]},
 ]
 
@@ -241,6 +244,13 @@ export const POS_DEFER_REASONS = [
 
 // A credit receipt from an earlier return, partly spent.
 export const POS_SEED_CREDIT_RECEIPTS = [{code: '290000000001', amount: 500, balance: 300, number: null}]
+
+// Sample returns. Their numbers and refunds match the two deferred refunds below,
+// so POS Return and Cash payment for returns name the same returns.
+export const POS_SEED_RETURNS = [
+  {number: 1011, returnOf: 1003, pointId: 'clothing-store', type: 'in-store', customer: 'Ahmed Samir', status: 'return', daysAgo: 3, minutesAgo: 95, waiter: 'Salma Nabil', lines: [], returned: [{key: 'basic-tee|black|M||', itemId: 'basic-tee', color: 'black', size: 'M', addons: [], note: '', qty: 1, refund: 220, restock: true}], returnReason: {reason: 'changed-mind', note: ''}},
+  {number: 1014, returnOf: 1006, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'return', daysAgo: 1, minutesAgo: 210, waiter: 'Salma Nabil', lines: [], returned: [{key: 'slim-jeans|denim|32||', itemId: 'slim-jeans', color: 'denim', size: '32', addons: [], note: '', qty: 1, refund: 450, restock: true}], returnReason: {reason: 'wrong-size', note: ''}},
+]
 
 // Refunds that were not paid at the return: one still to pay, one paid.
 export const POS_SEED_DEFERRED_REFUNDS = [
