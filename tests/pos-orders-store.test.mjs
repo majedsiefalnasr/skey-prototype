@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lineShares} from '../concepts/app/pages/pos/order-math.js';
-import {cancelOrder, getOrderByNumber, getOrders, lineKey, serveLine, setLineKitchenStatus} from '../concepts/app/pages/pos/orders-store.js';
+import {assignDriver, cancelOrder, deliveryStage, getDeliveryOrders, getOrderByNumber, getOrders, leftKitchen, lineKey, markDelivered, markNotDelivered, sendAgain, sendOut, serveLine, setLineKitchenStatus} from '../concepts/app/pages/pos/orders-store.js';
 import {POS_CURRENT_CASHIER} from '../concepts/app/prototype/fixtures/pos.js';
 
 globalThis.document ??= {dispatchEvent: () => true};
@@ -50,4 +50,35 @@ test('an item cooked again, or a ready item sent with more units, is not served 
   setLineKitchenStatus(1041, key, 'pending');
   assert.equal(order.lines[0].served, undefined);
   assert.equal(order.lines[0].readyAt, undefined);
+});
+
+test('a delivery order is Preparing until every item is ready, then Ready', () => {
+  assert.equal(deliveryStage(getOrderByNumber(1051)), 'preparing');
+  assert.equal(deliveryStage(getOrderByNumber(1053)), 'ready');
+  assert.ok(getDeliveryOrders().every(order => order.type === 'delivery'));
+});
+
+test('only a ready delivery order with a driver goes out', () => {
+  assert.equal(sendOut(1051), false, 'still preparing');
+  assert.equal(assignDriver(1051, 'hassan'), true);
+  assert.equal(sendOut(1051), false, 'a driver does not make it ready');
+  assert.equal(sendOut(1053), false, 'ready, but no driver yet');
+  assignDriver(1053, 'youssef');
+  assert.equal(sendOut(1053), true);
+  assert.equal(deliveryStage(getOrderByNumber(1053)), 'out');
+  assert.ok(leftKitchen(getOrderByNumber(1053)));
+  assert.equal(assignDriver(1053, 'hassan'), false, 'the driver cannot change once it is out');
+});
+
+test('an order out is delivered, or not delivered and sent again', () => {
+  assert.equal(markDelivered(1054), false, 'ready, not out');
+  assert.equal(markDelivered(1055), true);
+  assert.equal(deliveryStage(getOrderByNumber(1055)), 'delivered');
+  assert.equal(markNotDelivered(1056, 'no-answer'), true);
+  assert.equal(deliveryStage(getOrderByNumber(1056)), 'failed');
+  assert.equal(sendAgain(1055), false, 'a delivered order cannot be sent again');
+  assert.equal(sendAgain(1056), true);
+  const again = getOrderByNumber(1056);
+  assert.equal(deliveryStage(again), 'ready');
+  assert.equal(again.delivery.driverId, '');
 });

@@ -6,6 +6,7 @@ import {renderCustomerAvatar} from './customers/images.js'
 import {notificationActionButtons} from '../components/notifications/actions.js'
 import {renderPosPointCard} from './pos/point-card.js'
 import {renderPosOrderCard} from './pos/order-card.js'
+import {renderDeliveryOrderCard} from './pos/delivery-card.js'
 import {renderPosRefundCard} from './pos/refund-card.js'
 
 export const DATA_RECORD_CARD_CLASS =
@@ -232,6 +233,8 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
       })
     // The Chef display builds its own cards: their buttons advance the order (pages/pos/kitchen.js).
     if (context === 'kitchen') return row.cardHtml
+    if (context === 'deliveryOrders')
+      return renderDeliveryOrderCard(row, {dataListIcon, cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posRefunds')
       return renderPosRefundCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     return renderInvoiceSnapshotCard(row, config, listState)

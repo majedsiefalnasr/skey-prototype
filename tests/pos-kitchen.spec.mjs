@@ -54,7 +54,9 @@ test('every icon is drawn, and the page names itself in English', async ({page})
   await page.locator('.kitchen-view [data-action="sound"]').click()
   expect(await missingIcons(page)).toEqual([])
   await chooseStatus(page, 'ready')
-  await expect(page.locator('.kitchen-view article')).toHaveCount(0)
+  // Only the sample delivery order waiting for a driver (1053, unpaid) is ready; no dine-in order is.
+  await expect(page.locator('.kitchen-view article')).toHaveCount(1)
+  await expect(card(page, 1041)).toHaveCount(0)
   expect(await missingIcons(page)).toEqual([])
 })
 

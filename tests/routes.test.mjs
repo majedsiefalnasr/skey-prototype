@@ -86,7 +86,7 @@ test('routes: help-screens collaboration paths', () => {
 })
 
 test('routes: format round-trips parse for every routed path', () => {
-  assert.equal(ROUTE_PATHS.length, 60)
+  assert.equal(ROUTE_PATHS.length, 61)
   for (const route of ROUTE_PATHS) {
     const parsed = parse(route)
     assert.notEqual(parsed, null, `${route} must parse`)

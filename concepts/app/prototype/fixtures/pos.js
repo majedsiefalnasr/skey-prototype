@@ -153,6 +153,18 @@ export const POS_SEED_ORDERS = [
   {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', waiter: 'Mona Adel', billPrinted: true, customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
   {number: 1043, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Ahmed Samir', status: 'hold', minutesAgo: 8, lines: [{itemId: 'koshari', size: 'regular', addons: ['crispy-onion'], qty: 1}, {itemId: 'water', size: '', addons: [], qty: 1}]},
   {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, cancelReason: 'changed-mind', lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
+  /* Delivery orders at the delivery desk, one in each stage. `delivery` holds
+     what the Chef display cannot say: where to, and for the stages after the
+     kitchen, which driver and since when. Cash on delivery orders are still
+     open; prepaid ones are paid by card. */
+  {number: 1051, pointId: 'delivery-desk', type: 'delivery', customer: 'Ahmed Samir', status: 'open', minutesAgo: 10, delivery: {area: 'Heliopolis', address: '12 El Nozha Street'}, lines: [{itemId: 'koshari', qty: 2, kitchenStatus: 'preparing'}, {itemId: 'tea', qty: 1}]},
+  {number: 1052, pointId: 'delivery-desk', type: 'delivery', customer: 'Nour El-Din', status: 'paid', minutesAgo: 14, delivery: {area: 'Nasr City', address: '5 Abbas El Akkad Street'}, lines: [{itemId: 'koshari', qty: 1, kitchenStatus: 'preparing'}, {itemId: 'water', qty: 1}], payments: [{method: 'card', amount: 85.5}]},
+  {number: 1053, pointId: 'delivery-desk', type: 'delivery', customer: 'Heba Mostafa', status: 'open', minutesAgo: 25, delivery: {area: 'Maadi', address: '9 Road 233'}, lines: [{itemId: 'shakshuka', qty: 2, kitchenStatus: 'ready'}, {itemId: 'tea', qty: 2, kitchenStatus: 'ready'}]},
+  {number: 1054, pointId: 'delivery-desk', type: 'delivery', customer: 'Ahmed Samir', status: 'paid', minutesAgo: 55, delivery: {area: 'Heliopolis', address: '12 El Nozha Street'}, lines: [{itemId: 'kofta', qty: 1, kitchenStatus: 'ready'}, {itemId: 'tea', qty: 1, kitchenStatus: 'ready'}], payments: [{method: 'card', amount: 233.7}]},
+  {number: 1055, pointId: 'delivery-desk', type: 'delivery', customer: 'Heba Mostafa', status: 'open', minutesAgo: 40, delivery: {area: 'New Cairo', address: '21 South Teseen Street', driverId: 'hassan', stage: 'out', outMinutesAgo: 15}, lines: [{itemId: 'koshari', qty: 1, kitchenStatus: 'ready'}, {itemId: 'water', qty: 2, kitchenStatus: 'ready'}]},
+  {number: 1056, pointId: 'delivery-desk', type: 'delivery', customer: 'Nour El-Din', status: 'paid', minutesAgo: 70, delivery: {area: 'Zamalek', address: '3 Brazil Street', driverId: 'mahmoud', stage: 'out', outMinutesAgo: 50}, lines: [{itemId: 'shakshuka', qty: 1, kitchenStatus: 'ready'}, {itemId: 'tea', qty: 2, kitchenStatus: 'ready'}], payments: [{method: 'card', amount: 108.3}]},
+  {number: 1057, pointId: 'delivery-desk', type: 'delivery', customer: 'Ahmed Samir', status: 'open', minutesAgo: 95, delivery: {area: 'Heliopolis', address: '12 El Nozha Street', driverId: 'youssef', stage: 'delivered', outMinutesAgo: 60}, lines: [{itemId: 'koshari', qty: 2, kitchenStatus: 'ready'}]},
+  {number: 1058, pointId: 'delivery-desk', type: 'delivery', customer: 'Heba Mostafa', status: 'open', minutesAgo: 80, delivery: {area: 'Dokki', address: '14 Tahrir Street', driverId: 'hassan', stage: 'failed', reason: 'no-answer', outMinutesAgo: 45}, lines: [{itemId: 'shakshuka', qty: 1, kitchenStatus: 'ready'}]},
   /* Paid orders of the clothing store, to return or exchange: by cash, by
      card with an order discount, split over card and cash, and one paid
      too long ago to return. Their items already left the stock counts. */
@@ -161,6 +173,25 @@ export const POS_SEED_ORDERS = [
   {number: 1031, pointId: 'clothing-store', type: 'in-store', customer: 'Heba Mostafa', status: 'paid', daysAgo: 3, minutesAgo: 0, lines: [{itemId: 'oxford-shirt', color: 'white', size: 'M', qty: 1}, {itemId: 'basic-tee', color: 'black', size: 'L', qty: 2}], payments: [{method: 'cash', amount: 1150, tendered: 1200, change: 50}]},
   {number: 1020, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', daysAgo: 20, minutesAgo: 0, lines: [{itemId: 'linen-shirt', color: 'beige', size: 'M', qty: 1}], payments: [{method: 'cash', amount: 720}]},
 ]
+
+// The drivers of the delivery desk. Their list will be kept in the POS
+// settings; until that screen exists these are sample drivers.
+export const POS_DRIVERS = [
+  {id: 'hassan', name: 'Hassan Ali'},
+  {id: 'mahmoud', name: 'Mahmoud Saad'},
+  {id: 'youssef', name: 'Youssef Nabil'},
+]
+
+// Why a delivery failed. "Other" asks for a note.
+export const POS_DELIVERY_FAILURES = [
+  {id: 'no-answer', label: 'No answer'},
+  {id: 'wrong-address', label: 'Wrong address'},
+  {id: 'refused', label: 'Customer refused'},
+  {id: 'other', label: 'Other'},
+]
+
+// A delivery order not handed to a driver or delivered this many minutes after it was taken is late.
+export const POS_DELIVERY_LATE_MINUTES = 45
 
 // Why an order was cancelled. "Other" asks for a note.
 export const POS_CANCEL_REASONS = [

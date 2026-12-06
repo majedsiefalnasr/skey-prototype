@@ -159,6 +159,14 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
     }
     if (context === 'kitchen' && column.key === 'action') return row.actionHtml
+    // Delivery rows carry the stage badge tone and the order's next step (pages/pos/delivery-orders.js).
+    if (context === 'deliveryOrders' && column.key === 'statusLabel') return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
+    if (context === 'deliveryOrders' && column.key === 'ageLabel') {
+      const late = row.late ? ` <span class="badge warn">${encodeHtml(t('Late'))}</span>` : ''
+      return `${encodeHtml(String(value))}${late}`
+    }
+    if (context === 'deliveryOrders' && column.key === 'action')
+      return `<div class="flex flex-wrap items-center gap-2 [&_.lbtn]:w-auto [&_.rec-field]:min-w-36">${row.footerHtml}</div>`
     if (context === 'posRefunds' && column.key === 'statusLabel') {
       const pay = row.status === 'due'
         ? ` <button type="button" class="lbtn out ms-2 touch:min-h-11" data-list-open-record="${encodeHtml(row.id)}" data-pos-pay-refund aria-label="${encodeHtml(`${row.payLabel}, ${row.number}`)}"${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`

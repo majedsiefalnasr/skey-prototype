@@ -15,6 +15,7 @@ import {
   setLineKitchenStatus,
   acknowledgeCancel,
   onOrdersChange,
+  leftKitchen,
   lineKey as storeLineKey,
 } from './orders-store.js'
 import {
@@ -123,14 +124,14 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
 
   // Orders with items sent to the kitchen. Dine in is paid after the meal, so a
   // paid dine-in order leaves. Takeaway and delivery are paid before cooking,
-  // so they stay until every sent item is ready. A cancelled order stays as a
+  // so they stay until every sent item is ready, or until a delivery goes out. A cancelled order stays as a
   // notice until the kitchen acknowledges it. A station sees only its own
   // lines and cancelled items, and the orders that have some.
   function kitchenOrders(station = state.station) {
     return getOrders()
       .filter(entry => {
         const point = pointById(entry.pointId)
-        if (!point || point.business !== 'restaurant') return false
+        if (!point || point.business !== 'restaurant' || leftKitchen(entry)) return false
         const sent = entry.lines.filter(line => line.sent > 0 && atStation(line.itemId, station))
         const voided = (entry.voids || []).filter(entryVoid => atStation(entryVoid.itemId, station))
         if (entry.status === 'canceled') return !entry.kitchenAck && (voided.length > 0 || sent.some(line => line.kitchenStatus !== 'ready'))

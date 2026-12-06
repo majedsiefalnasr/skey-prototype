@@ -3,7 +3,7 @@
 // content area, never locks by itself, and shows no names, items or amounts.
 import {POS_POINTS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
-import {getOrders, onOrdersChange} from './orders-store.js'
+import {getOrders, leftKitchen, onOrdersChange} from './orders-store.js'
 
 const ROOT_CLASS = 'customer-display-view flex min-h-0 flex-1 flex-col gap-4 pb-4'
 const COLUMNS = [
@@ -18,7 +18,7 @@ export function customerDisplayGroups(orders = getOrders()) {
   const groups = {preparing: [], ready: []}
   for (const order of orders) {
     const point = POS_POINTS.find(entry => entry.id === order.pointId)
-    if (point?.business !== 'restaurant') continue
+    if (point?.business !== 'restaurant' || leftKitchen(order)) continue
     const sent = order.lines.filter(line => line.sent > 0)
     if (!sent.length) continue
     const open = ['open', 'hold'].includes(order.status)

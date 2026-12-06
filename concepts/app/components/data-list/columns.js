@@ -16,6 +16,7 @@
 // `customerConfig` (configuration only, per the brief — full customer page
 // extraction is Task 7).
 
+import {POS_DRIVERS} from '../../prototype/fixtures/pos.js'
 import {LIST_ROWS} from '../../prototype/fixtures/invoices.js'
 import {CUSTOMER_ROWS} from '../../prototype/fixtures/customers.js'
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
@@ -589,6 +590,57 @@ export const DATA_LIST_CONFIG = {
       {key: 'canceled', label: 'Cancelled', icon: 'i-x', tone: 'canceled'},
     ],
     filterFields: [{key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'}],
+  },
+  // The delivery coordinator's orders. Rows are set by pages/pos/delivery-orders.js
+  // before each render, with labels already translated. The status is the
+  // delivery stage; each stage is a Kanban column.
+  deliveryOrders: {
+    label: 'Delivery orders',
+    singular: 'delivery order',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    supportsKanban: true,
+    defaultView: 'cards',
+    // Orders needing attention first: ready ones without a driver, then not delivered ones.
+    defaultSortKey: 'sortOrder',
+    columns: [
+      {key: 'number', label: 'Order number'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'area', label: 'Area'},
+      {key: 'total', label: 'Total'},
+      {key: 'paymentLabel', label: 'Payment'},
+      {key: 'driverName', label: 'Driver'},
+      {key: 'ageLabel', label: 'Time'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'action', label: 'Action'},
+    ],
+    filters: [
+      {key: 'all', label: 'All orders', icon: 'i-grid'},
+      {key: 'preparing', label: 'Preparing', icon: 'i-flame', tone: 'draft'},
+      {key: 'ready', label: 'Ready', icon: 'i-check', tone: 'pending'},
+      {key: 'out', label: 'Out for delivery', icon: 'i-location', tone: 'open'},
+      {key: 'delivered', label: 'Delivered', icon: 'i-post', tone: 'posted'},
+      {key: 'failed', label: 'Not delivered', icon: 'i-warn', tone: 'returned'},
+    ],
+    filterFields: [
+      {
+        key: 'driverId',
+        label: 'Driver',
+        icon: 'i-user',
+        type: 'select',
+        options: [{value: 'none', label: 'No driver'}, ...POS_DRIVERS.map(driver => ({value: driver.id, label: driver.name}))],
+      },
+      {
+        key: 'paymentKey',
+        label: 'Payment',
+        icon: 'i-cash',
+        type: 'select',
+        options: [{value: 'cod', label: 'Cash on delivery'}, {value: 'prepaid', label: 'Prepaid'}],
+      },
+      {key: 'lateKey', label: 'Late', icon: 'i-clock', type: 'select', options: [{value: 'late', label: 'Late'}, {value: 'ontime', label: 'On time'}]},
+      {key: 'area', label: 'Area', icon: 'i-location', type: 'text'},
+    ],
   },
   // Refunds paid after the return. Rows are set by pages/pos before each
   // render, with labels already translated, like `pos`.

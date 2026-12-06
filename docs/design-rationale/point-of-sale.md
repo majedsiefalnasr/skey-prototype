@@ -214,7 +214,7 @@ A POS role switch in the prototype controls changes the navigation and For You, 
 ### Screens and navigation
 
 - POS System Management: For You, Point of Sale, POS Invoice, POS Return, Cash payment for returns, POS Sales Clearance, Document Sync (Issue Documents, Sync Logs), Restaurant operations (Follow delivery orders, Chef display, Waiter display, Customer display) and POS settings.
-- Kitchen Display became the Chef display. Reservations, the Chef display, the Waiter display and the Customer display sit under Restaurant operations (built); Follow delivery orders is still a placeholder there.
+- Kitchen Display became the Chef display. Reservations, the Chef display, the Waiter display and the Customer display sit under Restaurant operations (built); Follow delivery orders is built too.
 - Chef, waiter and customer displays fill the screen and never lock by themselves. The customer display is view only and shows no personal data.
 - POS Invoice and POS Return are read-only lists with details and reprint.
 - Cash Receipt and Cash Payment Pos wait for a later phase.
@@ -245,6 +245,7 @@ A cashier never sees the expected amount in the drawer.
 - The Delivery stage is separate from payment. Drivers have no sign in.
 - Cash on delivery stays unpaid under the driver until a Cashier with an open shift receives it into their drawer. Several orders can be received at once. A prepaid order needs no collection.
 - At shift close, orders still with drivers move to the next shift. A cash float for drivers is deferred.
+- Follow delivery orders is built on the shared list, with the List, Cards and Kanban views, search and filters (driver, payment, late, area), one column per stage. Preparing and Ready come from the Chef display, so the screen has no button for them. A ready order goes out only once a driver is chosen from the list (sample drivers until the settings screen exists). Not delivered asks for a reason, and Send again returns the order to Ready without a driver. An order that has left (Out, Delivered, Not delivered) is gone from the Chef and Customer displays. An order is late when it is not delivered 45 minutes after it was taken. Receiving the cash stays on the cashier's screen, not here.
 
 ### Displays
 

@@ -120,6 +120,12 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
+    // A delivery order is worked from its own buttons (pages/pos/delivery-orders.js); it has no record to open.
+    deliveryOrders: () => ({
+      openRecord: () => false,
+      newRecord: () => {},
+      run: () => false,
+    }),
     // A deferred refund is paid from its card or row (pages/pos).
     posRefunds: () => ({
       openRecord: key => {
