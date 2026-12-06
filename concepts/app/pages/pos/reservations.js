@@ -10,6 +10,7 @@ import {
   onOrdersChange,
 } from './orders-store.js'
 import {
+  countTabs,
   escapeHtml,
   icon,
 } from '../../components/collab/fields.js'
@@ -29,7 +30,7 @@ export function createReservations({t, locale, toast, navigate}) {
   const tablePlan = getTablePlan()
   const root = document.createElement('div')
   root.className = RES_ROOT
-  root.innerHTML = '<p class="sr-only" aria-live="polite" data-res-live></p><header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-res-strip></header><div class="flex min-h-0 flex-1 flex-col gap-3" data-res-list></div>'
+  root.innerHTML = '<p class="sr-only" aria-live="polite" data-res-live></p><header class="md:sticky md:top-0 md:z-[5] md:bg-surface" data-res-strip></header><div class="flex min-h-0 flex-1 flex-col gap-3" data-res-list></div>'
   const strip = root.querySelector('[data-res-strip]')
   const listRegion = root.querySelector('[data-res-list]')
   const live = root.querySelector('[data-res-live]')
@@ -116,10 +117,18 @@ export function createReservations({t, locale, toast, navigate}) {
         '<nav class="crumbs" aria-label="' + esc(t('Breadcrumb')) + '"><a href="/" data-home-link>' + esc(t('Home')) + '</a><span class="sep">›</span><span>' + esc(t('POS System Management')) + '</span><span class="sep">›</span><span aria-current="page">' + esc(t('Reservations')) + '</span></nav>' +
         '<div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">' + esc(t('Reservations')) + '</h1></div>' +
       '</div>' +
-      '<div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5! [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">' +
-        '<button type="button" class="ibtn border border-line" data-action="floor">' + esc(tr('Floor: {floor}', {floor: state.floor === 'all' ? t('All floors') : floorLabel(state.floor)})) + '</button>' +
-      '</div>' +
-    '</div>'
+    '</div>' +
+    countTabs({
+      label: 'Floor',
+      current: state.floor,
+      dataAttr: 'data-res-floors',
+      tabs: [{id: 'all', label: 'All floors'}, ...POS_FLOORS].map(floor => ({
+        value: floor.id,
+        text: floor.label,
+        count: todaysBookings().filter(booking => floor.id === 'all' || booking.floor === floor.id).length,
+        attrs: 'data-action="floor"',
+      })),
+    })
   }
 
   function listMarkup() {
@@ -132,11 +141,11 @@ export function createReservations({t, locale, toast, navigate}) {
 
   function bindEvents() {
     strip.addEventListener('click', e => {
-      if (!e.target.closest('[data-action="floor"]')) return
-      const orderFloors = ['all', ...POS_FLOORS.map(floor => floor.id)]
-      state.floor = orderFloors[(orderFloors.indexOf(state.floor) + 1) % orderFloors.length]
+      const tab = e.target.closest('[data-action="floor"]')
+      if (!tab) return
+      state.floor = tab.dataset.value
       render()
-      strip.querySelector('[data-action="floor"]').focus()
+      strip.querySelector(`[data-action="floor"][data-value="${CSS.escape(state.floor)}"]`).focus()
     })
 
     listRegion.addEventListener('click', e => {

@@ -10,7 +10,8 @@ async function openReservations(page) {
 
 const screen = (page, name) => (['Reservations', 'Chef display'].includes(name) ? restaurantScreen(page, name) : page.getByRole('button', {name, exact: true}).click())
 const booking = (page, table) => page.locator(`.reservations-view article[data-table="${table}"]`)
-const floor = page => page.locator('.reservations-view [data-action="floor"]')
+const floor = (page, name) => page.locator('.reservations-view [data-res-floors] button').filter({hasText: name})
+const currentFloor = page => page.locator('.reservations-view [data-res-floors] [aria-pressed="true"]')
 const arrive = (page, table) => booking(page, table).locator('[data-action="arrive"]').click()
 const tile = (page, name) => page.getByRole('button', {name})
 const section = (page, name) => page.locator('[data-pos-sections] button').filter({hasText: name}).click()
@@ -33,15 +34,16 @@ test('the page reads in English with every icon drawn', async ({page}) => {
   expect(missing).toEqual([])
 })
 
-test('the floor filter names its floor and moves one floor per press after returning', async ({page}) => {
+test('the floor tabs count each floor, pick one, and keep it after returning', async ({page}) => {
   await openReservations(page)
-  await expect(floor(page)).toHaveText('Floor: All floors')
-  await floor(page).click()
-  await expect(floor(page)).toHaveText('Floor: 1st floor')
+  await expect(currentFloor(page)).toContainText('All floors')
+  await floor(page, '1st floor').click()
+  await expect(currentFloor(page)).toContainText('1st floor')
   await screen(page, 'Chef display')
   await screen(page, 'Reservations')
-  await floor(page).click()
-  await expect(floor(page)).toHaveText('Floor: 2nd floor')
+  await expect(currentFloor(page)).toContainText('1st floor')
+  await floor(page, '2nd floor').click()
+  await expect(currentFloor(page)).toContainText('2nd floor')
   await expect(page.locator('.reservations-view article')).toHaveCount(1)
 })
 
@@ -176,8 +178,8 @@ test('an order without a table does not pass to the arriving guests', async ({pa
 test('reserve table on an empty floor goes to the tables of the point of sale', async ({page}) => {
   await openReservations(page)
   for (const name of ['1st floor', '2nd floor', 'Out area']) {
-    await floor(page).click()
-    await expect(floor(page)).toHaveText(`Floor: ${name}`)
+    await floor(page, name).click()
+    await expect(currentFloor(page)).toContainText(name)
   }
   await page.locator('.reservations-view').getByRole('button', {name: 'Reserve table'}).click()
   await expect(page).toHaveURL(/\/pos-system-management\/point-of-sale$/)

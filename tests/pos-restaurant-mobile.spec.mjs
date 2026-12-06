@@ -87,7 +87,7 @@ test.describe('Chef display on a phone', () => {
   test('choosing a station on touch keeps only that station’s orders', async ({page}) => {
     await open(page)
     const all = await page.locator(`${view} article`).count()
-    const stations = page.locator(`${view} [data-action="station"]`)
+    const stations = page.locator(`${view} [data-kitchen-station] button`)
     await stations.nth(1).click()
     await expect(stations.nth(1)).toHaveAttribute('aria-pressed', 'true')
     expect(await page.locator(`${view} article`).count()).toBeLessThanOrEqual(all)

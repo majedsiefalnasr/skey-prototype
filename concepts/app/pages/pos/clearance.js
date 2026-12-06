@@ -9,10 +9,10 @@
 // difference. Cash is checked by the count, which stays blind to the cashier.
 import {POS_BRANCHES, POS_CASH_REASONS, POS_CURRENT_CASHIER, POS_POINTS} from '../../prototype/fixtures/pos.js'
 import {
+  countTabs,
   emptyState,
   escapeHtml,
   field,
-  segmented,
   selectInput,
   setFieldError,
   textarea,
@@ -72,16 +72,16 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
 
   function headMarkup() {
     const views = [
-      ['waiting', tr('Waiting ({count})', {count: waitingShifts().length})],
-      ['cleared', tr('Cleared ({count})', {count: clearedShifts().length})],
+      ['waiting', 'Waiting'],
+      ['cleared', 'Cleared'],
     ]
     return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
       <div class="l min-w-0 flex-[1_1_20rem]">
         <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Sales Clearance'))}</span></nav>
         <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Sales Clearance'))}</h1></div>
       </div>
-      <div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5! [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Clearance status', views, current: state.view, dataAttr: 'data-clearance-views'})}</div>
-    </div>`
+    </div>
+    ${countTabs({label: 'Clearance status', tabs: views.map(([value, text]) => ({value, text, count: value === 'waiting' ? waitingShifts().length : clearedShifts().length})), current: state.view, dataAttr: 'data-clearance-views'})}`
   }
 
   const fact = (label, value, {note = '', tone = 'text-ink'} = {}) =>

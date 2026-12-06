@@ -19,9 +19,11 @@ import {
 } from './orders-store.js'
 import {
   ERROR_CLASS,
+  countTabs,
   escapeHtml,
   icon,
   sectionMessage,
+  segmented,
 } from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {coverShell} from './full-screen.js'
@@ -94,7 +96,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   root.className = KITCHEN_ROOT
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-kitchen-live></p>
-    <header class="md:sticky md:top-0 md:z-5 md:bg-bg" data-kitchen-strip></header>
+    <header class="md:sticky md:top-0 md:z-5 md:bg-surface md:[.fixed>&]:bg-bg" data-kitchen-strip></header>
     <div class="flex min-h-0 flex-1 flex-col gap-3" data-kitchen-orders></div>
   `
   const strip = root.querySelector('[data-kitchen-strip]')
@@ -403,14 +405,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           </nav>
           <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('Chef display'))}</h1></div>
         </div>
-        <div class="r flex flex-wrap items-center gap-3 [.d1_.phead_&]:mt-1.5!">
-          <div class="flex flex-wrap items-center gap-2">
-            ${['all', 'pending', 'preparing', 'ready'].map(f => `
-              <button type="button" class="ibtn gap-2 whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent-selected-ink" data-action="filter" data-filter="${f}" aria-pressed="${state.filter === f}">
-                ${esc(f === 'all' ? t('All') : statusText(f))}<span class="text-small font-normal tabular-nums text-muted">${counts[f]}</span>
-              </button>
-            `).join('')}
-          </div>
+        <div class="r flex flex-wrap items-center gap-2 [.d1_.phead_&]:mt-1.5!">
           <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} ${TOUCH_ICON}" data-action="sound" aria-pressed="${state.sound}" aria-label="${esc(soundLabel)}">
             ${icon(soundIcon, 14)}
           </button>
@@ -419,13 +414,20 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
           </button>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 pb-3" role="group" aria-label="${esc(t('Station'))}">
+      ${countTabs({
+        label: 'Order status',
+        current: state.filter,
+        dataAttr: 'data-kitchen-status',
+        tabs: ['all', 'pending', 'preparing', 'ready'].map(f => ({
+          value: f,
+          text: f === 'all' ? 'All' : statusText(f),
+          count: counts[f],
+          attrs: `data-action="filter" data-filter="${f}"`,
+        })),
+      })}
+      <div class="flex flex-wrap items-center gap-2 py-3">
         <span class="text-small text-muted" aria-hidden="true">${esc(t('Station'))}</span>
-        ${[{id: 'all', label: 'All stations'}, ...POS_STATIONS].map(station => `
-          <button type="button" class="ibtn whitespace-nowrap border border-line ${FOCUS_RING} ${TOUCH} aria-pressed:border-(--accent-line) aria-pressed:bg-accent-soft aria-pressed:text-accent-selected-ink" data-action="station" data-station="${station.id}" aria-pressed="${state.station === station.id}">
-            ${esc(t(station.label))}
-          </button>
-        `).join('')}
+        <div class="max-w-full overflow-x-auto [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Station', views: [['all', 'All stations'], ...POS_STATIONS.map(station => [station.id, station.label])], current: state.station, dataAttr: 'data-kitchen-station'})}</div>
       </div>
     `
   }
@@ -457,6 +459,12 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function bindEvents() {
     // Strip events
     strip.addEventListener('click', e => {
+      const segment = e.target.closest('[data-kitchen-station] button')
+      if (segment) {
+        state.station = segment.dataset.value
+        render()
+        return strip.querySelector(`[data-kitchen-station] button[data-value="${CSS.escape(state.station)}"]`).focus()
+      }
       const action = e.target.closest('[data-action]')
       if (!action) return
       const {action: act} = action.dataset
@@ -470,9 +478,6 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         state.fullscreen = !state.fullscreen
         saveFullscreen(state.fullscreen)
         applyFullscreen()
-        render()
-      } else if (act === 'station') {
-        state.station = action.dataset.station
         render()
       }
     })

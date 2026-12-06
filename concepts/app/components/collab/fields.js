@@ -142,6 +142,18 @@ export const segmented = ({label, views, current, dataAttr = 'data-view-switch'}
     )
     .join('')}</div>`
 
+/** Underline tabs that switch or filter one list. They look like the record
+ *  tabs (`.rec-tab`), carry a count after the label, and sit on a full-width
+ *  line, so a screen's views read the same everywhere. Each tab is a button
+ *  with `aria-pressed`; `attrs` adds hooks such as `data-action`. */
+export const countTabs = ({label, tabs, current, dataAttr = 'data-view-switch'}) =>
+  `<div class="border-b border-line"><div class="flex gap-0.5 overflow-x-auto" role="group" aria-label="${escapeHtml(t(label))}" ${dataAttr}>${tabs
+    .map(
+      ({value, text, count, attrs = ''}) =>
+        `<button type="button" class="${value === current ? 'on ' : ''}rec-tab whitespace-nowrap touch:min-h-11" data-value="${escapeHtml(value)}" aria-pressed="${value === current}" ${attrs}>${escapeHtml(t(text))}<span class="ms-1.5 text-small font-normal tabular-nums text-muted">${count}</span></button>`
+    )
+    .join('')}</div></div>`
+
 export const emptyState = ({iconName = 'i-info', title, body = '', action = ''}) =>
   `<div class="mx-auto my-10 grid max-w-[420px] justify-items-center gap-1.5 text-center" data-empty>
     <span class="grid size-9 place-items-center rounded-full bg-[var(--line-2)] text-muted">${icon(iconName, 16)}</span>
