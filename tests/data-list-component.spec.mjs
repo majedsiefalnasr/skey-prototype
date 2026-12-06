@@ -34,15 +34,6 @@ for (const view of ['list', 'responsive', 'adaptive', 'cards']) {
   });
 }
 
-test('invoice kanban retains list behavior', async () => {
-  test.skip(
-    true,
-    "Kanban is rendered with a deliberate `hidden` view-menu option (see tests/" +
-      "table-customer-ux.test.mjs's 'table controls hide print, charts, and kanban' " +
-      'expectation), so no visible control drives it.'
-  );
-});
-
 test('rows-per-page control matches the page-jump field', async ({page}) => {
   await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
   await openSurface(page, 'list');
@@ -417,12 +408,6 @@ test('toolbar data-menus dismiss with Escape and outside click', async ({page}) 
 test('kanban drag to a disallowed status opens the blocked dialog instead of moving', async ({
   page,
 }) => {
-  test.skip(
-    true,
-    "Kanban is rendered with a deliberate `hidden` view-menu option (see tests/" +
-      "table-customer-ux.test.mjs's 'table controls hide print, charts, and kanban' " +
-      'expectation), so no visible control drives it.'
-  );
   await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
   await openSurface(page, 'list');
   const kanbanOption = page.locator('[data-list-view="kanban"]');
