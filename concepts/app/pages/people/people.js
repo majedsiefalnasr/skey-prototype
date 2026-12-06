@@ -387,7 +387,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
   }
 
   const cardsMarkup = people =>
-    `<div class="data-card-grid grid grid-cols-3 gap-5 rounded-xl bg-bg p-5 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${escapeHtml(uiLocale.t('People cards'))}">${people
+    `<div class="data-card-grid grid grid-cols-3 gap-3 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${escapeHtml(uiLocale.t('People cards'))}">${people
       .map(personCardMarkup)
       .join('')}</div>`
 

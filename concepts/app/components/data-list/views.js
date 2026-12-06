@@ -226,7 +226,7 @@ export function renderDataListCards(context, rows, config, listState, deps) {
   const {encodeHtml, renderCard} = deps
   if (!rows.length)
     return `<div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(uiLocale.tr('No {noun} match this view.', {noun: uiLocale.t(config.label)}))}</div>`
-  return `<div class="data-card-grid grid grid-cols-3 gap-5 rounded-xl bg-bg p-5 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${encodeHtml(uiLocale.tr('{noun} cards', {noun: uiLocale.t(config.label)}))}">${rows
+  return `<div class="data-card-grid grid grid-cols-3 gap-3 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${encodeHtml(uiLocale.tr('{noun} cards', {noun: uiLocale.t(config.label)}))}">${rows
     .map(row => renderCard(context, row, config, listState))
     .join('')}</div>`
 }
