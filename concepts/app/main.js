@@ -44,6 +44,7 @@ import {createReservations} from './pages/pos/reservations.js'
 import {createClearance} from './pages/pos/clearance.js'
 import {createReturnPayments} from './pages/pos/return-payments.js'
 import {createPosReturn} from './pages/pos/pos-return.js'
+import {createPosInvoice} from './pages/pos/pos-invoice.js'
 import {createPosSettings} from './pages/pos/settings.js'
 import {createSignIn} from './pages/signin/signin.js'
 import {createOrganizationSessionActions} from './pages/organization/sessions.js'
@@ -213,6 +214,7 @@ const NAV_ITEM_LABEL_BY_ID = {
   'customer-display': 'Customer display',
   reservations: 'Reservations',
   'pos-clearance': 'POS Sales Clearance',
+  'pos-invoice': 'POS Invoice',
   'pos-return': 'POS Return',
   'pos-return-payments': 'Cash payment for returns',
   'pos-settings': 'POS Settings',
@@ -235,6 +237,7 @@ const NAV_GROUP_LABEL_BY_ID = {
   'customer-display': 'POS System Management',
   reservations: 'POS System Management',
   'pos-clearance': 'POS System Management',
+  'pos-invoice': 'POS System Management',
   'pos-return': 'POS System Management',
   'pos-return-payments': 'POS System Management',
   'pos-settings': 'POS System Management',
@@ -867,6 +870,7 @@ const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, t
 const deliveryOrders = createDeliveryOrders({t, locale, formatCurrency: formatLocaleCurrency, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.deliveryOrders})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args)})
 const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
+const posInvoice = createPosInvoice({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posInvoices})
 const posReturn = createPosReturn({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, listInstance: listRuntime.dataListInstances.posReturns})
 const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
 const posSettings = createPosSettings({t, locale, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
@@ -1116,6 +1120,7 @@ const pageRegistry = new Map([
   ['customer-display', customerDisplay],
   ['reservations', reservations],
   ['pos-clearance', clearance],
+  ['pos-invoice', posInvoice],
   ['pos-return', posReturn],
   ['pos-return-payments', returnPayments],
   ['pos-settings', posSettings],
@@ -1434,7 +1439,7 @@ const currentPlan = () => {
 }
 // Screens that lock themselves when idle. Displays that people only watch
 // never do.
-const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-return', 'pos-return-payments', 'pos-settings'])
+const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-invoice', 'pos-return', 'pos-return-payments', 'pos-settings'])
 const IDLE_EXEMPT_VIEWS = new Set(['kitchen', 'customer-display', 'delivery-orders'])
 const lock = createLock({
   t,

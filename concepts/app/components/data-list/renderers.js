@@ -175,6 +175,8 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     }
     // A return's receipt button sits in its own column in the list (pages/pos/pos-return.js).
     if (context === 'posReturns' && column.key === 'print') return row.printHtml
+    // An invoice's details and print buttons sit in one column in the list (pages/pos/pos-invoice.js).
+    if (context === 'posInvoices' && column.key === 'action') return `<div class="flex gap-2">${row.actionHtml}</div>`
     if (SYSTEM_VALUE_COLUMNS[context]?.includes(column.key)) return encodeHtml(t(String(value ?? '')))
     return encodeHtml(String(value ?? ''))
   }

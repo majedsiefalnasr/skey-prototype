@@ -642,6 +642,32 @@ export const DATA_LIST_CONFIG = {
       {key: 'area', label: 'Area', icon: 'i-location', type: 'text'},
     ],
   },
+  // Invoices of the POS points, read only. Rows are set by pages/pos/pos-invoice.js
+  // before each render, with labels already translated, like posReturns.
+  posInvoices: {
+    label: 'invoices',
+    singular: 'invoice',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Invoice'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'amount', label: 'Total'},
+      {key: 'payment', label: 'Payment'},
+      {key: 'typeLabel', label: 'Type'},
+      {key: 'itemsLabel', label: 'Items'},
+      {key: 'point', label: 'POS point'},
+      {key: 'sold', label: 'Sold on'},
+      {key: 'action', label: 'Action'},
+    ],
+    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filterFields: [
+      {key: 'number', label: 'Invoice', icon: 'i-doc', type: 'text'},
+      {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
+    ],
+  },
   // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js
   // before each render, with labels already translated, like posRefunds.
   posReturns: {

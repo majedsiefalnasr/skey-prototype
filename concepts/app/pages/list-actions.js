@@ -126,6 +126,12 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
+    // A POS invoice is read only: its details and print buttons are its only actions (pages/pos/pos-invoice.js).
+    posInvoices: () => ({
+      openRecord: () => false,
+      newRecord: () => {},
+      run: () => false,
+    }),
     // A POS return is read only: its receipt prints from its card or row (pages/pos/pos-return.js).
     posReturns: () => ({
       openRecord: () => false,

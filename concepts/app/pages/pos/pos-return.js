@@ -6,6 +6,7 @@ import {POS_ITEMS, POS_POINTS, POS_RETAIL_ITEMS, POS_RETURN_REASONS} from '../..
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
+import {printSheet} from './print-sheet.js'
 
 const ROOT_CLASS = 'pos-return-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
@@ -84,22 +85,9 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
       <p><strong>${esc(t('Refund'))}: ${esc(money(refundOf(entry)))}</strong></p>`
   }
 
-  // Prints one receipt: the sheet is the only thing the print stylesheet shows.
   function printReceipt(number) {
     const entry = returns().find(item => item.number === number)
-    if (!entry) return
-    const sheet = document.createElement('section')
-    sheet.className = 'return-print-sheet'
-    sheet.innerHTML = receiptMarkup(entry)
-    document.body.append(sheet)
-    document.body.classList.add('printing-return')
-    const done = () => {
-      document.body.classList.remove('printing-return')
-      sheet.remove()
-      window.removeEventListener('afterprint', done)
-    }
-    window.addEventListener('afterprint', done)
-    window.print()
+    if (entry) printSheet(receiptMarkup(entry))
   }
 
   function render() {

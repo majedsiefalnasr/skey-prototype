@@ -105,6 +105,7 @@ export const DATA_LIST_VALID_VIEWS = {
   deliveryOrders: ['cards', 'list', 'kanban'],
   posRefunds: ['cards', 'list'],
   posReturns: ['cards', 'list'],
+  posInvoices: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
   orgDbSessions: ['list'],

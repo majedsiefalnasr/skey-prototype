@@ -451,11 +451,11 @@
   body:has(#collab-panel.open, #collab-confirm.open, #collab-picker.open, #collab-preview.open) #kit-pill { visibility: hidden; }
 }
 
-/* A POS return receipt prints alone (pages/pos/pos-return.js). */
-.return-print-sheet { display: none; }
+/* A POS receipt prints alone (pages/pos/print-sheet.js). */
+.pos-print-sheet { display: none; }
 @media print {
-  body.printing-return > :not(.return-print-sheet) { display: none !important; }
-  .return-print-sheet { display: block; color: #000; background: #fff; padding: 12mm; font-size: 11pt; }
-  .return-print-sheet table { width: 100%; border-collapse: collapse; margin-block: var(--ds-space-100); }
-  .return-print-sheet td { padding-block: var(--ds-space-050); }
+  body.printing-pos > :not(.pos-print-sheet) { display: none !important; }
+  .pos-print-sheet { display: block; color: #000; background: #fff; padding: 12mm; font-size: 11pt; }
+  .pos-print-sheet table { width: 100%; border-collapse: collapse; margin-block: var(--ds-space-100); }
+  .pos-print-sheet td { padding-block: var(--ds-space-050); }
 }

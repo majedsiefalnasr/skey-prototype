@@ -33,7 +33,7 @@ test('Print return opens the print dialog with that return alone and then clears
     window.__sheet = ''
     window.print = () => {
       window.__printed += 1
-      window.__sheet = document.querySelector('.return-print-sheet')?.textContent ?? ''
+      window.__sheet = document.querySelector('.pos-print-sheet')?.textContent ?? ''
     }
   })
   await view(page).locator('article[data-order="1014"] [data-action="print-return"]').click()
@@ -43,8 +43,8 @@ test('Print return opens the print dialog with that return alone and then clears
   expect(sheet).toContain('Order #1006')
   expect(sheet).not.toContain('Return #1011')
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
-  await expect(page.locator('.return-print-sheet')).toHaveCount(0)
-  await expect(page.locator('body')).not.toHaveClass(/printing-return/)
+  await expect(page.locator('.pos-print-sheet')).toHaveCount(0)
+  await expect(page.locator('body')).not.toHaveClass(/printing-pos/)
 })
 
 test('the list shows the same returns, each with its receipt button', async ({page}, info) => {
