@@ -25,6 +25,7 @@ import {
 } from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {coverShell} from './full-screen.js'
+import {readChefFullscreen, readChefSound, saveChefFullscreen, saveChefSound} from './chef-preferences.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 
@@ -33,7 +34,6 @@ const TOUCH_ICON = 'touch:min-h-11 touch:min-w-11'
 const PANEL = 'rounded-lg border border-line bg-surface'
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
-const FULLSCREEN_KEY = 'skey-chef-fullscreen'
 const FULLSCREEN_CLASSES = 'fixed inset-0 z-110 overflow-auto bg-bg px-4'
 const WAITING_TICK_MS = 30000
 
@@ -70,20 +70,6 @@ function stationOf(itemId) {
   return POS_STATIONS.find(station => station.categories.includes(category))?.id
 }
 
-function readFullscreen() {
-  try {
-    return localStorage.getItem(FULLSCREEN_KEY) === 'on'
-  } catch {
-    return false
-  }
-}
-
-function saveFullscreen(on) {
-  try {
-    localStorage.setItem(FULLSCREEN_KEY, on ? 'on' : 'off')
-  } catch {}
-}
-
 function reasonLabel(t, reason, note) {
   return reason === 'other' ? note : t(POS_CANCEL_REASONS.find(entry => entry.id === reason).label)
 }
@@ -106,7 +92,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   // Kitchen-specific state
   const state = {
     station: 'all', // all, or a POS_STATIONS id
-    sound: true,
+    sound: readChefSound(),
     fullscreen: false,
   }
   let mounted = false
@@ -479,10 +465,11 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       const {action: act} = action.dataset
       if (act === 'sound') {
         state.sound = !state.sound
+        saveChefSound(state.sound)
         render()
       } else if (act === 'fullscreen') {
         state.fullscreen = !state.fullscreen
-        saveFullscreen(state.fullscreen)
+        saveChefFullscreen(state.fullscreen)
         applyFullscreen()
         render()
       }
@@ -575,7 +562,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     },
     activate() {
       readControls?.()
-      state.fullscreen = readFullscreen()
+      state.fullscreen = readChefFullscreen()
+      state.sound = readChefSound()
       applyFullscreen()
       const pageContent = document.querySelector('.page-content')
       if (!root.isConnected) pageContent.append(root)

@@ -99,6 +99,10 @@ The Point of Sale and the Reservations screen share one in-memory table plan (`g
 - **Shift offline:** opening and closing work offline. The difference reads Provisional until the connection is back, and going online confirms the sync in the same single toast.
 - **Blocked actions:** a refusal is an error flag, which stays until dismissed, or a message beside the control, and says what to do next.
 
+## POS Settings
+
+- Three sections beside the Profile and Organization section list: This device (input mode with a link to Appearance, screen lock, keyboard shortcuts F2, F12 and Enter), Chef display (sound alerts, open in full screen) and Set by the administrator (VAT rate, order types; read only). The Chef display reads the same two preferences, so changing them there or here is the same setting. Each change saves at once.
+
 ## Input mode
 
 - One setting for the whole app, Automatic, Touch, or Mouse and keyboard, in Profile, Appearance, beside Density, kept per device. The Point of Sale header More menu has the same three choices under Input mode (a radio group, last in the menu), so a cashier can change it without leaving the order. On a phone only Touch can be chosen, and the menu says so. POS Settings shows the current value with a link to change it.

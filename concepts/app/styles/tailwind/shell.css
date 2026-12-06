@@ -135,7 +135,7 @@
      side navigation: the same bar from `sm` up. Below `sm` they are underline
      tabs, and the standard settings style draws its own underline. */
   @media (width >= theme(--breakpoint-sm)) {
-    :is(.profile-scroll-nav, .organization-nav, .customer-scroll-nav, .people-scroll-nav) button[aria-current='page']::before {
+    :is(.profile-scroll-nav, .organization-nav, .customer-scroll-nav, .people-scroll-nav, .pos-settings-nav) button[aria-current='page']::before {
       content: '';
       position: absolute;
       inset-block-start: calc(50% - var(--ds-space-075));
