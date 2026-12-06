@@ -5,12 +5,13 @@
 // One view (scale and offset) is kept across redraws: a new draw of the same
 // floor at the same width keeps where the person left the plan, a new floor or
 // width fits it again. Handlers are delegated on the host, so a redraw needs
-// no re-wiring. The plan never shrinks below the smallest readable table: a
-// plan that does not fit is panned instead.
+// no re-wiring. Fit never shrinks below the smallest readable table, except on
+// a phone, where the whole floor fits first; a plan that does not fit is panned.
 const MIN_SCALE = 0.4
 const MAX_SCALE = 2
 const READABLE_SCALE = 0.75
 const READABLE_SCALE_TOUCH = 1
+const PHONE_WIDTH = 600
 const ZOOM_STEP = 1.2
 const WHEEL_STEP = 1.1
 const KEY_PAN = 40
@@ -77,7 +78,10 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
     touched = false
     const [top, bottom] = insets(area)
     const fits = Math.min(area.clientWidth / node.offsetWidth, (area.clientHeight - top - bottom) / node.offsetHeight)
-    scale = Math.min(MAX_SCALE, Math.max(isTouch() ? READABLE_SCALE_TOUCH : READABLE_SCALE, fits))
+    // On a phone the whole floor fits first, down to the smallest scale that still
+    // leaves a table about 44px tall; wider screens keep the readable minimum.
+    const floor = area.clientWidth < PHONE_WIDTH ? MIN_SCALE : isTouch() ? READABLE_SCALE_TOUCH : READABLE_SCALE
+    scale = Math.min(MAX_SCALE, Math.max(floor, fits))
     center()
   }
 
