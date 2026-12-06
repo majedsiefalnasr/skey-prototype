@@ -48,6 +48,7 @@ Both use the shell dialog. In Touch the count is typed on the money keypad. With
   4. Confirm count locks it, records the transfer and stops selling at the point.
   5. The result shows counted, expected and the difference. A difference needs a reason. Close shift ends it; leaving here keeps the step, and the card reads Finish closing.
 - After closing, the points screen confirms it with the counted amount and the number of transferred orders. The next cashier at that point sees those orders on opening, with who transferred them and when.
+- While a shift is open, the Continue card names the point and says it must be closed before another point is started. Starting at another point still asks to close it first.
 
 ### POS Sales Clearance
 
