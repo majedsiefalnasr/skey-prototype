@@ -1,0 +1,54 @@
+import {test, expect} from '@playwright/test'
+import {restaurantScreen} from './support/restaurant-screen.mjs'
+
+// The Waiter display lists ready items by table with a Served button. Nothing
+// is ready at the start, so each test marks an order ready on the Chef display
+// and then moves to the Waiter display inside the app (a reload resets orders).
+// The phone has no sidebar to move by, so the flows that need it run on the desktop.
+async function readyOnChefDisplay(page, number, info) {
+  test.skip(info.project.name !== 'desktop', 'moves by the sidebar')
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await page.goto('/pos-system-management/kitchen')
+  await page.locator(`.kitchen-view article[data-order="${number}"] [data-action="ready-order"]`).click()
+  await restaurantScreen(page, 'Waiter display')
+  await expect(page.locator('.waiter-display-view h1')).toBeVisible()
+}
+
+const tables = page => page.locator('.waiter-display-view [data-waiter-table]')
+
+test('the Waiter display starts empty when nothing is ready', async ({page}) => {
+  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await page.goto('/pos-system-management/waiter-display')
+  await expect(page.locator('.waiter-display-view h1')).toContainText('Waiter display')
+  await expect(tables(page)).toHaveCount(0)
+  await expect(page.locator('.waiter-display-view')).toContainText('Nothing is waiting to be served.')
+})
+
+test('a ready order appears under its table with the waiting time and a Served button', async ({page}, info) => {
+  await readyOnChefDisplay(page, 1041, info)
+  await expect(tables(page)).toHaveCount(1)
+  await expect(tables(page).first()).toHaveAttribute('data-waiter-table', 'A3')
+  await expect(tables(page).first().locator('[data-waiter-item]')).toHaveCount(2)
+  await expect(tables(page).first().locator('[data-waiting]').first()).toContainText('Waiting')
+  await expect(tables(page).first().getByRole('button', {name: 'Served'})).toHaveCount(2)
+})
+
+test('Served removes only that item, and the table goes when its last item is served', async ({page}, info) => {
+  await readyOnChefDisplay(page, 1041, info)
+  const items = tables(page).first().locator('[data-waiter-item]')
+  await items.first().getByRole('button', {name: 'Served'}).click()
+  await expect(items).toHaveCount(1)
+  await items.first().getByRole('button', {name: 'Served'}).click()
+  await expect(tables(page)).toHaveCount(0)
+  await expect(page.locator('.waiter-display-view')).toContainText('Nothing is waiting to be served.')
+})
+
+test('Arabic reads right to left', async ({page}, info) => {
+  await readyOnChefDisplay(page, 1041, info)
+  await page.locator('#rtl').evaluate(control => {
+    control.checked = true
+    control.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await expect(page.locator('.waiter-display-view h1')).toContainText('شاشة النادل')
+  await expect(tables(page).first().locator('button', {hasText: 'تم التقديم'}).first()).toBeVisible()
+})

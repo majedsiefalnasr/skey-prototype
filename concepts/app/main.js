@@ -38,6 +38,7 @@ import {createLock} from './shell/lock.js'
 import {getShifts} from './pages/pos/shift-store.js'
 import {createKitchen} from './pages/pos/kitchen.js'
 import {createCustomerDisplay} from './pages/pos/customer-display.js'
+import {createWaiterDisplay} from './pages/pos/waiter-display.js'
 import {createReservations} from './pages/pos/reservations.js'
 import {createClearance} from './pages/pos/clearance.js'
 import {createReturnPayments} from './pages/pos/return-payments.js'
@@ -205,6 +206,7 @@ const NAV_ITEM_LABEL_BY_ID = {
   email: 'Internal Mail',
   pos: 'Point of Sale',
   kitchen: 'Chef display',
+  'waiter-display': 'Waiter display',
   'customer-display': 'Customer display',
   reservations: 'Reservations',
   'pos-clearance': 'POS Sales Clearance',
@@ -224,6 +226,7 @@ const NAV_GROUP_LABEL_BY_ID = {
   email: 'Help Screens',
   pos: 'POS System Management',
   kitchen: 'POS System Management',
+  'waiter-display': 'POS System Management',
   'customer-display': 'POS System Management',
   reservations: 'POS System Management',
   'pos-clearance': 'POS System Management',
@@ -851,6 +854,7 @@ const forYou = createForYou({t})
 /* "Not in this prototype": what a nav row, quick-list entry or search
    result without a screen opens. */
 const customerDisplay = createCustomerDisplay({t, locale})
+const waiterDisplay = createWaiterDisplay({t, locale})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
 const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
@@ -1099,6 +1103,7 @@ const pageRegistry = new Map([
   ['placeholder', placeholder],
   ['pos', pos],
   ['kitchen', kitchen],
+  ['waiter-display', waiterDisplay],
   ['customer-display', customerDisplay],
   ['reservations', reservations],
   ['pos-clearance', clearance],

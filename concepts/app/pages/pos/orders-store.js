@@ -163,7 +163,27 @@ export function setLineKitchenStatus(orderNumber, lineKeyStr, kitchenStatus) {
   const line = order.lines.find(l => lineKey(l) === lineKeyStr)
   if (!line) return false
   line.kitchenStatus = kitchenStatus
+  // The Waiter display waits from the moment the item turned ready; an item
+  // that is no longer ready is not served yet.
+  if (kitchenStatus === 'ready') line.readyAt = Date.now()
+  else clearServing(line)
   notify('line-kitchen-status', {order, line, kitchenStatus})
+  return true
+}
+
+function clearServing(line) {
+  delete line.readyAt
+  delete line.served
+}
+
+// The waiter took a ready item to the table. It leaves the Waiter display; the
+// kitchen status stays Ready, so the Chef and Customer displays do not change.
+export function serveLine(orderNumber, lineKeyStr) {
+  const order = orders.find(o => o.number === orderNumber)
+  const line = order?.lines.find(l => lineKey(l) === lineKeyStr)
+  if (!line || line.kitchenStatus !== 'ready' || line.served) return false
+  line.served = true
+  notify('line-served', {order, line})
   return true
 }
 
@@ -180,7 +200,10 @@ export function sendToKitchen(number) {
   order.lines.forEach(line => {
     if (line.qty <= (line.sent || 0)) return
     line.sent = line.qty
-    if (line.kitchenStatus === 'ready') line.kitchenStatus = 'pending'
+    if (line.kitchenStatus === 'ready') {
+      line.kitchenStatus = 'pending'
+      clearServing(line)
+    }
   })
   notify('sent-to-kitchen', {order, units})
   return units

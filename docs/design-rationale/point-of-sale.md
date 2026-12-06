@@ -214,7 +214,7 @@ A POS role switch in the prototype controls changes the navigation and For You, 
 ### Screens and navigation
 
 - POS System Management: For You, Point of Sale, POS Invoice, POS Return, Cash payment for returns, POS Sales Clearance, Document Sync (Issue Documents, Sync Logs), Restaurant operations (Follow delivery orders, Chef display, Waiter display, Customer display) and POS settings.
-- Kitchen Display became the Chef display. Reservations and the Chef display sit under Restaurant operations (built); Follow delivery orders, Waiter display and Customer display are still placeholders there.
+- Kitchen Display became the Chef display. Reservations, the Chef display, the Waiter display and the Customer display sit under Restaurant operations (built); Follow delivery orders is still a placeholder there.
 - Chef, waiter and customer displays fill the screen and never lock by themselves. The customer display is view only and shows no personal data.
 - POS Invoice and POS Return are read-only lists with details and reprint.
 - Cash Receipt and Cash Payment Pos wait for a later phase.
@@ -248,8 +248,8 @@ A cashier never sees the expected amount in the drawer.
 
 ### Displays
 
-- Waiter display lists ready items grouped by table, with the waiting time and a Served button.
-- Customer display shows only the order numbers that are Preparing and Ready.
+- Waiter display lists ready items grouped by table, with the waiting time and a Served button (built). Served is a separate flag on the item: the kitchen status stays Ready, so the Chef and Customer displays do not change. Only dine-in orders that are open or on hold appear, because takeaway and delivery are not carried to a table. An item cooked again leaves the list until it is ready.
+- Customer display shows only the order numbers that are Preparing and Ready (built).
 - Preparation stations are a filter inside the Chef display (built).
 
 ### Document sync
