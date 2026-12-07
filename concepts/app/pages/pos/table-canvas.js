@@ -107,6 +107,18 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
     frame.classList.toggle('is-fullscreen', on)
     frame.querySelectorAll('[data-canvas="fs"]').forEach(button => button.setAttribute('aria-pressed', String(on)))
     fit()
+    sizeKey()
+  }
+
+  // The frame clips what leaves it, so a key that opens upwards inside it gets
+  // only the room between its button and the frame's top edge.
+  function sizeKey() {
+    const frame = viewport()?.parentElement
+    const button = frame?.querySelector('[data-keytoggle][aria-expanded="true"]')
+    const panel = button && frame.querySelector(`#${button.getAttribute('aria-controls')}`)
+    if (!panel) return
+    const room = button.getBoundingClientRect().top - frame.getBoundingClientRect().top
+    panel.style.setProperty('--key-room', `calc(${room}px - var(--ds-space-200))`)
   }
 
   function setKey(open) {
@@ -115,6 +127,7 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
       const panel = host.querySelector(`#${button.getAttribute('aria-controls')}`)
       if (panel) panel.hidden = !open
     })
+    sizeKey()
   }
 
   const onWheel = event => {

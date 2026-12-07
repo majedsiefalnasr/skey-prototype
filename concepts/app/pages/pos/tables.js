@@ -147,7 +147,7 @@ function keyMarkup({labels, status, placement}) {
   const panel = placement === 'above' ? 'bottom-full mb-2 start-0' : 'top-full mt-2 end-0'
   return `<span class="relative inline-flex">
     <button type="button" class="ibtn ${FOCUS_RING}" data-keytoggle aria-expanded="false" aria-controls="pos-table-key" aria-label="${esc(k.tip)}" title="${esc(k.tip)}">${icon('i-info', 16)}</button>
-    <div class="absolute z-30 grid max-h-[min(34rem,60vh)] w-72 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] ${panel}" id="pos-table-key" data-key-panel role="group" aria-label="${esc(k.title)}" hidden>
+    <div class="absolute z-30 grid max-h-[min(34rem,60vh,var(--key-room,100vh))] w-72 max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto rounded-lg border border-line bg-surface p-3 [box-shadow:var(--shadow-1)] ${panel}" id="pos-table-key" data-key-panel role="group" aria-label="${esc(k.title)}" hidden>
       <p class="m-0 text-body font-semibold text-ink">${esc(k.title)}</p>
       ${keySection(k.status, status.map(entry => keyRow(SWATCH(entry.status), entry.name, entry.note)))}
       ${keySection(k.onTable, [

@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {POS_PATH, preparePos, openShift} from './support/pos.mjs'
 
 const TOUCH_TARGET = 44
 
@@ -120,5 +120,27 @@ test.describe('Sales clearance on a phone', () => {
     expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width)
     await page.keyboard.press('Escape')
     await expect(correction).toHaveCount(0)
+  })
+})
+
+test.describe('Tables on a phone', () => {
+  test('the key opens inside the floor plan, with its title in sight', async ({page}) => {
+    await preparePos(page)
+    await page.goto(POS_PATH)
+    await openShift(page, 'main-hall', '1500')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('[data-pos-dialog] [role="dialog"]')).toHaveCount(0)
+    if (test.info().project.use.rtl)
+      await page.locator('#rtl').evaluate(control => {
+        control.checked = true
+        control.dispatchEvent(new Event('change', {bubbles: true}))
+      })
+    await page.locator('.pos-view [data-pos-table-view] button[data-value="plan"]').click()
+    await page.locator('.pos-view [data-keytoggle]').click()
+    const panel = await page.locator('#pos-table-key').boundingBox()
+    const frame = await page.locator('.pos-view .pos-canvas-frame').boundingBox()
+    expect(panel.height).toBeGreaterThan(300)
+    expect(panel.y).toBeGreaterThanOrEqual(frame.y)
+    expect(panel.y + panel.height).toBeLessThanOrEqual(frame.y + frame.height)
   })
 })
