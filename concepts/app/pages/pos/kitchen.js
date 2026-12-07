@@ -265,7 +265,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function voidsMarkup(order) {
     if (!order.voids.length) return ''
     return `<ul class="m-0 grid list-none gap-1 border-t border-line p-3" aria-label="${esc(tr('Cancelled items for order #{number}', {number: order.number}))}">${order.voids
-      .map(voided => `<li class="flex items-start gap-2 text-small text-danger">${icon('i-x', 14)}<span class="min-w-0 wrap-anywhere">${esc(tr('Cancelled: {count}× {item}', {count: voided.qty, item: voided.itemName}))} · <bdi>${esc(voided.reasonLabel)}</bdi></span></li>`)
+      .map(voided => `<li class="flex items-start gap-2 text-small text-muted">${icon('i-x', 14)}<span class="min-w-0 wrap-anywhere">${esc(tr('Cancelled: {count}× {item}', {count: voided.qty, item: voided.itemName}))} · <bdi>${esc(voided.reasonLabel)}</bdi></span></li>`)
       .join('')}</ul>`
   }
 

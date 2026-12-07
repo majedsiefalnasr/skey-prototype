@@ -1,12 +1,17 @@
 // What the shared data-list needs to show POS orders the way it shows invoices:
 // the face of a Kanban card (pages/invoices/kanban.js) and the statistics cards.
 
+import {encodeHtml} from '../../core/locale.js'
+import {POS_ORDER_STATUSES} from '../../prototype/fixtures/pos.js'
+
 /** The face of one order on the Kanban board, shaped like the invoice card. */
 export function posOrderFace(row, t) {
+  const status = POS_ORDER_STATUSES[row.status]
   return {
     title: row.numberLabel,
     subtitle: `${row.typeLabel} · ${row.place}`,
     total: row.total,
+    statusBadge: `<span class="badge ${status.tone}">${encodeHtml(status.label)}</span>`,
     facts: [
       [t('Items'), String(row.items)],
       [t('Time'), row.time],

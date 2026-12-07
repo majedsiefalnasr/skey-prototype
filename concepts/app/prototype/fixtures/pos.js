@@ -60,7 +60,7 @@ export const POS_POINT_STATUSES = {
   available: {label: 'Available', tone: 'ok'},
   mine: {label: 'Your shift', tone: 'fix'},
   'in-use': {label: 'In use', tone: 'gray'},
-  closed: {label: 'Closed', tone: 'danger'},
+  closed: {label: 'Closed', tone: 'gray'},
 }
 
 export const POS_POINTS = [
