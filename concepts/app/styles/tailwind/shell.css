@@ -1338,7 +1338,8 @@
     border-color: var(--ds-border-bold);
     background: var(--surface-hover);
   }
-  .appearance-option-card[aria-checked='true'] {
+  .appearance-option-card[aria-checked='true'],
+  .appearance-option-card:has(input:checked) {
     border-color: var(--accent);
     background: var(--surface);
     box-shadow: 0 0 0 1px var(--accent);

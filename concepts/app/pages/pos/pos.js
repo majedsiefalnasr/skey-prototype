@@ -65,6 +65,7 @@ import {
 import {createConfirm} from '../../components/collab/panel.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
+import {syncScrollFade} from '../../core/scroll.js'
 import {nextTab} from '../../core/tabs.js'
 import {
   cleanAmount,
@@ -243,13 +244,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   let unsubscribeLocale = null
   let keyAbort = null
   const stripSize = new ResizeObserver(() => root.style.setProperty('--pos-strip-h', `${strip.offsetHeight}px`))
-  const syncFade = nav => {
-    const reach = Math.abs(nav.scrollLeft)
-    const room = nav.scrollWidth - nav.clientWidth
-    nav.toggleAttribute('data-more-start', reach > 1)
-    nav.toggleAttribute('data-more-end', reach < room - 1)
-  }
-  const fadeSize = new ResizeObserver(entries => entries.forEach(entry => syncFade(entry.target)))
+  const fadeSize = new ResizeObserver(entries => entries.forEach(entry => syncScrollFade(entry.target)))
   // A control that takes focus scrolls clear of the bar stuck to the bottom
   // of the screen (WCAG 2.4.11); shell.css reads the bar's height.
   const syncEndBar = () => {
@@ -3028,7 +3023,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     fadeSize.disconnect()
     work.querySelectorAll('[data-pos-fade]').forEach(nav => {
       fadeSize.observe(nav)
-      syncFade(nav)
+      syncScrollFade(nav)
     })
   }
 
@@ -3636,7 +3631,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   root.addEventListener('change', onChange)
   root.addEventListener('input', onInput)
   work.addEventListener('scroll', syncPinned, {capture: true, passive: true})
-  work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncFade(event.target), {capture: true, passive: true})
+  work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
   document.addEventListener('pos:open-order', onOpenOrder)
   narrow.addEventListener('change', () => {

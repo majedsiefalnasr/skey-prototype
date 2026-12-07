@@ -873,7 +873,7 @@ const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurren
 const posInvoice = createPosInvoice({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posInvoices})
 const posReturn = createPosReturn({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, listInstance: listRuntime.dataListInstances.posReturns})
 const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
-const posSettings = createPosSettings({t, locale, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
+const posSettings = createPosSettings({t, locale, formatCurrency: formatLocaleCurrency, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session
    control through the same change event a manual toggle produces, so the

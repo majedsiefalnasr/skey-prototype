@@ -22,3 +22,11 @@ export function resolveScroller(start) {
   }
   return document.scrollingElement
 }
+
+/** Marks which side of a `.scroll-fade-x` strip has more to scroll to. */
+export function syncScrollFade(strip) {
+  const reach = Math.abs(strip.scrollLeft)
+  const room = strip.scrollWidth - strip.clientWidth
+  strip.toggleAttribute('data-more-start', reach > 1)
+  strip.toggleAttribute('data-more-end', reach < room - 1)
+}
