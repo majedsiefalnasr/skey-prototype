@@ -52,7 +52,7 @@ Both use the shell dialog. In Touch the count is typed on the money keypad. With
 
 ### POS Sales Clearance
 
-The accountant's screen. Two underline tabs with their counts sit under the heading: **Waiting** lists closed shifts oldest first with their age; **Cleared** lists the rest, newest first. Each shift shows the opening count, cash received and refunded, expected, counted, difference, notes, transferred orders and corrections.
+The accountant's screen. A line under the title counts the shifts waiting and cleared. Below it is the shared list (Cards by default, or a List), with search and a quick-filter menu: All shifts (the default), **Waiting** and **Cleared**. Waiting shifts come first, the oldest first with their age; cleared ones follow, the newest first. Each card shows the opening count, cash received and refunded, expected, counted, difference, notes, transferred orders and corrections.
 
 - **Correct a count** changes the opening or closing count, with a required reason. The cashier's own figure stays visible beside it. A corrected opening count moves the expected amount, and a corrected closing count is what the next opening is compared with.
 - **Approve clearance** confirms the amounts in the shell dialog. If the shift took anything by card, e-wallet or credit receipt, the dialog asks what was received for each method instead, starting from the expected amount, and shows any difference as it is typed. A difference needs a note. Cash is still checked by the count, shown at the top of the dialog, and the cashier never sees the expected cash. A cleared shift is read-only, and shows for each method what was expected, what was received, the difference and its note.
@@ -68,13 +68,13 @@ Keyboard focus stays on the pressed button. If the button goes away (a ready lin
 
 ### Reservations
 
-One card per table booking, in time order, with table, time, guests, floor, name, phone and note. Underline tabs under the heading filter by floor (All floors, then each floor), each with its number of bookings. A booking has no status of its own: it ends when its guests arrive or it is cancelled, as in `GLOSSARY.md`.
+One card per table booking, in time order, with table, time, guests, floor, seats, name, phone and note. A line under the title counts today's bookings and guests. Below it is the shared list (Cards by default, or a List), with search and a quick-filter menu by floor (All floors, then each floor). A booking has no status of its own: it ends when its guests arrive or it is cancelled, as in `GLOSSARY.md`.
 
 - **Guests arrived** opens the Point of Sale and does what the same button does on a reserved table: a new order for that table with the booking's name and guest count, and the booking ends. The order opens at the dine-in point the cashier is selling at, else at their own. An order they had open without a table stays in Orders and is not given to the arriving guests. If a payment was already taken on the order being paid, the cashier stays on it and the booking is kept.
 - A booked table with an open order reads Occupied, and Guests arrived is disabled until the table is free.
 - **Cancel** asks in the shell confirm dialog.
 - With no open shift at a dine-in point, the cashier lands on the points screen with a message that says to start one.
-- A floor with no booking offers **Reserve table**, which opens the tables screen of the Point of Sale with New reservation focused. Bookings are made there only, so there is one booking form.
+- **Reserve table**, at the end of the list's toolbar, opens the tables screen of the Point of Sale with New reservation focused. Bookings are made there only, so there is one booking form.
 
 The Point of Sale and the Reservations screen share one in-memory table plan (`getTablePlan()` in `orders-store.js`), so a booking made or cancelled in one shows in the other.
 

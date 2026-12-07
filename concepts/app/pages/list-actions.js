@@ -132,6 +132,17 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
+    // A booking and a shift are worked from their own buttons (pages/pos/reservations.js, pages/pos/clearance.js).
+    posReservations: () => ({
+      openRecord: () => false,
+      newRecord: () => {},
+      run: () => false,
+    }),
+    posClearance: () => ({
+      openRecord: () => false,
+      newRecord: () => {},
+      run: () => false,
+    }),
     // A POS return is read only: its receipt prints from its card or row (pages/pos/pos-return.js).
     posReturns: () => ({
       openRecord: () => false,

@@ -167,11 +167,17 @@ test.describe('shifts at the point of sale', () => {
 test.describe('sales clearance', () => {
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'moves between screens through the desktop sidebar'))
 
+  const chooseFilter = async (page, key) => {
+    await page.locator('.clearance-view .canvas details:has([data-list-filter]) > summary').first().click()
+    await page.locator(`.clearance-view .canvas [data-list-filter="${key}"]`).click()
+  }
+  const currentView = page => page.locator(`.clearance-view .canvas details:has([data-list-filter]) > summary`)
+
   test('the accountant corrects with a reason, then approves, oldest first', async ({page}) => {
     await openPoints(page)
     await screen(page, 'POS Sales Clearance')
     await expect(page).toHaveURL(/\/pos-system-management\/sales-clearance$/)
-    await expect(page.locator('.clearance-view article')).toHaveCount(2)
+    await expect(page.locator('.clearance-view article')).toHaveCount(3)
     await expect(page.locator('.clearance-view article').first()).toHaveAttribute('data-point', 'terrace')
     await shift(page, 'terrace').locator('[data-action="correct"]').click()
     const correction = page.locator('.clearance-view [role="dialog"]')
@@ -191,8 +197,9 @@ test.describe('sales clearance', () => {
     await expect(byMethod).toContainText('Card')
     await expect(page.locator('#clearance-received-card')).toHaveValue('1240')
     await byMethod.locator('[data-action="save-methods"]').click()
-    await expect(page.locator('.clearance-view article')).toHaveCount(1)
-    await page.locator('[data-clearance-views] button[data-value="cleared"]').click()
+    await expect(page.locator('.clearance-view article')).toHaveCount(3)
+    await chooseFilter(page, 'cleared')
+    await expect(currentView(page)).toContainText('Cleared')
     await expect(page.locator('.clearance-view article')).toHaveCount(2)
     await expect(page.locator('.clearance-view [data-action="correct"]')).toHaveCount(0)
     await screen(page, 'Point of Sale')
@@ -223,7 +230,8 @@ test.describe('sales clearance', () => {
     await page.locator('#clearance-note-wallet').fill('Provider fee')
     await byMethod.locator('[data-action="save-methods"]').click()
     await expect(byMethod).toHaveCount(0)
-    await page.locator('[data-clearance-views] button[data-value="cleared"]').click()
+    await chooseFilter(page, 'cleared')
+    await expect(currentView(page)).toContainText('Cleared')
     await expect(shift(page, 'clothing-store')).toContainText('Short by')
     await expect(shift(page, 'clothing-store')).toContainText('Provider fee')
   })
@@ -231,7 +239,8 @@ test.describe('sales clearance', () => {
   test('a cleared shift shows what was received against what was expected', async ({page}) => {
     await openPoints(page)
     await screen(page, 'POS Sales Clearance')
-    await page.locator('[data-clearance-views] button[data-value="cleared"]').click()
+    await chooseFilter(page, 'cleared')
+    await expect(currentView(page)).toContainText('Cleared')
     await expect(shift(page, 'sea-view')).toContainText('The wallet provider held back a 20 fee.')
     await expect(shift(page, 'sea-view')).toContainText('Short by')
     await expect(shift(page, 'sea-view')).toContainText('Matches')

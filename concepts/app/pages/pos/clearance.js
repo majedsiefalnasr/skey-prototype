@@ -9,8 +9,6 @@
 // difference. Cash is checked by the count, which stays blind to the cashier.
 import {POS_BRANCHES, POS_CASH_REASONS, POS_CURRENT_CASHIER, POS_POINTS} from '../../prototype/fixtures/pos.js'
 import {
-  countTabs,
-  emptyState,
   escapeHtml,
   field,
   selectInput,
@@ -31,22 +29,24 @@ const COUNT_LABELS = {opening: 'Opening count', closing: 'Closing count'}
 const METHOD_LABELS = {card: 'Card', wallet: 'E-wallet', credit: 'Credit receipt'}
 const RECEIVED_LABELS = {card: 'Card received', wallet: 'E-wallet received', credit: 'Credit receipts collected'}
 
-export function createClearance({t, locale, formatCurrency, formatDate = value => value, toast, trapFocus, releaseFocus}) {
+export function createClearance({t, locale, formatCurrency, formatDate = value => value, toast, trapFocus, releaseFocus, listInstance}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-clearance-live></p>
     <header data-clearance-head></header>
-    <div class="flex min-h-0 flex-1 flex-col gap-3" data-clearance-list></div>
+    <div class="canvas" id="clearance-canvas"></div>
+    <div class="fnav fnav-list" id="clearance-fnav"></div>
     <div data-clearance-dialog></div>`
   const head = root.querySelector('[data-clearance-head]')
-  const list = root.querySelector('[data-clearance-list]')
+  const canvas = root.querySelector('#clearance-canvas')
+  const footer = root.querySelector('#clearance-fnav')
   const dialogHost = root.querySelector('[data-clearance-dialog]')
   const live = root.querySelector('[data-clearance-live]')
   const dialogShell = createDialogShell(t)
 
-  const state = {view: 'waiting', correcting: null, methodsFor: null}
+  const state = {correcting: null, methodsFor: null}
   let unsubscribeLocale = null
   let mounted = false
 
@@ -71,17 +71,13 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
   }
 
   function headMarkup() {
-    const views = [
-      ['waiting', 'Waiting'],
-      ['cleared', 'Cleared'],
-    ]
     return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
       <div class="l min-w-0 flex-[1_1_20rem]">
         <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Sales Clearance'))}</span></nav>
         <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Sales Clearance'))}</h1></div>
+        <p class="mt-0.5 text-body text-muted">${esc(tr('Waiting for clearance: {waiting} · Cleared: {cleared}.', {waiting: waitingShifts().length, cleared: clearedShifts().length}))}</p>
       </div>
-    </div>
-    ${countTabs({label: 'Clearance status', tabs: views.map(([value, text]) => ({value, text, count: value === 'waiting' ? waitingShifts().length : clearedShifts().length})), current: state.view, dataAttr: 'data-clearance-views'})}`
+    </div>`
   }
 
   const fact = (label, value, {note = '', tone = 'text-ink'} = {}) =>
@@ -121,7 +117,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     const list = (items, label) =>
       items.length ? `<ul class="m-0 grid list-none gap-1 p-0" aria-label="${esc(t(label))}">${items.map(text => `<li>${esc(text)}</li>`).join('')}</ul>` : ''
     if (!notes.length && !corrections.length && !movements.length && !deferred.length && !shift.transferred.length) return ''
-    return `<div class="grid gap-1 border-t border-line p-3 text-small text-muted [overflow-wrap:anywhere]">
+    return `<div class="grid gap-1 border-t border-line pt-2 text-small text-muted [overflow-wrap:anywhere]">
       ${notes.map(([label, note]) => `<p class="m-0"><strong class="font-semibold text-ink">${esc(t(label))}:</strong> <bdi>${esc(t(note))}</bdi></p>`).join('')}
       ${shift.transferred.length ? `<p class="m-0">${esc(tr('Orders going to the next shift: {count}', {count: shift.transferred.length}))}</p>` : ''}
       ${list(movements, 'Cash in and out')}
@@ -145,9 +141,9 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
         return fact(METHOD_LABELS[method], money(shift.methods[method]), {note})
       })
       .join('')
-    return `<div class="border-t border-line p-3">
+    return `<div class="border-t border-line pt-2">
       <h3 class="m-0 mb-2 text-small font-semibold text-ink">${esc(t('Other payment methods (expected)'))}</h3>
-      <dl class="m-0! grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">${facts}</dl>
+      <dl class="m-0! grid grid-cols-2 gap-3">${facts}</dl>
     </div>`
   }
 
@@ -165,55 +161,52 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       </span>`
   }
 
-  function shiftCard(shift) {
+  // One row of the shared list per closed shift. The row's status is waiting or
+  // cleared; the card (pages/pos/clearance-card.js) lays out the prepared parts.
+  function shiftRow(shift) {
     const point = pointOf(shift)
     const difference = standingDifference(shift)
     const openingDifference = round(standingCount(shift, 'opening') - shift.opening.previous)
-    const status = shift.clearance
-      ? `<span class="badge ok">${esc(t('Cleared'))}</span>`
-      : `<span class="badge warn">${esc(t(shift.pendingSync ? 'Provisional' : 'Awaiting clearance'))}</span>`
+    const cleared = Boolean(shift.clearance)
     const branch = t(POS_BRANCHES.find(entry => entry.id === point.branch).label)
-    return `<article class="flex flex-col rounded-lg border border-line bg-surface" role="listitem" data-shift="${shift.id}" data-point="${esc(shift.pointId)}">
-      <header class="flex flex-wrap items-start justify-between gap-3 border-b border-line p-3">
-        <div class="min-w-0">
-          <h2 class="m-0 flex flex-wrap items-center gap-2 text-heading font-semibold text-ink">${esc(pointName(shift))}${status}</h2>
-          <p class="m-0 text-small text-muted">${esc(branch)} · <bdi>${esc(shift.cashier)}</bdi></p>
-        </div>
-        <div class="text-small text-muted">
-          <p class="m-0">${esc(tr('Opened {time}', {time: moment(shift.openedAt)}))}</p>
-          <p class="m-0">${esc(tr('Closed {time}', {time: moment(shift.closedAt)}))}</p>
-          ${shift.clearance ? '' : `<p class="m-0 font-semibold text-ink">${esc(waitingLabel(shift.closedAt, {t, tr}))}</p>`}
-        </div>
-      </header>
-      <dl class="m-0! grid grid-cols-2 gap-3 p-3 md:grid-cols-3 xl:grid-cols-6">
-        ${fact('Opening count', money(standingCount(shift, 'opening')), {note: was(shift, 'opening') || (openingDifference ? differenceText(openingDifference, {t, tr, money}) : '')})}
-        ${fact('Cash received', money(shift.cashIn))}
-        ${fact('Cash refunded', money(shift.cashOut))}
-        ${shift.movedIn ? fact('Cash added', money(shift.movedIn)) : ''}
-        ${shift.movedOut ? fact('Cash taken out', money(shift.movedOut)) : ''}
-        ${fact('Expected', money(standingExpected(shift)))}
-        ${fact('Counted', money(standingCount(shift)), {note: was(shift, 'closing')})}
-        ${fact('Difference', differenceText(difference, {t, tr, money}), {tone: differenceTone(difference)})}
-      </dl>
-      ${methodsMarkup(shift)}
-      ${notesMarkup(shift)}
-      <footer class="mt-auto flex flex-wrap items-center gap-3 border-t border-line p-3">${footerMarkup(shift)}</footer>
-    </article>`
-  }
-
-  function listMarkup() {
-    const waiting = state.view === 'waiting'
-    const shifts = waiting ? waitingShifts() : clearedShifts()
-    if (!shifts.length)
-      return waiting
-        ? emptyState({iconName: 'i-check', title: 'Nothing is waiting for clearance', body: 'Closed shifts appear here, oldest first.'})
-        : emptyState({iconName: 'i-clock', title: 'No cleared shifts yet'})
-    return `<div class="grid gap-3" role="list" aria-label="${esc(t(waiting ? 'Shifts waiting for clearance' : 'Cleared shifts'))}">${shifts.map(shiftCard).join('')}</div>`
+    const statusLabel = cleared ? t('Cleared') : t(shift.pendingSync ? 'Provisional' : 'Awaiting clearance')
+    const waiting = cleared ? '' : waitingLabel(shift.closedAt, {t, tr})
+    return {
+      id: String(shift.id),
+      pointId: shift.pointId,
+      name: pointName(shift),
+      branchLabel: branch,
+      cashier: shift.cashier,
+      openedLabel: moment(shift.openedAt),
+      closedLabel: moment(shift.closedAt),
+      waitingLabel: waiting,
+      expected: money(standingExpected(shift)),
+      counted: money(standingCount(shift)),
+      differenceLabel: differenceText(difference, {t, tr, money}),
+      differenceTone: differenceTone(difference),
+      status: cleared ? 'cleared' : 'waiting',
+      statusLabel,
+      statusTone: cleared ? 'ok' : 'warn',
+      sortOrder: cleared ? `1${String(9e15 - shift.clearance.time).padStart(16, '0')}` : `0${String(shift.closedAt).padStart(16, '0')}`,
+      factsHtml: [
+        fact('Opening count', money(standingCount(shift, 'opening')), {note: was(shift, 'opening') || (openingDifference ? differenceText(openingDifference, {t, tr, money}) : '')}),
+        fact('Cash received', money(shift.cashIn)),
+        fact('Cash refunded', money(shift.cashOut)),
+        shift.movedIn ? fact('Cash added', money(shift.movedIn)) : '',
+        shift.movedOut ? fact('Cash taken out', money(shift.movedOut)) : '',
+      ].join(''),
+      countedNote: was(shift, 'closing'),
+      methodsHtml: methodsMarkup(shift),
+      notesHtml: notesMarkup(shift),
+      footerHtml: footerMarkup(shift),
+      actionHtml: cleared ? '' : footerMarkup(shift),
+    }
   }
 
   function render() {
     head.innerHTML = headMarkup()
-    list.innerHTML = listMarkup()
+    listInstance.setRows([...waitingShifts(), ...clearedShifts()].map(shiftRow))
+    listInstance.activate({root: canvas, footer})
   }
 
   function correctionMarkup() {
@@ -265,7 +258,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     closeDialog()
     render()
     toast({tone: 'ok', title: 'Count corrected', body: pointName(shift)})
-    list.querySelector(`[data-action="approve"][data-id="${id}"]`)?.focus()
+    canvas.querySelector(`[data-action="approve"][data-id="${id}"]`)?.focus()
   }
 
   function openMethodsDialog(id) {
@@ -349,7 +342,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     render()
     announce(tr('Shift cleared at {point}', {point: pointName(shift)}))
     toast({tone: 'ok', title: 'Shift cleared', body: pointName(shift)})
-    ;(list.querySelector('[data-action="approve"]:not(:disabled)') || head.querySelector('[aria-pressed="true"]'))?.focus()
+    ;(canvas.querySelector('[data-action="approve"]:not(:disabled)') || canvas.querySelector('details:has([data-list-filter]) > summary'))?.focus()
   }
 
   async function approve(id) {
@@ -371,17 +364,11 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     render()
     announce(tr('Shift cleared at {point}', {point: pointName(shift)}))
     toast({tone: 'ok', title: 'Shift cleared', body: pointName(shift)})
-    ;(list.querySelector('[data-action="approve"]:not(:disabled)') || head.querySelector('[aria-pressed="true"]'))?.focus()
+    ;(canvas.querySelector('[data-action="approve"]:not(:disabled)') || canvas.querySelector('details:has([data-list-filter]) > summary'))?.focus()
   }
 
   root.addEventListener('click', event => {
     if (event.target.matches('[data-pos-dialog-scrim]')) return closeDialog()
-    const segment = event.target.closest('[data-clearance-views] button')
-    if (segment) {
-      state.view = segment.dataset.value
-      render()
-      return head.querySelector(`[data-value="${state.view}"]`).focus()
-    }
     const control = event.target.closest('[data-action]')
     if (!control) return
     const {action, id} = control.dataset
@@ -412,6 +399,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     closeDialog()
     unsubscribeLocale?.()
     unsubscribeLocale = null
+    listInstance.deactivate()
     mounted = false
     root.remove()
   }

@@ -10,8 +10,12 @@ async function openReservations(page) {
 
 const screen = (page, name) => (['Reservations', 'Chef display'].includes(name) ? restaurantScreen(page, name) : page.getByRole('button', {name, exact: true}).click())
 const booking = (page, table) => page.locator(`.reservations-view article[data-table="${table}"]`)
-const floor = (page, name) => page.locator('.reservations-view [data-res-floors] button').filter({hasText: name})
-const currentFloor = page => page.locator('.reservations-view [data-res-floors] [aria-pressed="true"]')
+const chooseFloor = async (page, name) => {
+  await page.locator('.reservations-view .canvas details:has([data-list-filter]) > summary').first().click()
+  await page.locator('.reservations-view .canvas [data-list-filter]').filter({hasText: name}).click()
+}
+const floor = (page, name) => page.locator('.reservations-view .canvas [data-list-filter]').filter({hasText: name})
+const currentFloor = page => page.locator('.reservations-view .canvas details:has([data-list-filter]) > summary')
 const arrive = (page, table) => booking(page, table).locator('[data-action="arrive"]').click()
 const tile = (page, name) => page.getByRole('button', {name})
 const section = (page, name) => page.locator('[data-pos-sections] button').filter({hasText: name}).click()
@@ -25,11 +29,11 @@ test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'moves 
 
 test('the page reads in English with every icon drawn', async ({page}) => {
   await openReservations(page)
-  await expect(page.locator('.reservations-view [aria-current="page"]')).toHaveText('Reservations')
+  await expect(page.locator('.reservations-view .crumbs [aria-current="page"]')).toHaveText('Reservations')
   await expect(booking(page, 'A9').locator('[data-action="arrive"]')).toHaveText('Guests arrived')
   await expect(page.locator('.reservations-view [data-action="filter"]')).toHaveCount(0)
   await expect(page.locator('.reservations-view .badge')).toHaveCount(0)
-  expect(await page.locator('.reservations-view').innerText()).not.toMatch(/[\u0600-\u06FF]/)
+  expect(await page.locator('.reservations-view').innerText()).not.toMatch(/[؀-ۿ]/)
   const missing = await page.locator('.reservations-view use').evaluateAll(uses => uses.map(use => use.getAttribute('href')).filter(href => !document.querySelector(href)))
   expect(missing).toEqual([])
 })
@@ -37,12 +41,12 @@ test('the page reads in English with every icon drawn', async ({page}) => {
 test('the floor tabs count each floor, pick one, and keep it after returning', async ({page}) => {
   await openReservations(page)
   await expect(currentFloor(page)).toContainText('All floors')
-  await floor(page, '1st floor').click()
+  await chooseFloor(page, '1st floor')
   await expect(currentFloor(page)).toContainText('1st floor')
   await screen(page, 'Chef display')
   await screen(page, 'Reservations')
   await expect(currentFloor(page)).toContainText('1st floor')
-  await floor(page, '2nd floor').click()
+  await chooseFloor(page, '2nd floor')
   await expect(currentFloor(page)).toContainText('2nd floor')
   await expect(page.locator('.reservations-view article')).toHaveCount(1)
 })
@@ -178,7 +182,7 @@ test('an order without a table does not pass to the arriving guests', async ({pa
 test('reserve table on an empty floor goes to the tables of the point of sale', async ({page}) => {
   await openReservations(page)
   for (const name of ['1st floor', '2nd floor', 'Out area']) {
-    await floor(page, name).click()
+    await chooseFloor(page, name)
     await expect(currentFloor(page)).toContainText(name)
   }
   await page.locator('.reservations-view').getByRole('button', {name: 'Reserve table'}).click()

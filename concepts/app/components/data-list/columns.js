@@ -16,7 +16,7 @@
 // `customerConfig` (configuration only, per the brief — full customer page
 // extraction is Task 7).
 
-import {POS_DRIVERS} from '../../prototype/fixtures/pos.js'
+import {POS_DRIVERS, POS_FLOORS} from '../../prototype/fixtures/pos.js'
 import {LIST_ROWS} from '../../prototype/fixtures/invoices.js'
 import {CUSTOMER_ROWS} from '../../prototype/fixtures/customers.js'
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
@@ -666,6 +666,75 @@ export const DATA_LIST_CONFIG = {
     filterFields: [
       {key: 'number', label: 'Invoice', icon: 'i-doc', type: 'text'},
       {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
+    ],
+  },
+  // Today's table bookings, in time order. Rows are set by pages/pos/reservations.js
+  // before each render. A row's `status` is its floor, so the quick filter picks a floor.
+  posReservations: {
+    label: 'reservations',
+    singular: 'reservation',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    defaultSortKey: 'sortOrder',
+    // Natural column widths, so the buttons are never cut; a narrow screen scrolls the table.
+    scrollOverflow: true,
+    // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
+    toolbarAction: {action: 'reserve-table', focusKey: 'reservations-new', icon: 'i-plus', label: 'Reserve table'},
+    columns: [
+      {key: 'tableName', label: 'Table'},
+      {key: 'name', label: 'Name'},
+      {key: 'time', label: 'Time'},
+      {key: 'guestsLabel', label: 'Guests'},
+      {key: 'floorLabel', label: 'Floor'},
+      {key: 'seatsLabel', label: 'Seats'},
+      {key: 'phone', label: 'Phone'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'action', label: 'Action'},
+    ],
+    filters: [
+      {key: 'all', label: 'All floors', icon: 'i-grid'},
+      ...POS_FLOORS.map(floor => ({key: floor.id, label: floor.label, icon: 'i-location'})),
+    ],
+    filterFields: [
+      {key: 'name', label: 'Name', icon: 'i-user', type: 'text'},
+      {key: 'phone', label: 'Phone', icon: 'i-doc', type: 'text'},
+    ],
+  },
+  // Closed shifts waiting for the accountant, then the cleared ones. Rows are set by
+  // pages/pos/clearance.js before each render, with labels already translated.
+  posClearance: {
+    label: 'shifts',
+    singular: 'shift',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    defaultView: 'cards',
+    scrollOverflow: true,
+    // Waiting shifts first, the oldest first; cleared ones after, the newest first.
+    defaultSortKey: 'sortOrder',
+    columns: [
+      {key: 'name', label: 'POS point'},
+      {key: 'branchLabel', label: 'Branch'},
+      {key: 'cashier', label: 'Cashier'},
+      {key: 'openedLabel', label: 'Opened at'},
+      {key: 'closedLabel', label: 'Closed at'},
+      {key: 'waitingLabel', label: 'Waiting'},
+      {key: 'expected', label: 'Expected'},
+      {key: 'counted', label: 'Counted'},
+      {key: 'differenceLabel', label: 'Difference'},
+      {key: 'statusLabel', label: 'Status'},
+      {key: 'action', label: 'Action'},
+    ],
+    filters: [
+      {key: 'all', label: 'All shifts', icon: 'i-grid'},
+      {key: 'waiting', label: 'Waiting', icon: 'i-clock', tone: 'pending'},
+      {key: 'cleared', label: 'Cleared', icon: 'i-check', tone: 'posted'},
+    ],
+    filterFields: [
+      {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
+      {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
     ],
   },
   // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js

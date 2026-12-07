@@ -10,6 +10,8 @@ import {renderDeliveryOrderCard} from './pos/delivery-card.js'
 import {renderPosRefundCard} from './pos/refund-card.js'
 import {renderPosReturnCard} from './pos/return-card.js'
 import {renderPosInvoiceCard} from './pos/pos-invoice-card.js'
+import {renderPosReservationCard} from './pos/reservation-card.js'
+import {renderPosClearanceCard} from './pos/clearance-card.js'
 
 export const DATA_RECORD_CARD_CLASS =
   "data-record-card data-record-card-snapshot-layout relative grid min-w-0 gap-5 rounded-lg border border-line bg-surface p-3 transition-[border-color,box-shadow,transform] duration-150 ease-in-out hover:[box-shadow:var(--shadow-1)] [&[aria-selected='true']]:border-accent [&[aria-selected='true']]:bg-[var(--accent-soft)] [&[aria-selected='true']_.data-record-card-select]:bg-surface [body.density-compact_&]:gap-2 [body.density-compact_&]:p-2 [body.density-comfortable_&]:gap-8 [body.density-comfortable_&]:p-4"
@@ -241,6 +243,10 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
       return renderPosRefundCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posReturns')
       return renderPosReturnCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
+    if (context === 'posReservations')
+      return renderPosReservationCard(row, {dataListIcon, cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
+    if (context === 'posClearance')
+      return renderPosClearanceCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posInvoices')
       return renderPosInvoiceCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     return renderInvoiceSnapshotCard(row, config, listState)

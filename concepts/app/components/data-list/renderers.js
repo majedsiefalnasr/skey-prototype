@@ -175,6 +175,13 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     }
     // A return's receipt button sits in its own column in the list (pages/pos/pos-return.js).
     if (context === 'posReturns' && column.key === 'print') return row.printHtml
+    // A booking's phone, status and buttons (pages/pos/reservations.js).
+    if (context === 'posReservations' && column.key === 'phone') return row.phone ? `<span dir="ltr">${encodeHtml(row.phone)}</span>` : '—'
+    if (context === 'posReservations' && column.key === 'statusLabel') return row.occupied ? `<span class="badge warn" id="res-occupied-${encodeHtml(String(row.id))}">${encodeHtml(String(value))}</span>` : ''
+    if (context === 'posReservations' && column.key === 'action') return `<div class="flex gap-2">${row.actionHtml}</div>`
+    // A shift's status and buttons (pages/pos/clearance.js).
+    if (context === 'posClearance' && column.key === 'statusLabel') return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
+    if (context === 'posClearance' && column.key === 'action') return `<div class="flex items-center gap-2 [&>span]:flex-nowrap">${row.actionHtml}</div>`
     // An invoice's details and print buttons sit in one column in the list (pages/pos/pos-invoice.js).
     if (context === 'posInvoices' && column.key === 'action') return `<div class="flex gap-2">${row.actionHtml}</div>`
     if (SYSTEM_VALUE_COLUMNS[context]?.includes(column.key)) return encodeHtml(t(String(value ?? '')))
