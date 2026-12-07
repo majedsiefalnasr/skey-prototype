@@ -26,6 +26,13 @@ export async function openShift(page, id, amount = '2000') {
   await page.locator('[data-pos-strip]').waitFor()
 }
 
+// Opens the order of an occupied table: the table shows its details first. The
+// table is pressed from the keyboard, as it can lie outside a phone's frame.
+export async function openTableOrder(page, table) {
+  await page.getByRole('button', {name: new RegExp(`^${table}, Occupied`)}).press('Enter')
+  await page.locator('[data-pos-dialog] [data-action="table-open"]').click()
+}
+
 // Opens a paid order from the Orders section and returns one unit of its
 // first returnable line with the first reason.
 export async function startReturn(page, number) {

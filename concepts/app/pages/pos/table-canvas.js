@@ -5,24 +5,25 @@
 // One view (scale and offset) is kept across redraws: a new draw of the same
 // floor at the same width keeps where the person left the plan, a new floor or
 // width fits it again. Handlers are delegated on the host, so a redraw needs
-// no re-wiring. Fit never shrinks below the smallest readable table, except on
-// a phone, where the whole floor fits first; a plan that does not fit is panned.
-const MIN_SCALE = 0.4
+// no re-wiring. The first view never draws a table smaller than its full size,
+// and a plan that does not fit is panned from its top left corner. Fit shows
+// the whole floor.
+const MIN_SCALE = 0.25
 const MAX_SCALE = 2
-const READABLE_SCALE = 0.75
-const READABLE_SCALE_TOUCH = 1
-const PHONE_WIDTH = 600
+const READABLE_SCALE = 1
 const ZOOM_STEP = 1.2
 const WHEEL_STEP = 1.1
 const KEY_PAN = 40
 const DRAG_THRESHOLD = 5
 const EDGE = 8
 
-export function createTableCanvas(host, {isTouch = () => false} = {}) {
+export function createTableCanvas(host) {
   let scale = 1
   let tx = 0
   let ty = 0
   let touched = false
+  // The person asked for Fit; it stays through redraws until the floor changes.
+  let whole = false
   let signature = ''
   let drag = null
   let moved = false
@@ -61,12 +62,14 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
     return [top, bottom]
   }
 
-  function center() {
+  // `fromStart` keeps the first tables whole when the plan is wider than the frame.
+  function center(fromStart = false) {
     const area = viewport()
     const node = inner()
     if (!area || !node) return
     const [top, bottom] = insets(area)
-    tx = (area.clientWidth - node.offsetWidth * scale) / 2
+    const x = (area.clientWidth - node.offsetWidth * scale) / 2
+    tx = fromStart ? Math.max(0, x) : x
     ty = top + Math.max(0, (area.clientHeight - top - bottom - node.offsetHeight * scale) / 2)
     apply()
   }
@@ -78,11 +81,13 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
     touched = false
     const [top, bottom] = insets(area)
     const fits = Math.min(area.clientWidth / node.offsetWidth, (area.clientHeight - top - bottom) / node.offsetHeight)
-    // On a phone the whole floor fits first, down to the smallest scale that still
-    // leaves a table about 44px tall; wider screens keep the readable minimum.
-    const floor = area.clientWidth < PHONE_WIDTH ? MIN_SCALE : isTouch() ? READABLE_SCALE_TOUCH : READABLE_SCALE
-    scale = Math.min(MAX_SCALE, Math.max(floor, fits))
-    center()
+    scale = Math.min(MAX_SCALE, Math.max(whole ? MIN_SCALE : READABLE_SCALE, fits))
+    center(true)
+  }
+
+  function showWholeFloor() {
+    whole = true
+    fit()
   }
 
   function zoomAt(factor, x, y) {
@@ -174,7 +179,7 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
       const action = tool.dataset.canvas
       if (action === 'in') zoomAt(ZOOM_STEP)
       else if (action === 'out') zoomAt(1 / ZOOM_STEP)
-      else if (action === 'fit') fit()
+      else if (action === 'fit') showWholeFloor()
       else if (action === 'center') center()
       else if (action === 'fs') setFullscreen(!wrap().classList.contains('is-fullscreen'))
       return
@@ -193,7 +198,9 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
     if (!area || !area.contains(event.target)) return
     area.scrollLeft = 0
     area.scrollTop = 0
-    if (event.target === area) return
+    // Only keyboard focus pans: a press must not move the table from under the
+    // finger before the click.
+    if (event.target === area || !event.target.matches(':focus-visible')) return
     const [top, bottom] = insets(area)
     const box = event.target.getBoundingClientRect()
     const frame = area.getBoundingClientRect()
@@ -234,7 +241,7 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
       apply()
     } else if (event.key === '+' || event.key === '=') zoomAt(WHEEL_STEP)
     else if (event.key === '-') zoomAt(1 / WHEEL_STEP)
-    else if (event.key === '0') fit()
+    else if (event.key === '0') showWholeFloor()
   }
 
   host.addEventListener('wheel', onWheel, {passive: false})
@@ -253,18 +260,23 @@ export function createTableCanvas(host, {isTouch = () => false} = {}) {
     // Call after every draw of the tables screen.
     sync() {
       const node = inner()
-      if (!node) return
+      // The grid has no canvas: coming back to the plan is not full screen.
+      if (!node) {
+        full = false
+        return
+      }
       if (full) {
         wrap().classList.add('is-fullscreen')
         wrap().querySelectorAll('[data-canvas="fs"]').forEach(button => button.setAttribute('aria-pressed', 'true'))
       }
       const next = node.dataset.canvasSig || ''
       if (!touched || next !== signature) {
+        if (next !== signature) whole = false
         signature = next
         fit()
       } else apply()
     },
-    // Leaving the tables screen: the next visit starts fitted and not full screen.
+    // Leaving the tables screen: the next visit starts at the first view, not full screen.
     leave() {
       full = false
       touched = false

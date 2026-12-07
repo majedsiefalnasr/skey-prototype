@@ -1,11 +1,11 @@
 import {test, expect} from '@playwright/test'
-import {POS_PATH, openShift, pointCard, preparePos, startReturn} from './support/pos.mjs'
+import {POS_PATH, openShift, pointCard, preparePos, startReturn, openTableOrder} from './support/pos.mjs'
 
 async function openMainHall(page) {
   await preparePos(page)
   await page.goto(POS_PATH)
   await pointCard(page, 'main-hall').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 

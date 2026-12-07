@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 
 async function openPoints(page) {
   await preparePos(page)
@@ -36,7 +36,7 @@ async function closeMainHall(page, amount, note = '') {
 
 async function openPayment(page) {
   await cardButton(page, 'main-hall').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await page.locator('[data-fk="pay"]:visible').click()
 }
 

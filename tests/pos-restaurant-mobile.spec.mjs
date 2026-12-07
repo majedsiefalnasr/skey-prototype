@@ -124,7 +124,7 @@ test.describe('Sales clearance on a phone', () => {
 })
 
 test.describe('Tables on a phone', () => {
-  test('the key opens inside the floor plan, with its title in sight', async ({page}) => {
+  async function openPlan(page) {
     await preparePos(page)
     await page.goto(POS_PATH)
     await openShift(page, 'main-hall', '1500')
@@ -135,12 +135,82 @@ test.describe('Tables on a phone', () => {
         control.checked = true
         control.dispatchEvent(new Event('change', {bubbles: true}))
       })
-    await page.locator('.pos-view [data-pos-table-view] button[data-value="plan"]').click()
+  }
+
+  const zoomLevel = page => page.locator('.pos-view [data-canvas-zoom]')
+  const tablesCutAtTheSides = page =>
+    page.evaluate(() => {
+      const frame = document.querySelector('.pos-view .pos-canvas-frame').getBoundingClientRect()
+      return [...document.querySelectorAll('.pos-view [data-action="table"]')].filter(table => {
+        const box = table.getBoundingClientRect()
+        return box.left < frame.left || box.right > frame.right
+      }).length
+    })
+
+  test('a phone opens the floor plan at full size and Fit shows the whole floor until the floor changes', async ({page}) => {
+    await openPlan(page)
+    await expect(zoomLevel(page)).toHaveText('100%')
+    await page.locator('.pos-view [data-canvas="fit"]').click()
+    await expect(zoomLevel(page)).not.toHaveText('100%')
+    expect(await tablesCutAtTheSides(page)).toBe(0)
+    const fitted = await zoomLevel(page).textContent()
+    // A phone's address bar resizes the window; the choice of Fit stays.
+    const {width, height} = page.viewportSize()
+    await page.setViewportSize({width, height: height - 60})
+    await expect(zoomLevel(page)).toHaveText(fitted)
+    await page.locator('.pos-view [data-pos-floor]').selectOption('second')
+    await expect(zoomLevel(page)).toHaveText('100%')
+  })
+
+  test('a table keeps its status, seats and time on a phone, with nothing cut', async ({page}) => {
+    await openPlan(page)
+    const body = page.locator('.pos-view [data-action="table"][data-id="A3"] .pos-table-body')
+    await expect(body).toContainText(/\d+ (min|د)/)
+    const cut = await page.locator('.pos-view .pos-table-body').evaluateAll(bodies =>
+      bodies.filter(node => node.scrollHeight > node.clientHeight + 1).map(node => node.textContent.trim()),
+    )
+    expect(cut).toEqual([])
+  })
+
+  test('a tap on the visible part of a table cut by the edge opens it', async ({page}) => {
+    await openPlan(page)
+    const target = await page.evaluate(() => {
+      const frame = document.querySelector('.pos-view .pos-canvas-frame').getBoundingClientRect()
+      for (const table of document.querySelectorAll('.pos-view [data-action="table"]')) {
+        const box = table.getBoundingClientRect()
+        if (box.left < frame.right - 32 && box.right > frame.right) return {x: box.left + 20, y: box.top + box.height / 2}
+      }
+    })
+    await page.touchscreen.tap(target.x, target.y)
+    await expect(page.locator('[data-pos-dialog] [role="dialog"], .pos-view [data-action="item"]').first()).toBeVisible()
+  })
+
+  test('the key opens inside the floor plan, with its title in sight', async ({page}) => {
+    await openPlan(page)
     await page.locator('.pos-view [data-keytoggle]').click()
     const panel = await page.locator('#pos-table-key').boundingBox()
     const frame = await page.locator('.pos-view .pos-canvas-frame').boundingBox()
     expect(panel.height).toBeGreaterThan(300)
     expect(panel.y).toBeGreaterThanOrEqual(frame.y)
-    expect(panel.y + panel.height).toBeLessThanOrEqual(frame.y + frame.height)
+    expect(panel.x).toBeGreaterThanOrEqual(frame.x)
+    expect(panel.x + panel.width).toBeLessThanOrEqual(frame.x + frame.width)
+  })
+
+  test('the floor dropdown shares its row with an action on a phone', async ({page}) => {
+    await openPlan(page)
+    const floor = await page.locator('.pos-view [data-pos-floor]').boundingBox()
+    const first = await page.locator('.pos-view [data-fk="no-table"]').boundingBox()
+    expect(Math.abs(floor.y + floor.height / 2 - (first.y + first.height / 2))).toBeLessThan(2)
+  })
+
+  test('the view tools are icons with a tooltip on a phone, inside the frame', async ({page}) => {
+    await openPlan(page)
+    const fit = page.locator('.pos-view [data-canvas="fit"]')
+    await expect(fit.locator('.pos-canvas-word')).toBeHidden()
+    await expect(fit).toHaveAttribute('title', /.+/)
+    const frame = await page.locator('.pos-view .pos-canvas-frame').boundingBox()
+    const bar = await page.locator('.pos-view [data-canvas-overlay]').boundingBox()
+    expect(bar.x).toBeGreaterThanOrEqual(frame.x)
+    expect(bar.x + bar.width).toBeLessThanOrEqual(frame.x + frame.width)
   })
 })

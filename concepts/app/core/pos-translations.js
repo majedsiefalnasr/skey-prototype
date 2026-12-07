@@ -207,6 +207,8 @@ export const POS_AR = {
   'Print bill': 'طباعة الفاتورة',
   'Bill sent to the printer for {table}': 'أُرسلت فاتورة الطاولة {table} إلى الطابعة',
   'Needs cleaning': 'تحتاج تنظيفًا',
+  'Mark as clean': 'تحديد كنظيفة',
+  Waiter: 'النادل',
   'Needs cleaning: {count}': 'تحتاج تنظيفًا: {count}',
   '{table} is clean': 'الطاولة {table} نظيفة',
   'Waiter: {name}': 'النادل: {name}',

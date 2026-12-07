@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
 
 async function openReservations(page) {
@@ -72,7 +72,7 @@ test('keyboard focus lands on the tables screen and comes back after a redrawn d
   await openReservations(page)
   await openMainHall(page)
   await expect(page.locator('.pos-view [data-action="reserve-new"]')).toBeFocused()
-  await page.getByRole('button', {name: /^1st floor\b/}).click()
+  await page.locator('.pos-view [data-pos-floor]').selectOption('first')
   const reserved = tile(page, /^A9, Reserved/)
   await reserved.focus()
   await page.keyboard.press('Enter')
@@ -142,7 +142,7 @@ test('guests arriving while the shift is at a shop wait for a dine-in shift', as
 test('a payment already taken keeps the cashier on it and keeps the booking', async ({page}) => {
   await openReservations(page)
   await openMainHall(page)
-  await tile(page, /^A3, Occupied/).click()
+  await openTableOrder(page, 'A3')
   await page.locator('[data-fk="pay"]:visible').click()
   await page.keyboard.press('1')
   await page.locator('#pos-pay-take').click()

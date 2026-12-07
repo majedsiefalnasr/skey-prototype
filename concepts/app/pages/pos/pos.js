@@ -224,7 +224,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     pointId: null,
     orderNumber: null,
     floor: 'first',
-    tablesView: null,
+    tablesView: 'plan',
     category: 'all',
     query: '',
     offline: false,
@@ -259,7 +259,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   let imagePreview = null
   const closeImagePreview = () => imagePreview?.close()
   // The floor plan pans and zooms inside its frame; one view is kept across redraws.
-  const tableCanvas = createTableCanvas(work, {isTouch: () => window.matchMedia('(pointer: coarse)').matches})
+  const tableCanvas = createTableCanvas(work)
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
@@ -290,7 +290,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const hasTables = point => point.orderTypes.includes('dine-in')
   const tableOrder = id =>
     getOrders().find(entry => entry.type === 'dine-in' && entry.table === id && (entry.status === 'open' || entry.status === 'hold'))
-  const tablesView = () => state.tablesView ?? (narrow.matches ? 'grid' : 'plan')
   const searchFocus = () => (touchActive() ? null : 'pos-item-search')
   const clock = time =>
     new Date(time).toLocaleTimeString(intlLocale(locale.getLocale?.()), {hour: '2-digit', minute: '2-digit'})
@@ -838,26 +837,37 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     render({focus: null})
   }
 
-  // A table with an order opens that order. A reserved table shows its
-  // booking first. A free table starts an order, or seats the current
-  // dine-in order that has no table yet.
+  // A table with an order, or one waiting to be cleaned, shows its details
+  // first, and a reserved table shows its booking. A free table starts an
+  // order, or seats the current dine-in order that has no table yet.
   function chooseTable(id) {
     if (state.moving) return moveOrderTo(id)
     const table = tablePlan.find(entry => entry.id === id)
-    const existing = tableOrder(id)
-    if (existing && existing.pointId !== state.pointId) {
-      toast({tone: 'info', title: 'This table is open at another POS point', body: id})
-      return
+    if (tableOrder(id) || table.needsCleaning) {
+      state.dialog = {kind: 'table', table: id}
+      return renderDialog()
     }
-    if (existing) {
-      dropEmptyOrder()
-      existing.status = 'open'
-      Object.assign(state, {orderNumber: existing.number, screen: 'order', tableError: false, scanError: ''})
-      return render({focus: searchFocus()})
-    }
-    if (table.needsCleaning) return markClean(id)
     if (table.reservation && bookingPhase(table.reservation.time) !== 'later') return openReservation(id)
     seatAt(id)
+  }
+
+  function openTableOrder() {
+    const existing = tableOrder(state.dialog.table)
+    closeDialog()
+    dropEmptyOrder()
+    existing.status = 'open'
+    Object.assign(state, {orderNumber: existing.number, screen: 'order', tableError: false, scanError: ''})
+    render({focus: searchFocus()})
+  }
+
+  // Cancelling a move started here comes back to the tables, not to the order.
+  function moveTableOrder() {
+    const {number} = tableOrder(state.dialog.table)
+    closeDialog()
+    dropEmptyOrder()
+    const back = {orderNumber: state.orderNumber}
+    state.orderNumber = number
+    startMove(back)
   }
 
   // A table that needs cleaning is marked clean first; the next tap seats guests.
@@ -901,12 +911,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   // The bill for the table is printed before the guests pay. The tables screen
   // shows it until an item is added or removed.
-  function printBill() {
-    const current = order()
+  function printBill(current = order()) {
     if (!current?.lines.length) return
     current.billPrintedTotal = totalsOf(current).total
     toast({tone: 'info', title: tr('Bill sent to the printer for {table}', {table: current.table})})
-    render({focus: 'print-bill'})
+    if (state.dialog?.kind !== 'table') return render({focus: 'print-bill'})
+    renderWork()
+    renderDialog()
+    dialogHost.querySelector('[data-action="table-print"]')?.focus()
   }
 
   function holdOrder() {
@@ -956,9 +968,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   // Moving an order reuses the tables screen: only free tables can be
   // chosen, a reserved one asks first, and the cashier lands back on the
   // order.
-  function startMove() {
+  function startMove(back = null) {
     const current = order()
     if (!current?.table) return
+    state.moveBack = back
     state.moving = current.number
     state.floor = tablePlan.find(table => table.id === current.table)?.floor || state.floor
     state.screen = 'tables'
@@ -966,6 +979,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
 
   function cancelMove() {
+    if (state.moveBack) {
+      const from = orders.find(entry => entry.number === state.moving)?.table
+      Object.assign(state, {moving: null, orderNumber: state.moveBack.orderNumber, moveBack: null})
+      return render({focus: `table-${from}`})
+    }
     state.moving = null
     state.screen = 'order'
     render({focus: 'move-table'})
@@ -985,9 +1003,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     const from = moving.table
     moving.table = id
-    Object.assign(state, {moving: null, orderNumber: moving.number, screen: 'order', tableError: false, scanError: ''})
+    moving.status = 'open'
+    // A move started on a table stays on the tables.
+    const back = state.moveBack
+    Object.assign(state, back ? {orderNumber: back.orderNumber, moveBack: null} : {orderNumber: moving.number, screen: 'order'}, {moving: null, tableError: false, scanError: ''})
     toast({tone: 'ok', title: tr('Order #{number} moved from {from} to {to}', {number: moving.number, from, to: id})})
-    render({focus: 'move-table'})
+    render({focus: back ? `table-${id}` : 'move-table'})
   }
 
   /* ---------- reservations ---------- */
@@ -1634,6 +1655,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         void: voidDialogMarkup,
         reserve: reserveDialogMarkup,
         reservation: reservationDialogMarkup,
+        table: tableDialogMarkup,
         return: returnDialogMarkup,
         'open-shift': () => {
           const point = pointById(state.dialog.pointId)
@@ -1787,6 +1809,55 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         <button type="button" class="lbtn pri ${TOUCH}" data-action="reserve-save">${esc(t('Save reservation'))}</button>
       </span>`
     return dialogShell({title: esc(t('New reservation')), subtitle: esc(t('One booking per table for today.')), body, footer, size: 'medium'})
+  }
+
+  // What is at a table before anything changes: the order of an occupied one,
+  // or the cleaning step of a paid one. An order opened at another point is
+  // shown without actions.
+  function tableDialogMarkup() {
+    const table = tablePlan.find(entry => entry.id === state.dialog.table)
+    const tile = tableTile(table)
+    const current = tableOrder(table.id)
+    const title = esc(tr('Table {table}', {table: table.id}))
+    if (!current)
+      return dialogShell({
+        title,
+        subtitle: esc(tile.statusLabel),
+        body: `<p class="m-0 text-body text-muted">${esc(t('Paid, not cleaned yet'))} · ${esc(tile.seatsLabel)}</p>`,
+        footer: `<button type="button" class="lbtn pri ms-auto ${TOUCH}" data-action="table-clean">${icon('i-spark', 14)}${esc(t('Mark as clean'))}</button>`,
+      })
+    const elsewhere = current.pointId !== state.pointId
+    const facts = [
+      ['Seats', tile.seatsLabel],
+      ['Open for', tr('{count} min', {count: tile.minutes})],
+      ['Waiter', current.waiter],
+      ['Customer', current.customer && t(current.customer)],
+    ].filter(([, value]) => value)
+    const marks = [
+      tile.unsent ? ['i-warn', tr('{count} not sent to the kitchen', {count: tile.unsent})] : null,
+      tile.billPrinted ? ['i-print', t('Bill printed')] : null,
+    ].filter(Boolean)
+    const lines = current.lines
+      .map(line => {
+        const details = lineDetails(line)
+        return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${line.qty}×</span><span class="min-w-0"><span class="block text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}</span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}${line.note ? `<span class="block text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</span>` : ''}</span><span class="tabular-nums">${esc(money(lineTotal(line)))}</span></li>`
+      })
+      .join('')
+    const body = `${elsewhere ? sectionMessage({body: t('This table is open at another POS point'), iconName: 'i-info'}) : ''}
+      <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3">${facts
+        .map(([label, value]) => `<div class="min-w-0"><dt class="text-small text-muted">${esc(t(label))}</dt><dd class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(value)}</dd></div>`)
+        .join('')}</dl>
+      ${marks.length ? `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted">${marks.map(([iconName, text]) => `<span class="inline-flex items-center gap-1.5">${icon(iconName, 14)}${esc(text)}</span>`).join('')}</p>` : ''}
+      ${current.lines.length ? `<ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${lines}</ul>` : `<p class="m-0 text-body text-muted">${esc(t('No items yet'))}</p>`}
+      <div class="border-t border-line pt-3 [--tw-border-style:dashed]">${totalsMarkup(totalsOf(current), {size: 'medium', vatIncluded: vatIncludedFor(current)})}</div>`
+    const footer = elsewhere
+      ? `<button type="button" class="lbtn out ms-auto ${TOUCH}" data-action="dialog-close">${esc(t('Close'))}</button>`
+      : `${current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-move">${icon('i-location', 14)}${esc(t('Move to another table'))}</button>` : ''}
+        <span class="ms-auto flex flex-wrap gap-2">
+          ${current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-print">${icon('i-print', 14)}${esc(t('Print bill'))}</button>` : ''}
+          <button type="button" class="lbtn pri ${TOUCH}" data-action="table-open">${esc(t('Open order'))}</button>
+        </span>`
+    return dialogShell({title, subtitle: esc(`${tr('Order #{number}', {number: current.number})} · ${tile.statusLabel}`), body, footer, size: 'medium'})
   }
 
   function reservationDialogMarkup() {
@@ -2123,8 +2194,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
             : ''
         }<button type="button" class="lbtn out ${TOUCH}" data-action="reserve-new" data-fk="reserve-new"${reservableTables().length ? '' : ' disabled'}>${icon('i-cal', 14)}${esc(t('New reservation'))}</button>`
     return tablesMarkup({
-      view: tablesView(),
-      floors: POS_FLOORS.map(entry => [entry.id, t(entry.label), tablePlan.filter(table => table.floor === entry.id).length]),
+      view: state.tablesView,
+      floors: POS_FLOORS.map(entry => [entry.id, `${t(entry.label)} (${tablePlan.filter(table => table.floor === entry.id).length})`]),
       floor: state.floor,
       counts: [
         {status: 'free', text: tr('Free: {count}', {count: count('free')})},
@@ -3088,7 +3159,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const rovingButton = event.target.closest('[data-pos-roving] button')
     if (rovingButton) noteRoving(rovingButton)
     const segment = event.target.closest(
-      '[data-pos-order-type] button, [data-pos-discount-type] button, [data-pos-line-discount-type] button, [data-pos-sections] button, [data-pos-floor] button, [data-pos-table-view] button, [data-pos-cash-type] button, [data-pos-refund-as] button, [data-pos-refund-cash] button'
+      '[data-pos-order-type] button, [data-pos-discount-type] button, [data-pos-line-discount-type] button, [data-pos-sections] button, [data-pos-table-view] button, [data-pos-cash-type] button, [data-pos-refund-as] button, [data-pos-refund-cash] button'
     )
     if (segment) {
       const group = segment.parentElement
@@ -3109,10 +3180,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       } else if (group.hasAttribute('data-pos-sections')) {
         selectSection(segment.dataset.value)
         if (segment.dataset.value !== 'order') refocus('data-pos-sections')
-      } else if (group.hasAttribute('data-pos-floor')) {
-        state.floor = segment.dataset.value
-        renderWork()
-        refocus('data-pos-floor')
       } else if (group.hasAttribute('data-pos-table-view')) {
         state.tablesView = segment.dataset.value
         renderWork()
@@ -3180,6 +3247,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (action === 'send-kitchen') return sendKitchen()
     if (action === 'return-confirm') return confirmReturn()
     if (action === 'return-qty') return changeReturnQty(key, Number(delta))
+    if (action === 'table-open') return openTableOrder()
+    if (action === 'table-move') return moveTableOrder()
+    if (action === 'table-print') return printBill(tableOrder(state.dialog.table))
+    if (action === 'table-clean') {
+      const {table} = state.dialog
+      closeDialog()
+      return markClean(table)
+    }
     if (action === 'reserve-new') return openNewReservation()
     if (action === 'reserve-save') return saveReservation()
     if (action === 'reservation-arrived') return seatReservation(true)
@@ -3256,6 +3331,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function onChange(event) {
     const target = event.target
+    if (target.matches('[data-pos-floor]')) {
+      state.floor = target.value
+      renderWork()
+      return root.querySelector('[data-pos-floor]')?.focus()
+    }
     if (state.dialog?.kind === 'cash') {
       if (target.name !== 'pos-cash-reason') return
       state.dialog.reason = target.value
@@ -3634,9 +3714,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
   document.addEventListener('pos:open-order', onOpenOrder)
-  narrow.addEventListener('change', () => {
-    if (state.screen === 'tables' && state.tablesView === null) renderWork()
-  })
   // Only the count dialogs change their markup with the input mode.
   const unsubscribeInput = inputMode.subscribe(({changed}) => {
     if (!changed || !mounted) return

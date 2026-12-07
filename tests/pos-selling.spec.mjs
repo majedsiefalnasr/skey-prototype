@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 
 async function openPoints(page) {
   await preparePos(page)
@@ -18,7 +18,7 @@ const pageOverflow = page => page.locator('.page-content').evaluate(node => node
 async function openOrder(page) {
   await openPoints(page)
   await cardButton(page, 'main-hall').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 

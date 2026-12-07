@@ -1791,25 +1791,6 @@
     max-inline-size: none;
     max-block-size: var(--ds-space-600);
   }
-  /* Phones: narrower chairs, and a tall table puts them above and below too. */
-  @media (width < theme(--breakpoint-sm)) {
-    .pos-table:is(.h, .v) {
-      grid-template-columns: none;
-      grid-template-rows: var(--ds-space-075) minmax(0, 1fr) var(--ds-space-075);
-      gap: var(--ds-space-050) 0;
-    }
-    .pos-chairs,
-    .pos-table.v .pos-chairs {
-      flex-direction: row;
-      gap: var(--ds-space-050);
-      padding-block: 0;
-      padding-inline: var(--ds-space-050);
-    }
-    .pos-table.v .pos-chair {
-      max-inline-size: var(--ds-space-600);
-      max-block-size: none;
-    }
-  }
   .pos-chair.seated {
     background: var(--ds-background-warning-bold);
   }
@@ -1822,24 +1803,16 @@
     display: inline-grid;
     flex: none;
     place-items: center;
-    min-inline-size: var(--ds-space-500);
-    block-size: var(--ds-space-300);
+    min-inline-size: var(--ds-space-600);
+    block-size: var(--ds-space-400);
     padding-inline: var(--ds-space-100);
     border-radius: var(--ds-radius-medium);
     background: var(--table-chip-bg);
     color: var(--table-chip-ink);
-    font-size: var(--text-body);
+    font-size: var(--text-heading);
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-  }
-  @media (width < theme(--breakpoint-sm)) {
-    .pos-table.h .pos-table-chip,
-    .pos-table.v .pos-table-chip {
-      min-inline-size: 0;
-      padding-inline: var(--ds-space-050);
-      font-size: var(--text-caption);
-    }
   }
   /* A table that was paid for waits for cleaning: a dashed edge, not a colour. */
   .pos-table.cleaning .pos-table-body {
@@ -1869,49 +1842,6 @@
     position: absolute;
     inset-block-start: var(--ds-space-050);
     inset-inline-end: var(--ds-space-050);
-  }
-  @media (width < theme(--breakpoint-sm)) {
-    .pos-table-row > .pos-table-waiter {
-      display: none;
-    }
-  }
-  .pos-table-cal {
-    display: none;
-  }
-  /* A table too narrow for its text beside the chip puts the text under it and
-     keeps the guests, the timer and the late mark; the order, the booking's
-     name and the booking note stay in the table's name for a screen reader. */
-  .pos-table {
-    container-type: inline-size;
-  }
-  @container (max-width: 5rem) {
-    .pos-table-chip {
-      min-inline-size: 0;
-      padding-inline: var(--ds-space-025);
-      font-size: var(--text-caption);
-    }
-  }
-  @container (max-width: 14rem) {
-    .pos-table-row {
-      flex-direction: column;
-      gap: var(--ds-space-050);
-    }
-    .pos-table-row {
-      padding-block: 0;
-    }
-    .pos-table-row > .pos-table-text {
-      align-items: center;
-    }
-    .pos-table-extra,
-    .pos-table-band {
-      display: none;
-    }
-    .pos-table-cal {
-      display: inline-flex;
-    }
-    .pos-table-row > .pos-table-waiter {
-      display: none;
-    }
   }
   /* Items on the order not sent to the kitchen yet: a count on the chip. */
   .pos-table-dot {
@@ -1943,6 +1873,7 @@
     flex: 1;
     min-height: 0;
     flex-direction: column;
+    gap: var(--ds-space-150);
   }
   .pos-canvas.is-fullscreen {
     position: fixed;
@@ -1953,6 +1884,7 @@
   }
   .pos-canvas-frame {
     position: relative;
+    container: pos-canvas / inline-size;
     flex: 1;
     min-height: 30rem;
     overflow: hidden;
@@ -1984,13 +1916,61 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: 62.5rem;
+    width: 68rem;
     transform-origin: 0 0;
     will-change: transform;
   }
-  @media (width < theme(--breakpoint-sm)) {
-    .pos-canvas-inner {
-      width: 50rem;
+  /* The floating bar of the plan: the status legend with its key, then the zoom
+     and view tools. It is two rows until the frame holds them on one. */
+  .pos-canvas-bar {
+    position: absolute;
+    inset-block-end: var(--ds-space-100);
+    inset-inline-end: var(--ds-space-100);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-050);
+    max-inline-size: calc(100% - var(--ds-space-200));
+    padding: var(--ds-space-050);
+    border: 1px solid var(--line);
+    border-radius: var(--ds-radius-large);
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
+  }
+  .pos-canvas-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-100);
+    padding-inline-start: var(--ds-space-100);
+  }
+  .pos-canvas-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-025);
+  }
+  .pos-canvas-sep {
+    flex: none;
+    block-size: 1px;
+    background: var(--line);
+  }
+  .pos-canvas-word {
+    display: none;
+  }
+  @container pos-canvas (width >= 30rem) {
+    .pos-canvas-word {
+      display: inline;
+    }
+  }
+  @container pos-canvas (width >= 54rem) {
+    .pos-canvas-bar {
+      flex-direction: row;
+      align-items: center;
+    }
+    .pos-canvas-sep {
+      inline-size: 1px;
+      block-size: var(--ds-space-250);
     }
   }
   /* The small table picture on a grid card */
