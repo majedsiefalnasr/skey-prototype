@@ -86,14 +86,17 @@ test('a screen keeps its own name at the end of its breadcrumb', async ({page}) 
   }
 })
 
-test('Customers and Invoices use the shared page heading in both languages', async ({page}) => {
+test('the list screens use the shared page heading in both languages', async ({page}) => {
   const screens = [
     ['customers-list', '.customer-list-view', 'Customers', 'العملاء'],
-    ['list', '.list-view', 'Sales Invoice', 'فاتورة المبيعات']
+    ['list', '.list-view', 'Sales Invoice', 'فاتورة المبيعات'],
+    ['geo-list', '.geo-list-view', 'Geographical Structure', 'الهيكل الجغرافي'],
+    ['people', '.people-view', 'People Data', 'بيانات الأشخاص'],
+    ['notifications', '.notifications-list-view', 'Notifications', 'الإشعارات']
   ]
   for (const [view, root, english, arabic] of screens) {
     await open(page, PATH_BY_VIEW[view])
-    const head = page.locator(`${root} .phead`)
+    const head = page.locator(`${root} .phead`).first()
     await expect(head.locator('h1')).toHaveClass(/text-page-title/)
     for (const [rtl, title, home] of [[true, arabic, 'الرئيسية'], [false, english, 'Home']]) {
       await page.evaluate(on => {
@@ -106,4 +109,21 @@ test('Customers and Invoices use the shared page heading in both languages', asy
       await expect(head.locator('nav [aria-current="page"]')).toHaveText(title)
     }
   }
+})
+
+test('People keeps its section link and purpose line in the shared heading', async ({page}) => {
+  await open(page, PATH_BY_VIEW.people)
+  const head = page.locator('.people-view .phead').first()
+  const section = head.locator('nav [data-collab-home]')
+  const note = head.locator('p')
+  await page.evaluate(() => {
+    const box = document.getElementById('rtl')
+    box.checked = true
+    box.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await expect(section).toHaveText('الشاشات المساعدة')
+  await expect(note).toHaveText(/الأشخاص/)
+  await expect(note).toHaveAttribute('data-i18n', /People you deal with/)
+  await section.click()
+  await expect(page).toHaveURL(/\/help-screens$/)
 })
