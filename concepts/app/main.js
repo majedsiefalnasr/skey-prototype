@@ -32,6 +32,7 @@ import {createEvents} from './pages/events/events.js'
 import {createPeople} from './pages/people/people.js'
 import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
+import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
@@ -863,7 +864,7 @@ const forYou = createForYou({t})
 /* "Not in this prototype": what a nav row, quick-list entry or search
    result without a screen opens. */
 const customerDisplay = createCustomerDisplay({t, locale})
-const waiterDisplay = createWaiterDisplay({t, locale})
+const waiterDisplay = createWaiterDisplay({t, locale, listInstance: listRuntime.dataListInstances.posWaiter})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
 const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
@@ -942,6 +943,8 @@ const listStatistics = createListStatistics({
   customerListStatistics: (...args) => customerStatistics.customerListStatistics(...args),
   geoListStatistics: (...args) => geoStatistics.geoListStatistics(...args),
   posOrderStatistics: (...args) => posOrderStatistics.posOrderStatistics(...args),
+  // Resolved on use: the factories are created just below.
+  posListStatistics: Object.fromEntries(['posInvoices', 'posReturns', 'posRefunds', 'posReservations', 'posClearance', 'deliveryOrders', 'kitchen', 'posWaiter'].map(context => [context, rows => posListStatistics[context](rows)])),
   resolvedDataListStatisticsConcept: (...args) => listMenus.resolvedDataListStatisticsConcept(...args)
 })
 
@@ -949,6 +952,13 @@ const posOrderStatistics = createPosOrderStatistics({
   sourceCount: () => listRuntime.dataListState.posOrders?.sourceRows.length ?? 0,
   dataListPercent: (...args) => listStatistics.dataListPercent(...args),
   formatCurrency: formatLocaleCurrency
+})
+
+const posListStatistics = createPosListStatistics({
+  t,
+  dataListPercent: (...args) => listStatistics.dataListPercent(...args),
+  formatCurrency: formatLocaleCurrency,
+  sourceCount: context => listRuntime.dataListState[context]?.sourceRows.length ?? 0,
 })
 
 const invoiceStatistics = createInvoiceStatistics({

@@ -416,7 +416,7 @@ export function renderDataList(
             column =>
               `<col style="width:${deps.responsiveWidthFor(column.key) || 130}px">`
           )
-          .join('')}${config.noRowActions ? '' : '<col style="width:76px">'}</colgroup>`
+          .join('')}${config.noRowActions && !config.rowMenu ? '' : '<col style="width:76px">'}</colgroup>`
       : ''
   // `scrollOverflow` (Journal Entry) opts out of the percentage colgroup +
   // fixed layout that keeps noRowActions tables inside their container:
@@ -449,7 +449,7 @@ export function renderDataList(
               const selectAllHeader = config.noRowActions && !config.selectable
                 ? ''
                 : `<th class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px]! min-h-0! min-w-0! p-0! accent-accent" type="checkbox" data-list-select-all aria-label="${deps.encodeHtml(uiLocale.tr(config.selectable ? 'Select all matching {noun}' : 'Select all visible {noun}', {noun: uiLocale.t(config.label)}))}"${allSelected ? ' checked' : ''}></label></th>`
-              const actionsHeader = config.noRowActions
+              const actionsHeader = config.noRowActions && !config.rowMenu
                 ? ''
                 : `<th class="data-row-actions-cell" aria-label="${deps.encodeHtml(uiLocale.t('Record actions'))}"></th>`
               // Sticky header: `position: sticky` on every `<th>` binds to

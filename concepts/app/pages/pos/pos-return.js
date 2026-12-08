@@ -5,6 +5,7 @@
 import {POS_ITEMS, POS_POINTS, POS_RETAIL_ITEMS, POS_RETURN_REASONS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
+import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
 import {printSheet} from './print-sheet.js'
 
@@ -52,22 +53,24 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
       original: tr('Order #{number}', {number: entry.returnOf}),
       customer: t(entry.customer),
       amount: money(refundOf(entry)),
+      amountValue: refundOf(entry),
       reason: reasonOf(entry),
       returned: `${moment(entry.time)} · ${entry.waiter}`,
       point: pointName(entry.pointId),
+      menu: [{command: 'print-return', icon: 'i-print', label: t('Print return')}],
       printHtml: `<button type="button" class="lbtn out w-full justify-center touch:min-h-11" data-action="print-return" data-return="${entry.number}">${esc(t('Print return'))}</button>`,
     }
   }
 
   function headMarkup() {
     const list = returns()
-    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Return'))}</span></nav>
-        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Return'))}</h1></div>
-        <p class="mt-0.5 text-body text-muted">${esc(tr('Returns: {count} · {amount} refunded.', {count: list.length, amount: money(list.reduce((sum, entry) => sum + refundOf(entry), 0))}))}</p>
-      </div>
-    </div>`
+    return pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('POS Return'),
+      context: 'posReturns',
+      note: tr('Returns: {count} · {amount} refunded.', {count: list.length, amount: money(list.reduce((sum, entry) => sum + refundOf(entry), 0))}),
+    })
   }
 
   function receiptMarkup(entry) {
@@ -100,6 +103,7 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
     const button = event.target.closest('[data-action="print-return"]')
     if (button) printReceipt(Number(button.dataset.return))
   })
+  document.addEventListener('pos:row-action', ({detail}) => detail.context === 'posReturns' && printReceipt(Number(detail.key)))
 
   function deactivate() {
     if (!mounted) return

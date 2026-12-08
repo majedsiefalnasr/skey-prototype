@@ -14,6 +14,7 @@ import {
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
 import {lineTotal} from './order-math.js'
 import {printSheet} from './print-sheet.js'
@@ -98,6 +99,7 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
       number,
       customer: t(entry.customer),
       amount: money(entry.sale.totals.total),
+      amountValue: entry.sale.totals.total,
       payment: paymentLabel(entry),
       typeLabel: t(POS_ORDER_TYPES.find(type => type.id === entry.type).label),
       itemsLabel: tr(units === 1 ? '{count} item' : '{count} items', {count: units}),
@@ -105,6 +107,10 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
       sold: `${moment(entry.sale.time)} · ${entry.sale.by}`,
       returnLabel: state ? t(POS_RETURN_STATES[state].label) : '',
       returnTone: state ? POS_RETURN_STATES[state].tone : '',
+      menu: [
+        {command: 'details', icon: 'i-external', label: t('Details')},
+        {command: 'print-invoice', icon: 'i-print', label: t('Print invoice')},
+      ],
       actionHtml: `<button type="button" class="lbtn out justify-center ${TOUCH}" data-action="details" data-invoice="${entry.number}" aria-label="${esc(tr('Details of {invoice}', {invoice: number}))}">${esc(t('Details'))}</button>
         <button type="button" class="lbtn out justify-center ${TOUCH}" data-action="print-invoice" data-invoice="${entry.number}" aria-label="${esc(tr('Print {invoice}', {invoice: number}))}">${esc(t('Print invoice'))}</button>`,
     }
@@ -113,13 +119,13 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
   function headMarkup() {
     const list = invoices()
     const sold = list.reduce((sum, entry) => sum + entry.sale.totals.total, 0)
-    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Invoice'))}</span></nav>
-        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Invoice'))}</h1></div>
-        <p class="mt-0.5 text-body text-muted">${esc(tr('Invoices: {count} · {amount} sold.', {count: list.length, amount: money(sold)}))}</p>
-      </div>
-    </div>`
+    return pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('POS Invoice'),
+      context: 'posInvoices',
+      note: tr('Invoices: {count} · {amount} sold.', {count: list.length, amount: money(sold)}),
+    })
   }
 
   function detailsMarkup(entry) {
@@ -189,13 +195,17 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
   function handle(event) {
     const button = event.target.closest('[data-action]')
     if (!button) return
-    const number = Number(button.dataset.invoice)
-    if (button.dataset.action === 'details') openDetails(number)
-    else if (button.dataset.action === 'print-invoice') {
+    run(button.dataset.action, Number(button.dataset.invoice))
+  }
+
+  function run(command, number) {
+    if (command === 'details') openDetails(number)
+    else if (command === 'print-invoice') {
       const entry = find(number)
       if (entry) printSheet(printMarkup(entry))
     }
   }
+  document.addEventListener('pos:row-action', ({detail}) => detail.context === 'posInvoices' && run(detail.command, Number(detail.key)))
 
   canvas.addEventListener('click', handle)
   dialogHost.addEventListener('click', event => {

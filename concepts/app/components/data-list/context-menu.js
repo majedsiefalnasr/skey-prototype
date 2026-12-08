@@ -116,7 +116,9 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
       return
     }
 
-    const row = config.rows.find(record => String(record[config.key]) === key)
+    // A list with its own row menu is fed by its page, so its rows are in the list state.
+    const rows = config.rowMenu ? listState.sourceRows : config.rows
+    const row = rows.find(record => String(record[config.key]) === key)
     if (!row) return
     event.preventDefault()
     const view = rowEl.closest('.data-kanban-card') ? 'kanban' : listState.view
@@ -140,6 +142,8 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
     const rowAction = event.target.closest('[data-list-row-action]')
     if (rowAction) {
       const context = dataListContextMenu.dataset.context
+      // Closing empties the menu, so the button takes its row's key with it.
+      rowAction.dataset.listRowKey = dataListContextMenu.dataset.rowKey ?? ''
       closeDataListContextMenu()
       if (context) applyDataListRowAction(context, rowAction)
       return

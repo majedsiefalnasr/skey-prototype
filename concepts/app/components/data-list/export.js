@@ -53,7 +53,7 @@ export function createListExport({t, trapFocus, releaseFocus, toast, getDataList
       scope === 'selected'
         ? listState.selected.size
         : scope === 'all'
-          ? config.rows.length
+          ? listState.sourceRows.length
           : dataListRows(dataExportContext).length
     const columnCount = dataExportScrim.querySelectorAll(
       '[data-export-column]:checked'

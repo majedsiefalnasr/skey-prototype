@@ -53,14 +53,27 @@ test('Print invoice prints that invoice alone and clears the sheet', async ({pag
   await expect(page.locator('.pos-print-sheet')).toHaveCount(0)
 })
 
-test('the list shows the same invoices with both buttons', async ({page}, info) => {
+test('the list shows the same invoices, with both actions in the row menu', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'view switching is the same in every appearance')
   await openInvoices(page)
   await view(page).locator('details:has([data-list-view]) > summary').click()
   await view(page).locator('[data-list-view="list"]').click()
   await expect(view(page).locator('tbody tr')).toHaveCount(9)
-  await expect(view(page).locator('tbody [data-action="details"]')).toHaveCount(9)
-  await expect(view(page).locator('tbody [data-action="print-invoice"]')).toHaveCount(9)
+  await expect(view(page).locator('tbody .data-row-menu > summary')).toHaveCount(9)
+  const row = view(page).locator('tbody tr[data-list-row-key="1031"]')
+  const menu = row.locator('.data-row-menu > summary')
+  await menu.click()
+  await page.getByRole('menuitem', {name: 'Details'}).click()
+  const dialog = view(page).locator('[role="dialog"]')
+  await expect(dialog).toContainText('Invoice #1031')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  // A right-click offers the same actions, not the invoice screen's ones.
+  await row.locator('td').nth(1).click({button: 'right'})
+  await expect(page.getByRole('menuitem', {name: 'Delete'})).toHaveCount(0)
+  await page.getByRole('menuitem', {name: 'Print invoice'}).click()
+  expect(await page.evaluate(() => window.__printed)).toBe(1)
+  expect(await page.evaluate(() => window.__sheet)).toContain('Invoice #1031')
 })
 
 test('Arabic reads right to left', async ({page}) => {

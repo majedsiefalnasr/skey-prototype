@@ -3,9 +3,10 @@
 // been waiting and a Served button.
 import {POS_POINTS, POS_ITEMS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml, icon} from '../../components/collab/fields.js'
+import {pageHead} from '../../components/page-head.js'
 import {getOrders, lineKey, onOrdersChange, serveLine} from './orders-store.js'
 
-const ROOT_CLASS = 'waiter-display-view flex min-h-0 flex-1 flex-col gap-4 pb-4'
+const ROOT_CLASS = 'waiter-display-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const TOUCH = 'touch:min-h-11'
 const WAITING_REFRESH_MS = 30000
 
@@ -29,9 +30,21 @@ export function waiterDisplayGroups(orders = getOrders()) {
   return groups.sort((first, second) => first.items[0].readyAt - second.items[0].readyAt)
 }
 
-export function createWaiterDisplay({t, locale}) {
+export function createWaiterDisplay({t, locale, listInstance}) {
   const root = document.createElement('div')
   root.className = ROOT_CLASS
+  root.innerHTML = `
+    <header data-waiter-head></header>
+    <p class="sr-only" aria-live="polite" data-waiter-live></p>
+    <p class="m-0 px-4 text-body text-muted [.d1_&]:px-0" data-waiter-empty></p>
+    <div class="canvas" data-waiter-canvas></div>
+    <div class="fnav fnav-list" data-waiter-fnav></div>
+  `
+  const head = root.querySelector('[data-waiter-head]')
+  const live = root.querySelector('[data-waiter-live]')
+  const empty = root.querySelector('[data-waiter-empty]')
+  const canvas = root.querySelector('[data-waiter-canvas]')
+  const footer = root.querySelector('[data-waiter-fnav]')
   let mounted = false
   let unsubscribeOrders = null
   let unsubscribeLocale = null
@@ -62,7 +75,7 @@ export function createWaiterDisplay({t, locale}) {
 
   function tableMarkup(group) {
     const label = tr('Table {table}', {table: group.table})
-    return `<article class="flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-surface" data-waiter-table="${esc(group.table)}" aria-label="${esc(label)}">
+    return `<article class="flex min-w-0 flex-col self-start overflow-hidden rounded-lg border border-line bg-surface" role="listitem" data-list-row-key="${esc(group.table)}" data-waiter-table="${esc(group.table)}" aria-label="${esc(label)}">
       <header class="flex items-center gap-2 border-b border-line p-3">
         <h2 class="m-0 text-heading font-semibold text-ink">${esc(label)}</h2>
         <span class="badge ok ms-auto">${group.items.length}</span>
@@ -71,15 +84,42 @@ export function createWaiterDisplay({t, locale}) {
     </article>`
   }
 
+  // One row per table: the card shows its items; the list row serves them from its menu.
+  function tableRow(group) {
+    return {
+      id: group.table,
+      table: group.table,
+      itemsLabel: group.items.map(item => `${item.qty}× ${itemName(item.itemId)}`).join(', '),
+      count: group.items.length,
+      waitingSince: group.items[0].readyAt,
+      waitingLabel: waitingText(group.items[0].readyAt),
+      menu: group.items.map(item => ({
+        command: `${item.orderNumber}:${encodeURIComponent(item.key)}`,
+        icon: 'i-check',
+        label: tr('Mark {item} as served', {item: itemName(item.itemId)}),
+      })),
+      cardHtml: tableMarkup(group),
+    }
+  }
+
   function render() {
     const groups = waiterDisplayGroups()
-    root.innerHTML = `<header class="grid gap-1">
-        <h1 class="m-0 text-page-title font-semibold leading-tight text-ink">${esc(t('Waiter display'))}</h1>
-        <p class="m-0 text-body text-muted">${esc(t('Ready items to take to the tables.'))}</p>
-      </header>
-      <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">${groups.length
-        ? groups.map(tableMarkup).join('')
-        : `<p class="m-0 text-body text-muted md:col-span-full">${esc(t('Nothing is waiting to be served.'))}</p>`}</div>`
+    head.innerHTML = pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('Waiter display'),
+      context: 'posWaiter',
+      note: t('Ready items to take to the tables.'),
+    })
+    const message = groups.length ? '' : t('Nothing is waiting to be served.')
+    empty.textContent = message
+    empty.hidden = !message
+    live.textContent = message || tr('Ready items: {count}', {count: groups.reduce((sum, group) => sum + group.items.length, 0)})
+    canvas.hidden = !groups.length
+    listInstance.setRows(groups.map(tableRow))
+    listInstance.activate({root: canvas, footer})
+    // After the list: it writes the footer's classes on each draw.
+    footer.classList.toggle('hidden!', !groups.length)
   }
 
   function tickWaiting() {
@@ -95,12 +135,18 @@ export function createWaiterDisplay({t, locale}) {
     if (!mounted) return
     unsubscribeOrders?.()
     unsubscribeLocale?.()
+    listInstance.deactivate()
     clearInterval(waitingTimer)
     mounted = false
     root.remove()
   }
 
   root.addEventListener('click', onClick)
+  document.addEventListener('pos:row-action', ({detail}) => {
+    if (detail.context !== 'posWaiter') return
+    const [orderNumber, key] = detail.command.split(':')
+    serveLine(Number(orderNumber), decodeURIComponent(key))
+  })
 
   return {
     id: 'waiter-display',

@@ -19,6 +19,7 @@ import {
 } from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {intlLocale} from '../../core/locale.js'
+import {pageHead} from '../../components/page-head.js'
 import {TOUCH, createDialogShell} from './dialog-shell.js'
 import {differenceText, waitingLabel} from './shift-views.js'
 import {approveClearance, correctCount, getShift, getShifts, nonCashMethods, standingCount, standingDifference, standingExpected} from './shift-store.js'
@@ -71,13 +72,13 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
   }
 
   function headMarkup() {
-    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Sales Clearance'))}</span></nav>
-        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Sales Clearance'))}</h1></div>
-        <p class="mt-0.5 text-body text-muted">${esc(tr('Waiting for clearance: {waiting} · Cleared: {cleared}.', {waiting: waitingShifts().length, cleared: clearedShifts().length}))}</p>
-      </div>
-    </div>`
+    return pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('POS Sales Clearance'),
+      context: 'posClearance',
+      note: tr('Waiting for clearance: {waiting} · Cleared: {cleared}.', {waiting: waitingShifts().length, cleared: clearedShifts().length}),
+    })
   }
 
   const fact = (label, value, {note = '', tone = 'text-ink'} = {}) =>
@@ -183,6 +184,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       expected: money(standingExpected(shift)),
       counted: money(standingCount(shift)),
       differenceLabel: differenceText(difference, {t, tr, money}),
+      differenceValue: difference,
       differenceTone: differenceTone(difference),
       status: cleared ? 'cleared' : 'waiting',
       statusLabel,
@@ -199,7 +201,12 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       methodsHtml: methodsMarkup(shift),
       notesHtml: notesMarkup(shift),
       footerHtml: footerMarkup(shift),
-      actionHtml: cleared ? '' : footerMarkup(shift),
+      menu: cleared ? [] : [
+        ...(shift.pendingSync ? [{id: `clearance-sync-${shift.id}`, note: t('This shift has not synced yet. Clear it after the point is back online.')}] : []),
+        ...[['correct', 'i-edit', 'Correct a count'], ['approve', 'i-check', 'Approve clearance']].map(([command, icon, label]) => ({
+          command, icon, label: t(label), disabled: Boolean(shift.pendingSync), describedBy: shift.pendingSync ? `clearance-sync-${shift.id}` : '',
+        })),
+      ],
     }
   }
 
@@ -377,6 +384,11 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     if (action === 'save-methods') return saveMethods()
     if (action === 'correct') return openCorrection(Number(id))
     if (action === 'approve') return approve(Number(id))
+  })
+  document.addEventListener('pos:row-action', ({detail}) => {
+    if (detail.context !== 'posClearance') return
+    if (detail.command === 'correct') openCorrection(Number(detail.key))
+    else if (detail.command === 'approve') approve(Number(detail.key))
   })
   root.addEventListener('input', event => {
     const {id} = event.target

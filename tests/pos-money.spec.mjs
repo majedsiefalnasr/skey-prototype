@@ -137,7 +137,7 @@ test('a refund paid later is listed, paid once from an open shift and never offl
   await expect(page.locator('#pos-new-order')).toBeVisible()
   await expect(toasts(page)).toContainText('Return saved')
   await screen(page, 'Cash payment for returns')
-  const refunds = page.locator('.return-payments-view article')
+  const refunds = page.locator('.return-payments-view article[data-pos-status]')
   await expect(refunds.first()).toHaveAttribute('data-pos-status', 'due')
   await expect(refunds.filter({hasText: 'Heba Mostafa'})).toContainText('650.00 EGP')
   await control(page, 'pos-offline', true)
@@ -151,6 +151,13 @@ test('a refund paid later is listed, paid once from an open shift and never offl
   await expect(refunds.filter({hasText: 'Heba Mostafa'})).toHaveAttribute('data-pos-status', 'paid')
   await expect(toasts(page)).toContainText('Refund paid')
   await expect(refunds.filter({hasText: 'Heba Mostafa'}).locator('[data-pos-pay-refund]')).toHaveCount(0)
+})
+
+test('the refunds list keeps its markup when the page is opened by its address', async ({page}) => {
+  await preparePos(page)
+  await page.goto('/pos-system-management/return-payments')
+  await expect(page.locator('.return-payments-view article[data-pos-status]').first()).toBeVisible()
+  await expect(page.locator('.return-payments-view input[type="search"]')).toBeVisible()
 })
 
 test('a refund as a credit receipt gives a code, and nothing is paid without a shift', async ({page}, info) => {

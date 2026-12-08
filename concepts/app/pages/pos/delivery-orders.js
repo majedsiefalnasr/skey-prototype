@@ -26,6 +26,7 @@ import {
 import {escapeHtml, field, icon, selectInput, textarea} from '../../components/collab/fields.js'
 import {TOUCH, createDialogShell} from './dialog-shell.js'
 import {orderTotals} from './order-math.js'
+import {pageHead} from '../../components/page-head.js'
 
 const ROOT_CLASS = 'delivery-orders-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
@@ -81,6 +82,25 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
   // How long the order has been in its stage, as the card's Time fact.
   const ageText = (kind, since) => (kind === 'out' ? tr('Out for {count} min', {count: minutesSince(since)}) : tr('{count} min ago', {count: minutesSince(since)}))
 
+  const driverPicker = order =>
+    `<div class="rec-field">${selectInput({
+      id: `delivery-driver-${order.number}`,
+      value: order.delivery?.driverId ?? '',
+      options: [['', 'Choose a driver'], ...POS_DRIVERS.map(driver => [driver.id, driver.name])],
+      extra: {'data-action': 'assign-driver', 'data-order': order.number, 'aria-label': tr('Driver for order #{number}', {number: order.number})},
+    })}</div>`
+
+  const failureReason = order =>
+    order.delivery.reason === 'other' ? order.delivery.note : t(POS_DELIVERY_FAILURES.find(entry => entry.id === order.delivery.reason)?.label ?? 'Other')
+
+  // The same next step as the card's buttons, for the row's menu.
+  function menuItems(order, stage) {
+    if (stage === 'ready') return [{command: 'send-out', icon: 'i-next', label: t('Send out'), disabled: !order.delivery?.driverId}]
+    if (stage === 'out') return [{command: 'deliver', icon: 'i-check', label: t('Delivered')}, {command: 'fail', icon: 'i-x', label: t('Not delivered')}]
+    if (stage === 'failed') return [{command: 'again', icon: 'i-undo', label: t('Send again')}]
+    return []
+  }
+
   // The next step, as the footer of a card and of a board card.
   function footerMarkup(order, stage) {
     const number = esc(order.number)
@@ -88,22 +108,12 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
       `<button type="button" class="lbtn ${className} w-full justify-center ${TOUCH}" data-action="${action}" data-order="${number}" aria-label="${esc(tr(name, {number: order.number}))}">${esc(t(label))}</button>`
     if (stage === 'preparing') return `<p class="m-0 text-small text-muted">${esc(t('The kitchen is preparing it.'))}</p>`
     if (stage === 'ready') {
-      const chosen = order.delivery?.driverId ?? ''
-      const picker = `<div class="rec-field">${selectInput({
-        id: `delivery-driver-${order.number}`,
-        value: chosen,
-        options: [['', 'Choose a driver'], ...POS_DRIVERS.map(driver => [driver.id, driver.name])],
-        extra: {'data-action': 'assign-driver', 'data-order': order.number, 'aria-label': tr('Driver for order #{number}', {number: order.number})},
-      })}</div>`
-      const send = `<button type="button" class="lbtn pri w-full justify-center ${TOUCH}" data-action="send-out" data-order="${number}" aria-label="${esc(tr('Send order #{number} out for delivery', {number: order.number}))}"${chosen ? '' : ' disabled'}>${icon('i-next', 14)}${esc(t('Send out'))}</button>`
-      return picker + send
+      const send = `<button type="button" class="lbtn pri w-full justify-center ${TOUCH}" data-action="send-out" data-order="${number}" aria-label="${esc(tr('Send order #{number} out for delivery', {number: order.number}))}"${order.delivery?.driverId ? '' : ' disabled'}>${icon('i-next', 14)}${esc(t('Send out'))}</button>`
+      return driverPicker(order) + send
     }
     if (stage === 'out')
       return `<div class="flex gap-2">${button('deliver', 'Delivered', 'pri flex-1', 'Mark order #{number} as delivered')}${button('fail', 'Not delivered', 'out flex-1', 'Mark order #{number} as not delivered')}</div>`
-    if (stage === 'failed') {
-      const reason = order.delivery.reason === 'other' ? order.delivery.note : t(POS_DELIVERY_FAILURES.find(entry => entry.id === order.delivery.reason)?.label ?? 'Other')
-      return `<p class="m-0 text-small text-muted">${esc(reason)}</p>${button('again', 'Send again', 'pri', 'Send order #{number} again')}`
-    }
+    if (stage === 'failed') return `<p class="m-0 text-small text-muted">${esc(failureReason(order))}</p>${button('again', 'Send again', 'pri', 'Send order #{number} again')}`
     return `<p class="m-0 text-small text-muted">${esc(t('Delivered'))}</p>`
   }
 
@@ -126,6 +136,7 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
       address: order.delivery?.address ?? '',
       units,
       total,
+      totalValue: totalOf(order),
       driverId: order.delivery?.driverId || 'none',
       driverName: driver || t('No driver'),
       paymentKey: cod ? 'cod' : 'prepaid',
@@ -140,7 +151,9 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
       sortOrder: `${STAGE_PRIORITY[stage]}${String(order.time).padStart(16, '0')}`,
       footerHtml: footerMarkup(order, stage),
     }
-    row.actionHtml = row.footerHtml
+    row.menu = menuItems(order, stage)
+    row.driverPickerHtml = stage === 'ready' ? driverPicker(order) : ''
+    row.failureReason = stage === 'failed' ? failureReason(order) : ''
     row.face = {
       title: numberLabel,
       subtitle: `${row.customer} · ${area}`,
@@ -157,18 +170,7 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
   }
 
   function stripMarkup() {
-    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-      <div class="l min-w-0 flex-auto basis-xs">
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}">
-          <a href="/" data-home-link>${esc(t('Home'))}</a>
-          <span class="sep">›</span>
-          <span>${esc(t('POS System Management'))}</span>
-          <span class="sep">›</span>
-          <span aria-current="page">${esc(t('Follow delivery orders'))}</span>
-        </nav>
-        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('Follow delivery orders'))}</h1></div>
-      </div>
-    </div>`
+    return pageHead({t, section: t('POS System Management'), title: t('Follow delivery orders'), context: 'deliveryOrders'})
   }
 
   function announce(message) {
@@ -224,16 +226,20 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     if (markNotDelivered(number, reason, note.trim())) announce(tr('Order #{number} was not delivered', {number}))
   }
 
+  function run(command, number) {
+    if (command === 'send-out' && sendOut(number)) announce(tr('Order #{number} is out for delivery', {number}))
+    else if (command === 'deliver' && markDelivered(number)) announce(tr('Order #{number} was delivered', {number}))
+    else if (command === 'fail') openFailureDialog(number)
+    else if (command === 'again' && sendAgain(number)) announce(tr('Order #{number} is ready again', {number}))
+  }
+
   function bindEvents() {
     canvas.addEventListener('click', event => {
       const action = event.target.closest('[data-action]')
       if (!action || action.tagName === 'SELECT') return
-      const number = Number(action.dataset.order)
-      if (action.dataset.action === 'send-out' && sendOut(number)) announce(tr('Order #{number} is out for delivery', {number}))
-      else if (action.dataset.action === 'deliver' && markDelivered(number)) announce(tr('Order #{number} was delivered', {number}))
-      else if (action.dataset.action === 'fail') openFailureDialog(number)
-      else if (action.dataset.action === 'again' && sendAgain(number)) announce(tr('Order #{number} is ready again', {number}))
+      run(action.dataset.action, Number(action.dataset.order))
     })
+    document.addEventListener('pos:row-action', ({detail}) => detail.context === 'deliveryOrders' && run(detail.command, Number(detail.key)))
     canvas.addEventListener('change', event => {
       const select = event.target.closest('select[data-action="assign-driver"]')
       if (select) assignDriver(Number(select.dataset.order), select.value)

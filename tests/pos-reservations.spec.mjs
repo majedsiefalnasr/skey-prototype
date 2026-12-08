@@ -5,7 +5,7 @@ import {restaurantScreen} from './support/restaurant-screen.mjs'
 async function openReservations(page) {
   await preparePos(page)
   await page.goto('/pos-system-management/reservations')
-  await expect(page.locator('.reservations-view article').first()).toBeVisible()
+  await expect(page.locator('.reservations-view article[data-table]').first()).toBeVisible()
 }
 
 const screen = (page, name) => (['Reservations', 'Chef display'].includes(name) ? restaurantScreen(page, name) : page.getByRole('button', {name, exact: true}).click())
@@ -48,7 +48,7 @@ test('the floor tabs count each floor, pick one, and keep it after returning', a
   await expect(currentFloor(page)).toContainText('1st floor')
   await chooseFloor(page, '2nd floor')
   await expect(currentFloor(page)).toContainText('2nd floor')
-  await expect(page.locator('.reservations-view article')).toHaveCount(1)
+  await expect(page.locator('.reservations-view article[data-table]')).toHaveCount(1)
 })
 
 test('cancelling asks in the shell dialog and frees the table at the point of sale', async ({page}) => {
@@ -92,7 +92,7 @@ test('a booking made at the point of sale is listed', async ({page}) => {
   await page.locator('#pos-res-name').fill('Sara Adel')
   await page.getByRole('button', {name: 'Save reservation'}).click()
   await screen(page, 'Reservations')
-  await expect(page.locator('.reservations-view article').filter({hasText: 'Sara Adel'})).toBeVisible()
+  await expect(page.locator('.reservations-view article[data-table]').filter({hasText: 'Sara Adel'})).toBeVisible()
 })
 
 test('guests arrived seats them in an order at the point of sale and ends the booking', async ({page}) => {

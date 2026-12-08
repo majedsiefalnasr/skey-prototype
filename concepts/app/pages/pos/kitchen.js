@@ -25,6 +25,7 @@ import {
   icon,
 } from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
+import {pageHead} from '../../components/page-head.js'
 import {coverShell} from './full-screen.js'
 import {readChefFullscreen, readChefSound, saveChefFullscreen, saveChefSound} from './chef-preferences.js'
 
@@ -366,27 +367,15 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   function stripMarkup() {
     const soundLabel = t(state.sound ? 'Mute alerts' : 'Enable alerts')
     const soundIcon = state.sound ? 'i-bell' : 'i-bell-off'
-    return `
-      <div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-        <div class="l min-w-0 flex-auto basis-xs">
-          <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}">
-            <a href="/" data-home-link>${esc(t('Home'))}</a>
-            <span class="sep">›</span>
-            <span>${esc(t('POS System Management'))}</span>
-            <span class="sep">›</span>
-            <span aria-current="page">${esc(t('Chef display'))}</span>
-          </nav>
-          <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('Chef display'))}</h1></div>
-        </div>
-        <div class="r flex flex-wrap items-center gap-2 [.d1_.phead_&]:mt-1.5!">
+    const actionsHtml = `
           <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH} ${TOUCH_ICON}" data-action="sound" aria-pressed="${state.sound}" aria-label="${esc(soundLabel)}">
             ${icon(soundIcon, 14)}
           </button>
           <button type="button" class="ibtn border border-line ${FOCUS_RING} ${TOUCH_ICON}" data-action="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">
             ${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}
-          </button>
-        </div>
-      </div>
+          </button>`
+    return `
+      ${pageHead({t, section: t('POS System Management'), title: t('Chef display'), context: 'kitchen', actionsHtml})}
       ${countTabs({
         label: 'Station',
         current: state.station,
@@ -401,6 +390,15 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   }
 
   // The order's one button: Mark ready, Reset once ready, Got it for a cancellation.
+  function runOrderAction(command, orderNumber) {
+    if (command === 'ready-order' || command === 'reset-order') {
+      const order = getOrders().find(o => o.number === orderNumber)
+      if (order) toggleOrderReady(order)
+    } else if (command === 'ack-cancel') {
+      if (acknowledgeCancel(orderNumber)) announce(tr('Cancellation of order #{number} acknowledged', {number: orderNumber}))
+    }
+  }
+
   function orderAction(order, extra = '') {
     const number = esc(order.number)
     if (order.cancelled)
@@ -428,7 +426,13 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       statusTone: order.statusTone,
       sortOrder: `${priority}${String(order.cancelled ? order.canceled.time : order.time).padStart(16, '0')}`,
       cardHtml: orderCard(order),
-      actionHtml: orderAction(order),
+      menu: [
+        order.cancelled
+          ? {command: 'ack-cancel', icon: 'i-check', label: t('Got it')}
+          : order.status === 'ready'
+            ? {command: 'reset-order', icon: 'i-undo', label: t('Reset')}
+            : {command: 'ready-order', icon: 'i-check', label: t('Mark ready')},
+      ],
       face: {
         title: tr('Order #{number}', {number: order.number}),
         subtitle: `${order.typeLabel} · ${place}`,
@@ -476,6 +480,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       }
     })
 
+    document.addEventListener('pos:row-action', ({detail}) => detail.context === 'kitchen' && runOrderAction(detail.command, Number(detail.key)))
+
     // Orders events
     canvas.addEventListener('click', e => {
       const action = e.target.closest('[data-action]')
@@ -486,18 +492,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
         const lineKeyStr = action.dataset.line
         const order = getOrders().find(o => o.number === orderNumber)
         if (order) advanceLineStatus(order, lineKeyStr)
-      } else if (act === 'ready-order') {
-        const orderNumber = Number(action.dataset.order)
-        const order = getOrders().find(o => o.number === orderNumber)
-        if (order) toggleOrderReady(order)
-      } else if (act === 'reset-order') {
-        const orderNumber = Number(action.dataset.order)
-        const order = getOrders().find(o => o.number === orderNumber)
-        if (order) toggleOrderReady(order)
-      } else if (act === 'ack-cancel') {
-        const orderNumber = Number(action.dataset.order)
-        if (acknowledgeCancel(orderNumber)) announce(tr('Cancellation of order #{number} acknowledged', {number: orderNumber}))
-      }
+      } else runOrderAction(act, Number(action.dataset.order))
     })
   }
 

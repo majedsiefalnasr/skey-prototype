@@ -47,13 +47,15 @@ test('Print return opens the print dialog with that return alone and then clears
   await expect(page.locator('body')).not.toHaveClass(/printing-pos/)
 })
 
-test('the list shows the same returns, each with its receipt button', async ({page}, info) => {
+test('the list shows the same returns, each printed from its row menu', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'view switching is the same in every appearance')
   await openReturns(page)
   await view(page).locator('details:has([data-list-view]) > summary').click()
   await view(page).locator('[data-list-view="list"]').click()
   await expect(view(page).locator('tbody tr')).toHaveCount(2)
-  await expect(view(page).locator('tbody [data-action="print-return"]')).toHaveCount(2)
+  await view(page).locator('tbody .data-row-menu > summary').first().click()
+  await page.getByRole('menuitem', {name: 'Print return'}).click()
+  expect(await page.evaluate(() => window.__printed)).toBe(1)
 })
 
 test('Arabic reads right to left', async ({page}) => {

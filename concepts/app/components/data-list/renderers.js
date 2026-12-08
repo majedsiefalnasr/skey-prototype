@@ -158,32 +158,24 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     if (context === 'kitchen' && column.key === 'statusLabel') {
       return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
     }
-    if (context === 'kitchen' && column.key === 'action') return row.actionHtml
-    // Delivery rows carry the stage badge tone and the order's next step (pages/pos/delivery-orders.js).
-    if (context === 'deliveryOrders' && column.key === 'statusLabel') return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
+    // Delivery rows carry the stage badge tone, the driver picker and why a delivery failed (pages/pos/delivery-orders.js).
+    if (context === 'deliveryOrders' && column.key === 'statusLabel') {
+      const reason = row.failureReason ? ` <span class="text-muted">${encodeHtml(row.failureReason)}</span>` : ''
+      return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>${reason}`
+    }
+    if (context === 'deliveryOrders' && column.key === 'driverName' && row.driverPickerHtml) return `<div class="[&_.rec-field]:min-w-36">${row.driverPickerHtml}</div>`
     if (context === 'deliveryOrders' && column.key === 'ageLabel') {
       const late = row.late ? ` <span class="badge warn">${encodeHtml(t('Late'))}</span>` : ''
       return `${encodeHtml(String(value))}${late}`
     }
-    if (context === 'deliveryOrders' && column.key === 'action')
-      return `<div class="flex flex-wrap items-center gap-2 [&_.lbtn]:w-auto [&_.rec-field]:min-w-36">${row.footerHtml}</div>`
-    if (context === 'posRefunds' && column.key === 'statusLabel') {
-      const pay = row.status === 'due'
-        ? ` <button type="button" class="lbtn out ms-2 touch:min-h-11" data-list-open-record="${encodeHtml(row.id)}" data-pos-pay-refund aria-label="${encodeHtml(`${row.payLabel}, ${row.number}`)}"${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`
-        : ''
-      return `<span class="badge ${row.status === 'due' ? 'warn' : 'ok'}">${encodeHtml(String(value))}</span>${pay}`
-    }
-    // A return's receipt button sits in its own column in the list (pages/pos/pos-return.js).
-    if (context === 'posReturns' && column.key === 'print') return row.printHtml
-    // A booking's phone, status and buttons (pages/pos/reservations.js).
+    // The waiting time ticks without a redraw (pages/pos/waiter-display.js).
+    if (context === 'posWaiter' && column.key === 'waitingLabel') return `<span data-waiting data-since="${row.waitingSince}">${encodeHtml(String(value))}</span>`
+    if (context === 'posRefunds' && column.key === 'statusLabel') return `<span class="badge ${row.status === 'due' ? 'warn' : 'ok'}">${encodeHtml(String(value))}</span>`
+    // A booking's phone and status (pages/pos/reservations.js).
     if (context === 'posReservations' && column.key === 'phone') return row.phone ? `<span dir="ltr">${encodeHtml(row.phone)}</span>` : '—'
     if (context === 'posReservations' && column.key === 'statusLabel') return row.occupied ? `<span class="badge warn" id="res-occupied-${encodeHtml(String(row.id))}">${encodeHtml(String(value))}</span>` : ''
-    if (context === 'posReservations' && column.key === 'action') return `<div class="flex gap-2">${row.actionHtml}</div>`
-    // A shift's status and buttons (pages/pos/clearance.js).
+    // A shift's status (pages/pos/clearance.js).
     if (context === 'posClearance' && column.key === 'statusLabel') return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
-    if (context === 'posClearance' && column.key === 'action') return `<div class="flex items-center gap-2 [&>span]:flex-nowrap">${row.actionHtml}</div>`
-    // An invoice's details and print buttons sit in one column in the list (pages/pos/pos-invoice.js).
-    if (context === 'posInvoices' && column.key === 'action') return `<div class="flex gap-2">${row.actionHtml}</div>`
     if (SYSTEM_VALUE_COLUMNS[context]?.includes(column.key)) return encodeHtml(t(String(value ?? '')))
     return encodeHtml(String(value ?? ''))
   }
@@ -215,7 +207,17 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     return `<details class="data-menu data-manage-submenu relative"><summary class="flex w-full min-h-[32px] items-center gap-2 rounded-md px-2 py-1.5 text-subtitle! font-normal whitespace-normal text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden [&_svg:last-child]:ms-auto [&_svg:last-child]:text-muted rtl:[&_svg:last-child]:scale-x-[-1]">${dataListIcon('i-flow', 14)}<span>${t('Change status', 'Change status')}</span>${dataListIcon('i-next', 10)}</summary><div class="${DATA_MENU_POPOVER_CLASS} min-w-[160px] gap-0.5" role="menu">${options}</div></details>`
   }
 
+  // A POS row lists its own actions in `row.menu` (pages/pos); a `note` says why they are off.
+  function pageMenuItems(row) {
+    return (row.menu || [])
+      .map(item => item.note
+        ? `<p class="m-0 max-w-60 px-2 py-1 text-xs text-muted" id="${encodeHtml(item.id)}">${encodeHtml(item.note)}</p>`
+        : `<button type="button" role="menuitem" data-list-row-action="page" data-command="${item.command}"${item.disabled ? ' disabled' : ''}${item.describedBy ? ` aria-describedby="${encodeHtml(item.describedBy)}"` : ''}>${dataListIcon(item.icon)} ${encodeHtml(item.label)}</button>`)
+      .join('')
+  }
+
   function rowMenuItems(context, row, view) {
+    if (DATA_LIST_CONFIG[context]?.rowMenu) return pageMenuItems(row)
     if (context === 'people') return `<button type="button" role="menuitem" data-list-row-action="display">${dataListIcon('i-external')} ${t('Display')}</button><button type="button" role="menuitem" data-list-row-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button><div class="data-menu-separator"></div><button class="text-danger" type="button" role="menuitem" data-list-row-action="delete">${dataListIcon('i-trash')} ${t('Delete')}</button>`
     if (view === 'adaptive-footer') {
       const contextActions =

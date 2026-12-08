@@ -14,6 +14,7 @@ import {
   icon,
 } from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
+import {pageHead} from '../../components/page-head.js'
 
 const TOUCH = 'touch:min-h-11'
 
@@ -87,6 +88,7 @@ export function createReservations({t, locale, toast, navigate, listInstance}) {
       name: b.name,
       time: b.time,
       guestsLabel: String(b.guests),
+      guests: Number(b.guests || 0),
       floor: b.floor,
       floorLabel: floorLabel(b.floor),
       seatsLabel: String(b.seats),
@@ -97,31 +99,38 @@ export function createReservations({t, locale, toast, navigate, listInstance}) {
       status: b.floor,
       sortOrder: b.time,
       actionHtml: bookingActions(b),
+      menu: [
+        {command: 'arrive', icon: 'i-check', label: t('Guests arrived'), disabled: Boolean(b.occupied), describedBy: b.occupied ? `res-occupied-${b.tableId}` : ''},
+        {command: 'cancel', icon: 'i-x', label: t('Cancel')},
+      ],
     }
   }
 
   function headMarkup() {
     const bookings = todaysBookings()
     const guests = bookings.reduce((sum, b) => sum + Number(b.guests || 0), 0)
-    return '<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">' +
-      '<div class="l min-w-0 flex-[1_1_20rem]">' +
-        '<nav class="crumbs" aria-label="' + esc(t('Breadcrumb')) + '"><a href="/" data-home-link>' + esc(t('Home')) + '</a><span class="sep">›</span><span>' + esc(t('POS System Management')) + '</span><span class="sep">›</span><span aria-current="page">' + esc(t('Reservations')) + '</span></nav>' +
-        '<div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">' + esc(t('Reservations')) + '</h1></div>' +
-        '<p class="mt-0.5 text-body text-muted">' + esc(tr('Bookings today: {count} · Guests: {guests}.', {count: bookings.length, guests})) + '</p>' +
-      '</div>' +
-    '</div>'
+    return pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('Reservations'),
+      context: 'posReservations',
+      note: tr('Bookings today: {count} · Guests: {guests}.', {count: bookings.length, guests}),
+    })
   }
 
   function bindEvents() {
     root.addEventListener('click', e => {
       const action = e.target.closest('[data-action]')
       if (!action) return
-      const act = action.dataset.action
-      const tableId = action.dataset.table
-      if (act === 'arrive') navigate('pos', {seatTable: tableId})
-      else if (act === 'reserve-table') navigate('pos', {showTables: true})
-      else if (act === 'cancel') cancelBooking(tableId)
+      run(action.dataset.action, action.dataset.table)
     })
+    document.addEventListener('pos:row-action', ({detail}) => detail.context === 'posReservations' && run(detail.command, detail.key))
+  }
+
+  function run(command, tableId) {
+    if (command === 'arrive') navigate('pos', {seatTable: tableId})
+    else if (command === 'reserve-table') navigate('pos', {showTables: true})
+    else if (command === 'cancel') cancelBooking(tableId)
   }
 
   async function cancelBooking(tableId) {

@@ -709,7 +709,7 @@ const recordPagers = new Map(
           document.querySelectorAll('.crumbs [aria-current=page]').forEach(c => {
             if (
               c.closest(
-                '.d2, .email-view, .list-view, .customer-list-view, .customer-record-view, .geo-list-view, .geo-record-view, .profile-view, .organization-view, .foryou-view, .placeholder-view, .notifications-list-view, .pos-view, .kitchen-view, .delivery-orders-view, .pos-return-view, .pos-invoice-view, .reservations-view, .clearance-view, .return-payments-view, .pos-settings-view'
+                '.d2, .email-view, .list-view, .customer-list-view, .customer-record-view, .geo-list-view, .geo-record-view, .profile-view, .organization-view, .foryou-view, .placeholder-view, .notifications-list-view, .pos-view, .kitchen-view, .delivery-orders-view, .pos-return-view, .pos-invoice-view, .reservations-view, .clearance-view, .return-payments-view, .waiter-display-view, .pos-settings-view'
               )
             )
               return
@@ -790,7 +790,7 @@ const recordPagers = new Map(
           document.querySelectorAll('.canvas').forEach(c => {
             if (
               c.closest(
-                '.list-view, .customer-list-view, .customer-record-view, .geo-list-view, .geo-record-view, .profile-view, .organization-view, .collab-view, .notifications-list-view, .pos-view, .kitchen-view, .delivery-orders-view, .pos-return-view, .pos-invoice-view, .reservations-view, .clearance-view'
+                '.list-view, .customer-list-view, .customer-record-view, .geo-list-view, .geo-record-view, .profile-view, .organization-view, .collab-view, .notifications-list-view, .pos-view, .kitchen-view, .delivery-orders-view, .pos-return-view, .pos-invoice-view, .reservations-view, .clearance-view, .return-payments-view, .waiter-display-view'
               )
             )
               return

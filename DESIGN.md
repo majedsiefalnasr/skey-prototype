@@ -149,6 +149,16 @@ Applied in #46. The `.menu > button` rule also skips `.ibtn`, so icon triggers s
 
 Applied in #53. A menu inside the page grows from its trigger. If it would cross a side of `.page-content`, which clips it, it moves horizontally back inside, 8px from that edge; a menu that fits does not move. The position is set when the menu opens, so a width change while it is open applies on the next open. Menus in dialogs and the app switcher keep their fixed positioning. Only the invoice record header menus were measured (`docs/prototype/53-header-menus-measure.json`).
 
+### Data list screens
+
+Decided and applied on 2026-12-08. A screen that shows records uses the shared data list and the heading of the Customers and Invoices screens: breadcrumbs, title, then the Manage menu and the primary action. Cards or a table as the opening view, and the screen's own actions, stay with the screen.
+
+- Build a new heading with `pageHead` and `manageMenu` in `concepts/app/components/page-head.js`.
+- Manage holds Export, the report and the table preferences (save and reset the layout, borders, frozen columns). A list with no statistics sets `noStatistics` and the menu leaves the statistics out.
+- A list without row selection keeps its row actions in the "…" menu of the table (`rowMenu`) and scrolls sideways (`scrollOverflow`) instead of squeezing its columns. Cards keep their visible buttons.
+- Chef display shares the heading and the list. Customer display keeps its own layout: it faces the customer and has nothing to manage.
+- Not yet moved to `pageHead`: Customers, Invoices, Geography, People and Notifications write the same markup in their own templates. Organization sections use `manageMenu` under their section titles. The point chooser of Point of Sale has no Manage menu.
+
 ## Deviations
 
 | Area | ADS | Prototype | Status |

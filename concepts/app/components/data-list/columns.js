@@ -40,6 +40,7 @@ const ORG_TABLE_PHONE_CLASS = 'max-sm:[table-layout:auto]! max-sm:w-max! max-sm:
 
 export const DATA_LIST_CONFIG = {
   people: {
+    noStatistics: true,
     label: 'people', singular: 'person', key: 'id', rows: [],
     hideToolbar: true, scrollOverflow: true,
     tableClass: 'min-w-[930px] [&_th[data-col=nameEn]]:min-w-[210px]',
@@ -334,6 +335,7 @@ export const DATA_LIST_CONFIG = {
   // uses for its own interactive cell content (e.g. the record-link
   // button and invoiceStatusBadge).
   orgUsers: {
+    noStatistics: true,
     label: 'accounts',
     singular: 'account',
     key: 'id',
@@ -356,6 +358,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgAppSessions: {
+    noStatistics: true,
     label: 'sessions',
     singular: 'session',
     key: 'id',
@@ -377,6 +380,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgDbSessions: {
+    noStatistics: true,
     label: 'sessions',
     singular: 'session',
     key: 'id',
@@ -398,6 +402,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgAudit: {
+    noStatistics: true,
     label: 'events',
     singular: 'event',
     key: 'id',
@@ -419,6 +424,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgStaff: {
+    noStatistics: true,
     label: 'staff',
     singular: 'staff member',
     key: 'id',
@@ -439,6 +445,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   notifications: {
+    noStatistics: true,
     label: 'notifications',
     singular: 'notification',
     key: 'id',
@@ -488,6 +495,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    scrollOverflow: true,
     defaultView: 'cards',
     columns: [
       {key: 'name', label: 'POS point'},
@@ -529,6 +537,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    scrollOverflow: true,
     // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
     toolbarAction: {action: 'new-order', focusKey: 'orders-new', icon: 'i-plus', label: 'New order'},
     // Kanban: a column per status filter but "All" (pages/invoices/kanban.js).
@@ -569,6 +578,8 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
+    scrollOverflow: true,
     supportsKanban: true,
     defaultView: 'cards',
     // The kitchen's own order: cancelled notices, then pending, preparing and ready, oldest first.
@@ -580,7 +591,6 @@ export const DATA_LIST_CONFIG = {
       {key: 'itemsLabel', label: 'Items'},
       {key: 'waiting', label: 'Waiting'},
       {key: 'statusLabel', label: 'Status'},
-      {key: 'action', label: 'Action'},
     ],
     filters: [
       {key: 'all', label: 'All orders', icon: 'i-grid'},
@@ -595,11 +605,14 @@ export const DATA_LIST_CONFIG = {
   // before each render, with labels already translated. The status is the
   // delivery stage; each stage is a Kanban column.
   deliveryOrders: {
+    statistics: true,
     label: 'Delivery orders',
     singular: 'delivery order',
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
+    scrollOverflow: true,
     supportsKanban: true,
     defaultView: 'cards',
     // Orders needing attention first: ready ones without a driver, then not delivered ones.
@@ -613,7 +626,6 @@ export const DATA_LIST_CONFIG = {
       {key: 'driverName', label: 'Driver'},
       {key: 'ageLabel', label: 'Time'},
       {key: 'statusLabel', label: 'Status'},
-      {key: 'action', label: 'Action'},
     ],
     filters: [
       {key: 'all', label: 'All orders', icon: 'i-grid'},
@@ -647,9 +659,12 @@ export const DATA_LIST_CONFIG = {
   posInvoices: {
     label: 'invoices',
     singular: 'invoice',
+    statistics: true,
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
+    scrollOverflow: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Invoice'},
@@ -660,7 +675,6 @@ export const DATA_LIST_CONFIG = {
       {key: 'itemsLabel', label: 'Items'},
       {key: 'point', label: 'POS point'},
       {key: 'sold', label: 'Sold on'},
-      {key: 'action', label: 'Action'},
     ],
     filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
     filterFields: [
@@ -671,14 +685,16 @@ export const DATA_LIST_CONFIG = {
   // Today's table bookings, in time order. Rows are set by pages/pos/reservations.js
   // before each render. A row's `status` is its floor, so the quick filter picks a floor.
   posReservations: {
+    statistics: true,
     label: 'reservations',
     singular: 'reservation',
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
     defaultView: 'cards',
     defaultSortKey: 'sortOrder',
-    // Natural column widths, so the buttons are never cut; a narrow screen scrolls the table.
+    // Natural column widths; a narrow screen scrolls the table.
     scrollOverflow: true,
     // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
     toolbarAction: {action: 'reserve-table', focusKey: 'reservations-new', icon: 'i-plus', label: 'Reserve table'},
@@ -691,7 +707,6 @@ export const DATA_LIST_CONFIG = {
       {key: 'seatsLabel', label: 'Seats'},
       {key: 'phone', label: 'Phone'},
       {key: 'statusLabel', label: 'Status'},
-      {key: 'action', label: 'Action'},
     ],
     filters: [
       {key: 'all', label: 'All floors', icon: 'i-grid'},
@@ -705,11 +720,13 @@ export const DATA_LIST_CONFIG = {
   // Closed shifts waiting for the accountant, then the cleared ones. Rows are set by
   // pages/pos/clearance.js before each render, with labels already translated.
   posClearance: {
+    statistics: true,
     label: 'shifts',
     singular: 'shift',
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
     defaultView: 'cards',
     scrollOverflow: true,
     // Waiting shifts first, the oldest first; cleared ones after, the newest first.
@@ -725,7 +742,6 @@ export const DATA_LIST_CONFIG = {
       {key: 'counted', label: 'Counted'},
       {key: 'differenceLabel', label: 'Difference'},
       {key: 'statusLabel', label: 'Status'},
-      {key: 'action', label: 'Action'},
     ],
     filters: [
       {key: 'all', label: 'All shifts', icon: 'i-grid'},
@@ -740,11 +756,14 @@ export const DATA_LIST_CONFIG = {
   // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js
   // before each render, with labels already translated, like posRefunds.
   posReturns: {
+    statistics: true,
     label: 'returns',
     singular: 'return',
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
+    scrollOverflow: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Return'},
@@ -754,7 +773,6 @@ export const DATA_LIST_CONFIG = {
       {key: 'reason', label: 'Reason'},
       {key: 'returned', label: 'Returned on'},
       {key: 'point', label: 'POS point'},
-      {key: 'print', label: 'Receipt'},
     ],
     filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
     filterFields: [
@@ -764,12 +782,38 @@ export const DATA_LIST_CONFIG = {
   },
   // Refunds paid after the return. Rows are set by pages/pos before each
   // render, with labels already translated, like `pos`.
+  // The Waiter display: one row per table with ready items, longest wait first.
+  posWaiter: {
+    label: 'ready tables',
+    singular: 'ready table',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    rowMenu: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    defaultSortKey: 'waitingSince',
+    columns: [
+      {key: 'table', label: 'Table'},
+      {key: 'itemsLabel', label: 'Items'},
+      {key: 'count', label: 'Ready'},
+      {key: 'waitingLabel', label: 'Waiting'},
+    ],
+    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filterFields: [
+      {key: 'table', label: 'Table', icon: 'i-grid', type: 'text'},
+      {key: 'itemsLabel', label: 'Items', icon: 'i-doc', type: 'text'},
+    ],
+  },
   posRefunds: {
+    statistics: true,
     label: 'refunds',
     singular: 'refund',
     key: 'id',
     rows: [],
     noRowActions: true,
+    rowMenu: true,
+    scrollOverflow: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Return'},

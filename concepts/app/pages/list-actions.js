@@ -4,6 +4,15 @@ import {DATA_LIST_CONFIG} from '../components/data-list/columns.js'
 import {invoiceHeaderFromRow, statusKeyFromLabel} from '../prototype/fixtures/invoices.js'
 
 /** Owns page list actions state and its DOM bindings. */
+const posRowActions = context => () => ({
+  openRecord: () => false,
+  newRecord: () => {},
+  run: (command, [key]) => {
+    document.dispatchEvent(new CustomEvent('pos:row-action', {detail: {context, command, key}}))
+    return true
+  },
+})
+
 export function createPageListActions({getShowContentView, getState, applyState, applyMode, openGeoRecord, applyDataListToolbarCommand, getCustomers, getPeople, invoiceListStatistics, customerListStatistics, geoListStatistics, dataRecordCardModel, moveInvoiceKanbanCard} = {}) {
   function openNewDataListRecord(context) {
     if (context === 'customer') {
@@ -114,41 +123,15 @@ export function createPageListActions({getShowContentView, getState, applyState,
       newRecord: () => {},
       run: () => false,
     }),
-    // A kitchen order is worked from its own buttons (pages/pos/kitchen.js); it has no record to open.
-    kitchen: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
-      run: () => false,
-    }),
-    // A delivery order is worked from its own buttons (pages/pos/delivery-orders.js); it has no record to open.
-    deliveryOrders: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
-      run: () => false,
-    }),
-    // A POS invoice is read only: its details and print buttons are its only actions (pages/pos/pos-invoice.js).
-    posInvoices: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
-      run: () => false,
-    }),
-    // A booking and a shift are worked from their own buttons (pages/pos/reservations.js, pages/pos/clearance.js).
-    posReservations: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
-      run: () => false,
-    }),
-    posClearance: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
-      run: () => false,
-    }),
-    // A POS return is read only: its receipt prints from its card or row (pages/pos/pos-return.js).
-    posReturns: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
-      run: () => false,
-    }),
+    // These POS records have nothing to open. Their card buttons and row menu are
+    // worked by their own page (pages/pos), which hears `pos:row-action`.
+    kitchen: posRowActions('kitchen'),
+    posWaiter: posRowActions('posWaiter'),
+    deliveryOrders: posRowActions('deliveryOrders'),
+    posInvoices: posRowActions('posInvoices'),
+    posReservations: posRowActions('posReservations'),
+    posClearance: posRowActions('posClearance'),
+    posReturns: posRowActions('posReturns'),
     // A deferred refund is paid from its card or row (pages/pos).
     posRefunds: () => ({
       openRecord: key => {
@@ -156,7 +139,10 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      run: (command, [key]) => {
+        document.dispatchEvent(new CustomEvent('pos:pay-refund', {detail: {id: key}}))
+        return true
+      },
     }),
     // Organization Center's 5 contexts are the same shape too — their
     // Revoke/Terminate actions are cell content (renderers.js), not

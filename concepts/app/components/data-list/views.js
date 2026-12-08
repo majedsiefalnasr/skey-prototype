@@ -58,6 +58,7 @@ export function renderDataListRowActionMenu(
 export function renderDataListRowActions(context, row, config, view, deps) {
   const {rowMenuItems} = deps
   const actionsHtml = rowMenuItems(context, row, view)
+  if (!actionsHtml) return ''
   return renderDataListRowActionMenu(config, String(row[config.key]), actionsHtml, '', deps)
 }
 
@@ -141,8 +142,11 @@ export function renderDataListRecordRows(row, tableContext, deps) {
   // the overflow columns Compact view collapses into would be unreachable
   // (actions.js's handler matches [data-list-row-expand] anywhere in the
   // row, so placement is free).
+  const hasSelectCell = !config.noRowActions || Boolean(config.selectable)
+  // `rowMenu` keeps the "..." cell on a list whose rows cannot be selected or opened.
+  const hasActionCell = !config.noRowActions || Boolean(config.rowMenu)
   const leadingExpand =
-    config.noRowActions && overflowColumns.length
+    !hasActionCell && overflowColumns.length
       ? renderDataListExpandButton(context, key, expanded, overflowColumns, deps)
       : ''
   const cells = visibleColumns
@@ -166,16 +170,17 @@ export function renderDataListRecordRows(row, tableContext, deps) {
   // Parameters' plain reference table) skip both the select-all checkbox
   // and the "..." actions cell entirely, rather than rendering controls
   // that would have nothing to select/act on for.
-  const selectCell = config.noRowActions && !config.selectable
+  const selectCell = !hasSelectCell
     ? ''
     : `<td class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px]! min-h-0! min-w-0! p-0! accent-accent" type="checkbox" data-list-row-select value="${encodeHtml(key)}" aria-label="${encodeHtml(uiLocale.tr('Select {noun} {id}', {noun: uiLocale.t(config.singular), id: key}))}"${selected ? ' checked' : ''}></label></td>`
-  const actionCell = config.noRowActions
+  const actionCell = !hasActionCell
     ? ''
-    : `<td class="data-row-actions-cell"><div class="data-row-actions flex items-center justify-end gap-0.5">${renderDataListExpandButton(context, key, expanded, overflowColumns, deps)}${renderDataListRowActions(context, row, config, listState.view, deps)}</div></td>`
+    // The minimum height is the menu button's, so a row with no actions is as tall as the rest.
+    : `<td class="data-row-actions-cell"><div class="data-row-actions flex min-h-8 touch:min-h-11 items-center justify-end gap-0.5">${renderDataListExpandButton(context, key, expanded, overflowColumns, deps)}${renderDataListRowActions(context, row, config, listState.view, deps)}</div></td>`
   const recordRow = `<tr class="data-list-record-row${config.noRowActions ? '' : ' cursor-pointer'}" data-list-row-key="${encodeHtml(key)}" aria-selected="${selected}"${config.noRowActions ? '' : ` title="${encodeHtml(uiLocale.t('Double-click to open. Ctrl/Command + double-click for Adaptive view on this record.'))}"`}>${selectCell}${cells}${actionCell}</tr>`
   if (!expanded) return recordRow
   const detailsId = dataListDetailsId(context, key)
-  const detailsColspan = visibleColumns.length + (config.noRowActions ? (config.selectable ? 1 : 0) : 2)
+  const detailsColspan = visibleColumns.length + Number(hasSelectCell) + Number(hasActionCell)
   return `${recordRow}<tr class="data-responsive-detail-row" id="${encodeHtml(detailsId)}"><td colspan="${detailsColspan}">${renderResponsiveRowDetails(context, row, overflowColumns, config.noRowActions, deps)}</td></tr>`
 }
 
@@ -201,7 +206,7 @@ export function renderDataListGroupedBody(rows, tableContext, deps, depth = 0, p
       const children = expanded
         ? renderDataListGroupedBody(groupRows, tableContext, deps, depth + 1, groupPath)
         : ''
-      const groupColspan = visibleColumns.length + (config.noRowActions ? (config.selectable ? 1 : 0) : 2)
+      const groupColspan = visibleColumns.length + (config.noRowActions ? Number(Boolean(config.selectable)) + Number(Boolean(config.rowMenu)) : 2)
       return `<tr class="data-group-row [grid-column:1_/_-1] bg-[var(--line-2)] [border-bottom:1px_solid_var(--line)] [border-top:1px_solid_var(--line)]"><td colspan="${groupColspan}"><button type="button" class="data-group-toggle flex w-full min-h-9 items-center gap-1.5 py-1.5 pe-2 text-start" style="--group-depth:${depth};padding-inline-start:calc(var(--ds-space-100) + var(--group-depth, 0) * var(--ds-space-250))" data-list-group-toggle="${encodeHtml(groupId)}" aria-expanded="${expanded}">${dataListIcon('i-caret', 11)}<span class="data-group-label text-xs font-semibold text-muted">${encodeHtml(column.label)}</span><span class="data-group-value font-bold text-ink">${encodeHtml(value)}</span><span class="data-group-count ms-auto text-xs font-medium text-muted">${groupRows.length} ${groupRows.length === 1 ? config.singular : config.label}</span></button></td></tr>${children}`
     })
     .join('')

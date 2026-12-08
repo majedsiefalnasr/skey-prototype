@@ -62,6 +62,7 @@ import {
   textarea,
   textInput,
 } from '../../components/collab/fields.js'
+import {manageMenu} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
@@ -1957,6 +1958,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       <div class="flex items-center gap-3 max-sm:gap-2${tabs ? ' pb-2' : ''}">
       ${intro}
       <span class="flex flex-none items-center gap-2">
+        ${state.screen === 'orders' ? manageMenu({t, context: 'posOrders', compact: true}) : ''}
         ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>` : ''}
         <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="lock" data-fk="lock">${icon('i-lock', 14)}${label('Lock')}</button>
         <button type="button" class="ibtn hide-below-sm ${TOUCH_ICON}" data-action="fullscreen" data-fk="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 16)}</button>
