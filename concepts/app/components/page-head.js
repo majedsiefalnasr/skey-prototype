@@ -13,15 +13,20 @@ export function manageMenu({t, context, compact = false, menuHtml = ''}) {
   return `<details class="data-page-manage" data-list-context="${context}"><summary data-fk="manage">${icon('i-sliders', 15)}<span class="${compact ? 'max-sm:sr-only' : ''}" data-i18n="Manage">${escapeHtml(String(t('Manage')))}</span>${icon('i-caret', 11, compact ? 'max-sm:hidden!' : '')}</summary><div class="data-menu-popover" role="group"></div>${menuHtml && `<template data-manage-extra>${menuHtml}</template>`}</details>`
 }
 
-export function pageHead({t, section, title, context = '', note = '', actionsHtml = '', menuHtml = ''}) {
+// A screen under no section leaves `section` out. `i18n` is for a heading that is
+// mounted once: `title` and `section` are then English keys, and the marks let
+// the shell retranslate the text when the language changes.
+export function pageHead({t, section = '', title, context = '', note = '', actionsHtml = '', menuHtml = '', i18n = false}) {
   const esc = value => escapeHtml(String(value ?? ''))
+  const text = value => esc(i18n ? t(value) : value)
+  const mark = (key, attribute = 'data-i18n') => i18n ? ` ${attribute}="${esc(key)}"` : ''
   const bar = (context ? manageMenu({t, context, menuHtml}) : '') + actionsHtml
   return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
     <div class="l min-w-0 flex-[1_1_20rem]">
-      <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(section)}</span><span class="sep">›</span><span aria-current="page">${esc(title)}</span></nav>
-      <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(title)}</h1></div>
+      <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"${mark('Breadcrumb', 'data-i18n-aria-label')}><a href="/" data-home-link${mark('Home')}>${esc(t('Home'))}</a><span class="sep">›</span>${section && `<span${mark(section)}>${text(section)}</span><span class="sep">›</span>`}<span aria-current="page"${mark(title)}>${text(title)}</span></nav>
+      <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title"${mark(title)}>${text(title)}</h1></div>
       ${note ? `<p class="mt-0.5 text-body text-muted">${esc(note)}</p>` : ''}
     </div>
-    ${bar ? `<div class="r flex flex-wrap items-center gap-2 [.d1_.phead_&]:mt-1.5!">${bar}</div>` : ''}
+    ${bar ? `<div class="r flex flex-wrap items-center gap-1 [.d1_.phead_&]:mt-1.5!">${bar}</div>` : ''}
   </div>`
 }

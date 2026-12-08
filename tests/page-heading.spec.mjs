@@ -85,3 +85,25 @@ test('a screen keeps its own name at the end of its breadcrumb', async ({page}) 
     await expect.soft(page.locator('.page-content nav [aria-current="page"]:visible'), view).toHaveText(title.trim())
   }
 })
+
+test('Customers and Invoices use the shared page heading in both languages', async ({page}) => {
+  const screens = [
+    ['customers-list', '.customer-list-view', 'Customers', 'العملاء'],
+    ['list', '.list-view', 'Sales Invoice', 'فاتورة المبيعات']
+  ]
+  for (const [view, root, english, arabic] of screens) {
+    await open(page, PATH_BY_VIEW[view])
+    const head = page.locator(`${root} .phead`)
+    await expect(head.locator('h1')).toHaveClass(/text-page-title/)
+    for (const [rtl, title, home] of [[true, arabic, 'الرئيسية'], [false, english, 'Home']]) {
+      await page.evaluate(on => {
+        const box = document.getElementById('rtl')
+        box.checked = on
+        box.dispatchEvent(new Event('change', {bubbles: true}))
+      }, rtl)
+      await expect(head.locator('h1')).toHaveText(title)
+      await expect(head.locator('nav [data-home-link]')).toHaveText(home)
+      await expect(head.locator('nav [aria-current="page"]')).toHaveText(title)
+    }
+  }
+})

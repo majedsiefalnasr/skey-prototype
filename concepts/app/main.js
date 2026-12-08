@@ -54,6 +54,7 @@ import {renderCustomerAvatar} from './pages/customers/images.js'
 import {createSidebar} from './shell/sidebar.js'
 import {createTopbar} from './shell/topbar.js'
 import {createShell} from './shell/shell.js'
+import {mountListHeads} from './pages/list-heads.js'
 import {createRecordChrome} from './pages/invoices/chrome.js'
 import {createMenus} from './shell/menus.js'
 import {createActionOverflow} from './shell/action-overflow.js'
@@ -474,6 +475,7 @@ const shell = createShell({
   toggleSideCollapse: (...args) => sidebar.toggleSideCollapse(...args),
   getLaunchpadEnabled
 })
+mountListHeads({t})
 
 const menus = createMenus({
   showLaunchpad: (...args) => showLaunchpad(...args),

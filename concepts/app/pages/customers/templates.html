@@ -2,33 +2,7 @@
   <div
     class="customer-list-view flex-1 min-h-0 [&:not([hidden])]:flex [&:not([hidden])]:flex-col"
     hidden>
-    <div class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb" data-i18n-aria-label="Breadcrumb">
-          <a href="/" data-home-link data-i18n="Home">Home</a><span class="sep">›</span>
-          <span aria-current="page" data-i18n="Customers">Customers</span>
-        </nav>
-        <div
-          class="tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-5 [.d1_&]:mt-2! [.d1_&]:flex-wrap [.d1_&_h1]:[font-size:23px] [.d1_&_h1]:font-semibold">
-          <h1 data-i18n="Customers">Customers</h1>
-        </div>
-      </div>
-      <div
-        class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5!">
-        <details class="data-page-manage" data-list-context="customer">
-          <summary>
-            <svg width="15" height="15" aria-hidden="true"><use href="#i-sliders" /></svg>
-            <span data-i18n="Manage">Manage</span>
-            <svg width="11" height="11" aria-hidden="true"><use href="#i-caret" /></svg>
-          </summary>
-          <div class="data-menu-popover" role="group" aria-label="Manage customers" data-i18n-aria-label="Manage customers"></div>
-        </details>
-        <button class="lbtn pri" id="customer-list-add" type="button">
-          <svg width="15" height="15" aria-hidden="true"><use href="#i-plus" /></svg>
-          <span data-i18n="Add Customer">Add Customer</span>
-        </button>
-      </div>
-    </div>
+    <div data-page-head="customer"></div>
     <div class="canvas" id="customer-list-canvas"></div>
     <div
       class="fnav fnav-list [.d4_&]:flex [.d4_&]:items-center [.d4_&]:gap-5 [.d4_&]:[padding:var(--ds-space-075)_var(--ds-space-200)] [.d4_&]:bg-surface [.d4_&]:[border-top:1px_solid_var(--line)]"
