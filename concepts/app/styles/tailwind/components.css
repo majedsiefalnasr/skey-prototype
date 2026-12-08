@@ -275,17 +275,42 @@
   /* Kanban drag/drop state is applied by the controller after pointer
      movement; these ancestor state relationships cannot be represented by
      static utilities on the initially rendered cards and drop targets. */
-  .data-kanban-drop.is-drag-over {
-    background: var(--accent-soft);
+  .data-kanban-card.is-dragging { opacity: 0.5; }
+  /* While a card is dragged, each other column shows whether it accepts the
+     card: an accepting column gets a dashed border, a refusing one is dimmed.
+     The column under the pointer is tinted and names its move beside its title. */
+  .data-kanban-column:has(> .data-kanban-drop[data-kanban-move='target']) {
     outline: 2px dashed var(--accent-line);
     outline-offset: -2px;
   }
-  .data-kanban-drop.is-drag-blocked {
+  .data-kanban-column:has(> .data-kanban-drop[data-kanban-move='refused']:not(.is-drag-blocked)) {
+    opacity: 0.45;
+  }
+  .data-kanban-column:has(> .data-kanban-drop.is-drag-over[data-kanban-move]) {
+    background: var(--accent-soft);
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .data-kanban-column:has(> .data-kanban-drop.is-drag-blocked) {
     background: var(--danger-soft-bg);
     outline: 2px dashed var(--danger);
     outline-offset: -2px;
   }
-  .data-kanban-card.is-dragging { opacity: 0.5; }
+  .data-kanban-move { display: none; }
+  .data-kanban-column:has(> .data-kanban-drop.is-drag-over[data-kanban-move]) > .data-kanban-column-header > .data-kanban-move-allowed,
+  .data-kanban-column:has(> .data-kanban-drop.is-drag-blocked) > .data-kanban-column-header > .data-kanban-move-blocked {
+    display: inline-flex;
+  }
+
+  /* A board fills the screen's free height, so a card can be dropped anywhere
+     down a column. Every container between the page and the board has to pass
+     that height on; a longer board still grows the page. */
+  /* The ids outrank the `.canvas:not(#list-canvas)` block layout in shell.css. */
+  #list-canvas:not([hidden]):has(> .data-list-shell > .data-kanban-board),
+  .canvas:not(#list-canvas, [hidden]):has(> .data-list-shell > .data-kanban-board) { display: flex; flex-direction: column; }
+  .canvas > .data-list-shell:has(> .data-kanban-board) { display: flex; flex: 1 0 auto; flex-direction: column; }
+  .data-list-shell > .data-kanban-board { flex: 1 0 auto; }
+  [data-pos-orders]:not([hidden]):has(.data-kanban-board) { flex: 1 0 auto; }
 
   /* ---- shared quick-filter / export-format radiogroup (concepts/app/components/data-list),
      rendered generically for every list page's filter and export dialogs by

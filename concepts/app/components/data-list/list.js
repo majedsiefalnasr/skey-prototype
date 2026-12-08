@@ -244,8 +244,9 @@ export function renderDataListToolbar(context, config, listState, deps) {
     </div>
     `
   // config.noRowActions tables keep the field-based "+ Filter" and skip
-  // saved views. A quick-filter dropdown is added only when the config
-  // actually has more than one filter (Notifications: All / Unread / Read).
+  // saved views, unless config.savedViews asks for them (the POS lists). A
+  // quick-filter dropdown is added only when the config actually has more than
+  // one filter (Notifications: All / Unread / Read).
   const quickFilterMenu =
     config.filters.length > 1 && !config.filterChips
       ? `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(activeFilter.icon)}<span>${encodeHtml(t(activeFilter.label))}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${filterButtons}</div></details>`
@@ -254,7 +255,8 @@ export function renderDataListToolbar(context, config, listState, deps) {
     context === 'notifications'
       ? `<span class="data-toolbar-separator w-px h-6 mx-0.5 bg-line" aria-hidden="true"></span><label class="inline-flex items-center gap-1.5 min-h-8" for="notifications-page-unread-only"><span class="switch relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none"><input class="peer absolute inset-0 m-0 cursor-pointer opacity-0" id="notifications-page-unread-only" type="checkbox"${listState.unreadOnly ? ' checked' : ''} aria-label="${encodeHtml(t('Only show unread', 'Only show unread'))}" /><span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-[background] duration-[120ms] before:absolute before:start-0.5 before:top-0.5 before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-[translate] before:duration-[120ms] before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span></span><span class="text-xs text-muted">${encodeHtml(t('Only show unread', 'Only show unread'))}</span></label>`
       : ''
-  const filterCluster = config.noRowActions
+  const plainFilters = config.noRowActions && !config.savedViews
+  const filterCluster = plainFilters
     ? `${quickFilterMenu}<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-plus')}<span>${t('Filter', 'Filter')}</span></summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${renderDataListFieldChoices(config, listState, deps)}</div></details>
       ${filterEditors}
       ${clearFilterButton}
@@ -277,12 +279,10 @@ export function renderDataListToolbar(context, config, listState, deps) {
   const chartButton = isAdaptive
     ? ''
     : `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="chart" aria-pressed="${listState.chartVisible}" hidden>${dataListIcon('i-chart')}<span>${t('Chart', 'Chart')}</span></button>`
-  // Group by has nothing meaningful to group config.noRowActions tables
-  // by (they're a flat reference list, not records with a lifecycle), so
-  // it's dropped alongside the row-level controls those tables already
-  // skip.
+  // Group by has nothing meaningful to group a flat reference list by, so it
+  // goes with the saved views.
   const groupTrigger =
-    tableView && !isAdaptive && !config.noRowActions
+    tableView && !isAdaptive && !plainFilters
       ? deps.renderDataListGroupTrigger(config, listState)
       : ''
   const overflowMenu = `<details class="data-menu end data-toolbar-overflow relative hidden max-md:inline-flex [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${printButton}${chartButton}${groupTrigger}</div></details>`
@@ -600,6 +600,11 @@ export function wireDataList(canvas, context, listState, config, deps) {
     },
     {signal}
   )
+  // A context whose moves depend on the record answers for itself.
+  const moveAllowed = (card, toStatus) =>
+    deps.actions.canMove
+      ? deps.actions.canMove(card.dataset.listRowKey, toStatus)
+      : deps.kanbanTransitionAllowed(card.dataset.kanbanStatus, toStatus)
   canvas.addEventListener(
     'dragstart',
     event => {
@@ -614,6 +619,12 @@ export function wireDataList(canvas, context, listState, config, deps) {
       event.dataTransfer.effectAllowed = 'move'
       event.dataTransfer.setData('text/plain', card.dataset.listRowKey)
       card.classList.add('is-dragging')
+      const fromStatus = card.dataset.kanbanStatus
+      canvas.querySelectorAll('[data-kanban-drop]').forEach(drop => {
+        const toStatus = drop.dataset.kanbanDrop
+        if (toStatus === fromStatus) return
+        drop.dataset.kanbanMove = moveAllowed(card, toStatus) ? 'target' : 'refused'
+      })
     },
     {signal}
   )
@@ -644,7 +655,7 @@ export function wireDataList(canvas, context, listState, config, deps) {
       event.preventDefault()
       const fromStatus = draggingCard.dataset.kanbanStatus
       const toStatus = drop.dataset.kanbanDrop
-      const allowed = fromStatus === toStatus || deps.kanbanTransitionAllowed(fromStatus, toStatus)
+      const allowed = fromStatus === toStatus || moveAllowed(draggingCard, toStatus)
       event.dataTransfer.dropEffect = 'move'
       canvas
         .querySelectorAll('.data-kanban-drop.is-drag-over, .data-kanban-drop.is-drag-blocked')
@@ -717,6 +728,9 @@ export function wireDataList(canvas, context, listState, config, deps) {
       canvas
         .querySelectorAll('.data-kanban-card.is-dragging')
         .forEach(item => item.classList.remove('is-dragging'))
+      canvas
+        .querySelectorAll('[data-kanban-move]')
+        .forEach(item => item.removeAttribute('data-kanban-move'))
     },
     {signal}
   )

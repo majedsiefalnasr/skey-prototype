@@ -156,7 +156,9 @@ export function createListMenus({t, toast, computeDataListLayoutDirty, applyData
       ${dataManageAction('statistics-status', 'i-grid', listState.statisticsVisible ? 'Hide statistics' : 'Show statistics', 'Toggle the statistics summary for this view')}
       <details class="${submenuClass}"><summary class="${submenuSummaryClass}">${dataListIcon('i-chart')}<span class="data-manage-copy grid min-w-0 gap-0"><strong class="text-dense font-semibold">${t('Statistics style')}</strong><small class="text-xs font-normal text-muted">${encodeHtml(t(statisticsConceptLabel))}</small></span>${dataListIcon('i-next', 10)}</summary><div class="${DATA_MENU_POPOVER_CLASS} min-w-[180px] gap-0.5" role="radiogroup" aria-label="${encodeHtml(t('Statistics style'))}">${renderDataManageStatisticsControls(context, listState)}</div></details>
       <div class="data-menu-separator h-px my-1 mx-0.5 bg-line"></div>`
+    const extra = details.querySelector(':scope > template[data-manage-extra]')?.innerHTML
     popover.innerHTML = `
+      ${extra ? `${extra}<div class="data-menu-separator h-px my-1 mx-0.5 bg-line"></div>` : ''}
       <div class="data-manage-group-label px-2 pt-1.5 pb-1 text-xs font-bold text-muted">${t('Data exchange')}</div>
       ${dataManageAction('export', 'i-external', 'Export', 'Excel, PDF, CSV or Word')}
       <div class="data-menu-separator h-px my-1 mx-0.5 bg-line"></div>

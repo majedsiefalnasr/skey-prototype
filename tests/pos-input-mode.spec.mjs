@@ -62,7 +62,7 @@ test('a phone can only use touch, and the menu says so', async ({page}, info) =>
   await expect(choice(page, 'Touch')).toHaveAttribute('aria-checked', 'true')
   await expect(choice(page, 'Automatic')).toBeDisabled()
   await expect(choice(page, 'Mouse and keyboard')).toBeDisabled()
-  await expect(page.getByText('A phone always uses touch.')).toBeVisible()
+  await expect(page.locator('.pos-view .mlist.open').getByText('A phone always uses touch.')).toBeVisible()
   await choice(page, 'Touch').tap()
   expect(await inputMode(page)).toEqual({applied: 'touch', saved: 'touch'})
 })

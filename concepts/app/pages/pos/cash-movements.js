@@ -42,6 +42,7 @@ export function createCashMovements({type, t, locale, formatCurrency, formatDate
         recorded: moment(entry.time),
         point: t(POS_POINTS.find(point => point.id === shift.pointId).name),
         cashier: entry.by,
+        status: entry.reason,
         reason: reasonOf(entry),
         note: entry.note ? t(entry.note) : '',
         amount: formatCurrency(entry.amount),

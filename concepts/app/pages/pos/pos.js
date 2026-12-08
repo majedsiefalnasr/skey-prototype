@@ -64,6 +64,7 @@ import {
 } from '../../components/collab/fields.js'
 import {manageMenu, pageHead} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
+import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
 import {syncScrollFade} from '../../core/scroll.js'
@@ -177,7 +178,7 @@ const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
 
-export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then()}) {
+export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
@@ -953,18 +954,110 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     renderDialog()
   }
 
+  // The board's cancel dialog names its order; the order screen's is the current one.
+  const cancelTarget = () => (state.dialog.number ? getOrderByNumber(state.dialog.number) : order())
+
   function confirmCancel() {
-    const {reason, note} = state.dialog
+    const {reason, note, number} = state.dialog
     if (!cancelReady()) return
-    const current = order()
+    const current = cancelTarget()
     cancelOrderStore(current.number, reason, note.trim(), currentPoint().cashier || POS_CURRENT_CASHIER)
     closeDialog()
     toast({tone: 'ok', title: 'Order cancelled'})
+    if (number) return leaveOnBoard(number)
     goStart()
     render({focus: startFocus()})
   }
 
   const cancelReady = () => Boolean(state.dialog?.reason) && (state.dialog.reason !== 'other' || Boolean(state.dialog.note.trim()))
+
+  /* ---------- board moves ---------- */
+
+  // Why a board card cannot move to a status, or '' when it can.
+  function moveRefusal(entry, to) {
+    if (entry.returnOf && entry.status === 'open' && to !== 'paid') return t('Finish or cancel this return on its screen first.')
+    if (entry.status === 'canceled') return t('A cancelled order cannot be reopened.')
+    if (entry.status === 'return') return t('A completed return cannot be changed.')
+    if (entry.status === 'paid') {
+      if (to !== 'return') return t('A paid order cannot change status.')
+      return pointById(entry.pointId)?.business === 'retail' ? returnBlocked(entry) : t('Returns are only taken at a retail point.')
+    }
+    if (to === 'return') return t('Only a paid order can be returned.')
+    if (to === 'paid' && entry.type === 'dine-in' && !entry.table) return t('Choose a table for this order before payment.')
+    return ''
+  }
+
+  // A move runs what the matching button runs. The status changes only when
+  // that step is confirmed, so closing it leaves the card where it was.
+  function moveOrder(number, to) {
+    const entry = getOrderByNumber(number)
+    if (!entry || entry.status === to) return
+    const reason = moveRefusal(entry, to)
+    if (reason) return refuseMove(entry, to, reason)
+    if (to === 'return') return openReturnDialog(number)
+    if (to === 'paid') return payFromBoard(entry)
+    if (to === 'canceled') {
+      state.dialog = {kind: 'cancel', reason: '', note: '', number}
+      return renderDialog()
+    }
+    if (to === 'hold') {
+      holdOrderStore(number)
+      toast({tone: 'ok', title: 'Order held', body: tr('Order #{number}', {number})})
+      return leaveOnBoard(number)
+    }
+    resumeOrderStore(number)
+    toast({tone: 'ok', title: 'Order resumed', body: tr('Order #{number}', {number})})
+    render()
+  }
+
+  // A held or cancelled order is no longer the one the Order tab opens.
+  function leaveOnBoard(number) {
+    if (state.orderNumber === number) state.orderNumber = null
+    render()
+  }
+
+  function refuseMove(entry, to, reason) {
+    const columns = DATA_LIST_CONFIG.posOrders.filters.filter(filter => filter.key !== 'all')
+    const label = key => t(columns.find(column => column.key === key).label)
+    showMoveBlocked({
+      body: tr('Order #{number} is {from} and cannot move to {to}. {reason}', {number: entry.number, from: label(entry.status), to: label(to), reason}),
+      allowed: columns
+        .filter(column => column.key !== entry.status && !moveRefusal(entry, column.key))
+        .map(column => ({tone: column.tone, label: t(column.label)})),
+    })
+  }
+
+  // Payment sends unsent items to the kitchen, which cannot be taken back, so
+  // the cashier agrees to that first.
+  async function payFromBoard(entry) {
+    const unsent = retail() ? 0 : unsentUnits(entry)
+    if (unsent) {
+      const ok = await confirm({
+        title: 'Send items to the kitchen?',
+        body: tr('New items not yet sent: {count}. They go to the kitchen when you continue to payment.', {count: unsent}),
+        confirmLabel: 'Continue to payment',
+      })
+      if (!ok || !mounted || state.screen !== 'orders') return
+    }
+    const board = {orderNumber: state.orderNumber, held: entry.status === 'hold'}
+    entry.status = 'open'
+    Object.assign(state, {orderNumber: entry.number, screen: 'order', sale: null, tableError: false, scanError: ''})
+    goToPayment(board)
+  }
+
+  // Leaving payment goes back to where it was opened from. The order keeps its
+  // status, so leaving a payment opened from the board cancels the move.
+  function backFromPayment() {
+    const {board} = state.payment
+    state.payment = null
+    if (!board) {
+      state.screen = 'order'
+      return render({focus: 'pay'})
+    }
+    if (board.held) order().status = 'hold'
+    Object.assign(state, {screen: 'orders', orderNumber: board.orderNumber})
+    render()
+  }
 
   // Moving an order reuses the tables screen: only free tables can be
   // chosen, a reserved one asks first, and the cashier lands back on the
@@ -1110,7 +1203,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     renderWork({focus: `table-${table.id}`})
   }
 
-  function goToPayment() {
+  function goToPayment(board = null) {
     const current = order()
     if (state.screen !== 'order' || !(current?.lines.length || current?.returned?.length)) return
     if (current.type === 'dine-in' && !current.table) {
@@ -1119,7 +1212,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return
     }
     if (!retail() && !current.returnOf) sendToKitchenStore(current.number)
-    state.payment = {method: 'cash', entry: '', fresh: false, payments: [], error: '', credit: null, refund: {as: 'original', cash: 'now', reason: '', note: ''}}
+    state.payment = {board, method: 'cash', entry: '', fresh: false, payments: [], error: '', credit: null, refund: {as: 'original', cash: 'now', reason: '', note: ''}}
     prefillAmount()
     state.screen = 'payment'
     render({focus: paymentFocus()})
@@ -1745,7 +1838,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function cancelDialogMarkup() {
     const dialog = state.dialog
-    const current = order()
+    const current = cancelTarget()
     const other = dialog.reason === 'other'
     const body = `<p class="m-0 text-body text-muted">${esc(t('The order stays in the orders list as cancelled, with your name, the time and the reason.'))}</p>
       <fieldset class="m-0 grid gap-2 border-0 p-0"><legend class="${SECTION_TITLE_CLASS}">${esc(t('Reason'))} <span aria-hidden="true" class="text-[color:var(--danger)]">*</span></legend>${POS_CANCEL_REASONS.map(reason =>
@@ -1913,21 +2006,22 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   /* ---------- top strip ---------- */
 
-  function stripMarkup() {
-    const point = currentPoint()
-    const selling = state.screen !== 'points' && pointById(state.pointId)
-    const shift = point?.shiftStart ? tr('Shift since {time}', {time: shiftClock(point.shiftStart)}) : ''
-    const heldCount = selling ? pointHeld().length : 0
-    const waiting = point?.unsynced || 0
-    const connection = `<span class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5" role="status"><span class="sr-only">${esc(t('Connection'))}</span>${
+  function connectionMarkup() {
+    const waiting = currentPoint()?.unsynced || 0
+    return `<span class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5" role="status"><span class="sr-only">${esc(t('Connection'))}</span>${
       state.offline
         ? `<span class="badge warn">${esc(t('Offline'))}</span><span class="text-small text-muted">${esc(waiting ? trCount('{count} order waiting to sync', '{count} orders waiting to sync', waiting) : t('Cash only'))}</span>`
         : `<span class="badge ok">${esc(t('Online'))}</span>`
     }</span>`
-    const who = `<span class="font-medium text-ink">${esc(POS_CURRENT_CASHIER)}</span>${shift ? ` · ${esc(shift)}` : ''}`
+  }
+
+  // The actions of the strip's "More actions" menu. The point chooser has no
+  // strip, so its Manage menu carries them. In full screen the top bar is
+  // covered, so Lock screen is offered here.
+  function posMenuMarkup(selling) {
+    const shift = currentPoint()?.shiftStart ? tr('Shift since {time}', {time: shiftClock(currentPoint().shiftStart)}) : ''
     const menuItem = (action, iconName, label, extra = '') =>
       `<button type="button" role="menuitem" class="${TOUCH}" data-action="${action}"${extra}>${icon(iconName, 14)}${esc(t(label))}</button>`
-    const label = text => `<span class="max-sm:sr-only">${esc(t(text))}</span>`
     const phoneLocked = inputMode.locked
     const chosenMode = phoneLocked ? 'touch' : inputMode.preference
     const modeItem = (value, text) => {
@@ -1942,40 +2036,54 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       : state.cashDenied
         ? `${menuItem('cash', 'i-cash', 'Cash in / out', ' aria-disabled="true" aria-describedby="pos-cash-denied-reason" data-denied')}<p class="m-0 px-2 pb-1 text-small text-muted" id="pos-cash-denied-reason">${esc(t('Needs your branch manager’s permission'))}</p>`
         : menuItem('cash', 'i-cash', 'Cash in / out')
+    const choices = `${modeItem('auto', 'Automatic')}${modeItem('touch', 'Touch')}${modeItem('pointer', 'Mouse and keyboard')}
+              ${phoneLocked ? `<p class="m-0 px-2 pb-1 text-small text-muted">${esc(t('A phone always uses touch.'))}</p>` : ''}`
+    // Manage styles only its direct children, so there the choices are not wrapped.
+    const modes = selling
+      ? `<hr>
+            <div role="group" aria-label="${esc(t('Input mode'))}">
+              <div class="glbl" aria-hidden="true">${esc(t('Input mode'))}</div>
+              ${choices}
+            </div>`
+      : `<div class="data-manage-group-label px-2 pt-1.5 pb-1 text-xs font-bold text-muted">${esc(t('Input mode'))}</div>
+            ${choices}`
+    return `
+            ${selling ? `<div class="glbl sm:hidden">${esc(shift ? `${POS_CURRENT_CASHIER} · ${shift}` : POS_CURRENT_CASHIER)}</div>` : ''}
+            ${cashItem}
+            ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
+            <button type="button" role="menuitem" class="${TOUCH}${selling ? ' hide-sm-up' : ''}" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
+            ${state.fullscreen ? menuItem('lock', 'i-lock', 'Lock screen') : ''}
+            ${menuItem('settings', 'i-gear', 'Settings')}
+            ${modes}`
+  }
+
+  function stripMarkup() {
+    if (state.screen === 'points') return ''
+    const point = currentPoint()
+    const selling = pointById(state.pointId)
+    const shift = point?.shiftStart ? tr('Shift since {time}', {time: shiftClock(point.shiftStart)}) : ''
+    const heldCount = pointHeld().length
+    const who = `<span class="font-medium text-ink">${esc(POS_CURRENT_CASHIER)}</span>${shift ? ` · ${esc(shift)}` : ''}`
+    const label = text => `<span class="max-sm:sr-only">${esc(t(text))}</span>`
     const tabs = ['tables', 'order', 'orders', 'done'].includes(state.screen) ? sectionsMarkup() : ''
     // Laid out like a record header, with no card: the point as the title
     // with its connection, the cashier and shift under it, the actions at
-    // the end, and the sections as tabs on their own line. On the POS
-    // points screen only the cashier line and the actions show.
-    const intro = selling
-      ? `<button type="button" class="lbtn out min-h-8 min-w-8 justify-center ${TOUCH_ICON}" data-action="points" data-fk="points">${BACK_ICON}<span class="sr-only">${esc(t('POS points'))}</span></button>
-      <div class="flex min-w-0 flex-1 flex-col">
-        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><h1 class="m-0 truncate text-title font-semibold text-ink max-sm:text-heading">${esc(t(selling.name))}</h1>${connection}</div>
-        <p class="m-0 truncate text-small text-muted max-sm:hidden">${who}</p>
-      </div>`
-      : `<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"><p class="m-0 truncate text-body text-muted">${who}</p>${connection}</div>`
-    return `<div class="flex flex-col${selling ? '' : ' border-b border-line pb-3'}">
+    // the end, and the sections as tabs on their own line.
+    return `<div class="flex flex-col">
       <div class="flex items-center gap-3 max-sm:gap-2${tabs ? ' pb-2' : ''}">
-      ${intro}
+      <button type="button" class="lbtn out min-h-8 min-w-8 justify-center ${TOUCH_ICON}" data-action="points" data-fk="points">${BACK_ICON}<span class="sr-only">${esc(t('POS points'))}</span></button>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><h1 class="m-0 truncate text-title font-semibold text-ink max-sm:text-heading">${esc(t(selling.name))}</h1>${connectionMarkup()}</div>
+        <p class="m-0 truncate text-small text-muted max-sm:hidden">${who}</p>
+      </div>
       <span class="flex flex-none items-center gap-2">
         ${state.screen === 'orders' ? manageMenu({t, context: 'posOrders', compact: true}) : ''}
-        ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>` : ''}
-        <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="lock" data-fk="lock">${icon('i-lock', 14)}${label('Lock')}</button>
+        <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>
         <button type="button" class="ibtn hide-below-sm ${TOUCH_ICON}" data-action="fullscreen" data-fk="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 16)}</button>
         <span class="menu relative inline-flex flex-none">
           <button type="button" class="ibtn ${TOUCH_ICON}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('More actions'))}" data-fk="more">${icon('i-dots', 16)}</button>
           <div class="mlist mend" role="menu" aria-label="${esc(t('More actions'))}">
-            ${selling ? `<div class="glbl sm:hidden">${esc(shift ? `${POS_CURRENT_CASHIER} · ${shift}` : POS_CURRENT_CASHIER)}</div>` : ''}
-            ${cashItem}
-            ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
-            <button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
-            ${menuItem('settings', 'i-gear', 'Settings')}
-            <hr>
-            <div role="group" aria-label="${esc(t('Input mode'))}">
-              <div class="glbl" aria-hidden="true">${esc(t('Input mode'))}</div>
-              ${modeItem('auto', 'Automatic')}${modeItem('touch', 'Touch')}${modeItem('pointer', 'Mouse and keyboard')}
-              ${phoneLocked ? `<p class="m-0 px-2 pb-1 text-small text-muted">${esc(t('A phone always uses touch.'))}</p>` : ''}
-            </div>
+            ${posMenuMarkup(selling)}
           </div>
         </span>
       </span>
@@ -2071,6 +2179,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         section: t('POS System Management'),
         title: t('Point of Sale'),
         context: 'pos',
+        menuHtml: posMenuMarkup(null),
+        actionsHtml: state.offline ? connectionMarkup() : '',
         note: `${t('Where are you selling from?')} ${t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.')}`,
       })}
       ${notice}
@@ -2835,7 +2945,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
                 : ''
         }
         <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
-          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order"${payment.payments.length ? ` disabled title="${esc(t('Payments were taken. Finish or remove them first.'))}"` : ''}>${BACK_ICON}${esc(t('Back to order'))}</button>
+          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order"${payment.payments.length ? ` disabled title="${esc(t('Payments were taken. Finish or remove them first.'))}"` : ''}>${BACK_ICON}${esc(t(payment.board ? 'Back to orders' : 'Back to order'))}</button>
           <button type="button" class="lbtn pri lg flex-1 justify-center text-heading" id="pos-pay-take" data-action="take" data-fk="pos-pay-take"${ready ? '' : ' disabled'}>${esc(takeLabel)}</button>
         </div>
       </section>
@@ -2938,7 +3048,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         }
         ${blocked ? `<p class="m-0 rounded-md bg-[var(--danger-soft-bg)] p-2 text-body text-[color:var(--danger)]" id="pos-offline-reason">${esc(t('Money cannot go back to a card, e-wallet or receipt while offline. Give a new credit receipt, or refund when you are back online.'))}</p>` : ''}
         <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
-          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t('Back to order'))}</button>
+          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t(state.payment.board ? 'Back to orders' : 'Back to order'))}</button>
           <button type="button" class="lbtn pri lg flex-1 justify-center text-heading" id="pos-pay-take" data-action="refund" data-fk="pos-pay-take"${blocked ? ' disabled aria-describedby="pos-offline-reason"' : ready ? '' : ' disabled'}>${esc(refundLabel(lines, due))}</button>
         </div>
       </section>
@@ -3121,6 +3231,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     root.classList.toggle('pos-fullscreen', state.fullscreen)
     coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
+    strip.hidden = state.screen === 'points'
     strip.innerHTML = stripMarkup()
     const onPoints = state.screen === 'points'
     const onOrders = state.screen === 'orders'
@@ -3215,6 +3326,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       trigger.setAttribute('aria-expanded', 'false')
       trigger.focus()
     }
+    const manage = control.closest('.data-page-manage')
+    if (manage) {
+      manage.open = false
+      manage.querySelector(':scope > summary').focus()
+    }
     if (action === 'lock') return onLock?.()
     if (action === 'settings') return navigate?.('pos-settings')
     if (action === 'dialog-close') return dismissDialog()
@@ -3282,12 +3398,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     if (action === 'fullscreen') {
       state.fullscreen = !state.fullscreen
-      return render({focus: narrow.matches ? 'more' : 'fullscreen'})
+      return render({focus: state.screen === 'points' ? 'manage' : narrow.matches ? 'more' : 'fullscreen'})
     }
     if (action === 'show-order') return root.querySelector('#pos-order-panel')?.scrollIntoView({block: 'start'})
     if (action === 'input-mode') {
       inputMode.setPreference(value)
-      return render({focus: 'more'})
+      return render({focus: state.screen === 'points' ? 'manage' : 'more'})
     }
     if (action === 'held') return openHeldDialog()
     if (action === 'category') {
@@ -3318,11 +3434,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     else if (action === 'quick') quickAmount(value)
     else if (action === 'take') takePaymentNow()
     else if (action === 'refund') completeRefund()
-    else if (action === 'back-order') {
-      state.screen = 'order'
-      state.payment = null
-      return render({focus: 'pay'})
-    } else if (action === 'new-order') {
+    else if (action === 'back-order') return backFromPayment()
+    else if (action === 'new-order') {
       goStart()
       return render({focus: startFocus()})
     }
@@ -3551,9 +3664,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         return redraw()
       }
       if (state.payment.payments.length) return
-      state.screen = 'order'
-      state.payment = null
-      return render({focus: 'pay'})
+      return backFromPayment()
     }
     if (event.key !== 'F12' && !(event.key === 'Enter' && takesOnEnter(event.target))) return
     event.preventDefault()
@@ -3693,10 +3804,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     else if (event.key === 'Enter' && takesOnEnter(event.target)) takePaymentNow()
     else if (event.key === 'F12') takePaymentNow()
     else if (event.key === 'Escape' && !state.payment.payments.length) {
-      state.screen = 'order'
-      state.payment = null
       event.preventDefault()
-      return render({focus: 'pay'})
+      return backFromPayment()
     } else return
     event.preventDefault()
     render({focus: paymentFocus()})
@@ -3711,6 +3820,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   const onOpenPoint = event => openPoint(event.detail.id)
   const onOpenOrder = event => openOrderFromList(event.detail.id)
+  const onOrderMoveCheck = event => {
+    const entry = getOrderByNumber(Number(event.detail.key))
+    event.detail.allowed = Boolean(entry) && !moveRefusal(entry, event.detail.toStatus)
+  }
+  const onOrderMove = event => moveOrder(Number(event.detail.key), event.detail.toStatus)
   root.addEventListener('click', onClick)
   root.addEventListener('change', onChange)
   root.addEventListener('input', onInput)
@@ -3718,6 +3832,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
   document.addEventListener('pos:open-order', onOpenOrder)
+  document.addEventListener('pos:order-move-check', onOrderMoveCheck)
+  document.addEventListener('pos:order-move', onOrderMove)
   // Only the count dialogs change their markup with the input mode.
   const unsubscribeInput = inputMode.subscribe(({changed}) => {
     if (!changed || !mounted) return
@@ -3788,6 +3904,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       unsubscribeInput()
       document.removeEventListener('pos:open-point', onOpenPoint)
       document.removeEventListener('pos:open-order', onOpenOrder)
+      document.removeEventListener('pos:order-move-check', onOrderMoveCheck)
+      document.removeEventListener('pos:order-move', onOrderMove)
     },
   }
 }

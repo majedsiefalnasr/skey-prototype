@@ -49,6 +49,7 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   function row(entry) {
     return {
       id: String(entry.number),
+      status: entry.returnReason?.reason,
       number: tr('Return #{number}', {number: entry.number}),
       original: tr('Order #{number}', {number: entry.returnOf}),
       customer: t(entry.customer),

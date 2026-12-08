@@ -82,10 +82,14 @@ test('locking asks for a PIN once, covers the app and keeps the order', async ({
   await expect(lockScreen(page)).toBeVisible()
 })
 
-test('the point of sale header locks too, and a reload stays locked', async ({page}) => {
+test('full screen covers the top bar, so its menu locks, and a reload stays locked', async ({page}, info) => {
   await boot(page)
   await openOrder(page)
-  await press(page.locator('.pos-view [data-action="lock"]'))
+  await expect(page.locator('.pos-view [data-action="lock"]')).toHaveCount(0)
+  if (info.project.use.viewport?.width < 640) await press(page.locator('.pos-view [data-fk="more"]'))
+  await press(page.locator('.pos-view [data-action="fullscreen"]:visible').first())
+  await press(page.locator('.pos-view [data-fk="more"]'))
+  await press(page.locator('.pos-view .mlist.open [data-action="lock"]'))
   await setPin(page, '4821')
   await page.reload()
   await expect(lockScreen(page)).toBeVisible()

@@ -96,6 +96,7 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
     const number = invoiceNumber(entry)
     return {
       id: String(entry.number),
+      status: state,
       number,
       customer: t(entry.customer),
       amount: money(entry.sale.totals.total),

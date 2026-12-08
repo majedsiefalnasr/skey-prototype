@@ -90,6 +90,8 @@ export function createLocale() {
           'Deactivated on': 'تم التعطيل في',
           Reason: 'السبب',
           'Deactivated invoices are not shown on the board.': 'الفواتير الموقوفة لا تظهر على اللوحة.',
+          'Move here': 'انقل هنا',
+          "Can't move here": 'لا يمكن النقل هنا',
           // Data list pager
           'Previous page': 'الصفحة السابقة',
           'Next page': 'الصفحة التالية',

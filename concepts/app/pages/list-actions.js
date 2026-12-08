@@ -121,7 +121,17 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      // Dragging a card between statuses: pages/pos/pos.js answers both.
+      canMove: (key, toStatus) => {
+        const detail = {key, toStatus, allowed: false}
+        document.dispatchEvent(new CustomEvent('pos:order-move-check', {detail}))
+        return detail.allowed
+      },
+      run: (command, [key], {toStatus} = {}) => {
+        if (command !== 'move-kanban') return false
+        document.dispatchEvent(new CustomEvent('pos:order-move', {detail: {key, toStatus}}))
+        return true
+      },
     }),
     // These POS records have nothing to open. Their card buttons and row menu are
     // worked by their own page (pages/pos), which hears `pos:row-action`.

@@ -85,27 +85,22 @@ export function createKanban({trapFocus, releaseFocus, toast, renderDataList, re
       const cards = columnRows
         .map(row => renderDataListKanbanCard(context, row, config, listState))
         .join('')
-      return `<div class="data-kanban-column flex w-[280px] min-w-[280px] flex-col gap-2 rounded-xl bg-bg p-2" data-kanban-column="${encodeHtml(column.key)}"><header class="data-kanban-column-header flex items-center gap-2 rounded-md px-2 py-1.5 text-dense font-bold text-muted data-[s=open]:bg-[var(--st-open-bg)] data-[s=open]:text-[var(--st-open-ink)] data-[s=draft]:bg-[var(--st-draft-bg)] data-[s=draft]:text-[var(--st-draft-ink)] data-[s=pending]:bg-[var(--st-pend-bg)] data-[s=pending]:text-[var(--st-pend-ink)] data-[s=posted]:bg-[var(--st-post-bg)] data-[s=posted]:text-[var(--st-post-ink)] data-[s=returned]:bg-[var(--st-retn-bg)] data-[s=returned]:text-[var(--st-retn-ink)] data-[s=canceled]:bg-[var(--st-canc-bg)] data-[s=canceled]:text-[var(--st-canc-ink)]" data-s="${encodeHtml(column.tone)}"><span class="stdot size-[7px] [width:8px] [height:8px] rounded-full [background:currentColor]"></span><strong>${encodeHtml(column.label)}</strong><span class="data-kanban-count ms-auto font-normal opacity-75">${columnRows.length}</span></header><div class="data-kanban-drop grid min-h-20 gap-2 rounded-lg p-0.5 transition-[background-color] duration-[120ms] ease-[ease]" data-kanban-drop="${encodeHtml(column.key)}" role="list" aria-label="${encodeHtml(column.aria)}">${cards || `<p class="data-kanban-empty m-0! px-1.5 py-2 text-center text-small text-muted">${encodeHtml(column.empty)}</p>`}</div></div>`
+      return `<div class="data-kanban-column flex w-[280px] min-w-[280px] flex-col gap-2 rounded-xl bg-bg p-2" data-kanban-column="${encodeHtml(column.key)}"><header class="data-kanban-column-header flex items-center gap-2 rounded-md px-2 py-1.5 text-dense font-bold text-muted data-[s=open]:bg-[var(--st-open-bg)] data-[s=open]:text-[var(--st-open-ink)] data-[s=draft]:bg-[var(--st-draft-bg)] data-[s=draft]:text-[var(--st-draft-ink)] data-[s=pending]:bg-[var(--st-pend-bg)] data-[s=pending]:text-[var(--st-pend-ink)] data-[s=posted]:bg-[var(--st-post-bg)] data-[s=posted]:text-[var(--st-post-ink)] data-[s=returned]:bg-[var(--st-retn-bg)] data-[s=returned]:text-[var(--st-retn-ink)] data-[s=canceled]:bg-[var(--st-canc-bg)] data-[s=canceled]:text-[var(--st-canc-ink)]" data-s="${encodeHtml(column.tone)}"><span class="stdot size-[7px] [width:8px] [height:8px] rounded-full [background:currentColor]"></span><strong>${encodeHtml(column.label)}</strong><span class="data-kanban-move data-kanban-move-allowed badge ok whitespace-nowrap">${encodeHtml(uiLocale.t('Move here'))}</span><span class="data-kanban-move data-kanban-move-blocked badge warn whitespace-nowrap">${encodeHtml(uiLocale.t("Can't move here"))}</span><span class="data-kanban-count ms-auto font-normal opacity-75">${columnRows.length}</span></header><div class="data-kanban-drop grid min-h-20 flex-1 content-start gap-2 rounded-lg p-0.5 transition-[background-color] duration-[120ms] ease-[ease]" data-kanban-drop="${encodeHtml(column.key)}" role="list" aria-label="${encodeHtml(column.aria)}">${cards || `<p class="data-kanban-empty m-0! px-1.5 py-2 text-center text-small text-muted">${encodeHtml(column.empty)}</p>`}</div></div>`
     }).join('')
     const note = context !== 'invoice' ? '' : `<p class="data-kanban-note m-0! px-1.5 py-2 text-small text-muted">${encodeHtml(uiLocale.t('Deactivated invoices are not shown on the board.', 'Deactivated invoices are not shown on the board.'))}</p>`
     return `${note}<div class="data-kanban-board flex gap-3 overflow-x-auto p-3">${columns}</div>`
   }
 
-  function openKanbanBlockedDialog(row, fromStatus, toStatus) {
-    const allowedFrom = INVOICE_STATUS_TRANSITIONS[fromStatus] || []
-    document.getElementById('kanban-blocked-body').textContent =
-      uiLocale.tr("Sales Invoice {no} is {from} and can't move directly to {to}. It must follow the document status flow.", {
-        no: row.no,
-        from: uiLocale.t('Invoice status: ' + fromStatus, fromStatus),
-        to: uiLocale.t('Invoice status: ' + toStatus, toStatus),
-      })
+  // `allowed` lists the columns the record can move to, as {tone, label}.
+  function openKanbanBlockedDialog({body, allowed}) {
+    document.getElementById('kanban-blocked-body').textContent = body
     const allowedBlock = document.getElementById('kanban-blocked-allowed')
     const allowedList = document.getElementById('kanban-blocked-allowed-list')
-    if (allowedFrom.length) {
-      allowedList.innerHTML = allowedFrom
+    if (allowed.length) {
+      allowedList.innerHTML = allowed
         .map(
-          status =>
-            `<span class="stpill inline-flex items-center [gap:var(--ds-space-100)] whitespace-nowrap rounded-lg [padding:var(--ds-space-050)_var(--ds-space-150)] font-semibold! [font-size:13px]! [&[data-s=open]]:[background:var(--st-open-bg)]! [&[data-s=open]]:[color:var(--st-open-ink)]! [&[data-s=pending]]:[background:var(--st-pend-bg)]! [&[data-s=pending]]:[color:var(--st-pend-ink)]! [&[data-s=posted]]:[background:var(--st-post-bg)]! [&[data-s=posted]]:[color:var(--st-post-ink)]! [&[data-s=returned]]:[background:var(--st-retn-bg)]! [&[data-s=returned]]:[color:var(--st-retn-ink)]! [&[data-s=canceled]]:[background:var(--st-canc-bg)]! [&[data-s=canceled]]:[color:var(--st-canc-ink)]! [&[data-s=inactive]]:[background:var(--st-inac-bg)]! [&[data-s=inactive]]:[color:var(--st-inac-ink)]! [&[data-s=draft]]:[background:var(--st-draft-bg)]! [&[data-s=draft]]:[color:var(--st-draft-ink)]! [.d4_.cpanel_&]:w-full [.d4_.cpanel_&]:justify-start [.d4_.cpanel_&]:[gap:var(--ds-space-075)] [.d4_.cpanel_&]:[padding:var(--ds-space-050)_var(--ds-space-100)]" data-s="${invoiceStatusKey(status)}"><span class="stdot [width:8px] [height:8px] rounded-full [background:currentColor]"></span><span class="nm">${encodeHtml(uiLocale.t('Invoice status: ' + status, status))}</span></span>`
+          ({tone, label}) =>
+            `<span class="stpill inline-flex items-center [gap:var(--ds-space-100)] whitespace-nowrap rounded-lg [padding:var(--ds-space-050)_var(--ds-space-150)] font-semibold! [font-size:13px]! [&[data-s=open]]:[background:var(--st-open-bg)]! [&[data-s=open]]:[color:var(--st-open-ink)]! [&[data-s=pending]]:[background:var(--st-pend-bg)]! [&[data-s=pending]]:[color:var(--st-pend-ink)]! [&[data-s=posted]]:[background:var(--st-post-bg)]! [&[data-s=posted]]:[color:var(--st-post-ink)]! [&[data-s=returned]]:[background:var(--st-retn-bg)]! [&[data-s=returned]]:[color:var(--st-retn-ink)]! [&[data-s=canceled]]:[background:var(--st-canc-bg)]! [&[data-s=canceled]]:[color:var(--st-canc-ink)]! [&[data-s=inactive]]:[background:var(--st-inac-bg)]! [&[data-s=inactive]]:[color:var(--st-inac-ink)]! [&[data-s=draft]]:[background:var(--st-draft-bg)]! [&[data-s=draft]]:[color:var(--st-draft-ink)]! [.d4_.cpanel_&]:w-full [.d4_.cpanel_&]:justify-start [.d4_.cpanel_&]:[gap:var(--ds-space-075)] [.d4_.cpanel_&]:[padding:var(--ds-space-050)_var(--ds-space-100)]" data-s="${tone}"><span class="stdot [width:8px] [height:8px] rounded-full [background:currentColor]"></span><span class="nm">${encodeHtml(label)}</span></span>`
         )
         .join('')
       allowedBlock.hidden = false
@@ -130,7 +125,15 @@ export function createKanban({trapFocus, releaseFocus, toast, renderDataList, re
     if (fromStatus === toStatus) return
     const allowed = (INVOICE_STATUS_TRANSITIONS[fromStatus] || []).includes(toStatus)
     if (!allowed) {
-      openKanbanBlockedDialog(row, fromStatus, toStatus)
+      const label = status => uiLocale.t('Invoice status: ' + status, status)
+      openKanbanBlockedDialog({
+        body: uiLocale.tr("Sales Invoice {no} is {from} and can't move directly to {to}. It must follow the document status flow.", {
+          no: row.no,
+          from: label(fromStatus),
+          to: label(toStatus),
+        }),
+        allowed: (INVOICE_STATUS_TRANSITIONS[fromStatus] || []).map(status => ({tone: invoiceStatusKey(status), label: label(status)})),
+      })
       return
     }
     row.status = toStatus
@@ -158,5 +161,5 @@ export function createKanban({trapFocus, releaseFocus, toast, renderDataList, re
     }
   })
 
-  return {INVOICE_STATUS_TRANSITIONS, invoiceStatusKey, renderDataListKanban, closeKanbanBlockedDialog, moveInvoiceKanbanCard, kanbanBlockedScrim}
+  return {INVOICE_STATUS_TRANSITIONS, invoiceStatusKey, renderDataListKanban, openKanbanBlockedDialog, closeKanbanBlockedDialog, moveInvoiceKanbanCard, kanbanBlockedScrim}
 }

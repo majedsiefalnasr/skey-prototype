@@ -16,7 +16,7 @@
 // `customerConfig` (configuration only, per the brief — full customer page
 // extraction is Task 7).
 
-import {POS_DRIVERS, POS_FLOORS} from '../../prototype/fixtures/pos.js'
+import {POS_CASH_REASONS, POS_DRIVERS, POS_FLOORS, POS_RETURN_REASONS, POS_RETURN_STATES} from '../../prototype/fixtures/pos.js'
 import {LIST_ROWS} from '../../prototype/fixtures/invoices.js'
 import {CUSTOMER_ROWS} from '../../prototype/fixtures/customers.js'
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
@@ -49,6 +49,10 @@ const cashMovementColumns = [
 const cashMovementFilterFields = [
   {key: 'point', label: 'POS point', icon: 'i-doc', type: 'text'},
   {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+]
+const cashReasonFilters = type => [
+  {key: 'all', label: 'All', icon: 'i-grid'},
+  ...POS_CASH_REASONS[type].map(reason => ({key: reason.id, label: reason.label, icon: 'i-cash'})),
 ]
 
 export const DATA_LIST_CONFIG = {
@@ -507,7 +511,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'POS point',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     noStatistics: true,
     scrollOverflow: true,
     defaultView: 'cards',
@@ -550,10 +554,12 @@ export const DATA_LIST_CONFIG = {
     singular: 'POS order',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     scrollOverflow: true,
     // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
     toolbarAction: {action: 'new-order', focusKey: 'orders-new', icon: 'i-plus', label: 'New order'},
+    // A card drags between statuses; pages/pos/pos.js decides each move.
+    kanbanMoves: true,
     // Kanban: a column per status filter but "All" (pages/invoices/kanban.js).
     // `tone` picks the column header colour, as the invoice statuses do.
     supportsKanban: true,
@@ -591,7 +597,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'kitchen order',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     scrollOverflow: true,
     supportsKanban: true,
@@ -624,7 +630,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'delivery order',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     scrollOverflow: true,
     supportsKanban: true,
@@ -676,7 +682,7 @@ export const DATA_LIST_CONFIG = {
     statistics: true,
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     scrollOverflow: true,
     defaultView: 'cards',
@@ -690,7 +696,12 @@ export const DATA_LIST_CONFIG = {
       {key: 'point', label: 'POS point'},
       {key: 'sold', label: 'Sold on'},
     ],
-    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    // A row's `status` is its return state.
+    filters: [
+      {key: 'all', label: 'All', icon: 'i-grid'},
+      {key: 'partly', label: POS_RETURN_STATES.partly.label, icon: 'i-undo'},
+      {key: 'full', label: POS_RETURN_STATES.full.label, icon: 'i-check'},
+    ],
     filterFields: [
       {key: 'number', label: 'Invoice', icon: 'i-doc', type: 'text'},
       {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
@@ -704,7 +715,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'reservation',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     defaultView: 'cards',
     defaultSortKey: 'sortOrder',
@@ -739,7 +750,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'shift',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     defaultView: 'cards',
     scrollOverflow: true,
@@ -774,13 +785,14 @@ export const DATA_LIST_CONFIG = {
     singular: 'cash receipt',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     scrollOverflow: true,
     defaultView: 'cards',
     defaultSortKey: 'time',
     defaultSortDirection: 'desc',
     columns: cashMovementColumns,
-    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    // A row's `status` is its reason.
+    filters: cashReasonFilters('in'),
     filterFields: cashMovementFilterFields,
   },
   posCashPayments: {
@@ -789,13 +801,13 @@ export const DATA_LIST_CONFIG = {
     singular: 'cash payment',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     scrollOverflow: true,
     defaultView: 'cards',
     defaultSortKey: 'time',
     defaultSortDirection: 'desc',
     columns: cashMovementColumns,
-    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filters: cashReasonFilters('out'),
     filterFields: cashMovementFilterFields,
   },
   // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js
@@ -806,7 +818,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'return',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     scrollOverflow: true,
     defaultView: 'cards',
@@ -819,7 +831,11 @@ export const DATA_LIST_CONFIG = {
       {key: 'returned', label: 'Returned on'},
       {key: 'point', label: 'POS point'},
     ],
-    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    // A row's `status` is its return reason.
+    filters: [
+      {key: 'all', label: 'All', icon: 'i-grid'},
+      ...POS_RETURN_REASONS.map(reason => ({key: reason.id, label: reason.label, icon: 'i-undo'})),
+    ],
     filterFields: [
       {key: 'number', label: 'Return', icon: 'i-doc', type: 'text'},
       {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
@@ -833,7 +849,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'ready table',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     scrollOverflow: true,
     defaultView: 'cards',
@@ -856,7 +872,7 @@ export const DATA_LIST_CONFIG = {
     singular: 'refund',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
     rowMenu: true,
     scrollOverflow: true,
     defaultView: 'cards',

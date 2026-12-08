@@ -8,13 +8,14 @@ const icon = (id, size, className = '') => `<svg${className && ` class="${classN
 // The Manage menu alone, for a screen that has its own header (POS orders).
 // `compact` keeps only the icon on a phone, where that header is full. The
 // classes sit on the summary's children: the list rewrites the details' own.
-export function manageMenu({t, context, compact = false}) {
-  return `<details class="data-page-manage" data-list-context="${context}"><summary>${icon('i-sliders', 15)}<span class="${compact ? 'max-sm:sr-only' : ''}" data-i18n="Manage">${escapeHtml(String(t('Manage')))}</span>${icon('i-caret', 11, compact ? 'max-sm:hidden!' : '')}</summary><div class="data-menu-popover" role="group"></div></details>`
+// `menuHtml` holds the screen's own menu items; the list puts them first.
+export function manageMenu({t, context, compact = false, menuHtml = ''}) {
+  return `<details class="data-page-manage" data-list-context="${context}"><summary data-fk="manage">${icon('i-sliders', 15)}<span class="${compact ? 'max-sm:sr-only' : ''}" data-i18n="Manage">${escapeHtml(String(t('Manage')))}</span>${icon('i-caret', 11, compact ? 'max-sm:hidden!' : '')}</summary><div class="data-menu-popover" role="group"></div>${menuHtml && `<template data-manage-extra>${menuHtml}</template>`}</details>`
 }
 
-export function pageHead({t, section, title, context = '', note = '', actionsHtml = ''}) {
+export function pageHead({t, section, title, context = '', note = '', actionsHtml = '', menuHtml = ''}) {
   const esc = value => escapeHtml(String(value ?? ''))
-  const bar = (context ? manageMenu({t, context}) : '') + actionsHtml
+  const bar = (context ? manageMenu({t, context, menuHtml}) : '') + actionsHtml
   return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
     <div class="l min-w-0 flex-[1_1_20rem]">
       <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(section)}</span><span class="sep">›</span><span aria-current="page">${esc(title)}</span></nav>

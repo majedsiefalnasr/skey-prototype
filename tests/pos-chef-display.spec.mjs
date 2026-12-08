@@ -44,7 +44,9 @@ test('full screen keeps the keyboard out of the covered app shell', async ({page
   await expect(page.locator('.gtop')).toHaveJSProperty('inert', false)
   await restaurantScreen(page, 'Reservations')
   await page.getByRole('button', {name: 'Point of Sale', exact: true}).click()
-  await page.locator('.pos-view [data-fk="fullscreen"]').press('Enter')
+  // The point chooser has no strip: full screen is in its Manage menu.
+  await page.locator('.pos-view [data-fk="manage"]:visible').press('Enter')
+  await page.getByRole('menuitem', {name: 'Full screen'}).press('Enter')
   await expect(page.locator('.side')).toHaveJSProperty('inert', true)
   await page.goBack()
   await expect(page.locator('.side')).toHaveJSProperty('inert', false)
