@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {openTableOrder} from './support/pos.mjs'
 
 const lockScreen = page => page.locator('[data-lock]')
 const pinDialog = page => page.locator('[data-lock-pin-host] [role="dialog"]')
@@ -24,7 +25,7 @@ async function boot(page, path = '/pos-system-management/point-of-sale') {
 
 async function openOrder(page) {
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
-  await page.getByRole('button', {name: /A3/}).first().click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 

@@ -29,7 +29,7 @@ export async function openShift(page, id, amount = '2000') {
 // Opens the order of an occupied table: the table shows its details first. The
 // table is pressed from the keyboard, as it can lie outside a phone's frame.
 export async function openTableOrder(page, table) {
-  await page.getByRole('button', {name: new RegExp(`^${table}, Occupied`)}).press('Enter')
+  await page.getByRole('button', {name: new RegExp(`^${table}, (Occupied|مشغولة)`)}).press('Enter')
   await page.locator('[data-pos-dialog] [data-action="table-open"]').click()
 }
 

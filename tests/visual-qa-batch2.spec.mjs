@@ -84,8 +84,8 @@ test('VQA-08: painted duration geometry is independent of the touch target',asyn
   }));
   expect(metrics.map(m=>m.paint)).toEqual([22,46]);
   for(const m of metrics){expect(m.target).toBeGreaterThanOrEqual(44);expect(m.width).toBeGreaterThanOrEqual(44);expect(m.offset).toBe(0);}
-  expect(metrics[0].label).toContain('15:00 to 15:30');
-  expect(metrics[1].label).toContain('10:00 to 11:00');
+  expect(metrics[0].label).toContain(info.project.use.rtl?'15:00 إلى 15:30':'15:00 to 15:30');
+  expect(metrics[1].label).toContain(info.project.use.rtl?'10:00 إلى 11:00':'10:00 to 11:00');
   expect(metrics[0].paint/metrics[1].paint).toBeLessThan(0.5);
   const call=page.locator('[data-cal-item]').first();
   await call.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));

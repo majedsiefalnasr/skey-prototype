@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {openTableOrder, preparePos} from './support/pos.mjs'
 
 // #96: on a phone one bar sticks to the bottom of a POS screen, and a
 // control that takes focus scrolls clear of it (WCAG 2.4.11).
@@ -9,7 +9,7 @@ async function openOrder(page) {
   await preparePos(page)
   await page.goto('/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
-  await page.getByRole('button', {name: /A3/}).first().click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
