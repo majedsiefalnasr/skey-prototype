@@ -341,6 +341,14 @@ Prototype breakpoints:
 - Content starts on the page heading's edge at every width: 16px from `.page-content` in Fluid, and the boxed margin (32px at 621 to 1023px) in Boxed. Below `md` this used to be 8px further in: `.canvas` took an 8px inline margin, the Notes, Events, Activities, Email, For you and placeholder content copied it with `max-md:mx-2`, the collaboration toolbars with `max-md:px-2`, and the kanban sizing assumed it. The heading only matched it below 620px, so content sat 8px inside the heading from 621 to 1023px. The 8px inline margin, the heading's matching 620px padding and the copies were removed, so phone content is 16px wider. Below 720px the Profile sticky save bar keeps its actions 8px clear of the Prototype controls launcher in the end corner; after the shift, Save sat with its centre under it (#48, `docs/prototype/48-content-inset-measure.json`).
 - Page content is capped at `1296px` wide, including the page margins. This is the ADS grid maximum from atlassian.design/foundations/grid. Decided in #24 on 2026-11-25, applied (#40). The page grid follows that page, not the `@atlaskit/grid` package (1128px maximum). Boxed margins follow the page's breakpoint margins (16px below 1024px, 32px from 1024px), and the density padding (16px default, 12px compact) stays on top as a prototype choice. The page action bar and footer rows use the same margin as the content. Boxed content at 768–1023px moved from a 48px inset to 32px (44px to 28px compact). Every other width, and Fluid, stayed as it was, because the density padding already brings those to the ADS margin. Gutters and the 20px card gap are not covered here; the card gap is an ADS spacing step governed by #29. Measurements are in `docs/prototype/40-grid-measure.json`.
 
+### Page heading
+
+Decided and applied on 2026-12-08. `tests/page-heading.spec.mjs` covers it.
+
+- The breadcrumb starts 12px (`--ds-space-150`) below the top of the page on every screen. A view adds no top padding of its own above its heading.
+- Every screen shows the loading skeleton on arrival. A new view needs its entry in `currentSkeletonContainer()` in `concepts/app/shell/content.js`.
+- A breadcrumb uses `.crumbs`. When it runs out of room it wraps between items, never inside one.
+
 ### Rows that run out of room
 
 Decided in #48 on 2026-11-27. Like ADS, a row of controls never scrolls sideways or clips. When it runs out of room it does one of these, in this order of preference:

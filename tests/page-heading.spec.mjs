@@ -1,0 +1,87 @@
+// Every screen starts its heading the same way: the same space above the
+// breadcrumb, a loading skeleton on arrival, and a breadcrumb that wraps whole
+// items on a phone instead of breaking them.
+import {test, expect} from '@playwright/test'
+import {PATH_BY_VIEW} from '../concepts/app/core/routes.js'
+
+// Customer display has no breadcrumb: it faces the customer.
+const VIEW_PATHS = Object.entries(PATH_BY_VIEW)
+  .filter(([view]) => !['launchpad', 'signin', 'record', 'customer-record', 'geo-record', 'people-record'].includes(view))
+  .map(([, path]) => path)
+const PATHS = [...VIEW_PATHS, '/dashboard', '/customers/unavailable?screen=Test']
+const RECORD_PATHS = [PATH_BY_VIEW.list, PATH_BY_VIEW['customers-list'], PATH_BY_VIEW['geo-list']]
+const TOP_GAP = 12
+
+test.beforeEach(async ({page}, info) => {
+  test.skip(!['desktop', 'mobile-touch'].includes(info.project.name), 'Layout is checked at one desktop and one phone width')
+  await page.addInitScript(() => {
+    window.__skeletons = []
+    new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.classList?.contains('skeleton-overlay')) window.__skeletons.push(node.children.length)
+    }))).observe(document, {childList: true, subtree: true})
+  })
+})
+
+async function open(page, path) {
+  await page.goto(path)
+  await expect.poll(() => page.evaluate(() => document.querySelector('.page-content > :not([hidden])') !== null)).toBe(true)
+  await expect(page.locator('.skeleton-overlay')).toHaveCount(0)
+}
+
+const topGap = page => page.evaluate(() => {
+  const content = document.querySelector('.page-content')
+  const crumbs = [...content.querySelectorAll('nav')].find(nav => nav.querySelector('[data-home-link]') && nav.checkVisibility())
+  return crumbs ? Math.round(crumbs.getBoundingClientRect().top - content.getBoundingClientRect().top + content.scrollTop) : null
+})
+
+// The text of each breadcrumb item that spans more than one line.
+const brokenCrumbs = page => page.evaluate(() => {
+  const crumbs = [...document.querySelectorAll('.page-content nav')].find(nav => nav.querySelector('[data-home-link]') && nav.checkVisibility())
+  return [...crumbs.children].filter(item => {
+    const range = document.createRange()
+    range.selectNodeContents(item)
+    return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size > 1
+  }).map(item => item.textContent.trim())
+})
+
+test('every screen leaves the same space above its breadcrumb', async ({page}) => {
+  test.setTimeout(180000)
+  for (const path of PATHS.filter(path => path !== PATH_BY_VIEW['customer-display'])) {
+    await open(page, path)
+    expect.soft(await topGap(page), path).toBe(TOP_GAP)
+  }
+  for (const path of RECORD_PATHS) {
+    await open(page, path)
+    await page.locator('[data-list-open-record]:visible').first().click()
+    await expect(page.locator('.skeleton-overlay')).toHaveCount(0)
+    expect.soft(await topGap(page), `${path} record`).toBe(TOP_GAP)
+  }
+})
+
+test('every screen shows a loading skeleton on arrival', async ({page}) => {
+  test.setTimeout(180000)
+  for (const path of PATHS) {
+    await page.goto(path)
+    await expect.soft.poll(() => page.evaluate(() => window.__skeletons.length), {message: path, timeout: 3000}).toBeGreaterThan(0)
+    expect.soft(await page.evaluate(() => Math.max(0, ...window.__skeletons)), `${path} shapes`).toBeGreaterThan(0)
+  }
+})
+
+test('a narrow screen wraps the breadcrumb between items, not inside them', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile-touch', 'Phone only')
+  test.setTimeout(180000)
+  await page.setViewportSize({width: 320, height: 700})
+  for (const path of PATHS.filter(path => path !== PATH_BY_VIEW['customer-display'])) {
+    await open(page, path)
+    expect.soft(await brokenCrumbs(page), path).toEqual([])
+    expect.soft(await page.evaluate(() => document.querySelector('.page-content').scrollWidth - document.querySelector('.page-content').clientWidth), `${path} overflow`).toBeLessThanOrEqual(0)
+  }
+})
+
+test('a screen keeps its own name at the end of its breadcrumb', async ({page}) => {
+  for (const view of ['notes', 'activities', 'events', 'people']) {
+    await open(page, PATH_BY_VIEW[view])
+    const title = await page.locator('.page-content h1:visible').first().textContent()
+    await expect.soft(page.locator('.page-content nav [aria-current="page"]:visible'), view).toHaveText(title.trim())
+  }
+})

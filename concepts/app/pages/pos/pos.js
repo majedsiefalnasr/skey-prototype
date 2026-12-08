@@ -3232,6 +3232,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
     strip.hidden = state.screen === 'points'
+    // The point chooser's page heading brings its own space above.
+    root.classList.toggle('pt-4', state.screen !== 'points')
     strip.innerHTML = stripMarkup()
     const onPoints = state.screen === 'points'
     const onOrders = state.screen === 'orders'

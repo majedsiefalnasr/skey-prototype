@@ -33,6 +33,12 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       'pos-cash-receipts': '.cash-receipts-view:not([hidden])',
       'pos-cash-payments': '.cash-payments-view:not([hidden])',
       'pos-settings': '.pos-settings-view:not([hidden])',
+      pos: '.pos-view:not([hidden])',
+      kitchen: '.kitchen-view:not([hidden])',
+      'delivery-orders': '.delivery-orders-view:not([hidden])',
+      'waiter-display': '.waiter-display-view:not([hidden])',
+      'customer-display': '.customer-display-view:not([hidden])',
+      placeholder: '.placeholder-view:not([hidden])',
     }
     const selector = selectors[currentContentViewName]
     return selector ? document.querySelector(selector) : null

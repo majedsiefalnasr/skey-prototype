@@ -456,6 +456,7 @@
   }
   .crumbs {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-space-075);
     font-size: 13px;
