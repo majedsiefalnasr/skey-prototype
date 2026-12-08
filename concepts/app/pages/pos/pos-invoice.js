@@ -19,7 +19,7 @@ import {getOrders, onOrdersChange} from './orders-store.js'
 import {lineTotal} from './order-math.js'
 import {printSheet} from './print-sheet.js'
 
-const ROOT_CLASS = 'pos-invoice-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'pos-invoice-view flex min-h-0 flex-1 flex-col gap-3'
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 const METHOD_LABEL = {cash: 'Cash', card: 'Card', wallet: 'E-wallet', credit: 'Credit receipt'}
 
@@ -117,14 +117,11 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
   }
 
   function headMarkup() {
-    const list = invoices()
-    const sold = list.reduce((sum, entry) => sum + entry.sale.totals.total, 0)
     return pageHead({
       t,
       section: t('POS System Management'),
       title: t('POS Invoice'),
       context: 'posInvoices',
-      note: tr('Invoices: {count} · {amount} sold.', {count: list.length, amount: money(sold)}),
     })
   }
 

@@ -147,6 +147,8 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       'POS Invoice': 'pos-invoice',
       'POS Return': 'pos-return',
       'Cash payment for returns': 'pos-return-payments',
+      'Cash Receipt Pos': 'pos-cash-receipts',
+      'Cash Payment Pos': 'pos-cash-payments',
       'POS Settings': 'pos-settings',
       ...ACCOUNT_VIEW_BY_LABEL,
     }

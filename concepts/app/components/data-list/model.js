@@ -106,6 +106,8 @@ export const DATA_LIST_VALID_VIEWS = {
   posRefunds: ['cards', 'list'],
   posWaiter: ['cards', 'list'],
   posReturns: ['cards', 'list'],
+  posCashReceipts: ['cards', 'list'],
+  posCashPayments: ['cards', 'list'],
   posInvoices: ['cards', 'list'],
   posReservations: ['cards', 'list'],
   posClearance: ['cards', 'list'],

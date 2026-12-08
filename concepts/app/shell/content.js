@@ -30,6 +30,8 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       'pos-invoice': '.pos-invoice-view:not([hidden])',
       'pos-return': '.pos-return-view:not([hidden])',
       'pos-return-payments': '.return-payments-view:not([hidden])',
+      'pos-cash-receipts': '.cash-receipts-view:not([hidden])',
+      'pos-cash-payments': '.cash-payments-view:not([hidden])',
       'pos-settings': '.pos-settings-view:not([hidden])',
     }
     const selector = selectors[currentContentViewName]
@@ -75,6 +77,8 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       'pos-invoice': '.pos-invoice-view',
       'pos-return': '.pos-return-view',
       'pos-return-payments': '.return-payments-view',
+      'pos-cash-receipts': '.cash-receipts-view',
+      'pos-cash-payments': '.cash-payments-view',
       'pos-settings': '.pos-settings-view',
     }
     const namedViews = Object.fromEntries(

@@ -27,6 +27,7 @@
 // re-introducing a global itself.
 
 import {uiLocale} from '../../core/locale.js'
+import {dockPager, undockPager} from './footer.js'
 import {createListModel, DATA_LIST_VALID_VIEWS} from './model.js'
 import {createListChart} from './charts.js'
 
@@ -797,10 +798,12 @@ export function createDataList({context, config, rows, locale, actions, storage,
     if (root && root !== listState.canvas) deactivate()
     if (root) listState.canvas = root
     if (footer) footerEl = footer
+    dockPager(footerEl)
     render()
   }
 
   function deactivate() {
+    undockPager(footerEl)
     listState.abortController?.abort()
     listState.abortController = null
   }

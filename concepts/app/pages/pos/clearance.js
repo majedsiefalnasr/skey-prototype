@@ -25,7 +25,7 @@ import {differenceText, waitingLabel} from './shift-views.js'
 import {approveClearance, correctCount, getShift, getShifts, nonCashMethods, standingCount, standingDifference, standingExpected} from './shift-store.js'
 import {round} from './order-math.js'
 
-const ROOT_CLASS = 'clearance-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'clearance-view flex min-h-0 flex-1 flex-col gap-3'
 const COUNT_LABELS = {opening: 'Opening count', closing: 'Closing count'}
 const METHOD_LABELS = {card: 'Card', wallet: 'E-wallet', credit: 'Credit receipt'}
 const RECEIVED_LABELS = {card: 'Card received', wallet: 'E-wallet received', credit: 'Credit receipts collected'}
@@ -77,7 +77,6 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       section: t('POS System Management'),
       title: t('POS Sales Clearance'),
       context: 'posClearance',
-      note: tr('Waiting for clearance: {waiting} · Cleared: {cleared}.', {waiting: waitingShifts().length, cleared: clearedShifts().length}),
     })
   }
 
@@ -109,7 +108,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
         amount: money(entry.amount),
         name: entry.by,
         time: moment(entry.time),
-        reason: entry.reason === 'other' ? entry.note : [t(POS_CASH_REASONS[entry.type].find(option => option.id === entry.reason).label), entry.note].filter(Boolean).join(' · '),
+        reason: entry.reason === 'other' ? t(entry.note) : [t(POS_CASH_REASONS[entry.type].find(option => option.id === entry.reason).label), entry.note && t(entry.note)].filter(Boolean).join(' · '),
       })
     )
     const deferred = shift.deferredPaid.map(entry =>

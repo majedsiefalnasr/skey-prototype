@@ -9,6 +9,7 @@ import {renderPosOrderCard} from './pos/order-card.js'
 import {renderDeliveryOrderCard} from './pos/delivery-card.js'
 import {renderPosRefundCard} from './pos/refund-card.js'
 import {renderPosReturnCard} from './pos/return-card.js'
+import {renderPosCashCard} from './pos/cash-card.js'
 import {renderPosInvoiceCard} from './pos/pos-invoice-card.js'
 import {renderPosReservationCard} from './pos/reservation-card.js'
 import {renderPosClearanceCard} from './pos/clearance-card.js'
@@ -243,6 +244,8 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
       return renderPosRefundCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posReturns')
       return renderPosReturnCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
+    if (context === 'posCashReceipts' || context === 'posCashPayments')
+      return renderPosCashCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posReservations')
       return renderPosReservationCard(row, {dataListIcon, cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posClearance')

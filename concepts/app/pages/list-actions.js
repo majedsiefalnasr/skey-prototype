@@ -132,6 +132,8 @@ export function createPageListActions({getShowContentView, getState, applyState,
     posReservations: posRowActions('posReservations'),
     posClearance: posRowActions('posClearance'),
     posReturns: posRowActions('posReturns'),
+    posCashReceipts: posRowActions('posCashReceipts'),
+    posCashPayments: posRowActions('posCashPayments'),
     // A deferred refund is paid from its card or row (pages/pos).
     posRefunds: () => ({
       openRecord: key => {

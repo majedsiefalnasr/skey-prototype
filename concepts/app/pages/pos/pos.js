@@ -62,7 +62,7 @@ import {
   textarea,
   textInput,
 } from '../../components/collab/fields.js'
-import {manageMenu} from '../../components/page-head.js'
+import {manageMenu, pageHead} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
@@ -2066,11 +2066,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           </div>
         </section>`
       : ''
-    return `<div>
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('Point of Sale'))}</span></nav>
-        <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Where are you selling from?'))}</h1>
-        <p class="text-body text-muted">${esc(t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.'))}</p>
-      </div>
+    return `${pageHead({
+        t,
+        section: t('POS System Management'),
+        title: t('Point of Sale'),
+        context: 'pos',
+        note: `${t('Where are you selling from?')} ${t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.')}`,
+      })}
       ${notice}
       ${resume}`
   }

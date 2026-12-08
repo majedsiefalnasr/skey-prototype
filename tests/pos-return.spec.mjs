@@ -16,11 +16,15 @@ async function openReturns(page) {
 
 const view = page => page.locator('.pos-return-view')
 
-test('the sample returns are listed with what was refunded', async ({page}) => {
+test('the sample returns are listed with what was refunded', async ({page, isMobile}) => {
   await openReturns(page)
   await expect(view(page).locator('article[data-list-row-key]')).toHaveCount(2)
   await expect(view(page).locator('.crumbs [aria-current="page"]')).toHaveText('POS Return')
-  await expect(view(page)).toContainText('Returns: 2 · 670.00 EGP refunded.')
+  // Statistics start collapsed on a phone, so the totals are only on screen on wider widths.
+  if (!isMobile) {
+    await expect(view(page)).toContainText('Refunded value')
+    await expect(view(page)).toContainText('670.00 EGP')
+  }
   const first = view(page).locator('article[data-order="1011"]')
   await expect(first).toContainText('Order #1003')
   await expect(first).toContainText('220.00 EGP')

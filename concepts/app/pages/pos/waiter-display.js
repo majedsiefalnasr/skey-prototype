@@ -6,7 +6,7 @@ import {escapeHtml, icon} from '../../components/collab/fields.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, lineKey, onOrdersChange, serveLine} from './orders-store.js'
 
-const ROOT_CLASS = 'waiter-display-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'waiter-display-view flex min-h-0 flex-1 flex-col gap-3'
 const TOUCH = 'touch:min-h-11'
 const WAITING_REFRESH_MS = 30000
 

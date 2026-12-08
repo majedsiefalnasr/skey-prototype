@@ -8,6 +8,27 @@ import {
 const DATA_LIST_FOOTER_CLASS =
   'fnav fnav-list empty:hidden flex flex-wrap items-center gap-5 border-t border-line bg-surface py-2 px-4'
 
+// A page built in script keeps its pager in its own root. While its list is
+// active the pager sits in the shell's footer slot, edge to edge like the
+// invoice pager. Full screen covers that slot, so then it stays in the page.
+const pagerHomes = new WeakMap()
+
+export function dockPager(footer) {
+  const slot = footer?.ownerDocument?.querySelector('.page-footer')
+  if (!slot) return
+  if (!pagerHomes.has(footer)) {
+    if (!footer.closest('.page-content')) return
+    pagerHomes.set(footer, footer.parentElement)
+  }
+  const target = slot.inert ? pagerHomes.get(footer) : slot
+  if (footer.parentElement !== target) target.append(footer)
+}
+
+export function undockPager(footer) {
+  const home = footer && pagerHomes.get(footer)
+  if (home && footer.parentElement !== home) home.append(footer)
+}
+
 /** Owns list pager state and its DOM bindings. */
 export function createListPager({
   t,

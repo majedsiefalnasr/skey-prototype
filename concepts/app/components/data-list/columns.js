@@ -38,6 +38,19 @@ import {JOURNAL_ENTRY_ROWS} from '../../prototype/fixtures/journal-entry.js'
 // sideways inside the list, as Customers does; desktop keeps its layout.
 const ORG_TABLE_PHONE_CLASS = 'max-sm:[table-layout:auto]! max-sm:w-max! max-sm:min-w-full! max-sm:[&_col]:w-auto!'
 
+const cashMovementColumns = [
+  {key: 'amount', label: 'Amount'},
+  {key: 'reason', label: 'Reason'},
+  {key: 'point', label: 'POS point'},
+  {key: 'cashier', label: 'Cashier'},
+  {key: 'recorded', label: 'Recorded on'},
+  {key: 'note', label: 'Note'},
+]
+const cashMovementFilterFields = [
+  {key: 'point', label: 'POS point', icon: 'i-doc', type: 'text'},
+  {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+]
+
 export const DATA_LIST_CONFIG = {
   people: {
     noStatistics: true,
@@ -495,6 +508,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    noStatistics: true,
     scrollOverflow: true,
     defaultView: 'cards',
     columns: [
@@ -752,6 +766,37 @@ export const DATA_LIST_CONFIG = {
       {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
     ],
+  },
+  // Cash in / out outside a sale, read only. Rows are set by pages/pos/cash-movements.js.
+  posCashReceipts: {
+    statistics: true,
+    label: 'cash receipts',
+    singular: 'cash receipt',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    defaultSortKey: 'time',
+    defaultSortDirection: 'desc',
+    columns: cashMovementColumns,
+    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filterFields: cashMovementFilterFields,
+  },
+  posCashPayments: {
+    statistics: true,
+    label: 'cash payments',
+    singular: 'cash payment',
+    key: 'id',
+    rows: [],
+    noRowActions: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    defaultSortKey: 'time',
+    defaultSortDirection: 'desc',
+    columns: cashMovementColumns,
+    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filterFields: cashMovementFilterFields,
   },
   // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js
   // before each render, with labels already translated, like posRefunds.

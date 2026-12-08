@@ -18,7 +18,7 @@ import {pageHead} from '../../components/page-head.js'
 
 const TOUCH = 'touch:min-h-11'
 
-const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3'
 
 export function createReservations({t, locale, toast, navigate, listInstance}) {
   const confirm = createConfirm()
@@ -107,14 +107,11 @@ export function createReservations({t, locale, toast, navigate, listInstance}) {
   }
 
   function headMarkup() {
-    const bookings = todaysBookings()
-    const guests = bookings.reduce((sum, b) => sum + Number(b.guests || 0), 0)
     return pageHead({
       t,
       section: t('POS System Management'),
       title: t('Reservations'),
       context: 'posReservations',
-      note: tr('Bookings today: {count} · Guests: {guests}.', {count: bookings.length, guests}),
     })
   }
 

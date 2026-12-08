@@ -45,6 +45,7 @@ import {createReservations} from './pages/pos/reservations.js'
 import {createClearance} from './pages/pos/clearance.js'
 import {createReturnPayments} from './pages/pos/return-payments.js'
 import {createPosReturn} from './pages/pos/pos-return.js'
+import {createCashMovements} from './pages/pos/cash-movements.js'
 import {createPosInvoice} from './pages/pos/pos-invoice.js'
 import {createPosSettings} from './pages/pos/settings.js'
 import {createSignIn} from './pages/signin/signin.js'
@@ -218,6 +219,8 @@ const NAV_ITEM_LABEL_BY_ID = {
   'pos-invoice': 'POS Invoice',
   'pos-return': 'POS Return',
   'pos-return-payments': 'Cash payment for returns',
+  'pos-cash-receipts': 'Cash Receipt Pos',
+  'pos-cash-payments': 'Cash Payment Pos',
   'pos-settings': 'POS Settings',
 }
 /* Rows that exist in more than one group (Activities in CRM and Help
@@ -241,6 +244,8 @@ const NAV_GROUP_LABEL_BY_ID = {
   'pos-invoice': 'POS System Management',
   'pos-return': 'POS System Management',
   'pos-return-payments': 'POS System Management',
+  'pos-cash-receipts': 'POS System Management',
+  'pos-cash-payments': 'POS System Management',
   'pos-settings': 'POS System Management',
 }
 let pendingBootId = bootPlan.kind === 'launchpad' ? 'record' : bootPlan.id
@@ -873,6 +878,7 @@ const reservations = createReservations({t, locale, toast, navigate: (...args) =
 const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posClearance})
 const posInvoice = createPosInvoice({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posInvoices})
 const posReturn = createPosReturn({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, listInstance: listRuntime.dataListInstances.posReturns})
+const [cashReceipts, cashPayments] = [['in', 'posCashReceipts'], ['out', 'posCashPayments']].map(([type, context]) => createCashMovements({type, t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, listInstance: listRuntime.dataListInstances[context]}))
 const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
 const posSettings = createPosSettings({t, locale, formatCurrency: formatLocaleCurrency, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
 
@@ -944,7 +950,7 @@ const listStatistics = createListStatistics({
   geoListStatistics: (...args) => geoStatistics.geoListStatistics(...args),
   posOrderStatistics: (...args) => posOrderStatistics.posOrderStatistics(...args),
   // Resolved on use: the factories are created just below.
-  posListStatistics: Object.fromEntries(['posInvoices', 'posReturns', 'posRefunds', 'posReservations', 'posClearance', 'deliveryOrders', 'kitchen', 'posWaiter'].map(context => [context, rows => posListStatistics[context](rows)])),
+  posListStatistics: Object.fromEntries(['posInvoices', 'posReturns', 'posCashReceipts', 'posCashPayments', 'posRefunds', 'posReservations', 'posClearance', 'deliveryOrders', 'kitchen', 'posWaiter'].map(context => [context, rows => posListStatistics[context](rows)])),
   resolvedDataListStatisticsConcept: (...args) => listMenus.resolvedDataListStatisticsConcept(...args)
 })
 
@@ -1133,6 +1139,8 @@ const pageRegistry = new Map([
   ['pos-invoice', posInvoice],
   ['pos-return', posReturn],
   ['pos-return-payments', returnPayments],
+  ['pos-cash-receipts', cashReceipts],
+  ['pos-cash-payments', cashPayments],
   ['pos-settings', posSettings],
   ['signin', signin],
 ])
@@ -1449,7 +1457,7 @@ const currentPlan = () => {
 }
 // Screens that lock themselves when idle. Displays that people only watch
 // never do.
-const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-invoice', 'pos-return', 'pos-return-payments', 'pos-settings'])
+const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-invoice', 'pos-return', 'pos-return-payments', 'pos-cash-receipts', 'pos-cash-payments', 'pos-settings'])
 const IDLE_EXEMPT_VIEWS = new Set(['kitchen', 'customer-display', 'delivery-orders'])
 const lock = createLock({
   t,

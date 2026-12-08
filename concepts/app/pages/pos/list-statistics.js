@@ -39,7 +39,15 @@ export function createPosListStatistics({t, dataListPercent, formatCurrency, sou
   const done = {icon: 'i-check', tone: 'success'}
   const waiting = {icon: 'i-clock', tone: 'warning', attention: true}
 
+  const cashMovements = (context, label, totalLabel) => rows => [
+    inView(context, label, rows),
+    money('Average amount', rows.length ? sum(rows, 'amountValue') / rows.length : 0),
+    money(totalLabel, sum(rows, 'amountValue')),
+  ]
+
   return {
+    posCashReceipts: cashMovements('posCashReceipts', 'Receipts in view', 'Added value'),
+    posCashPayments: cashMovements('posCashPayments', 'Payments in view', 'Taken out value'),
     posInvoices: rows => [
       inView('posInvoices', 'Invoices in view', rows),
       share('With returns', rows, where(rows, row => row.returnLabel), {icon: 'i-refresh', tone: 'warning', attention: true}),

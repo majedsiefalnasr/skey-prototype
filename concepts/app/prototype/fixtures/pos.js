@@ -37,8 +37,8 @@ export const POS_SETUP_ISSUES = {
    shift also carries what the accountant received, as the clearance records it. */
 export const POS_SEED_SHIFTS = [
   {pointId: 'main-hall', cashier: CURRENT_USER.name, openedMinutesAgo: 180, opening: 1500, cashIn: 0, cashOut: 0},
-  {pointId: 'terrace', cashier: 'Mona Hassan', closedDaysAgo: 2, opening: 900, cashIn: 150, cashOut: 0, counted: 1000, note: 'Change was given twice to one table.', methods: {card: 1240}},
-  {pointId: 'clothing-store', cashier: 'Salma Nabil', closedDaysAgo: 1, opening: 1500, cashIn: 500, cashOut: 0, counted: 2000, methods: {card: 3200, wallet: 450, credit: 300}},
+  {pointId: 'terrace', cashier: 'Mona Hassan', closedDaysAgo: 2, opening: 900, cashIn: 150, cashOut: 0, counted: 1000, note: 'Change was given twice to one table.', methods: {card: 1240}, movements: [{type: 'in', amount: 200, reason: 'change'}, {type: 'out', amount: 200, reason: 'safe'}]},
+  {pointId: 'clothing-store', cashier: 'Salma Nabil', closedDaysAgo: 1, opening: 1500, cashIn: 500, cashOut: 0, counted: 2000, methods: {card: 3200, wallet: 450, credit: 300}, movements: [{type: 'in', amount: 350, reason: 'other', note: 'Float from the branch office'}, {type: 'out', amount: 120, reason: 'expense', note: 'Receipt paper rolls'}, {type: 'out', amount: 230, reason: 'safe'}]},
   {
     pointId: 'sea-view',
     cashier: 'Karim Adel',

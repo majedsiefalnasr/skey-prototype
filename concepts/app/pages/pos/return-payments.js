@@ -12,7 +12,7 @@ import {getDeferredRefund, getDeferredRefunds, payDeferredRefund} from './refund
 import {openShiftOf} from './shift-store.js'
 import {paidAmount} from './order-math.js'
 
-const ROOT_CLASS = 'return-payments-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'return-payments-view flex min-h-0 flex-1 flex-col gap-3'
 
 export function createReturnPayments({t, locale, formatCurrency, formatDate = value => value, toast, navigate, listInstance}) {
   const confirm = createConfirm()
@@ -76,12 +76,8 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
   }
 
   function headMarkup() {
-    const due = getDeferredRefunds().filter(entry => !entry.paid)
     const shift = payingShift()
-    const summary = [
-      tr('To pay: {count} · {amount}.', {count: due.length, amount: money(paidAmount(due))}),
-      shift ? tr('Cash leaves your drawer at {point}.', {point: pointName(shift.pointId)}) : '',
-    ]
+    const summary = [shift ? tr('Cash leaves your drawer at {point}.', {point: pointName(shift.pointId)}) : '']
     return pageHead({
       t,
       section: t('POS System Management'),

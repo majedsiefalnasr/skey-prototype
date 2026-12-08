@@ -62,6 +62,8 @@ const AREA_VIEW_BY_PATH = {
   '/pos-system-management/pos-invoice': 'pos-invoice',
   '/pos-system-management/pos-return': 'pos-return',
   '/pos-system-management/return-payments': 'pos-return-payments',
+  '/pos-system-management/cash-receipts': 'pos-cash-receipts',
+  '/pos-system-management/cash-payments': 'pos-cash-payments',
   '/pos-system-management/settings': 'pos-settings',
 }
 
@@ -103,6 +105,8 @@ export const PATH_BY_VIEW = {
   'pos-invoice': '/pos-system-management/pos-invoice',
   'pos-return': '/pos-system-management/pos-return',
   'pos-return-payments': '/pos-system-management/return-payments',
+  'pos-cash-receipts': '/pos-system-management/cash-receipts',
+  'pos-cash-payments': '/pos-system-management/cash-payments',
   'pos-settings': '/pos-system-management/settings',
   profile: '/system/profile',
   organization: '/system/organization',

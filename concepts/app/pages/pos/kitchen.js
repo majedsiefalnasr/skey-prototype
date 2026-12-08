@@ -35,7 +35,7 @@ const TOUCH = 'touch:min-h-11'
 const TOUCH_ICON = 'touch:min-h-11 touch:min-w-11'
 const PANEL = 'rounded-lg border border-line bg-surface'
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
-const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const KITCHEN_ROOT = 'kitchen-view flex min-h-0 flex-1 flex-col gap-3'
 const FULLSCREEN_CLASSES = 'fixed inset-0 z-110 overflow-auto bg-bg px-4'
 const WAITING_TICK_MS = 30000
 
@@ -280,7 +280,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       </li>
     `).join('')
     return `
-      <article class="rounded-lg border border-line-2 bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
+      <article class="rounded-lg border border-line-2 bg-surface ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-list-row-key="${esc(order.number)}" data-order="${esc(order.number)}" data-cancelled tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>
@@ -333,7 +333,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     }).join('')
 
     return `
-      <article class="${PANEL} ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-order="${esc(order.number)}" tabindex="-1">
+      <article class="${PANEL} ${FOCUS_RING} flex flex-col overflow-hidden" role="listitem" data-list-row-key="${esc(order.number)}" data-order="${esc(order.number)}" tabindex="-1">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">
           <div class="flex items-center gap-3">
             <h3 class="m-0 text-heading font-semibold text-ink">${esc(tr('Order #{number}', {number: order.number}))}</h3>

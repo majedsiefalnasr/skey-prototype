@@ -28,7 +28,7 @@ import {TOUCH, createDialogShell} from './dialog-shell.js'
 import {orderTotals} from './order-math.js'
 import {pageHead} from '../../components/page-head.js'
 
-const ROOT_CLASS = 'delivery-orders-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'delivery-orders-view flex min-h-0 flex-1 flex-col gap-3'
 const FOCUS_RING = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
 const AGE_TICK_MS = 30000
 const ON_ITS_WAY = ['preparing', 'ready', 'out']

@@ -9,7 +9,7 @@ import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
 import {printSheet} from './print-sheet.js'
 
-const ROOT_CLASS = 'pos-return-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'pos-return-view flex min-h-0 flex-1 flex-col gap-3'
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 
 export function createPosReturn({t, locale, formatCurrency, formatDate = value => value, listInstance}) {
@@ -63,13 +63,11 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   }
 
   function headMarkup() {
-    const list = returns()
     return pageHead({
       t,
       section: t('POS System Management'),
       title: t('POS Return'),
       context: 'posReturns',
-      note: tr('Returns: {count} · {amount} refunded.', {count: list.length, amount: money(list.reduce((sum, entry) => sum + refundOf(entry), 0))}),
     })
   }
 

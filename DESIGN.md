@@ -157,7 +157,11 @@ Decided and applied on 2026-12-08. A screen that shows records uses the shared d
 - Manage holds Export, the report and the table preferences (save and reset the layout, borders, frozen columns). A list with no statistics sets `noStatistics` and the menu leaves the statistics out.
 - A list without row selection keeps its row actions in the "…" menu of the table (`rowMenu`) and scrolls sideways (`scrollOverflow`) instead of squeezing its columns. Cards keep their visible buttons.
 - Chef display shares the heading and the list. Customer display keeps its own layout: it faces the customer and has nothing to manage.
-- Not yet moved to `pageHead`: Customers, Invoices, Geography, People and Notifications write the same markup in their own templates. Organization sections use `manageMenu` under their section titles. The point chooser of Point of Sale has no Manage menu.
+- The pager (`DATA_LIST_FOOTER_CLASS` in `concepts/app/components/data-list/footer.js`) sits in the shell's footer slot, edge to edge as the invoice pager does. A screen built in script keeps the pager in its own root, and the list docks it there while it is active (`dockPager`). Full screen covers the slot, so the pager stays in the screen then.
+- Point of Sale's point chooser uses `pageHead` with the Manage menu of the `pos` list, with no statistics (`noStatistics`). The count sentences that repeated the statistics cards were removed from the POS screens; the purpose sentences stayed.
+- Cash Receipt Pos and Cash Payment Pos are read-only lists of cash in / out, built by one factory (`concepts/app/pages/pos/cash-movements.js`). Cash in / out is still recorded on the point of sale.
+- Right-click on a record of a POS list offers "Copy value" for the clicked field, then the record's own actions (`DATA_LIST_COPY_ANY` in `concepts/app/components/data-list/context-menu.js`). With nothing to offer, the browser's menu stays.
+- Not yet moved to `pageHead`: Customers, Invoices, Geography, People and Notifications write the same markup in their own templates. Organization sections use `manageMenu` under their section titles.
 
 ## Deviations
 
