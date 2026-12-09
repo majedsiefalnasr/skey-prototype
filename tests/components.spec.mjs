@@ -69,8 +69,8 @@ async function captureSharedControls(page) {
   notificationImages.push(await visibleControlState(emailAvatar));
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', {name: 'AI Assistant'}).click();
-  const assistant = page.getByRole('dialog', {name: 'AI Assistant'});
+  await page.getByRole('button', {name: 'Need Help'}).click();
+  const assistant = page.getByRole('dialog', {name: 'Need Help'});
   await expect(assistant.getByRole('button', {name: 'Send'})).toBeVisible();
   const assistantImages = await Promise.all([
     visibleControlState(assistant),

@@ -353,6 +353,17 @@ Decided and applied on 2026-12-08. `tests/page-heading.spec.mjs` covers it.
 - Every screen shows the loading skeleton on arrival. A new view needs its entry in `currentSkeletonContainer()` in `concepts/app/shell/content.js`.
 - A breadcrumb uses `.crumbs`. When it runs out of room it wraps between items, never inside one.
 
+### Need Help button
+
+Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is moved by `concepts/app/components/assistant/ai-face.js`.
+
+- The top bar button is named "Need Help" (Arabic "محتاج مساعدة"), including its `aria-label` and the assistant drawer title. Its markup is `.ai-btn` in `concepts/app/shell/shell.html`.
+- It is a tinted pill (`--accent-soft` fill, thin `--ai-edge` border) with an animated face: hollow-ring eyes and brows, no pupils. Hover, press, click, keyboard focus and the assistant working each give the face a mood.
+- The eyes follow the pointer only while it is within 100px of the button, never across the page. Under `prefers-reduced-motion` the face does not track, blink or move on its own.
+- The coloured shadow (`--ai-glow-1..3`) is off at rest. It shows on hover, on keyboard focus and while the assistant is working.
+- On a phone it is a 32px circle with the face only; the name stays in `aria-label`. Its height follows the density (`--ai-h`: 28px compact, 32px default, 36px comfortable).
+- The `--ai-*` colours are new project tokens in `concepts/app/styles/tailwind/base.css` (light, dark and the two high-contrast themes; in high contrast the edge uses `--accent-line` and `--accent`). They are not ADS tokens.
+
 ### Rows that run out of room
 
 Decided in #48 on 2026-11-27. Like ADS, a row of controls never scrolls sideways or clips. When it runs out of room it does one of these, in this order of preference:

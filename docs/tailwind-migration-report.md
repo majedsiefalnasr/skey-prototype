@@ -1107,3 +1107,15 @@ Measured as the size of `dist/concepts/app/styles/tailwind.css`:
 * reviewed growth: **8,381 bytes** (2.7%)
 
 `FINAL_TAILWIND_BASELINE_BYTES` is raised to **324,348**.
+
+## Addendum: 2026-12-09 Need Help button
+
+The top bar button is now `.ai-btn`: a tinted pill with an animated face (hollow-ring eyes, brows), moods, and a coloured shadow that shows on hover, focus and while the assistant works. Its CSS is the "Need Help button" section at the end of `concepts/app/styles/tailwind/shell.css` and the new `--ai-*` tokens in `base.css`. The face poses are one rule each and use no utility classes in markup.
+
+Measured as the size of the compiled Tailwind output:
+
+* before (`48c7fed`): **355,612 bytes**, under the 356,783-byte ceiling
+* after: **361,193 bytes**
+* reviewed growth: **5,581 bytes** (1.6%)
+
+`FINAL_TAILWIND_BASELINE_BYTES` is raised to **361,193**.

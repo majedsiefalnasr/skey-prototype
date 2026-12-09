@@ -205,7 +205,7 @@ export function createLocale() {
           'Customer Statement': 'كشف حساب العميل',
           'Add Contact': 'إضافة جهة اتصال',
           // Topbar chrome / help menu / user menu / language selector
-          'AI Assistant': 'مساعد الذكاء الاصطناعي',
+          'Need Help': 'محتاج مساعدة',
           Alerts: 'التنبيهات',
           'System Alerts': 'تنبيهات النظام',
           'Collapse sidebar': 'طي الشريط الجانبي',
