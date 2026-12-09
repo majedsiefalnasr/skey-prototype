@@ -390,6 +390,10 @@ Decided and applied on 2026-12-09. With a pointer, once the menu panel is 30rem 
 
 Decided and applied on 2026-12-09. The customer is a searchable select (`concepts/app/components/collab/search-select.js`): a text input with a list under it. Typing narrows the list by name or mobile number (Arabic digits, spaces and dashes are ignored); the arrow keys move, Enter picks, Escape closes and puts the chosen name back. The walk-in customer is the guest with no saved details. The table select offers only free tables that seat the guests, each with its seat count; the order's own table always stays, and a note under it says when it seats fewer than the guests. Changing the guests redraws the table list.
 
+### POS order: keyboard
+
+Decided and applied on 2026-12-09. Besides F2 (search), Enter (add the first match) and F12 (pay): with a pointer, the arrow that points toward the next panel moves between the categories column, the items and the order lines (mirrored in right to left). An order line is a Tab stop of its own; on it, the up and down arrows, Home and End move between lines, E edits, Delete or Backspace removes (a line already sent still asks why), + and - change the quantity, and Escape returns to the item search. The same keys work on a button inside the line. Nothing on screen changes; the keys are listed in `aria-keyshortcuts` on the line.
+
 ### Need Help button
 
 Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.

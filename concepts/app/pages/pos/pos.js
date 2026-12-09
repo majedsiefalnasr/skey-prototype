@@ -2554,7 +2554,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const kitchenMarkup = sent
       ? `<p class="m-0 flex flex-wrap items-center gap-1.5 text-small"><span class="badge ${kitchenTone}">${esc(t(kitchenLabel))}</span>${line.qty > sent ? `<span class="text-[var(--warn-ink)]">${esc(tr('{count} not sent yet', {count: line.qty - sent}))}</span>` : ''}</p>`
       : ''
-    return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-[var(--line-2)] px-3 py-2" data-pos-line="${key}">
+    return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-[var(--line-2)] px-3 py-2 ${FOCUS_RING}" data-pos-line="${key}" data-fk="line-${key}" tabindex="0" aria-label="${esc(`${name} × ${line.qty}`)}" aria-keyshortcuts="E Delete + -">
       <div class="inline-flex items-center gap-0.5" role="group" aria-label="${esc(tr('Quantity of {item}', {item: name}))}">
         <button type="button" class="ibtn ${TOUCH_ICON}" data-action="qty" data-key="${key}" data-delta="-1" data-fk="dec-${key}" aria-label="${esc(t('Decrease quantity'))}">${icon('i-minus', 14)}</button>
         <span class="min-w-6 text-center text-body font-semibold tabular-nums">${line.qty}</span>
@@ -3747,6 +3747,74 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return true
   }
 
+  // Between the categories, the items and the order lines: the arrow that
+  // points toward the next panel moves there.
+  function crossRoving(group, event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false
+    const rtl = getComputedStyle(group).direction === 'rtl'
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
+    const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
+    if (event.key !== forward && event.key !== backward) return false
+    const stop = name => {
+      const buttons = [...work.querySelectorAll(`[data-pos-roving="${name}"] button:not(:disabled)`)]
+      return buttons.find(button => button.getAttribute('aria-pressed') === 'true') || buttons.find(button => button.tabIndex === 0) || buttons[0]
+    }
+    const name = group.dataset.posRoving
+    const categories = work.querySelector('[data-pos-roving="categories"]')
+    const column = categories && getComputedStyle(categories).flexDirection === 'column'
+    const oneColumn = getComputedStyle(group).gridTemplateColumns.split(' ').length === 1
+    let target
+    if (name === 'categories' && column && event.key === forward) target = stop('items')
+    else if (name === 'items' && column && event.key === backward) target = stop('categories')
+    else if (name === 'items' && oneColumn && event.key === forward) target = work.querySelector('[data-pos-line]')
+    if (!target) return false
+    event.preventDefault()
+    target.focus()
+    return true
+  }
+
+  // Keys on an order line, or on a control inside it: E edits, Delete removes,
+  // + and - change the quantity, the arrows move between lines, Escape goes
+  // back to the item search. They act on the click each control already has.
+  function lineShortcut(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || state.dialog) return false
+    if (event.target.matches?.('input, textarea, select')) return false
+    const line = event.target.closest?.('[data-pos-line]')
+    if (!line) return false
+    const press = selector => {
+      event.preventDefault()
+      line.querySelector(selector)?.click()
+      return true
+    }
+    if (event.code === 'KeyE') return press('[data-action="edit-line"]')
+    if (event.key === 'Delete' || event.key === 'Backspace') return press('[data-action="remove"]')
+    if (event.key === '+' || event.code === 'NumpadAdd' || event.code === 'Equal') return press('[data-action="qty"][data-delta="1"]')
+    if (event.key === '-' || event.code === 'NumpadSubtract' || event.code === 'Minus') return press('[data-action="qty"][data-delta="-1"]')
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      root.querySelector('#pos-item-search')?.focus()
+      return true
+    }
+    const lines = [...work.querySelectorAll('[data-pos-line]')]
+    const at = lines.indexOf(line)
+    const moves = {ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: lines.length - 1}
+    if (event.target === line && event.key in moves) {
+      event.preventDefault()
+      lines[Math.max(0, Math.min(lines.length - 1, moves[event.key]))].focus()
+      return true
+    }
+    const rtl = getComputedStyle(line).direction === 'rtl'
+    if (event.target === line && event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) {
+      const items = [...work.querySelectorAll('[data-pos-roving="items"] button:not(:disabled)')]
+      const back = items.find(button => button.tabIndex === 0) || items[0]
+      if (!back) return false
+      event.preventDefault()
+      back.focus()
+      return true
+    }
+    return false
+  }
+
   function onKeydown(event) {
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
@@ -3783,7 +3851,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     const typing = event.target.matches?.('input, textarea, select')
     const roving = event.target.closest?.('[data-pos-roving]')
-    if (roving && moveRoving(roving, event)) return
+    if (roving && (crossRoving(roving, event) || moveRoving(roving, event))) return
     if (state.screen === 'tables' && state.moving && event.key === 'Escape') {
       event.preventDefault()
       return cancelMove()
@@ -3795,6 +3863,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return openOrderFromList(found.number)
     }
     if (state.screen === 'order') {
+      if (lineShortcut(event)) return
       if (event.key === 'F2') {
         event.preventDefault()
         root.querySelector('#pos-item-search')?.focus()
