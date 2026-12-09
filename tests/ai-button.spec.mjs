@@ -85,3 +85,56 @@ test('the drawer shows a larger animated face beside the title', async ({page}) 
   await expect(mark).toHaveAttribute('data-mood', 'thinking')
   await expect(mark).toHaveAttribute('data-mood', 'listening', {timeout: 5000})
 })
+
+test('every mood of the face looks different, and the extras show only in their moods', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'}) // the face snaps to each mood, so there is nothing to wait for
+  const result = await page.evaluate(async () => {
+    const {createAiFace} = await import('/concepts/app/components/assistant/ai-face.js')
+    const {SHOWN} = await import('/concepts/app/components/assistant/ai-face-pose.js')
+    const host = document.createElement('span')
+    host.className = 'ai-mark'
+    host.innerHTML = '<svg class="face" viewBox="0 0 44 28"></svg>'
+    document.body.append(host)
+    const face = createAiFace(host, {rest: 'idle'})
+    const read = () => ({
+      shape: [...host.querySelectorAll('.ball, .bp')].map(p => p.getAttribute('d')).join('|'),
+      rays: Number(getComputedStyle(host.querySelector('.rays')).opacity),
+      tear: Number(getComputedStyle(host.querySelector('.tear')).opacity),
+      sweat: Number(getComputedStyle(host.querySelector('.sw1')).opacity),
+      dots: Number(getComputedStyle(host.querySelector('.sym .dots')).opacity),
+      zzz: Number(getComputedStyle(host.querySelector('.sym .z1')).opacity),
+      bang: Number(getComputedStyle(host.querySelector('.sym .bang')).opacity),
+    })
+    const rest = read()
+    const moods = {}
+    for (const name of SHOWN) {
+      face.setMood(name)
+      moods[name] = {mood: host.dataset.mood, ...read()}
+    }
+    face.setMood(null)
+    const back = read()
+    face.dispose()
+    host.remove()
+    return {rest, moods, back}
+  })
+  const names = Object.keys(result.moods)
+  expect(names).toHaveLength(20)
+  // joyful, bright idea and sweating share brows and eyes; what tells them apart is the rays and the drops
+  expect(new Set(names.map(n => JSON.stringify({...result.moods[n], mood: 0}))).size).toBe(20)
+  for (const n of names) expect(result.moods[n].mood).toBe(n)
+  expect(result.moods.bright.rays).toBe(1)
+  expect(result.moods.sad.tear).toBe(1)
+  expect(result.moods.sweating.sweat).toBe(1)
+  expect(result.moods.joyful).toMatchObject({rays: 0, tear: 0, sweat: 0, dots: 0, zzz: 0, bang: 0})
+  // the side symbols belong to processing, sleeping and warning only
+  expect(result.moods.processing.dots).toBeGreaterThan(0)
+  expect(result.moods.sleeping.zzz).toBeGreaterThan(0)
+  expect(result.moods.warning.bang).toBeGreaterThan(0)
+  for (const n of names) {
+    const {dots, zzz, bang} = result.moods[n]
+    if (n !== 'processing') expect(dots).toBe(0)
+    if (n !== 'sleeping') expect(zzz).toBe(0)
+    if (n !== 'warning') expect(bang).toBe(0)
+  }
+  expect(result.back).toEqual(result.rest)
+})

@@ -355,7 +355,7 @@ Decided and applied on 2026-12-08. `tests/page-heading.spec.mjs` covers it.
 
 ### Need Help button
 
-Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is moved by `concepts/app/components/assistant/ai-face.js`.
+Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.
 
 - The top bar button is named "Need Help" (Arabic "محتاج مساعدة"), including its `aria-label` and the assistant drawer title. Its markup is `.ai-btn` in `concepts/app/shell/shell.html`.
 - It is a tinted pill (`--accent-soft` fill, thin `--ai-edge` border) with an animated face: hollow-ring eyes and brows, no pupils. Hover, press, click, keyboard focus and the assistant working each give the face a mood.
@@ -363,6 +363,9 @@ Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Nee
 - The coloured shadow (`--ai-glow-1..3`) is off at rest. It shows on hover, on keyboard focus and while the assistant is working.
 - On a phone it is a 32px circle with the face only; the name stays in `aria-label`. Its height follows the density (`--ai-h`: 28px compact, 32px default, 36px comfortable).
 - The `--ai-*` colours are new project tokens in `concepts/app/styles/tailwind/base.css` (light, dark and the two high-contrast themes; in high contrast the edge uses `--accent-line` and `--accent`). They are not ADS tokens.
+- The face has 23 moods in `MOODS` of `ai-face-pose.js`, drawn smooth (there is no pixel mode). Twelve come from the 8-bit reference (flirting, joyful, angry, sad, anxious, sceptical, bright idea, listening, sweating, brooding, pleased, sorry), eight from the agent states (writing, error, processing, confused, searching, sleeping, done, warning), plus idle, surprised and thinking. The product uses idle (rest), joyful (hover), surprised (press), listening (keyboard focus, and the drawer's rest), bright idea (click) and thinking (the assistant working). The others are available through `setMood(name)` on `createAiFace` (for example error, done or warning) and are not wired to any event yet.
+- Moving from one mood to the next follows the reference: the brows go first and overshoot, the eyes close almost shut in the middle while their shape changes, extras fade in late, and the whole face lifts a little. Angry is entered and left without the squash or lift. A reaction to the pointer, keyboard or assistant takes 520ms; `setMood` takes 1150ms. Thinking and searching move the eyes (scan or look); error draws crossed eyes. Blinks close the left eye deeper than the right.
+- Three moods carry a symbol beside the face, at the inline end so it is never clipped and mirrored in right to left: processing shows one to three dots that count up, sleeping shows two Zs that rise and fade on their own loops, warning shows an exclamation mark that hops. The symbols use `--ai-glow-2` and are drawn thicker than the face (`.sym` in `shell.css`; thicker again on a phone) because the button is small. Sad has a larger tear than the sweat drop. Under `prefers-reduced-motion` the symbols are drawn still (dots: three, Zs and mark at rest).
 
 ### Rows that run out of room
 

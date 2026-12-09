@@ -4450,6 +4450,15 @@
     .gtop .right .ai-btn .face .rays {
       stroke-width: 3.2;
     }
+    .gtop .right .ai-btn .face .sym {
+      stroke-width: 4.8;
+    }
+    .gtop .right .ai-btn .face .sym .dots {
+      stroke-width: 6.4;
+    }
+    .gtop .right .ai-btn .face .sym :is(.z1, .z2) {
+      stroke-width: 4;
+    }
     .gsearch {
       grid-column: 3 / -1;
       grid-row: 2;
@@ -4846,23 +4855,16 @@
 
 /* The Need Help button in the top bar (shell.html, .ai-btn). A tinted pill with a thin
    edge and an animated face. Its colours are the ai-* tokens in base.css. The face is
-   moved by concepts/app/components/assistant/ai-face.js through data-mood, data-near,
-   data-act and data-blink; every pose below is a pair of brow and eye values.
+   moved by concepts/app/components/assistant/ai-face.js through data-mood and data-near, and
+   drawn by ai-face-pose.js (every mood is a set of brow and eye values there).
    The coloured shadow is off at rest: it shows on hover, keyboard focus and while the
    assistant is working (data-mood="thinking"). */
-@property --bly { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --bry { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --blr { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --brr { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --es { syntax: '<number>'; inherits: true; initial-value: 1; }
-@property --sy { syntax: '<number>'; inherits: true; initial-value: 1; }
 @property --ai-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 @layer components {
 .ai-btn {
   --ai-h: 32px;
   --ai-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --ai-par: 0.8;
   position: relative;
   isolation: isolate;
   min-height: var(--ai-h);
@@ -4872,13 +4874,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
-  transition:
-    transform 160ms var(--ai-ease),
-    --bly 200ms var(--ai-ease),
-    --bry 200ms var(--ai-ease),
-    --blr 200ms var(--ai-ease),
-    --brr 200ms var(--ai-ease),
-    --es 200ms var(--ai-ease);
+  transition: transform 160ms var(--ai-ease);
 }
 .ai-btn:active {
   transform: scale(0.97);
@@ -4952,7 +4948,8 @@
   }
 }
 
-/* the face: hollow rings for eyes, brows above them, no pupils */
+/* the face: hollow rings for eyes, brows above them, no pupils. The shapes of the brows, eyes,
+   rays and drops are drawn by ai-face-pose.js; here are only their colours and strokes. */
 :is(.ai-btn, .ai-mark) .face {
   width: 34px;
   height: 22px;
@@ -4970,27 +4967,6 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-:is(.ai-btn, .ai-mark) .gaze {
-  transform: translate(calc((var(--lx, 0) + var(--ax, 0)) * 1.8px), calc((var(--ly, 0) + var(--ay, 0)) * 1.4px));
-  transition: transform 200ms ease-out;
-}
-:is(.ai-btn, .ai-mark) .ball {
-  transform: scale(var(--es)) scaleY(var(--sy));
-  transition: opacity 140ms ease-out;
-}
-:is(.ai-btn, .ai-mark) .arc {
-  opacity: 0;
-  transform: scale(0.8);
-  transition:
-    opacity 140ms ease-out,
-    transform 200ms var(--ai-ease);
-}
-:is(.ai-btn, .ai-mark) .brow.l .bp {
-  transform: translate(calc(var(--lx, 0) * var(--ai-par) * 1px), calc(var(--bly) * 1px)) rotate(calc(var(--blr) * 1deg));
-}
-:is(.ai-btn, .ai-mark) .brow.r .bp {
-  transform: translate(calc(var(--lx, 0) * var(--ai-par) * 1px), calc(var(--bry) * 1px)) rotate(calc(var(--brr) * 1deg));
-}
 :is(.ai-btn, .ai-mark) .bp {
   stroke-width: 3.4;
 }
@@ -4998,114 +4974,24 @@
   stroke: var(--ai-glow-2);
   stroke-width: 2.8;
   opacity: 0;
-  transform: scale(0.6);
-  transition:
-    opacity 140ms ease-out,
-    transform 200ms var(--ai-ease);
 }
-:is(.ai-btn, .ai-mark)[data-blink] .ball {
-  --sy: 0.08;
-  transition-duration: 70ms;
+:is(.ai-btn, .ai-mark) .sym {
+  stroke: var(--ai-glow-2);
+  stroke-width: 4.2;
 }
-
-/* moods: each one is a pose of the brows and eyes */
-:is(.ai-btn, .ai-mark)[data-near][data-mood='idle'] {
-  --bly: -1.4;
-  --bry: -1.4;
+:is(.ai-btn, .ai-mark) .sym .dots {
+  stroke-width: 5.6;
 }
-:is(.ai-btn, .ai-mark)[data-mood='joyful'] {
-  --bly: -3;
-  --bry: -3;
+:is(.ai-btn, .ai-mark) .sym :is(.z1, .z2) {
+  stroke-width: 3.4;
 }
-:is(.ai-btn, .ai-mark)[data-mood='joyful'] .ball,
-:is(.ai-btn, .ai-mark)[data-mood='idea'] .ball {
+:is(.ai-btn, .ai-mark) .sym path {
   opacity: 0;
 }
-:is(.ai-btn, .ai-mark)[data-mood='joyful'] .arc,
-:is(.ai-btn, .ai-mark)[data-mood='idea'] .arc {
-  opacity: 1;
-  transform: none;
-}
-:is(.ai-btn, .ai-mark)[data-mood='surprise'] {
-  --bly: -4.4;
-  --bry: -4.4;
-  --es: 1.25;
-}
-:is(.ai-btn, .ai-mark)[data-mood='idea'] {
-  --bly: -3.6;
-  --bry: -3.6;
-  --blr: -10;
-  --brr: 10;
-}
-:is(.ai-btn, .ai-mark)[data-mood='idea'] .rays {
-  opacity: 1;
-  transform: none;
-}
-:is(.ai-btn, .ai-mark)[data-mood='listening'] {
-  --bly: -2.4;
-  --bry: -2.4;
-  --blr: -16;
-  --brr: 16;
-  --es: 1.12;
-}
-:is(.ai-btn, .ai-mark)[data-mood='thinking'] {
-  --bly: -4.4;
-  --blr: -14;
-  --bry: 1.8;
-  --brr: 18;
-  animation: ai-think 1.9s ease-in-out infinite alternate;
-}
-:is(.ai-btn, .ai-mark)[data-mood='thinking'] .gaze {
-  animation: ai-scan 1.9s ease-in-out infinite alternate;
-}
-@keyframes ai-think {
-  from {
-    --bly: -4.4;
-    --bry: 1.8;
-    --blr: -14;
-    --brr: 18;
-  }
-  to {
-    --bly: 1.8;
-    --bry: -4.4;
-    --blr: 18;
-    --brr: -14;
-  }
-}
-@keyframes ai-scan {
-  from {
-    transform: translate(-2px, -1.6px);
-  }
-  to {
-    transform: translate(2.2px, -1.2px);
-  }
-}
-/* small things it does by itself while idle */
-:is(.ai-btn, .ai-mark)[data-act='wink'] {
-  --bry: 2.2;
-  --brr: 8;
-  --bly: -2.4;
-}
-:is(.ai-btn, .ai-mark)[data-act='wink'] .eye.r .ball {
-  --sy: 0.08;
-}
-:is(.ai-btn, .ai-mark)[data-act='raise'] {
-  --bly: -4;
-  --blr: -10;
-  --bry: 0.6;
-  --brr: 4;
-}
-:is(.ai-btn, .ai-mark)[data-act='lookaround'] .ball {
-  --es: 1.08;
-}
-:is(.ai-btn, .ai-mark)[data-act='squint'] {
-  --bly: 1.6;
-  --bry: 1.6;
-  --blr: 9;
-  --brr: -9;
-}
-:is(.ai-btn, .ai-mark)[data-act='squint'] .ball {
-  --sy: 0.55;
+:is(.ai-btn, .ai-mark) .drop {
+  fill: var(--ai-glow-2);
+  stroke: none;
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5119,16 +5005,8 @@
 
 /* the drawer mark: the same face, larger, in its own column beside the title */
 .ai-mark {
-  --ai-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --ai-par: 0.8;
   display: inline-flex;
   flex: none;
-  transition:
-    --bly 200ms var(--ai-ease),
-    --bry 200ms var(--ai-ease),
-    --blr 200ms var(--ai-ease),
-    --brr 200ms var(--ai-ease),
-    --es 200ms var(--ai-ease);
 }
 .ai-mark .face {
   width: 52px;
