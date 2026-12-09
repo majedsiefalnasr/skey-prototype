@@ -52,6 +52,13 @@ const lateMark = tile =>
   `<span class="inline-flex items-center gap-1 text-center tabular-nums${WARN_TEXT}">${icon('i-warn', 12)}${esc(tile.labels.late)}</span>`
 const billMark = tile => `<span class="inline-flex min-w-0 items-center gap-1">${icon('i-print', 12)}${truncated(tile.labels.billPrinted)}</span>`
 const cleaningWord = tile => `<span class="inline-flex min-w-0 items-center gap-1">${icon('i-spark', 12)}${truncated(tile.statusLabel)}</span>`
+// The waiter on the plan: the last line of the table, with a person icon. A
+// one-column table is too narrow for a name, so it keeps the initials; the full
+// name is in the tooltip either way.
+const waiterLine = (tile, narrow) =>
+  tile.waiter
+    ? `<span class="flex max-w-full min-w-0 items-center gap-1 text-small text-muted" title="${esc(tile.labels.waiter)}">${icon('i-user', 12)}${truncated(narrow ? tile.waiter.initials : tile.waiter.short)}</span>`
+    : ''
 const waiterBadge = tile =>
   tile.waiter ? `<span class="pos-table-waiter" aria-hidden="true" title="${esc(tile.labels.waiter)}">${esc(tile.waiter.initials)}</span>` : ''
 
@@ -88,7 +95,7 @@ function planTile(tile) {
   const tall = tile.h > tile.w
   const [before, after] = chairs(tile)
   return `<button type="button" class="pos-table ${tile.status} ${tall ? 'v' : 'h'} relative h-full min-h-0 w-full min-w-0 rounded-lg [[dir=rtl]_&]:[direction:rtl] ${FOCUS_RING} ${TOUCH} ${DISABLED}${tile.own ? ` ${OWN}` : ''}" style="grid-column:${tile.col} / span ${tile.w};grid-row:${tile.row} / span ${tile.h}" id="pos-table-${tile.id}" data-action="table" data-id="${esc(tile.id)}" data-fk="table-${esc(tile.id)}" aria-label="${esc(tile.ariaLabel)}" title="${esc(tile.ariaLabel)}"${tile.disabled ? ' disabled' : ''}>
-    ${before}<span class="pos-table-body pos-table-row flex flex-col items-center justify-center gap-1 p-1">${chip(tile)}<span class="flex w-full min-w-0 flex-col items-center text-body text-muted">${tileLines(tile, tile.w === 1).join('')}</span>${waiterBadge(tile)}</span>${after}
+    ${before}<span class="pos-table-body flex flex-col items-center justify-center gap-1 p-1">${chip(tile)}<span class="flex w-full min-w-0 flex-col items-center text-body text-muted">${tileLines(tile, tile.w === 1).join('')}${waiterLine(tile, tile.w === 1)}</span></span>${after}
   </button>`
 }
 

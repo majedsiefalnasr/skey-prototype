@@ -10,12 +10,24 @@ async function openCustomerDisplay(page) {
 
 const columns = page => page.locator('.customer-display-view [data-customer-display-column]')
 
-test('the customer display shows the Preparing and Ready columns and no controls', async ({page}) => {
+test('the customer display shows the Preparing and Ready columns and only the Full screen control', async ({page}) => {
   await openCustomerDisplay(page)
   await expect(columns(page)).toHaveCount(2)
   await expect(columns(page).nth(0)).toContainText('Preparing')
   await expect(columns(page).nth(1)).toContainText('Ready')
-  await expect(page.locator('.customer-display-view button, .customer-display-view input, .customer-display-view select')).toHaveCount(0)
+  await expect(page.locator('.customer-display-view input, .customer-display-view select, [data-customer-display-column] button')).toHaveCount(0)
+})
+
+test('Full screen covers the shell for the customers and Escape leaves it', async ({page}) => {
+  await openCustomerDisplay(page)
+  const toggle = page.locator('.customer-display-view [data-action="fullscreen"]')
+  await expect(toggle).toHaveAttribute('title', 'Full screen')
+  await toggle.click()
+  await expect(page.locator('.customer-display-view')).toHaveClass(/fixed/)
+  await expect(page.locator('.gtop')).toHaveJSProperty('inert', true)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.customer-display-view')).not.toHaveClass(/fixed/)
+  await expect(page.locator('.gtop')).toHaveJSProperty('inert', false)
 })
 
 test('the customer display shows no names or amounts', async ({page}) => {

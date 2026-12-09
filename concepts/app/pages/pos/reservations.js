@@ -75,9 +75,10 @@ export function createReservations({t, locale, toast, navigate, listInstance}) {
     return floor ? t(floor.label) : id
   }
 
+  // The main action comes last, so it sits at the end of the row.
   function bookingActions(b) {
-    return '<button type="button" class="lbtn pri ' + TOUCH + '" data-action="arrive" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Guests arrived for table {table}', {table: b.tableId})) + '"' + (b.occupied ? ' disabled aria-describedby="res-occupied-' + esc(b.tableId) + '"' : '') + '>' + icon('i-check', 14) + esc(t('Guests arrived')) + '</button>' +
-      '<button type="button" class="lbtn out ' + TOUCH + '" data-action="cancel" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Cancel reservation for table {table}', {table: b.tableId})) + '">' + icon('i-x', 14) + esc(t('Cancel')) + '</button>'
+    return '<button type="button" class="lbtn out ' + TOUCH + '" data-action="cancel" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Cancel reservation for table {table}', {table: b.tableId})) + '">' + icon('i-x', 14) + esc(t('Cancel')) + '</button>' +
+      '<button type="button" class="lbtn pri ' + TOUCH + '" data-action="arrive" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Guests arrived for table {table}', {table: b.tableId})) + '"' + (b.occupied ? ' disabled aria-describedby="res-occupied-' + esc(b.tableId) + '"' : '') + '>' + icon('i-check', 14) + esc(t('Guests arrived')) + '</button>'
   }
 
   // One row of the shared list per booking. The row's status is its floor.

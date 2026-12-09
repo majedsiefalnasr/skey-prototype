@@ -1745,7 +1745,7 @@
   .pos-table-body {
     min-width: 0;
     min-height: 0;
-    border-radius: var(--ds-radius-large);
+    border-radius: var(--ds-radius-xlarge);
     background: var(--table-bg);
     transition: background-color 120ms;
   }
@@ -1760,12 +1760,12 @@
   /* On the plan the chairs take a track of their own, 6px from the table. */
   .pos-table.h {
     display: grid;
-    grid-template-rows: var(--ds-space-100) minmax(0, 1fr) var(--ds-space-100);
+    grid-template-rows: var(--ds-space-150) minmax(0, 1fr) var(--ds-space-150);
     row-gap: var(--ds-space-075);
   }
   .pos-table.v {
     display: grid;
-    grid-template-columns: var(--ds-space-100) minmax(0, 1fr) var(--ds-space-100);
+    grid-template-columns: var(--ds-space-150) minmax(0, 1fr) var(--ds-space-150);
     column-gap: var(--ds-space-075);
   }
   .pos-chairs {
@@ -1784,7 +1784,7 @@
   .pos-chair {
     flex: 1 1 0;
     min-width: 0;
-    max-inline-size: var(--ds-space-600);
+    max-inline-size: var(--ds-space-800);
     border-radius: var(--ds-radius-full);
     background: var(--ds-background-neutral-hovered);
   }
@@ -1820,7 +1820,7 @@
     outline: 2px dashed var(--ds-border-bold);
     outline-offset: -2px;
   }
-  /* The waiter who owns the order, as initials. */
+  /* The waiter who owns the order, as initials (grid cards; the plan shows a line of text). */
   .pos-table-waiter {
     display: inline-grid;
     flex: none;
@@ -1834,15 +1834,6 @@
     font-size: var(--text-caption);
     font-weight: 700;
     line-height: 1;
-  }
-  /* On the plan it sits in the corner so it never takes room from the text. */
-  .pos-table-row {
-    position: relative;
-  }
-  .pos-table-row > .pos-table-waiter {
-    position: absolute;
-    inset-block-start: var(--ds-space-050);
-    inset-inline-end: var(--ds-space-050);
   }
   /* Items on the order not sent to the kitchen yet: a count on the chip. */
   .pos-table-dot {

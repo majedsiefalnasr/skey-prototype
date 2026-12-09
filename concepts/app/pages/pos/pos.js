@@ -2016,7 +2016,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
 
   // The actions of the strip's "More actions" menu. The point chooser has no
-  // strip, so its Manage menu carries them. In full screen the top bar is
+  // strip, so its Manage menu carries only what is not tied to a point: Cash
+  // in / out and Full screen belong inside a point. In full screen the top bar is
   // covered, so Lock screen is offered here.
   function posMenuMarkup(selling) {
     const shift = currentPoint()?.shiftStart ? tr('Shift since {time}', {time: shiftClock(currentPoint().shiftStart)}) : ''
@@ -2031,7 +2032,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     // Cash in and out belongs to the cashier's open shift. Without the
     // permission the item stays, and says who can give it.
     const ownShift = openShiftOf(POS_CURRENT_CASHIER)
-    const cashItem = !ownShift || ownShift.closing
+    const cashItem = !selling || !ownShift || ownShift.closing
       ? ''
       : state.cashDenied
         ? `${menuItem('cash', 'i-cash', 'Cash in / out', ' aria-disabled="true" aria-describedby="pos-cash-denied-reason" data-denied')}<p class="m-0 px-2 pb-1 text-small text-muted" id="pos-cash-denied-reason">${esc(t('Needs your branch manager’s permission'))}</p>`
@@ -2051,7 +2052,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
             ${selling ? `<div class="glbl sm:hidden">${esc(shift ? `${POS_CURRENT_CASHIER} · ${shift}` : POS_CURRENT_CASHIER)}</div>` : ''}
             ${cashItem}
             ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
-            <button type="button" role="menuitem" class="${TOUCH}${selling ? ' hide-sm-up' : ''}" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
+            ${selling ? `<button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>` : ''}
             ${state.fullscreen ? menuItem('lock', 'i-lock', 'Lock screen') : ''}
             ${menuItem('settings', 'i-gear', 'Settings')}
             ${modes}`
@@ -2248,7 +2249,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const unsent = open ? unsentUnits(open) : 0
     // The bill was printed for this total; adding or removing an item makes it stale.
     const billPrinted = Boolean(open) && open.billPrintedTotal != null && open.billPrintedTotal === totalsOf(open).total
-    const waiter = open?.waiter ? {name: open.waiter, initials: open.waiter.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()} : null
+    const waiter = open?.waiter
+      ? (words => ({
+          name: open.waiter,
+          initials: words.slice(0, 2).map(word => word[0]).join('').toUpperCase(),
+          // First name and the initial of the last: "Omar Hassan" -> "Omar H."
+          short: words.length > 1 ? `${words[0]} ${words[words.length - 1][0]}.` : words[0],
+        }))(open.waiter.split(/\s+/))
+      : null
     return {
       ...table,
       status,

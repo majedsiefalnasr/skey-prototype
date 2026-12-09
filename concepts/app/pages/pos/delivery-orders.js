@@ -49,7 +49,7 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
   root.className = ROOT_CLASS
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-delivery-live></p>
-    <header class="md:sticky md:top-0 md:z-5 md:bg-surface md:[.fixed>&]:bg-bg" data-delivery-strip></header>
+    <header data-delivery-strip></header>
     <div class="canvas" data-delivery-canvas></div>
     <div class="fnav fnav-list" data-delivery-fnav></div>
     <div data-delivery-dialog></div>
