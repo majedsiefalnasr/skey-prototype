@@ -13,6 +13,10 @@ export function manageMenu({t, context, compact = false, menuHtml = ''}) {
   return `<details class="data-page-manage" data-list-context="${context}"><summary data-fk="manage">${icon('i-sliders', 15)}<span class="${compact ? 'max-sm:sr-only' : ''}" data-i18n="Manage">${escapeHtml(String(t('Manage')))}</span>${icon('i-caret', 11, compact ? 'max-sm:hidden!' : '')}</summary><div class="data-menu-popover" role="group"></div>${menuHtml && `<template data-manage-extra>${menuHtml}</template>`}</details>`
 }
 
+// The frame and the title of a heading, shared with the record heading.
+export const HEAD_CLASS = 'phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap'
+export const TITLE_CLASS = 'text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title'
+
 // A screen under no section leaves `section` out; `sectionLink` is the attribute of
 // a section crumb that is a link. `i18n` is for a heading that is mounted once:
 // `title`, `section` and `note` are then English keys, and the marks let the shell
@@ -27,10 +31,10 @@ export function pageHead({t, section = '', sectionLink = '', title, context = ''
     ? `<a href="#" ${sectionLink}${mark(section)}>${text(section)}</a>`
     : `<span${mark(section)}>${text(section)}</span>`
   const bar = (context ? manageMenu({t, context, menuHtml}) : '') + actionsHtml
-  return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
+  return `<div class="${HEAD_CLASS}">
     <div class="l min-w-0 flex-[1_1_20rem]">
       <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"${mark('Breadcrumb', 'data-i18n-aria-label')}><a href="/" data-home-link${mark('Home')}>${esc(t('Home'))}</a>${sep}${section && sectionCrumb + sep}<span aria-current="page"${mark(title)}>${text(title)}</span></nav>
-      <div class="${badgeHtml ? 'tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-3 [.d1_&]:mt-2! [.d1_&]:flex-wrap' : 'mt-2'}"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title"${mark(title)}>${text(title)}</h1>${badgeHtml}</div>
+      <div class="${badgeHtml ? 'tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-3 [.d1_&]:mt-2! [.d1_&]:flex-wrap' : 'mt-2'}"><h1 class="${TITLE_CLASS}"${mark(title)}>${text(title)}</h1>${badgeHtml}</div>
       ${note ? `<p class="mt-0.5 text-body text-muted"${mark(note)}>${text(note)}</p>` : ''}
     </div>
     ${bar ? `<div class="r flex flex-wrap items-center gap-1 [.d1_.phead_&]:mt-1.5!">${bar}</div>` : ''}

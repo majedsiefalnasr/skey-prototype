@@ -55,7 +55,7 @@ import {createSidebar} from './shell/sidebar.js'
 import {createTopbar} from './shell/topbar.js'
 import {createShell} from './shell/shell.js'
 import {mountListHeads} from './pages/list-heads.js'
-import {createRecordChrome} from './pages/invoices/chrome.js'
+import {createRecordChrome, mountRecordHead} from './pages/invoices/chrome.js'
 import {createMenus} from './shell/menus.js'
 import {createActionOverflow} from './shell/action-overflow.js'
 import {createPagers} from './components/record-pager/mount.js'
@@ -466,6 +466,7 @@ const topbar = createTopbar({
 // after the dictionary switches, so retranslate() reads the new language.
 locale.subscribe(() => topbar.retranslate())
 
+mountRecordHead({t})
 const shell = createShell({
   setupAppSwitcher: (...args) => setupAppSwitcher(...args),
   renderSide: (...args) => sidebar.renderSide(...args),

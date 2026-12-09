@@ -170,7 +170,7 @@ Decided and applied on 2026-12-08. A screen that shows records uses the shared d
 - The Geography, People and Notifications lists use it as well (2026-12-08). People's section crumb stays a link to Help Screens (`sectionLink`) and its purpose line stays under the title.
 - Notes, Activities, Events and Internal Mail use it too (2026-12-09), with no visible change. They have no Manage menu.
 - Profile, POS Settings and Organization Center use it (2026-12-09). A badge beside the title goes in `badgeHtml` (Organization Center's role). Organization sections use `manageMenu` under their section titles.
-- Not yet moved to `pageHead`: the record headings write their own markup.
+- A record's heading is `recordHead` (`concepts/app/components/record-head.js`): the crumb back to its list, the title with the record's marks, then its actions. The invoice record uses it (2026-12-09). The customer and location records still write their own markup.
 
 ## Deviations
 

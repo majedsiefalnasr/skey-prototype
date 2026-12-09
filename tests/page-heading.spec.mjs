@@ -153,3 +153,50 @@ test('Help Screens headings work by keyboard and add no Manage menu', async ({pa
     await expect(page).toHaveURL(/\/help-screens$/)
   }
 })
+
+test('the invoice record uses the shared record heading and keeps its controls', async ({page}) => {
+  await open(page, PATH_BY_VIEW.list)
+  await page.locator('.list-view [data-list-open-record]:visible').first().click()
+  await expect(page.locator('.skeleton-overlay')).toHaveCount(0)
+  const head = page.locator('.page-content > .phead')
+  const title = head.locator('h1')
+  const current = head.locator('nav [aria-current="page"]')
+  await expect(title).toHaveClass(/text-page-title/)
+  await expect(title).toHaveText(/^Sales Invoice \d+$/)
+  await expect(current).toHaveText('All')
+  await expect(head.locator('.stpill')).toBeVisible()
+  await expect(head.locator('nav .sep:not([aria-hidden="true"])')).toHaveCount(0)
+
+  const favourite = head.locator('.fav-toggle')
+  await favourite.click()
+  await expect(favourite).toHaveAttribute('aria-pressed', 'true')
+
+  for (const name of ['Change status', 'More']) {
+    const trigger = head.locator(`[data-act="${name}"]`)
+    await trigger.click()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await page.keyboard.press('Escape')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  }
+
+  for (const [rtl, name, crumb] of [[true, /^فاتورة مبيعات \d+$/, 'الكل'], [false, /^Sales Invoice \d+$/, 'All']]) {
+    await page.evaluate(on => {
+      const box = document.getElementById('rtl')
+      box.checked = on
+      box.dispatchEvent(new Event('change', {bubbles: true}))
+    }, rtl)
+    await expect(title).toHaveText(name)
+    await expect(current).toHaveText(crumb)
+  }
+
+  await head.locator('[data-act="More"]').click()
+  await head.locator('[role="menuitem"][data-act="New"]').click()
+  await expect(title).toHaveText('New sales invoice')
+  await expect(current).toHaveText('New')
+  await expect(head.locator('[data-act="Save"]')).toBeVisible()
+  await expect(head.locator('[data-act="Modify"]')).toBeHidden()
+
+  // The back crumb still runs through the unsaved-work guard.
+  await head.locator('.record-back').press('Enter')
+  await expect(page.getByRole('dialog', {name: 'You have unsaved work'})).toBeVisible()
+})

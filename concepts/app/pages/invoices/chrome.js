@@ -1,4 +1,19 @@
+import {recordHead} from '../../components/record-head.js'
 
+/** The record's heading goes into its template before the shell clones it, so the
+    shell fills the status pill and the code below finds Save as template markup. */
+export function mountRecordHead({t}) {
+  const button = (kind, act, icon) => `<button class="lbtn ${kind}" data-act="${act}"><svg width="15" height="15" aria-hidden="true"><use href="#${icon}" /></svg> <span data-i18n="${act}">${t(act)}</span></button>`
+  const favourite = `<button class="ibtn fav-toggle [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]! [color:var(--faint)]" aria-label="${t('Add to Favorites')}" data-i18n-aria-label="Add to Favorites" aria-pressed="false"><svg width="16" height="16" aria-hidden="true"><use href="#i-spark" /></svg><span class="tip" data-i18n="Add to Favorites">${t('Add to Favorites')}</span></button>`
+  document.querySelector('.body-tpl').content.querySelector('[data-record-head="invoice"]').outerHTML = recordHead({
+    t,
+    backHtml: `<a href="#" class="record-back" data-i18n="Sales Invoice">${t('Sales Invoice')}</a>`,
+    current: 'All',
+    title: 'Sales Invoice 126',
+    titleHtml: `${favourite}<span class="pill-mount"></span><span class="badge-mount" style="display: contents"></span>`,
+    actionsHtml: button('pri', 'Save', 'i-save') + button('out', 'Undo', 'i-undo')
+  })
+}
 
 /** Owns record chrome state and its DOM bindings. */
 export function createRecordChrome({getShowContentView, getState, renderActivity, getModeSel, applyMode} = {}) {
