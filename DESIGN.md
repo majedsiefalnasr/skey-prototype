@@ -394,6 +394,10 @@ Decided and applied on 2026-12-09. The customer is a searchable select (`concept
 
 Decided and applied on 2026-12-09. Besides F2 (search), Enter (add the first match) and F12 (pay): with a pointer, the arrow that points toward the next panel moves between the categories column, the items and the order lines (mirrored in right to left). An order line is a Tab stop of its own; on it, the up and down arrows, Home and End move between lines, E edits, Delete or Backspace removes (a line already sent still asks why), + and - change the quantity, and Escape returns to the item search. The same keys work on a button inside the line. Nothing on screen changes; the keys are listed in `aria-keyshortcuts` on the line.
 
+### POS order: swipe on touch
+
+Decided and applied on 2026-12-09. On a touch screen an order line slides sideways: toward the end of the line it edits (blue layer under it), toward the start it removes (red layer), and both are mirrored in right to left. The action runs on release past about 30% of the line's width (64 to 96px); a shorter drag springs back and does nothing, and a mostly vertical drag scrolls as before. It presses the same buttons as a tap, so a line already sent to the kitchen cannot be edited and removing it still asks why. The edit and remove buttons stay as the alternative without gestures. A pointer does not swipe, and the markup for a pointer is unchanged. With reduced motion the line returns without animation.
+
 ### Need Help button
 
 Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.

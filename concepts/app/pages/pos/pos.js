@@ -2554,7 +2554,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const kitchenMarkup = sent
       ? `<p class="m-0 flex flex-wrap items-center gap-1.5 text-small"><span class="badge ${kitchenTone}">${esc(t(kitchenLabel))}</span>${line.qty > sent ? `<span class="text-[var(--warn-ink)]">${esc(tr('{count} not sent yet', {count: line.qty - sent}))}</span>` : ''}</p>`
       : ''
-    return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-[var(--line-2)] px-3 py-2 ${FOCUS_RING}" data-pos-line="${key}" data-fk="line-${key}" tabindex="0" aria-label="${esc(`${name} × ${line.qty}`)}" aria-keyshortcuts="E Delete + -">
+    const swipeable = touchActive()
+    const rows = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 px-3 py-2'
+    const layer = (name, place, tone, iconName, label) =>
+      `<div class="pointer-events-none absolute inset-0 flex items-center gap-2 px-4 text-body font-semibold opacity-0 ${place} ${tone}" aria-hidden="true" data-swipe-layer="${name}">${icon(iconName, 16)}${esc(t(label))}</div>`
+    const layers = swipeable
+      ? `${sent ? '' : layer('edit', 'justify-start', 'bg-[var(--accent-soft)] text-accent-selected-ink', 'i-edit', 'Edit')}${layer('remove', 'justify-end', 'bg-[var(--danger-soft-bg)] text-[var(--danger)]', 'i-trash', 'Remove')}`
+      : ''
+    return `<li class="${swipeable ? 'relative overflow-hidden' : rows} border-b border-[var(--line-2)] ${FOCUS_RING}" data-pos-line="${key}" data-fk="line-${key}" tabindex="0" aria-label="${esc(`${name} × ${line.qty}`)}" aria-keyshortcuts="E Delete + -">
+      ${layers}${swipeable ? `<div class="relative ${rows} touch-pan-y bg-surface" data-pos-swipe>` : ''}
       <div class="inline-flex items-center gap-0.5" role="group" aria-label="${esc(tr('Quantity of {item}', {item: name}))}">
         <button type="button" class="ibtn ${TOUCH_ICON}" data-action="qty" data-key="${key}" data-delta="-1" data-fk="dec-${key}" aria-label="${esc(t('Decrease quantity'))}">${icon('i-minus', 14)}</button>
         <span class="min-w-6 text-center text-body font-semibold tabular-nums">${line.qty}</span>
@@ -2573,6 +2581,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           <button type="button" class="ibtn danger ${TOUCH_ICON}" data-action="remove" data-key="${key}" aria-label="${esc(tr('Remove {item}', {item: name}))}">${icon('i-trash', 14)}</button>
         </span>
       </div>
+      ${swipeable ? '</div>' : ''}
     </li>`
   }
 
@@ -3815,6 +3824,70 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return false
   }
 
+  // Swiping an order line on a touch screen: toward the end of the line edits
+  // it, toward the start removes it (the other way round in right to left).
+  // Past a distance the action runs on release, through the same buttons as a
+  // tap, so a sent line still asks why. A vertical drag scrolls as before.
+  let swipe = null
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  function swipeLayers(gesture, shown) {
+    const armed = Math.abs(shown) >= gesture.reach
+    for (const layer of gesture.line.querySelectorAll('[data-swipe-layer]')) {
+      const wanted = (layer.dataset.swipeLayer === 'edit') === shown > 0
+      layer.style.opacity = wanted ? String(armed ? 1 : 0.55 * Math.min(1, Math.abs(shown) / 40)) : '0'
+    }
+  }
+
+  function swipeStart(event) {
+    if (event.pointerType !== 'touch' || !event.isPrimary || state.dialog) return
+    const body = event.target.closest?.('[data-pos-swipe]')
+    if (!body) return
+    const line = body.closest('[data-pos-line]')
+    swipe = {
+      body,
+      line,
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      shown: 0,
+      drag: false,
+      sign: getComputedStyle(body).direction === 'rtl' ? -1 : 1,
+      canEdit: Boolean(line.querySelector('[data-action="edit-line"]')),
+      reach: Math.max(64, Math.min(96, body.offsetWidth * 0.3)),
+    }
+  }
+
+  function swipeMove(event) {
+    if (!swipe || event.pointerId !== swipe.id) return
+    const across = (event.clientX - swipe.x) * swipe.sign
+    const down = event.clientY - swipe.y
+    if (!swipe.drag) {
+      if (Math.abs(down) > 10 && Math.abs(down) > Math.abs(across)) return void (swipe = null)
+      if (Math.abs(across) < 10 || Math.abs(across) < Math.abs(down)) return
+      swipe.drag = true
+      try {
+        swipe.body.setPointerCapture(event.pointerId)
+      } catch {}
+      swipe.body.style.transition = 'none'
+    }
+    const room = swipe.body.offsetWidth * 0.5
+    swipe.shown = Math.max(-room, Math.min(swipe.canEdit ? room : 24, across))
+    swipe.body.style.transform = `translateX(${swipe.shown * swipe.sign}px)`
+    swipeLayers(swipe, swipe.shown)
+  }
+
+  function swipeEnd(event) {
+    const gesture = swipe
+    swipe = null
+    if (!gesture?.drag) return
+    gesture.body.style.transition = reducedMotion() ? 'none' : 'transform 0.16s ease-out'
+    gesture.body.style.transform = ''
+    swipeLayers(gesture, 0)
+    if (event.type !== 'pointerup' || Math.abs(gesture.shown) < gesture.reach) return
+    gesture.line.querySelector(gesture.shown > 0 ? '[data-action="edit-line"]' : '[data-action="remove"]')?.click()
+  }
+
   function onKeydown(event) {
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
@@ -3933,6 +4006,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   root.addEventListener('change', onChange)
   root.addEventListener('input', onInput)
   root.addEventListener('search-select:pick', onPickCustomer)
+  root.addEventListener('pointerdown', swipeStart)
+  root.addEventListener('pointermove', swipeMove)
+  root.addEventListener('pointerup', swipeEnd)
+  root.addEventListener('pointercancel', swipeEnd)
   const unbindSearchSelect = bindSearchSelect(root)
   work.addEventListener('scroll', syncPinned, {capture: true, passive: true})
   work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
@@ -4010,6 +4087,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       unsubscribeInput()
       unbindSearchSelect()
       root.removeEventListener('search-select:pick', onPickCustomer)
+      root.removeEventListener('pointerdown', swipeStart)
+      root.removeEventListener('pointermove', swipeMove)
+      root.removeEventListener('pointerup', swipeEnd)
+      root.removeEventListener('pointercancel', swipeEnd)
       document.removeEventListener('pos:open-point', onOpenPoint)
       document.removeEventListener('pos:open-order', onOpenOrder)
       document.removeEventListener('pos:order-move-check', onOrderMoveCheck)

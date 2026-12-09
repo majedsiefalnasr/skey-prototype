@@ -261,3 +261,53 @@ test('with a keyboard the arrows cross the categories, the items and the lines, 
   await expect(lines).toHaveCount(before - 1)
   await expect(page.locator('#pos-item-search')).toBeFocused()
 })
+
+// A real touch drag over a line (the browser sends touch pointer events).
+async function dragLine(page, line, dx) {
+  await line.scrollIntoViewIfNeeded()
+  const box = await line.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]})
+  for (let step = 1; step <= 8; step++) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x + (dx * step) / 8, y}]})
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})
+  await touch.detach()
+}
+
+test('on a touch screen swiping a line toward its end edits it and toward its start removes it, mirrored in right to left', async ({page}, info) => {
+  test.skip(!info.project.use.hasTouch, 'swiping is for touch')
+  await openOrder(page)
+  await addItem(page, 0)
+  const lines = page.locator('[data-pos-line]')
+  const dialog = page.locator('[data-pos-dialog] [role="dialog"]')
+  const before = await lines.count()
+  const fresh = () => lines.nth(before - 1)
+  // A short drag does nothing and the line comes back.
+  await dragLine(page, fresh(), 30)
+  await expect(dialog).toHaveCount(0)
+  await expect(lines).toHaveCount(before)
+  await expect(fresh().locator('[data-pos-swipe]')).toHaveCSS('transform', 'none')
+  // Toward the end: the item dialog opens.
+  await dragLine(page, fresh(), 150)
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // A line the kitchen has cannot be edited, but its removal asks why.
+  const sent = lines.first()
+  await dragLine(page, sent, 150)
+  await expect(dialog).toHaveCount(0)
+  await dragLine(page, sent, -150)
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Cancel this item?')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // Toward the start removes a line that was not sent.
+  await dragLine(page, fresh(), -150)
+  await expect(lines).toHaveCount(before - 1)
+  // Right to left mirrors it: the same drag to the right now removes.
+  await addItem(page, 0)
+  await page.evaluate(() => (document.documentElement.dir = 'rtl'))
+  await dragLine(page, fresh(), 150)
+  await expect(lines).toHaveCount(before - 1)
+})
