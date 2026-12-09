@@ -404,6 +404,8 @@ Decided and applied on 2026-12-09. `concepts/app/components/context-menu/context
 
 Also on: an Activities board card (Edit, Mark done, Delete: its "..." menu), a node of the Geography flow (Modify, Focus this tree, New child location, Delete this tree: its hover toolbar) and a notification row (Mark as unread, Pin or Unpin: its two buttons, through the data-list `contextMenu` flag below). The geography menu listens on the document because the flow moves into the hierarchy dialog on a narrow screen. A scroll closes any of these menus, so the flow's centring animation must finish before it opens.
 
+The Organization application and database sessions tables use the same `contextMenu` flag: a row offers Revoke or Terminate, the button its State cell shows, and only when that button is shown. The command presses that button, so the reason dialog still opens.
+
 The POS points and POS orders lists are data-lists, so they use the data-list's own menu: a list config with `contextMenu: true` (`components/data-list/columns.js`) offers its row's `menu` items on right-click, under Copy value, with no "..." cell and no menu on the cards. The page hears the command as `pos:row-action`, as the other POS lists do. A point you can start or continue offers that action and, when you sell there, Close shift; an order offers Open order, View bill or View order, the same as its card button.
 
 ### Need Help button

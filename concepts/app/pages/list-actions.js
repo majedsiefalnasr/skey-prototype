@@ -80,6 +80,20 @@ export function createPageListActions({getShowContentView, getState, applyState,
   // as no-ops rather than omitted so this context's shape still satisfies
   // whatever generically calls actions[context].<method>() (e.g. a stray
   // click bypassing the suppressed row-actions cell).
+  // The right-click menu (`contextMenu` in components/data-list/columns.js) presses the row's own button.
+  function orgSessionListActions() {
+    return {
+      openRecord: () => {},
+      newRecord: () => {},
+      run: (command, [key]) => {
+        const buttons = document.querySelectorAll(`[data-organization-session-action="${command}"]`)
+        const button = [...buttons].find(candidate => candidate.dataset.sessionId === String(key))
+        button?.click()
+        return Boolean(button)
+      },
+    }
+  }
+
   function screenParametersListActions() {
     return {
       openRecord: () => {},
@@ -166,8 +180,8 @@ export function createPageListActions({getShowContentView, getState, applyState,
     // Revoke/Terminate actions are cell content (renderers.js), not
     // engine-native row actions, so nothing here needs to do anything.
     orgUsers: screenParametersListActions,
-    orgAppSessions: screenParametersListActions,
-    orgDbSessions: screenParametersListActions,
+    orgAppSessions: orgSessionListActions,
+    orgDbSessions: orgSessionListActions,
     orgAudit: screenParametersListActions,
     orgStaff: screenParametersListActions,
   }

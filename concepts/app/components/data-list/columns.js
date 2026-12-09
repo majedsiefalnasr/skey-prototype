@@ -381,6 +381,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    contextMenu: true,
     tableClass: ORG_TABLE_PHONE_CLASS,
     columns: [
       {key: 'user', label: 'User'},
@@ -403,6 +404,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    contextMenu: true,
     tableClass: `${ORG_TABLE_PHONE_CLASS} [&_td[data-col=query]]:[unicode-bidi:plaintext] [[dir=rtl]_&_td[data-col=query]]:text-right`,
     columns: [
       {key: 'id', label: 'Session'},

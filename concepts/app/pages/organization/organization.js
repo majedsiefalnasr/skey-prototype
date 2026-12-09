@@ -3,6 +3,7 @@ import {ORGANIZATION_SECTION_ORDER, ORGANIZATION_SECTIONS} from './fields.js'
 import {renderOrganizationNav} from './layout.js'
 import {renderOrganizationSections} from './sections.js'
 import {readOrganizationSessionState} from './sessions.js'
+import {uiLocale} from '../../core/locale.js'
 
 // Maps each data-list-backed section key to its DATA_LIST_CONFIG context
 // and the canvas/fnav element id pair sections.js's dataListMount()
@@ -43,12 +44,19 @@ export function createOrganization({
 
   const scoped = rows => activeRole === 'manager' ? rows.filter(row => row.inManagerScope) : rows
 
+  // Right-click: the Revoke / Terminate button the row already shows, when it may be pressed.
+  const sessionRow = (row, flag, allowed, label) => ({
+    ...row,
+    [flag]: allowed,
+    menu: allowed ? [{command: label.toLowerCase(), icon: 'i-x', label: uiLocale.t(label)}] : [],
+  })
+
   function getData() {
     const sessionState = readOrganizationSessionState(storage)
     const applicationSessions = scoped(fixtures.applicationSessions.filter(row => !sessionState.revokedApplicationIds.includes(row.id)))
-      .map(row => ({...row, canRevoke: canPerformOrganizationAction(activeRole, 'revoke-session', row)}))
+      .map(row => sessionRow(row, 'canRevoke', canPerformOrganizationAction(activeRole, 'revoke-session', row), 'Revoke'))
     const databaseSessions = fixtures.databaseSessions.filter(row => !sessionState.terminatedDatabaseIds.includes(row.id))
-      .map(row => ({...row, canTerminate: canPerformOrganizationAction(activeRole, 'terminate-database-session', row)}))
+      .map(row => sessionRow(row, 'canTerminate', canPerformOrganizationAction(activeRole, 'terminate-database-session', row), 'Terminate'))
     return {
       details: settings,
       users: scoped(fixtures.users),

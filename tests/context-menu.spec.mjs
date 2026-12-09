@@ -147,3 +147,15 @@ test('a node of the geography flow offers its toolbar commands and Focus applies
   await items(page).filter({hasText: 'Focus this tree'}).click()
   await expect(page.locator('[data-geo-flow-unfocus]').first()).toBeVisible()
 })
+
+test('an application session offers Revoke and it opens the reason dialog', async ({page}) => {
+  await boot(page, process.env.PARITY_URL ?? 'http://127.0.0.1:4173')
+  await page.locator('.avatar-btn').click()
+  await page.locator('.organization-menu[data-organization-section="overview"]').click()
+  await page.locator('[data-organization-section="application-sessions"]').click()
+  const row = page.locator('#organization-app-sessions-canvas [data-list-row-key="app-2"]')
+  await row.locator('td').first().click({button: 'right'})
+  await expect(items(page).filter({hasText: /Revoke/})).toHaveCount(1)
+  await items(page).filter({hasText: /Revoke/}).click()
+  await expect(page.locator('#organization-session-dialog')).toHaveClass(/open/)
+})
