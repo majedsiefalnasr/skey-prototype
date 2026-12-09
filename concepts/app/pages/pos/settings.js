@@ -9,6 +9,7 @@ import {syncScrollFade} from '../../core/scroll.js'
 import {POS_ITEMS, POS_ORDER_TYPES, POS_VAT_RATE} from '../../prototype/fixtures/pos.js'
 import {readChefFullscreen, readChefSound, saveChefFullscreen, saveChefSound} from './chef-preferences.js'
 import {readItemDetailImages, readItemImages, saveItemDetailImages, saveItemImages} from './menu-preferences.js'
+import {pageHead} from '../../components/page-head.js'
 
 const ROOT_CLASS = 'pos-settings-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
 const MINUTES = Array.from({length: AUTO_LOCK_RANGE.max - AUTO_LOCK_RANGE.min + 1}, (_, index) => AUTO_LOCK_RANGE.min + index)
@@ -157,13 +158,7 @@ export function createPosSettings({t, locale, formatCurrency, inputMode, toast, 
     ).join('')
     const body = {device: deviceSection, menu: menuSection, chef: chefSection, admin: adminSection}[section]()
     const [, title, lead] = SECTIONS.find(([key]) => key === section)
-    root.innerHTML = `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-        <div class="l min-w-0 flex-[1_1_20rem]">
-          <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('POS Settings'))}</span></nav>
-          <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('POS Settings'))}</h1></div>
-          <p class="mt-0.5 text-body text-muted">${esc(t('Settings of this device. Point setup stays with the administrator.'))}</p>
-        </div>
-      </div>
+    root.innerHTML = `${pageHead({t, section: t('POS System Management'), title: t('POS Settings'), note: t('Settings of this device. Point setup stays with the administrator.')})}
       <div class="grid [grid-template-columns:minmax(180px,_240px)_minmax(0,_1fr)] items-start gap-5 max-sm:[grid-template-columns:minmax(0,_1fr)] max-sm:gap-3">
         <nav class="${NAV_CLASS}" aria-label="${esc(t('Settings sections'))}">${nav}</nav>
         <div class="min-w-0 max-w-[720px]" id="pos-settings-section-${section}" role="region" aria-labelledby="pos-settings-tab-${section}">

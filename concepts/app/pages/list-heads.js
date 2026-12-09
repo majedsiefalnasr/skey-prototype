@@ -1,5 +1,5 @@
 // The headings of the Customers, Invoices, Geography, People, Notifications,
-// Notes, Activities, Events and Internal Mail screens. They are mounted once, into
+// Notes, Activities, Events, Internal Mail and Profile screens. They are mounted once, into
 // the slots their templates leave, so the shell retranslates them in place and the
 // buttons and links keep their listeners.
 import {pageHead} from '../components/page-head.js'
@@ -24,7 +24,8 @@ const LIST_HEADS = [
   {...HELP, slot: 'notes', title: 'Notes', note: 'Notes you capture for yourself or link to work in progress.', add: ['data-collab-new', 'New note']},
   {...HELP, slot: 'activities', title: 'Activities', note: 'Assignable work: calls, meetings, emails and to-dos.', add: ['data-collab-new', 'New activity']},
   {...HELP, slot: 'events', title: 'Events', note: 'Meetings, holidays and other time on the calendar.', add: ['data-collab-new', 'New event']},
-  {...HELP, sectionLink: 'class="email-back"', slot: 'email', title: 'Internal Mail', add: ['', 'Compose', 'email-compose']}
+  {...HELP, sectionLink: 'class="email-back"', slot: 'email', title: 'Internal Mail', add: ['', 'Compose', 'email-compose']},
+  {slot: 'profile', title: 'Profile'}
 ]
 
 export function mountListHeads({t}) {
