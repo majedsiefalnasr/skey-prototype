@@ -176,12 +176,20 @@ const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-sur
 const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-scale-x-100"><use href="#i-prev"/></svg>'
 const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
-  'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
+  'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3 md:pt-0 md:[&.pos-fullscreen]:pt-0'
 
 export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
+  // The sticky strip bleeds through the page's side padding, which changes
+  // with the layout and the density, so it reads the real value.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      const box = getComputedStyle(root.classList.contains('pos-fullscreen') ? root : (root.parentElement ?? root))
+      root.style.setProperty('--pos-pad', box.paddingInlineStart)
+    }).observe(root)
+  }
   // A message never covers the screen's main action (the sticky Pay bar on
   // a narrow screen, Take or Refund, New order): the flag group lifts above
   // whichever of them is shown when the flag is placed.
@@ -189,7 +197,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const toast = options => showToast({avoid: mainAction, ...(options.tone === 'ok' ? {ms: CONFIRMATION_MS} : {}), ...options})
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-pos-live></p>
-    <header class="md:sticky md:top-0 md:z-[5] md:bg-surface md:[.pos-fullscreen>&]:bg-[var(--bg)]" data-pos-strip></header>
+    <header class="md:sticky md:top-0 md:z-[5] md:-mx-[var(--pos-pad,1rem)] md:bg-surface md:px-[var(--pos-pad,1rem)] md:pt-4 md:[.pos-fullscreen>&]:bg-[var(--bg)] md:[.pos-fullscreen>&]:pt-3" data-pos-strip></header>
     <section class="flex flex-col gap-3" data-pos-points>
       <div class="grid gap-4" data-pos-points-head></div>
       <div class="canvas" id="pos-list-canvas"></div>
@@ -2089,7 +2097,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         </span>
       </span>
       </div>
-      ${tabs ? `<div class="border-b border-line">${tabs}</div>` : ''}
+      ${tabs ? `<div class="border-b border-line md:-mx-[var(--pos-pad,1rem)] md:px-[var(--pos-pad,1rem)]">${tabs}</div>` : ''}
     </div>`
   }
 
