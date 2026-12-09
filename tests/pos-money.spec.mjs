@@ -102,7 +102,7 @@ test('a new customer needs a name and a mobile number, and a used number is warn
   await expect(dialog(page)).not.toContainText('already has this mobile number')
   await page.locator('#pos-customer-save').click()
   await expect(dialog(page)).toHaveCount(0)
-  await expect(page.locator('#pos-customer option:checked')).toHaveText('Sara Adel')
+  await expect(page.locator('#pos-customer')).toHaveValue('Sara Adel')
   await expect(toasts(page)).toContainText('Customer added')
 })
 

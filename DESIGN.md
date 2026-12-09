@@ -386,6 +386,10 @@ Decided and applied on 2026-12-09. With a mouse and keyboard, once the menu pane
 
 Decided and applied on 2026-12-09. With a pointer, once the menu panel is 30rem wide, the categories are a column beside the items (10rem wide, label first, count at the end), moved with the arrow keys, Home and End. Below that width, and on touch, they stay a row that scrolls sideways. In the item list the name and its tag (Sold out, Options, Low stock) stack in the first column, and the price never shrinks or wraps (at least 6rem, 10rem from a 34rem panel), so the name truncates before the price does.
 
+### POS order: customer, table and guests
+
+Decided and applied on 2026-12-09. The customer is a searchable select (`concepts/app/components/collab/search-select.js`): a text input with a list under it. Typing narrows the list by name or mobile number (Arabic digits, spaces and dashes are ignored); the arrow keys move, Enter picks, Escape closes and puts the chosen name back. The walk-in customer is the guest with no saved details. The table select offers only free tables that seat the guests, each with its seat count; the order's own table always stays, and a note under it says when it seats fewer than the guests. Changing the guests redraws the table list.
+
 ### Need Help button
 
 Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.

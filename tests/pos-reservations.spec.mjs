@@ -100,7 +100,7 @@ test('guests arrived seats them in an order at the point of sale and ends the bo
   await arrive(page, 'A9')
   await expect(page).toHaveURL(/\/pos-system-management\/point-of-sale$/)
   await expect(page.locator('#pos-table')).toHaveValue('A9')
-  await expect(page.locator('#pos-customer option:checked')).toHaveText('Heba Mostafa')
+  await expect(page.locator('#pos-customer')).toHaveValue('Heba Mostafa')
   await expect(page.locator('#pos-guests')).toHaveValue('6')
   await screen(page, 'Reservations')
   await expect(booking(page, 'A9')).toHaveCount(0)

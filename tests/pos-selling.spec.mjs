@@ -121,7 +121,8 @@ test('a wide screen holds the order screen, and the menu and the order scroll on
 test('paying with a keyboard shows the customer’s contact details', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'the touch bill keeps to lines and totals')
   await openOrder(page)
-  await page.locator('#pos-customer').selectOption('Ahmed Samir')
+  await page.locator('#pos-customer').fill('0100 765')
+  await page.keyboard.press('Enter')
   await page.locator('[data-fk="pay"]:visible').click()
   await expect(page.locator('.pos-view')).toContainText('0100 765 4321')
   await expect(page.locator('.pos-view')).not.toContainText('El Nozha')
@@ -196,4 +197,28 @@ test('with a pointer the categories are a column beside the items and the arrow 
   // A row never runs past the list: the name and the price stay inside it.
   const overflow = await page.locator('[data-pos-items]').evaluate(node => node.scrollWidth - node.clientWidth)
   expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('the customer is found by typing a name or a mobile number; the table list follows the guests', async ({page}, info) => {
+  test.skip(info.project.use.hasTouch, 'typing in the list is for a keyboard')
+  await openOrder(page)
+  const customer = page.locator('#pos-customer')
+  await customer.click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await customer.fill('zzz')
+  await expect(page.getByText('No customer matches')).toBeVisible()
+  await customer.fill('0100 765')
+  await page.keyboard.press('Enter')
+  await expect(customer).toHaveValue('Ahmed Samir')
+  await expect(page.getByRole('listbox')).toBeHidden()
+  // Escape puts the chosen name back.
+  await customer.fill('abc')
+  await page.keyboard.press('Escape')
+  await expect(customer).toHaveValue('Ahmed Samir')
+  // The seated table stays; free tables that seat fewer guests than 8 are not offered.
+  const tables = page.locator('#pos-table')
+  await expect(tables.locator('option[value="A3"]')).toHaveCount(1)
+  await page.locator('#pos-guests').selectOption('8')
+  const seats = await tables.locator('option').evaluateAll(list => list.map(option => option.textContent))
+  expect(seats.filter(text => /· (2|4) seats/.test(text) && !text.startsWith('A3'))).toEqual([])
 })

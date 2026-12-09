@@ -5066,3 +5066,27 @@
     color: CanvasText;
   }
 }
+
+/* The list of a searchable select (concepts/app/components/collab/search-select.js):
+   a popover placed by script under its input, so no scrolling parent clips it. */
+.search-select-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--ds-space-050);
+  list-style: none;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius-large);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2, var(--shadow-1));
+  z-index: 900;
+}
+@media (forced-colors: active) {
+  .search-select-list {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

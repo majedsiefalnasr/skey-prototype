@@ -161,7 +161,8 @@ async function openOrder(page, testInfo) {
 test('the POS customer name fits in the inline style', async ({page}, testInfo) => {
   test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
   await openOrder(page, testInfo)
-  expect(await page.locator('#pos-customer').evaluate(valueCut)).toBe(0)
+  // The customer is a text input you can search in, so its value must not be cut.
+  expect(await page.locator('#pos-customer').evaluate(input => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0)
 })
 
 test('the reservation time and guests keep room for their values on a phone in the inline style', async ({page}, testInfo) => {

@@ -62,6 +62,7 @@ import {
   textarea,
   textInput,
 } from '../../components/collab/fields.js'
+import {bindSearchSelect, searchSelect} from '../../components/collab/search-select.js'
 import {manageMenu, pageHead} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
@@ -2657,16 +2658,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (line) line.textContent = pinnedText(order())
   }
 
-  // Customers are chosen by id; two with the same name also show their
-  // mobile. A name from a booking that is not in the list stays as it is.
+  // Customers are chosen by id, found by typing part of the name or the
+  // mobile. The walk-in customer is the guest with no saved details. A name
+  // from a booking that is not in the list stays as it is.
   function customerFieldMarkup(current) {
-    const list = getCustomers()
     const chosen = customerOf(current)
-    const repeated = name => list.filter(entry => entry.name === name).length > 1
-    const options = list.map(entry => [entry.id, repeated(entry.name) && entry.mobile ? `${t(entry.name)} · ${entry.mobile}` : entry.name])
-    if (!chosen) options.push(['booking', current.customer])
+    const options = getCustomers().map(entry => ({value: entry.id, label: t(entry.name), detail: entry.mobile}))
+    if (!chosen) options.push({value: 'booking', label: current.customer})
     return `<div class="flex items-end gap-2">
-      <div class="min-w-0 flex-1">${field({id: 'pos-customer', label: 'Customer', control: selectInput({id: 'pos-customer', value: chosen?.id || 'booking', options})})}</div>
+      <div class="min-w-0 flex-1">${field({id: 'pos-customer', label: 'Customer', control: searchSelect({id: 'pos-customer', value: chosen?.id || 'booking', options, placeholder: 'Search by name or mobile', empty: 'No customer matches'})})}</div>
       <button type="button" class="lbtn out flex-none justify-center ${TOUCH}" data-action="customer-new" data-fk="customer-new" aria-label="${esc(t('New customer'))}">${icon('i-plus', 14)}${esc(t('New'))}</button>
     </div>`
   }
@@ -2677,10 +2677,17 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return [type.id, type.label, ORDER_TYPE_ICON[type.id]]
     })
     const dineIn = current.type === 'dine-in'
+    // Only the tables that are free and seat the guests are offered; the one
+    // the order already has stays, with a note when it is too small.
+    const guestCount = Number(current.guests) || 1
     const tables = [
       ['', 'Choose a table'],
-      ...tablePlan.filter(table => table.id === current.table || !tableOrder(table.id)).map(table => [table.id, table.id]),
+      ...tablePlan
+        .filter(table => table.id === current.table || (!tableOrder(table.id) && table.seats >= guestCount))
+        .map(table => [table.id, `${table.id} · ${tr('{count} seats', {count: table.seats})}`]),
     ]
+    const seated = tablePlan.find(table => table.id === current.table)
+    const tooSmall = seated && seated.seats < guestCount ? tr('Table {table} seats {count}, fewer than the guests.', {table: seated.id, count: seated.seats}) : ''
     return `<div class="grid gap-3 border-b border-line p-3" data-pos-order-head>
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="m-0 text-heading font-semibold text-ink" id="pos-order-title">${esc(current.returnOf ? returnTitle(current) : tr('Order #{number}', {number: current.number}))}</h2>
@@ -2688,12 +2695,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       </div>
       ${current.returnOf ? returnHeaderMarkup(current) : ''}
       ${types.length > 1 ? `<div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center touch:[&_button]:min-h-11">${segmented({label: 'Order type', views: types, current: current.type, dataAttr: 'data-pos-order-type'})}</div>` : `<p class="m-0 inline-flex items-center gap-1.5 text-body text-ink">${icon(types[0][2], 14)}${esc(t(types[0][1]))}</p>`}
-      <div class="grid gap-3 touch:[&_select]:h-11">
+      <div class="grid gap-3 touch:[&_select]:h-11 touch:[&_input]:h-11">
         ${customerFieldMarkup(current)}
         ${
           dineIn
             ? `<div class="grid grid-cols-2 gap-3">
-                ${field({id: 'pos-table', label: 'Table', required: true, control: selectInput({id: 'pos-table', value: current.table, options: tables})})}
+                ${field({id: 'pos-table', label: 'Table', required: true, hint: tooSmall, control: selectInput({id: 'pos-table', value: current.table, options: tables})})}
                 ${field({id: 'pos-guests', label: 'Guests', control: selectInput({id: 'pos-guests', value: current.guests, options: GUESTS.map(count => [count, String(count)])})})}
               </div>`
             : ''
@@ -3537,13 +3544,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     const current = order()
     if (!current) return
-    if (target.id === 'pos-customer') {
-      const picked = getCustomer(target.value)
-      if (picked) Object.assign(current, {customer: picked.name, customerId: picked.id})
-      syncPinnedText()
-    } else if (target.id === 'pos-guests') {
+    if (target.id === 'pos-guests') {
       current.guests = target.value
-      syncPinnedText()
+      renderWork({focus: 'pos-guests'})
     } else if (target.id === 'pos-table') {
       const from = current.table
       current.table = target.value
@@ -3556,6 +3559,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       if (state.payment && (state.payment.fresh || state.payment.method !== 'cash')) prefillAmount()
       renderWork()
     }
+  }
+
+  function onPickCustomer(event) {
+    const current = order()
+    if (!current || event.detail.id !== 'pos-customer') return
+    const picked = getCustomer(event.detail.value)
+    if (picked) Object.assign(current, {customer: picked.name, customerId: picked.id})
+    syncPinnedText()
   }
 
   function onInput(event) {
@@ -3852,6 +3863,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   root.addEventListener('click', onClick)
   root.addEventListener('change', onChange)
   root.addEventListener('input', onInput)
+  root.addEventListener('search-select:pick', onPickCustomer)
+  const unbindSearchSelect = bindSearchSelect(root)
   work.addEventListener('scroll', syncPinned, {capture: true, passive: true})
   work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
@@ -3926,6 +3939,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       this.deactivate()
       tableCanvas.destroy()
       unsubscribeInput()
+      unbindSearchSelect()
+      root.removeEventListener('search-select:pick', onPickCustomer)
       document.removeEventListener('pos:open-point', onOpenPoint)
       document.removeEventListener('pos:open-order', onOpenOrder)
       document.removeEventListener('pos:order-move-check', onOrderMoveCheck)
