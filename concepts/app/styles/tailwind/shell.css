@@ -5013,3 +5013,23 @@
   }
 }
 }
+
+/* Customer display: a number that just became Ready pulses three times. The
+   outline that marks it for 8 seconds is a utility class; reduced motion keeps
+   only the outline. */
+@media (prefers-reduced-motion: no-preference) {
+  .customer-display-fresh {
+    animation: customer-display-fresh 1.1s ease-out 3;
+  }
+}
+@keyframes customer-display-fresh {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    scale: 1;
+  }
+  40% {
+    box-shadow: 0 0 0 var(--ds-space-150) color-mix(in srgb, var(--ds-border-success) 35%, transparent);
+    scale: 1.04;
+  }
+}

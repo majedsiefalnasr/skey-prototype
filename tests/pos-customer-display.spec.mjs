@@ -30,6 +30,11 @@ test('Full screen covers the shell for the customers and Escape leaves it', asyn
   await expect(page.locator('.gtop')).toHaveJSProperty('inert', false)
 })
 
+test('the last breadcrumb names the screen, not the invoice list state', async ({page}) => {
+  await openCustomerDisplay(page)
+  await expect(page.locator('.customer-display-view .crumbs [aria-current="page"]')).toHaveText('Customer display')
+})
+
 test('the customer display shows no names or amounts', async ({page}) => {
   await openCustomerDisplay(page)
   const text = await page.locator('.customer-display-view').innerText()
@@ -52,4 +57,32 @@ test('Arabic reads right to left and keeps the order numbers in Latin digits', a
   })
   await expect(columns(page).nth(0)).toBeVisible()
   await expect(page.locator('.customer-display-view h1')).toContainText('شاشة العميل')
+})
+
+test('the heading shows the branch the shell is on and follows a branch switch', async ({page}) => {
+  await openCustomerDisplay(page)
+  const badge = page.locator('.customer-display-view [data-customer-display-branch]')
+  await expect(badge).toHaveText('Cairo HQ')
+  await page.evaluate(() => {
+    document.querySelectorAll('[data-user-branch]').forEach(element => { element.textContent = 'Alexandria' })
+  })
+  await expect(badge).toHaveText('Alexandria')
+})
+
+test('a number that becomes Ready is outlined, pulses when motion is allowed, and the mark ends', async ({page}) => {
+  await openCustomerDisplay(page)
+  await page.evaluate(async () => {
+    const store = await import('/concepts/app/pages/pos/orders-store.js')
+    const order = store.getOrderByNumber(1041)
+    for (const line of order.lines.filter(entry => entry.sent > 0)) store.setLineKitchenStatus(1041, store.lineKey(line), 'ready')
+  })
+  const tile = page.locator('[data-customer-display-column="ready"] [data-new-ready]')
+  await expect(tile).toHaveText('1041')
+  // Every project emulates reduced motion, so ask for both settings here.
+  const animation = () => tile.evaluate(element => getComputedStyle(element).animationName)
+  expect(await animation()).toBe('none')
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  expect(await animation()).toBe('customer-display-fresh')
+  await expect(page.locator('[data-customer-display-column="ready"]')).toContainText('1053')
+  await expect(page.locator('[data-customer-display-column="ready"] [data-new-ready]')).toHaveCount(0, {timeout: 12000})
 })

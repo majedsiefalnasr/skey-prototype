@@ -47,6 +47,7 @@ export function createCustomerDisplay({t, locale}) {
   let unsubscribeOrders = null
   let unsubscribeLocale = null
   let keyAbort = null
+  let branchObserver = null
   let markTimer = null
   // Order numbers that were Ready on the last draw, and when each became so.
   let knownReady = null
@@ -57,7 +58,10 @@ export function createCustomerDisplay({t, locale}) {
   function headMarkup() {
     const label = t(fullscreen ? 'Exit full screen' : 'Full screen')
     const actionsHtml = `<button type="button" class="ibtn border border-line ${FOCUS_RING} touch:min-h-11 touch:min-w-11" data-action="fullscreen" aria-pressed="${fullscreen}" aria-label="${esc(label)}">${icon(fullscreen ? 'i-collapse' : 'i-expand', 14)}</button>`
-    return pageHead({t, section: t('POS System Management'), title: t('Customer display'), note: t('Order numbers in preparation and ready to collect.'), actionsHtml})
+    // The branch the shell is on, so the board says whose orders it shows.
+    const branch = document.querySelector('[data-user-branch]')?.textContent.trim()
+    const badgeHtml = branch ? `<span class="badge gray" data-customer-display-branch>${esc(branch)}</span>` : ''
+    return pageHead({t, section: t('POS System Management'), title: t('Customer display'), note: t('Order numbers in preparation and ready to collect.'), badgeHtml, actionsHtml})
   }
 
   function columnMarkup({key, title, empty, tone}, numbers) {
@@ -68,7 +72,9 @@ export function createCustomerDisplay({t, locale}) {
         ? 'border-[var(--ds-border-success)] bg-[var(--ds-background-success)] text-[var(--ds-text-success)]'
         : 'border-line bg-bg text-ink'
       const size = fullscreen ? 'text-display-lg py-6' : 'text-page-title'
-      const mark = fresh ? ' outline-2 outline-offset-2 outline-[var(--ds-border-success)]' : ''
+      // The outline stays for the whole mark time; the pulse is in shell.css and
+      // only runs when motion is allowed.
+      const mark = fresh ? ' customer-display-fresh outline-2 outline-offset-2 outline-[var(--ds-border-success)]' : ''
       return `<li class="rounded-lg border p-4 text-center ${size} font-bold tabular-nums ${look}${mark}" dir="ltr"${fresh ? ' data-new-ready' : ''}>${esc(number)}</li>`
     }
     const body = numbers.length
@@ -116,6 +122,8 @@ export function createCustomerDisplay({t, locale}) {
     unsubscribeOrders?.()
     unsubscribeLocale?.()
     keyAbort?.abort()
+    branchObserver?.disconnect()
+    branchObserver = null
     keyAbort = null
     clearTimeout(markTimer)
     markTimer = null
@@ -141,6 +149,14 @@ export function createCustomerDisplay({t, locale}) {
           if (mounted) render()
         })
         unsubscribeLocale = locale.subscribe(render)
+        // The shell's branch switch rewrites this text; draw the badge again.
+        const branchLabel = document.querySelector('[data-user-branch]')
+        if (branchLabel) {
+          branchObserver = new MutationObserver(() => {
+            if (mounted) render()
+          })
+          branchObserver.observe(branchLabel, {childList: true, characterData: true, subtree: true})
+        }
         keyAbort = new AbortController()
         document.addEventListener(
           'keydown',
