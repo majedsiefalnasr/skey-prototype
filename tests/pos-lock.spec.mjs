@@ -33,6 +33,8 @@ const lockNow = page => press(page.locator('.lock-menu').first())
 
 async function setPin(page, pin) {
   await page.locator('#lock-new-pin').fill(pin)
+  // Six digits move on by themselves; a shorter PIN waits for Continue.
+  if (pin.length < 6) await page.locator('[data-lock-next]').click()
   await page.locator('#lock-new-pin2').fill(pin)
   await page.locator('[data-lock-save]').click()
 }
@@ -59,8 +61,9 @@ test('locking asks for a PIN once, covers the app and keeps the order', async ({
   await openOrder(page)
   await lockNow(page)
   await expect(pinDialog(page)).toBeVisible()
-  await setPin(page, '12')
-  await expect(page.locator('#lock-new-error')).not.toBeEmpty()
+  // Too short to continue: the button waits for four digits.
+  await page.locator('#lock-new-pin').fill('12')
+  await expect(page.locator('[data-lock-next]')).toBeDisabled()
   await setPin(page, '4821')
   await expect(lockScreen(page)).toBeVisible()
   await expect(page.locator('#lock-pin')).toBeFocused()
@@ -117,6 +120,7 @@ test('five wrong PINs lead to signing in again, a new PIN and the same order', a
   await expect(page.locator('[data-si-pane="savepin"]')).toBeVisible()
   await expect(page.locator('#si-save-back')).toBeHidden()
   await page.locator('#si-save-pin').fill('9753')
+  await page.locator('#si-save-next').click()
   await page.locator('#si-save-pin2').fill('9753')
   await page.locator('#si-save-go').click()
   await expect(page.locator('.signin-view')).toBeHidden()

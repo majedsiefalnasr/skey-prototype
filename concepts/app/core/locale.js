@@ -385,6 +385,9 @@ export function createLocale() {
           'Create PIN': 'إنشاء رمز سري',
           'Create your PIN': 'أنشئ رمزك السري',
           'Save PIN': 'حفظ الرمز السري',
+          'Step 1 of 2': 'الخطوة 1 من 2',
+          'Step 2 of 2': 'الخطوة 2 من 2',
+          'Enter the same PIN again to confirm it.': 'أعد إدخال الرمز السري نفسه لتأكيده.',
           'PINs do not match.': 'الرمزان السريان غير متطابقين.',
           'PIN created — sign in with your PIN next time.':
             'تم إنشاء الرمز السري — سجّل الدخول برمزك السري في المرة القادمة.',
