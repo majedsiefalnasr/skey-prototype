@@ -86,18 +86,23 @@ test('a screen keeps its own name at the end of its breadcrumb', async ({page}) 
   }
 })
 
-test('the list screens use the shared page heading in both languages', async ({page}) => {
+test('the screens on the shared page heading follow both languages', async ({page}) => {
   const screens = [
     ['customers-list', '.customer-list-view', 'Customers', 'العملاء'],
     ['list', '.list-view', 'Sales Invoice', 'فاتورة المبيعات'],
     ['geo-list', '.geo-list-view', 'Geographical Structure', 'الهيكل الجغرافي'],
     ['people', '.people-view', 'People Data', 'بيانات الأشخاص'],
-    ['notifications', '.notifications-list-view', 'Notifications', 'الإشعارات']
+    ['notifications', '.notifications-list-view', 'Notifications', 'الإشعارات'],
+    ['notes', '.notes-view', 'Notes', 'الملاحظات'],
+    ['activities', '.activities-view', 'Activities', 'الأنشطة'],
+    ['events', '.events-view', 'Events', 'الأحداث'],
+    ['email', '.email-view', 'Internal Mail', 'البريد الداخلي']
   ]
   for (const [view, root, english, arabic] of screens) {
     await open(page, PATH_BY_VIEW[view])
     const head = page.locator(`${root} .phead`).first()
     await expect(head.locator('h1')).toHaveClass(/text-page-title/)
+    await expect(head.locator('nav .sep:not([aria-hidden="true"])')).toHaveCount(0)
     for (const [rtl, title, home] of [[true, arabic, 'الرئيسية'], [false, english, 'Home']]) {
       await page.evaluate(on => {
         const box = document.getElementById('rtl')
@@ -126,4 +131,22 @@ test('People keeps its section link and purpose line in the shared heading', asy
   await expect(note).toHaveAttribute('data-i18n', /People you deal with/)
   await section.click()
   await expect(page).toHaveURL(/\/help-screens$/)
+})
+
+test('Help Screens headings work by keyboard and add no Manage menu', async ({page}) => {
+  const screens = [
+    ['notes', '.notes-view', '[data-collab-new]'],
+    ['activities', '.activities-view', '[data-collab-new]'],
+    ['events', '.events-view', '[data-collab-new]'],
+    ['email', '.email-view', '.email-compose']
+  ]
+  for (const [view, root, primary] of screens) {
+    await open(page, PATH_BY_VIEW[view])
+    const head = page.locator(`${root} .phead`).first()
+    await expect(head.locator('.data-page-manage')).toHaveCount(0)
+    await expect(head.locator('.r > button')).toHaveCount(1)
+    await expect(head.locator(`.r > button${primary}`)).toBeVisible()
+    await head.getByRole('link', {name: 'Help Screens'}).press('Enter')
+    await expect(page).toHaveURL(/\/help-screens$/)
+  }
 })
