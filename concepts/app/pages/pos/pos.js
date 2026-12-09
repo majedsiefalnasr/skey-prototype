@@ -2148,6 +2148,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       shiftLabel,
       shiftNote,
       offline,
+      // Right-click: what the card's button and the "Continue at" banner already offer.
+      menu: !blocked && (point.status === 'available' || point.status === 'mine')
+        ? [
+            {command: 'open', icon: 'i-next', label: t(actionLabel)},
+            ...(point.status === 'mine' && !activeShift(point.id)?.closing ? [{command: 'close-shift', icon: 'i-signout', label: t('Close shift')}] : []),
+          ]
+        : [],
       offlineLabel: point.unsynced ? tr('Offline · {count} to sync', {count: point.unsynced}) : t('Offline'),
       reason:
         point.status === 'in-use'
@@ -2403,6 +2410,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       returnState: returned,
       returnStateLabel: returned ? t(POS_RETURN_STATES[returned].label) : '',
       cashier: entry.sale?.by || currentPoint().cashier || POS_CURRENT_CASHIER,
+      // Right-click: the card's own button.
+      menu: [{command: 'open', icon: 'i-doc', label: t(entry.status === 'paid' || entry.status === 'return' ? 'View bill' : entry.status === 'canceled' ? 'View order' : 'Open order')}],
     }
   }
 
@@ -4055,6 +4064,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   const onOpenPoint = event => openPoint(event.detail.id)
   const onOpenOrder = event => openOrderFromList(event.detail.id)
+  // The commands of a point's or an order's right-click menu.
+  const onRowAction = ({detail}) => {
+    if (detail.context === 'pos') {
+      if (detail.command === 'open') openPoint(detail.key)
+      else if (detail.command === 'close-shift') openCloseDialog(detail.key)
+    } else if (detail.context === 'posOrders' && detail.command === 'open') openOrderFromList(detail.key)
+  }
   const onOrderMoveCheck = event => {
     const entry = getOrderByNumber(Number(event.detail.key))
     event.detail.allowed = Boolean(entry) && !moveRefusal(entry, event.detail.toStatus)
@@ -4073,6 +4089,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
   document.addEventListener('pos:open-order', onOpenOrder)
+  document.addEventListener('pos:row-action', onRowAction)
   document.addEventListener('pos:order-move-check', onOrderMoveCheck)
   document.addEventListener('pos:order-move', onOrderMove)
   // Only the count dialogs change their markup with the input mode.
@@ -4152,6 +4169,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       root.removeEventListener('pointercancel', swipeEnd)
       document.removeEventListener('pos:open-point', onOpenPoint)
       document.removeEventListener('pos:open-order', onOpenOrder)
+      document.removeEventListener('pos:row-action', onRowAction)
       document.removeEventListener('pos:order-move-check', onOrderMoveCheck)
       document.removeEventListener('pos:order-move', onOrderMove)
     },

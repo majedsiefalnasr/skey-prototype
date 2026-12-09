@@ -71,3 +71,33 @@ test('a message offers its commands and Archive moves it', async ({page}) => {
   await items(page).filter({hasText: 'Archive'}).click()
   await expect(rows).toHaveCount(before - 1)
 })
+
+test('a point you sell from offers continue and close shift, and Close shift opens its dialog', async ({page}) => {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  const card = page.locator('.pos-view article[data-list-row-key="main-hall"]')
+  await card.click({button: 'right', position: {x: 20, y: 60}})
+  await expect(items(page)).toHaveText(['Continue selling', 'Close shift'])
+  await items(page).filter({hasText: 'Close shift'}).click()
+  await expect(page.locator('[data-pos-dialog] [role="dialog"]')).toBeVisible()
+})
+
+test('a point you sell from continues from the menu', async ({page}) => {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await page.locator('.pos-view article[data-list-row-key="main-hall"]').click({button: 'right', position: {x: 20, y: 60}})
+  await items(page).filter({hasText: 'Continue selling'}).click()
+  await expect(page.locator('[data-pos-strip]')).toBeVisible()
+})
+
+test('an order offers to open it from the Orders list', async ({page}) => {
+  await openTables(page)
+  await page.locator('[data-value="orders"]').first().click()
+  const card = page.locator('[data-data-list="posOrders"] article[data-list-row-key]').first()
+  await card.click({button: 'right', position: {x: 20, y: 40}})
+  const open = items(page).filter({hasText: /Open order|View bill|View order/})
+  await expect(open).toHaveCount(1)
+  await open.click()
+  await expect(menu(page)).toHaveCount(0)
+  await expect(page.locator('[data-pos-strip]')).toBeVisible()
+})

@@ -218,6 +218,8 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
 
   function rowMenuItems(context, row, view) {
     if (DATA_LIST_CONFIG[context]?.rowMenu) return pageMenuItems(row)
+    // `contextMenu` lists offer their row's menu on right-click only: no "..." cell, no card menu.
+    if (DATA_LIST_CONFIG[context]?.contextMenu) return view === 'context' ? pageMenuItems(row) : ''
     if (context === 'people') return `<button type="button" role="menuitem" data-list-row-action="display">${dataListIcon('i-external')} ${t('Display')}</button><button type="button" role="menuitem" data-list-row-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button><div class="data-menu-separator"></div><button class="text-danger" type="button" role="menuitem" data-list-row-action="delete">${dataListIcon('i-trash')} ${t('Delete')}</button>`
     if (view === 'adaptive-footer') {
       const contextActions =

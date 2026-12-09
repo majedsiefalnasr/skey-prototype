@@ -134,12 +134,12 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
 
     let rowActionsHtml = ''
     // A POS list without a row menu has no record actions, only the value to copy.
-    if (config.rowMenu || !DATA_LIST_COPY_ANY.has(context)) {
+    if (config.rowMenu || config.contextMenu || !DATA_LIST_COPY_ANY.has(context)) {
       // A list with its own row menu is fed by its page, so its rows are in the list state.
-      const rows = config.rowMenu ? listState.sourceRows : config.rows
+      const rows = config.rowMenu || config.contextMenu ? listState.sourceRows : config.rows
       const row = rows.find(record => String(record[config.key]) === key)
       if (!row) return
-      const view = rowEl.closest('.data-kanban-card') ? 'kanban' : listState.view
+      const view = config.contextMenu ? 'context' : rowEl.closest('.data-kanban-card') ? 'kanban' : listState.view
       rowActionsHtml = rowMenuItems(context, row, view)
     }
     const items = withCopy(rowActionsHtml)

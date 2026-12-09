@@ -112,7 +112,8 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      // The right-click menu's commands (see `contextMenu` in components/data-list/columns.js).
+      run: posRowActions('pos')().run,
     }),
     // A POS order opens on the order screen, or its paid bill.
     posOrders: () => ({
@@ -128,6 +129,7 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return detail.allowed
       },
       run: (command, [key], {toStatus} = {}) => {
+        if (command === 'open') return posRowActions('posOrders')().run(command, [key])
         if (command !== 'move-kanban') return false
         document.dispatchEvent(new CustomEvent('pos:order-move', {detail: {key, toStatus}}))
         return true
