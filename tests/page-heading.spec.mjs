@@ -98,7 +98,8 @@ test('the screens on the shared page heading follow both languages', async ({pag
     ['events', '.events-view', 'Events', 'الأحداث'],
     ['email', '.email-view', 'Internal Mail', 'البريد الداخلي'],
     ['profile', '.profile-view', 'Profile', 'الملف الشخصي'],
-    ['pos-settings', '.pos-settings-view', 'POS Settings', 'إعدادات نقاط البيع']
+    ['pos-settings', '.pos-settings-view', 'POS Settings', 'إعدادات نقاط البيع'],
+    ['organization', '.organization-view', 'Organization Center', 'مركز المؤسسة']
   ]
   for (const [view, root, english, arabic] of screens) {
     await open(page, PATH_BY_VIEW[view])

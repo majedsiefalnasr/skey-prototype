@@ -169,7 +169,8 @@ Decided and applied on 2026-12-08. A screen that shows records uses the shared d
 - The Customers and Invoices lists use `pageHead` too (2026-12-08): their title is the `page-title` size and their heading buttons are 4px apart in the default density, the same as every `pageHead` (`gap-1`, chosen by the user on 2026-12-08; the Atlassian page header docs do not state a value I could confirm). The density rules keep their own gaps: compact 2px (`space.025`), comfortable 6px (`space.075`). `concepts/app/pages/list-heads.js` mounts both once, with `i18n`, so a language change retranslates them in place.
 - The Geography, People and Notifications lists use it as well (2026-12-08). People's section crumb stays a link to Help Screens (`sectionLink`) and its purpose line stays under the title.
 - Notes, Activities, Events and Internal Mail use it too (2026-12-09), with no visible change. They have no Manage menu.
-- Not yet moved to `pageHead`: the record headings and Organization Center write their own markup (Profile and POS Settings moved on 2026-12-09). Organization sections use `manageMenu` under their section titles.
+- Profile, POS Settings and Organization Center use it (2026-12-09). A badge beside the title goes in `badgeHtml` (Organization Center's role). Organization sections use `manageMenu` under their section titles.
+- Not yet moved to `pageHead`: the record headings write their own markup.
 
 ## Deviations
 
