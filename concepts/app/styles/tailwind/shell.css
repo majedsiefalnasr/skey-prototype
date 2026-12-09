@@ -4435,15 +4435,7 @@
       grid-row: 1;
       gap: var(--ds-space-025);
     }
-    /* phone: icon only, a circle as tall as the pill (the name stays in aria-label) */
-    .gtop .right .ai-btn {
-      width: var(--ai-h);
-      min-width: var(--ai-h);
-      height: var(--ai-h);
-      justify-content: center;
-      gap: 0;
-      padding: 0;
-    }
+    /* phone: icon only (the name stays in aria-label); the circle rule is below */
     .gtop .right .ai-btn .lbl {
       display: none;
     }
@@ -4866,6 +4858,7 @@
 @property --sy { syntax: '<number>'; inherits: true; initial-value: 1; }
 @property --ai-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
+@layer components {
 .ai-btn {
   --ai-h: 32px;
   --ai-ease: cubic-bezier(0.23, 1, 0.32, 1);
@@ -4960,7 +4953,7 @@
 }
 
 /* the face: hollow rings for eyes, brows above them, no pupils */
-.ai-btn .face {
+:is(.ai-btn, .ai-mark) .face {
   width: 34px;
   height: 22px;
   flex: none;
@@ -4973,35 +4966,35 @@
   transform: rotate(calc(var(--lx, 0) * 5deg)) translateX(calc(var(--lx, 0) * 0.8px));
   transition: transform 200ms ease-out;
 }
-.ai-btn .face * {
+:is(.ai-btn, .ai-mark) .face * {
   transform-box: fill-box;
   transform-origin: center;
 }
-.ai-btn .gaze {
+:is(.ai-btn, .ai-mark) .gaze {
   transform: translate(calc((var(--lx, 0) + var(--ax, 0)) * 1.8px), calc((var(--ly, 0) + var(--ay, 0)) * 1.4px));
   transition: transform 200ms ease-out;
 }
-.ai-btn .ball {
+:is(.ai-btn, .ai-mark) .ball {
   transform: scale(var(--es)) scaleY(var(--sy));
   transition: opacity 140ms ease-out;
 }
-.ai-btn .arc {
+:is(.ai-btn, .ai-mark) .arc {
   opacity: 0;
   transform: scale(0.8);
   transition:
     opacity 140ms ease-out,
     transform 200ms var(--ai-ease);
 }
-.ai-btn .brow.l .bp {
+:is(.ai-btn, .ai-mark) .brow.l .bp {
   transform: translate(calc(var(--lx, 0) * var(--ai-par) * 1px), calc(var(--bly) * 1px)) rotate(calc(var(--blr) * 1deg));
 }
-.ai-btn .brow.r .bp {
+:is(.ai-btn, .ai-mark) .brow.r .bp {
   transform: translate(calc(var(--lx, 0) * var(--ai-par) * 1px), calc(var(--bry) * 1px)) rotate(calc(var(--brr) * 1deg));
 }
-.ai-btn .bp {
+:is(.ai-btn, .ai-mark) .bp {
   stroke-width: 3.4;
 }
-.ai-btn .rays {
+:is(.ai-btn, .ai-mark) .rays {
   stroke: var(--ai-glow-2);
   stroke-width: 2.8;
   opacity: 0;
@@ -5010,59 +5003,59 @@
     opacity 140ms ease-out,
     transform 200ms var(--ai-ease);
 }
-.ai-btn[data-blink] .ball {
+:is(.ai-btn, .ai-mark)[data-blink] .ball {
   --sy: 0.08;
   transition-duration: 70ms;
 }
 
 /* moods: each one is a pose of the brows and eyes */
-.ai-btn[data-near][data-mood='idle'] {
+:is(.ai-btn, .ai-mark)[data-near][data-mood='idle'] {
   --bly: -1.4;
   --bry: -1.4;
 }
-.ai-btn[data-mood='joyful'] {
+:is(.ai-btn, .ai-mark)[data-mood='joyful'] {
   --bly: -3;
   --bry: -3;
 }
-.ai-btn[data-mood='joyful'] .ball,
-.ai-btn[data-mood='idea'] .ball {
+:is(.ai-btn, .ai-mark)[data-mood='joyful'] .ball,
+:is(.ai-btn, .ai-mark)[data-mood='idea'] .ball {
   opacity: 0;
 }
-.ai-btn[data-mood='joyful'] .arc,
-.ai-btn[data-mood='idea'] .arc {
+:is(.ai-btn, .ai-mark)[data-mood='joyful'] .arc,
+:is(.ai-btn, .ai-mark)[data-mood='idea'] .arc {
   opacity: 1;
   transform: none;
 }
-.ai-btn[data-mood='surprise'] {
+:is(.ai-btn, .ai-mark)[data-mood='surprise'] {
   --bly: -4.4;
   --bry: -4.4;
   --es: 1.25;
 }
-.ai-btn[data-mood='idea'] {
+:is(.ai-btn, .ai-mark)[data-mood='idea'] {
   --bly: -3.6;
   --bry: -3.6;
   --blr: -10;
   --brr: 10;
 }
-.ai-btn[data-mood='idea'] .rays {
+:is(.ai-btn, .ai-mark)[data-mood='idea'] .rays {
   opacity: 1;
   transform: none;
 }
-.ai-btn[data-mood='listening'] {
+:is(.ai-btn, .ai-mark)[data-mood='listening'] {
   --bly: -2.4;
   --bry: -2.4;
   --blr: -16;
   --brr: 16;
   --es: 1.12;
 }
-.ai-btn[data-mood='thinking'] {
+:is(.ai-btn, .ai-mark)[data-mood='thinking'] {
   --bly: -4.4;
   --blr: -14;
   --bry: 1.8;
   --brr: 18;
   animation: ai-think 1.9s ease-in-out infinite alternate;
 }
-.ai-btn[data-mood='thinking'] .gaze {
+:is(.ai-btn, .ai-mark)[data-mood='thinking'] .gaze {
   animation: ai-scan 1.9s ease-in-out infinite alternate;
 }
 @keyframes ai-think {
@@ -5088,38 +5081,66 @@
   }
 }
 /* small things it does by itself while idle */
-.ai-btn[data-act='wink'] {
+:is(.ai-btn, .ai-mark)[data-act='wink'] {
   --bry: 2.2;
   --brr: 8;
   --bly: -2.4;
 }
-.ai-btn[data-act='wink'] .eye.r .ball {
+:is(.ai-btn, .ai-mark)[data-act='wink'] .eye.r .ball {
   --sy: 0.08;
 }
-.ai-btn[data-act='raise'] {
+:is(.ai-btn, .ai-mark)[data-act='raise'] {
   --bly: -4;
   --blr: -10;
   --bry: 0.6;
   --brr: 4;
 }
-.ai-btn[data-act='lookaround'] .ball {
+:is(.ai-btn, .ai-mark)[data-act='lookaround'] .ball {
   --es: 1.08;
 }
-.ai-btn[data-act='squint'] {
+:is(.ai-btn, .ai-mark)[data-act='squint'] {
   --bly: 1.6;
   --bry: 1.6;
   --blr: 9;
   --brr: -9;
 }
-.ai-btn[data-act='squint'] .ball {
+:is(.ai-btn, .ai-mark)[data-act='squint'] .ball {
   --sy: 0.55;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ai-btn,
-  .ai-btn *,
+  :is(.ai-btn, .ai-mark),
+  :is(.ai-btn, .ai-mark) *,
   .ai-btn::before,
   .ai-btn::after {
     animation: none !important;
   }
+}
+
+/* the drawer mark: the same face, larger, in its own column beside the title */
+.ai-mark {
+  --ai-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ai-par: 0.8;
+  display: inline-flex;
+  flex: none;
+  transition:
+    --bly 200ms var(--ai-ease),
+    --bry 200ms var(--ai-ease),
+    --blr 200ms var(--ai-ease),
+    --brr 200ms var(--ai-ease),
+    --es 200ms var(--ai-ease);
+}
+.ai-mark .face {
+  width: 52px;
+  height: 33px;
+}
+
+/* below 64rem: never narrower than it is tall, content centred, no gap */
+@media not all and (min-width: 64rem) {
+  .gtop .right .ai-btn {
+    min-width: var(--ai-h);
+    justify-content: center;
+    gap: 0;
+  }
+}
 }

@@ -22,11 +22,16 @@ test('the button is named Need Help and opens the assistant', async ({page}) => 
   await expect(drawer.getByRole('heading', {name: 'Need Help'})).toBeVisible()
 })
 
-test('the button is a circle of the same height on a phone and a pill on desktop', async ({page}, info) => {
+test('the button is icon only and touch sized on a phone, a pill on desktop', async ({page}, info) => {
   const box = await page.locator('.gtop .ai-btn').boundingBox()
-  expect(box.height).toBe(32)
-  if (info.project.name === 'mobile-touch') expect(box.width).toBe(32)
-  else expect(box.width).toBeGreaterThan(100)
+  if (info.project.name === 'mobile-touch') {
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    expect(box.width).toBeLessThan(60)
+    await expect(page.locator('.gtop .ai-btn .lbl')).toBeHidden()
+  } else {
+    expect(box.height).toBe(32)
+    expect(box.width).toBeGreaterThan(100)
+  }
 })
 
 test('the face follows the pointer only near the button', async ({page}, info) => {
@@ -65,4 +70,18 @@ test('the face thinks while the assistant answers, then settles', async ({page})
   await page.keyboard.press('Enter')
   await expect(btn).toHaveAttribute('data-mood', 'thinking')
   await expect(btn).not.toHaveAttribute('data-mood', 'thinking', {timeout: 5000})
+})
+
+test('the drawer shows a larger animated face beside the title', async ({page}) => {
+  await page.locator('.gtop .ai-btn').click()
+  const mark = page.locator('#aiscrim .ai-mark')
+  await expect(mark).toHaveAttribute('data-mood', 'listening')
+  const face = await mark.locator('.face').boundingBox()
+  const title = await page.locator('#aiscrim h3').boundingBox()
+  expect(face.width).toBeGreaterThan(40)
+  expect(face.x + face.width).toBeLessThanOrEqual(title.x)
+  await page.locator('#ai-input').fill('hello')
+  await page.keyboard.press('Enter')
+  await expect(mark).toHaveAttribute('data-mood', 'thinking')
+  await expect(mark).toHaveAttribute('data-mood', 'listening', {timeout: 5000})
 })

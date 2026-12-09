@@ -6,7 +6,10 @@ const pageAbort = new AbortController()
 const timers = new Set()
 const faces = []
 let working = 0
-const setWorking = delta => { working = Math.max(0, working + delta); faces.forEach(f => f.setBusy(working > 0)) }
+const setWorking = delta => {
+  working = Math.max(0, working + delta)
+  faces.forEach(f => f.setBusy(working > 0))
+}
 const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.delete(timer); callback()}, delay); timers.add(timer); return timer }
         const aiscrim = document.getElementById('aiscrim')
         const aiThread = document.getElementById('ai-thread')
@@ -104,6 +107,8 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
           b.addEventListener('click', openAI, {signal: pageAbort.signal})
           faces.push(createAiFace(b))
         })
+        const mark = aiscrim.querySelector('.ai-mark')
+        if (mark) faces.push(createAiFace(mark, {rest: 'listening'}))
         /* "/" reuses the same suggestions as the chips above the thread — one list, two entry points */
         const aiSlashList = document.getElementById('ai-slash-list')
         document.querySelectorAll('.ai-chip').forEach(c => {

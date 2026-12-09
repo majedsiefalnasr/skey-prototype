@@ -269,9 +269,10 @@ test('Tailwind input has explicit sources and the generated output includes expe
 // addendum. #56 then moved the on-scale px spacing in the authored CSS to
 // `var(--ds-space-*)`, which is longer than the literal: 315967 to 324348
 // bytes -- see the report's 2026-11-27 addendum. The Need Help button's face,
-// moods and shadow added 5581 bytes to HEAD's 355612-byte output: 361193 --
-// see the report's 2026-12-09 addendum.
-const FINAL_TAILWIND_BASELINE_BYTES = 361193;
+// moods and shadow added 5581 bytes to HEAD's 355612-byte output: 361193.
+// The drawer mark (larger, own column) and the px-2 padding: 361783 -- see the report's
+// 2026-12-09 addenda.
+const FINAL_TAILWIND_BASELINE_BYTES = 361783;
 const FINAL_TAILWIND_CEILING_BYTES = Math.ceil(FINAL_TAILWIND_BASELINE_BYTES * 1.1);
 
 test('Task 7 final Tailwind budget: compiled output stays within baseline + 10%', async () => {

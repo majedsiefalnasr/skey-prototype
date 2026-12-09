@@ -12,8 +12,9 @@ const NEAR = 100
 const rnd = (a, b) => a + Math.random() * (b - a)
 const clamp = v => Math.max(-1, Math.min(1, v))
 
-/** @returns {{setBusy(on: boolean): void, dispose(): void}} */
-export function createAiFace(button) {
+/** `rest` is the mood when nothing is happening: 'idle' on the button, 'listening' on the drawer mark.
+ * @returns {{setBusy(on: boolean): void, dispose(): void}} */
+export function createAiFace(button, {rest = 'idle'} = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const abort = new AbortController()
   const {signal} = abort
@@ -32,7 +33,7 @@ export function createAiFace(button) {
   const update = () => {
     button.dataset.mood = state.busy
       ? 'thinking'
-      : state.sequence || (state.press ? 'surprise' : state.hover ? 'joyful' : state.focus ? 'listening' : 'idle')
+      : state.sequence || (state.press ? 'surprise' : state.hover ? 'joyful' : state.focus ? 'listening' : rest)
   }
   const on = (target, type, fn) => target.addEventListener(type, fn, {signal})
 
@@ -159,7 +160,7 @@ export function createAiFace(button) {
   const moves = [() => act('wink', 750), () => act('raise', 1000), lookAround, glance, () => act('squint', 900), doubleBlink]
   let last = -1
   const idle = () => {
-    if (!reduced.matches && button.offsetParent && button.dataset.mood === 'idle' && !button.hasAttribute('data-near')) {
+    if (!reduced.matches && button.offsetParent && button.dataset.mood === rest && !button.hasAttribute('data-near')) {
       let i
       do i = Math.floor(rnd(0, moves.length))
       while (i === last)
