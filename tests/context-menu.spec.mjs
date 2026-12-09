@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {POS_PATH, preparePos, pointCard} from './support/pos.mjs'
+import {boot, openSurface} from './support/browser.mjs'
 
 // Right-click (or Shift+F10) on things outside the data lists: a shortcut to
 // controls that are already on screen.
@@ -100,4 +101,49 @@ test('an order offers to open it from the Orders list', async ({page}) => {
   await open.click()
   await expect(menu(page)).toHaveCount(0)
   await expect(page.locator('[data-pos-strip]')).toBeVisible()
+})
+
+test('an activity card offers the commands of its menu and Edit opens it', async ({page}) => {
+  await page.goto('/help-screens/activities')
+  const card = page.locator('[data-card-id]').first()
+  await card.locator('[data-card-open]').click({button: 'right'})
+  await expect(items(page).filter({hasText: /^Edit$/})).toHaveCount(1)
+  await expect(items(page).filter({hasText: 'Delete'})).toHaveCount(1)
+  await items(page).filter({hasText: /^Edit$/}).click()
+  await expect(page.locator('#activity-notes')).toBeVisible()
+})
+
+test('a notification offers its row buttons and Pin pins it', async ({page}) => {
+  await page.goto('/help-screens/notifications')
+  const rows = page.locator('#notifications-list-canvas [data-list-row-key]')
+  const row = rows.first()
+  const key = await row.getAttribute('data-list-row-key')
+  await row.click({button: 'right', position: {x: 200, y: 10}})
+  await expect(items(page).filter({hasText: /Pin notification/})).toHaveCount(1)
+  await items(page).filter({hasText: /Pin notification/}).click()
+  await expect(page.locator(`#notifications-list-canvas [data-notification-id="${key}"][data-notification-action="pin"]`).first()).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a node of the geography flow offers its toolbar commands and Focus applies', async ({page}) => {
+  await boot(page, process.env.PARITY_URL ?? 'http://127.0.0.1:4173')
+  await openSurface(page, 'geo-record')
+  if (!(await page.locator('[data-geo-view="flow"]').isVisible())) {
+    await page.locator('[data-geo-tree-collapse]').click()
+    await expect(page.locator('#geo-hierarchy-scrim')).toHaveClass(/open/)
+  }
+  await page.locator('[data-geo-view="flow"]').click()
+  // The flow centres itself with a scroll animation, and a scroll closes the menu.
+  const viewport = page.locator('.geo-flow-viewport').first()
+  let before = -1
+  await expect.poll(async () => {
+    const now = await viewport.evaluate(element => element.scrollLeft + element.scrollTop)
+    const settled = now === before
+    before = now
+    return settled
+  }).toBe(true)
+  const node = page.locator('#geo-flow-canvas .geo-flow-node-group').first()
+  await node.locator('.geo-flow-node').click({button: 'right'})
+  await expect(items(page)).toHaveText(['Modify', 'Focus this tree', 'New child location', 'Delete this tree'])
+  await items(page).filter({hasText: 'Focus this tree'}).click()
+  await expect(page.locator('[data-geo-flow-unfocus]').first()).toBeVisible()
 })

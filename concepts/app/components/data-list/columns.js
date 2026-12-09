@@ -468,6 +468,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true,
+    contextMenu: true,
     selectable: true,
     selectionActions: [
       {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell'},

@@ -103,7 +103,11 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      // The right-click menu's commands (`contextMenu` in components/data-list/columns.js).
+      run: (command, [key]) => {
+        document.dispatchEvent(new CustomEvent('notifications:row-action', {detail: {command, key}}))
+        return true
+      },
     }),
     // A POS point opens its order screen (pages/pos), not a record.
     pos: () => ({

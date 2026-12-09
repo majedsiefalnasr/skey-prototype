@@ -6,6 +6,7 @@ import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
 import {createGeographyHierarchy, enableFlowPan} from './hierarchy.js'
 import {createGeographyPickers} from './pickers.js'
 import {recordHead} from '../../components/record-head.js'
+import {bindContextMenu} from '../../components/context-menu/context-menu.js'
 
 export function createGeography({
   root,
@@ -382,6 +383,31 @@ export function createGeography({
   const geoFlowNodeScrim = document.getElementById('geo-flow-node-scrim')
   let geoFlowNodeOpen = false
   let geoFlowNodeDetailHome = null
+  // Right-click (or Shift+F10) on a node of the flow: the four buttons of its
+  // hover toolbar, which the node carries all the time.
+  const GEO_NODE_MENU = [
+    ['modify', 'Modify', 'i-edit'],
+    ['focus', 'Focus this tree', 'i-target'],
+    ['new', 'New child location', 'i-plus'],
+    ['delete', 'Delete this tree', 'i-trash'],
+  ]
+  const geoNodeButton = (group, action) => group.querySelector(`[data-geo-flow-node-action="${action}"]`)
+  // The flow moves into the hierarchy dialog on a narrow screen, outside `root`,
+  // so the menu listens on the document and keeps to the flow's nodes.
+  bindContextMenu({
+    root: document,
+    target: '#geo-flow-pane .geo-flow-node-group',
+    signal: pageAbort.signal,
+    items: group =>
+      GEO_NODE_MENU.filter(([action]) => geoNodeButton(group, action)).map(([action, label, iconName]) => ({
+        id: action,
+        label: t(action === 'focus' && geoNodeButton(group, action).getAttribute('aria-pressed') === 'true' ? 'Showing only this tree' : label),
+        icon: iconName,
+        danger: action === 'delete',
+      })),
+    onPick: (action, group) => geoNodeButton(group, action)?.click(),
+  })
+
   let geoFlowNodeTitleHome = null
   let geoFlowNodeActionsHome = null
 
