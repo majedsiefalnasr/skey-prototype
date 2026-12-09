@@ -5,6 +5,7 @@ import {nextTab} from '../../core/tabs.js'
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
 import {createGeographyHierarchy, enableFlowPan} from './hierarchy.js'
 import {createGeographyPickers} from './pickers.js'
+import {recordHead} from '../../components/record-head.js'
 
 export function createGeography({
   root,
@@ -44,7 +45,7 @@ export function createGeography({
   function renderGeoRecordChrome(row) {
     const editing = geoState.mode !== 'view'
     const creating = geoState.mode === 'create'
-    const title = creating ? t('New Location') : encodeHtml(row.name)
+    const title = creating ? t('New Location') : row.name
     /* Same reasoned activate/deactivate dialog as the list row menu
        (status-dialogs.js's openGeoStatusDialog) — a new, unsaved location
        has no status of its own yet, so the action is left out entirely. */
@@ -64,13 +65,14 @@ export function createGeography({
       <div class="menu"><button type="button" aria-haspopup="menu" aria-expanded="false">${t('Procedure')} ${dataListIcon('i-caret', 12)}</button><div class="mlist" role="menu"><button role="menuitem" type="button" data-geo-record-action="save"${editing ? '' : ' disabled'}>${dataListIcon('i-save', 14)} ${t('Save')}</button><button role="menuitem" type="button" data-geo-record-action="print">${dataListIcon('i-print', 14)} ${t('Print')}</button><button role="menuitem" type="button" data-geo-record-action="undo"${editing ? '' : ' disabled'}>${dataListIcon('i-undo', 14)} ${t('Undo')}</button></div></div>
       <div class="menu"><button type="button" aria-haspopup="menu" aria-expanded="false">${t('More')} ${dataListIcon('i-caret', 12)}</button><div class="mlist" role="menu"><button role="menuitem" type="button" data-geo-record-action="parameters">${dataListIcon('i-sliders', 14)} ${t('Screen Parameters')}</button><button role="menuitem" type="button" data-geo-record-action="help">${dataListIcon('i-help', 14)} ${t('Help')}</button></div></div>
     </div>
-    <div class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="${t('Breadcrumb')}"><a href="/" data-home-link>${t('Home')}</a><span class="sep">›</span><button class="geo-back-list" type="button">${t('Geographical Structure')}</button><span class="sep">›</span><span aria-current="page">${geoState.mode === 'create' ? t('New') : t('All')}</span></nav>
-        <div class="tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-5 [.d1_&]:mt-2! [.d1_&]:flex-wrap [.d1_&_h1]:[font-size:23px] [.d1_&_h1]:font-semibold"><h1>${title}</h1>${row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`}</div>
-      </div>
-      <div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5!"><span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}</span></div>
-    </div>`
+    ${recordHead({
+      t,
+      backHtml: `<button class="geo-back-list" type="button">${t('Geographical Structure')}</button>`,
+      current: creating ? 'New' : 'All',
+      title,
+      titleHtml: row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`,
+      actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}</span>`
+    })}`
     const pageActionBar = document.querySelector('.page-action-bar')
     const actionBar = queryId('geo-record-chrome').querySelector('.arow')
     pageActionBar?.querySelector('[data-page-action-bar="geo-record"]')?.remove()

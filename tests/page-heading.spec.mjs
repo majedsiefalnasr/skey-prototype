@@ -154,6 +154,34 @@ test('Help Screens headings work by keyboard and add no Manage menu', async ({pa
   }
 })
 
+test('the customer and location records use the shared record heading', async ({page}) => {
+  const records = [
+    [PATH_BY_VIEW['customers-list'], '.customer-list-view', '.customer-record-view', '.customer-back', 'Customers', 'العملاء'],
+    [PATH_BY_VIEW['geo-list'], '.geo-list-view', '.geo-record-view', '.geo-back-list', 'Geographical Structure', 'الهيكل الجغرافي']
+  ]
+  for (const [path, list, record, back, english, arabic] of records) {
+    await open(page, path)
+    await page.locator(`${list} [data-list-open-record]:visible`).first().click()
+    const head = page.locator(`${record} .phead`)
+    const current = head.locator('nav [aria-current="page"]')
+    await expect(head.locator('h1')).toHaveClass(/text-page-title/)
+    await expect(head.locator('nav .sep:not([aria-hidden="true"])')).toHaveCount(0)
+    await expect(head.locator('.recacts')).toBeVisible()
+    await expect(current).toHaveText('All')
+    for (const [rtl, crumb, name] of [[true, 'الكل', arabic], [false, 'All', english]]) {
+      await page.evaluate(on => {
+        const box = document.getElementById('rtl')
+        box.checked = on
+        box.dispatchEvent(new Event('change', {bubbles: true}))
+      }, rtl)
+      await expect(current).toHaveText(crumb)
+      await expect(head.locator(back)).toHaveText(name)
+    }
+    await head.locator(back).press('Enter')
+    await expect(page.locator(list)).toBeVisible()
+  }
+})
+
 test('the invoice record uses the shared record heading and keeps its controls', async ({page}) => {
   await open(page, PATH_BY_VIEW.list)
   await page.locator('.list-view [data-list-open-record]:visible').first().click()
