@@ -66,6 +66,7 @@ import {createCustomize} from './shell/customize.js'
 import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
+import {mountTooltips} from './shell/tooltips.js'
 import {createInvoiceShortcuts} from './pages/invoices/shortcuts.js'
 import {createListRuntime} from './components/data-list/runtime.js'
 import {createPageListActions} from './pages/list-actions.js'
@@ -1558,3 +1559,6 @@ if (tourQuery) {
     }, 500)
   }, 60))
 }
+
+// Every icon only button names itself with a tooltip.
+mountTooltips(document.body)

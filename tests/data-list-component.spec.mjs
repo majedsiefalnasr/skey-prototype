@@ -26,6 +26,8 @@ for (const view of ['list', 'responsive', 'adaptive', 'cards']) {
     await summary.click();
     await option.click();
     await settle(page);
+    // A resting pointer over an icon button would show its tooltip in the capture.
+    if (!test.info().project.name.startsWith('mobile')) await page.mouse.move(0, 0);
     await expect(page.locator('[data-data-list="invoice"]')).toBeVisible();
     await expect(page.locator('[data-data-list="invoice"]')).toHaveScreenshot(`${view}.png`, {
       animations: 'disabled',

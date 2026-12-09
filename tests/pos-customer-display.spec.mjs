@@ -21,7 +21,7 @@ test('the customer display shows the Preparing and Ready columns and only the Fu
 test('Full screen covers the shell for the customers and Escape leaves it', async ({page}) => {
   await openCustomerDisplay(page)
   const toggle = page.locator('.customer-display-view [data-action="fullscreen"]')
-  await expect(toggle).toHaveAttribute('title', 'Full screen')
+  await expect(toggle).toHaveAttribute('data-tip', 'Full screen')
   await toggle.click()
   await expect(page.locator('.customer-display-view')).toHaveClass(/fixed/)
   await expect(page.locator('.gtop')).toHaveJSProperty('inert', true)

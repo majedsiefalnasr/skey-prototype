@@ -5033,3 +5033,36 @@
     scale: 1.04;
   }
 }
+
+/* The tooltip of icon only controls (concepts/app/shell/tooltips.js): one
+   element, placed by script under the control that owns it. It looks like the
+   `.tip` of the top bar buttons. */
+.app-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - var(--ds-space-100)));
+  padding: var(--ds-space-025) var(--ds-space-100);
+  border-radius: var(--ds-radius-small);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-ink);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 1000;
+}
+.app-tooltip[data-open] {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  .app-tooltip {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

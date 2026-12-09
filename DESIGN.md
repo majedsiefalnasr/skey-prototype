@@ -181,6 +181,10 @@ Decided and applied on 2026-12-08. A screen that shows records uses the shared d
 - Profile, POS Settings and Organization Center use it (2026-12-09). A badge beside the title goes in `badgeHtml` (Organization Center's role). Organization sections use `manageMenu` under their section titles.
 - A record's heading is `recordHead` (`concepts/app/components/record-head.js`): the crumb back to its list, the title with the record's marks, then its actions. The invoice, customer and location records use it (2026-12-09). The customer record's deactivation note goes under the title (`noteHtml`).
 
+### Tooltips
+
+Decided and applied on 2026-12-09. A button, link, summary or menu item with no visible text shows one styled tooltip with its name, app wide (`concepts/app/shell/tooltips.js`, `.app-tooltip` in `concepts/app/styles/tailwind/shell.css`). The name comes from `aria-label`, screen-reader text or `title`; a `title` is moved to `aria-label` so the control keeps its name and the browser's plain tooltip never shows twice. It opens after 250ms for a mouse and at once on keyboard focus, sits under the control (above it when there is no room) and stays inside the viewport, and closes on Escape, press, scroll and leaving. Touch has none. A control with its own `.tip` (the top bar buttons) keeps it. An icon-only control must have an accessible name; the account button in the top bar got "Account" for that. Mouse-driven screenshots must move the pointer away first.
+
 ## Deviations
 
 | Area | ADS | Prototype | Status |
