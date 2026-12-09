@@ -2430,9 +2430,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function categoriesMarkup() {
     const stop = rovingStop('categories', categories().map(category => category.id), state.category)
+    // With a pointer, once the menu panel is 30rem wide, the categories are a column beside the items
+    // (see orderMarkup): the label takes the room and the count sits at the end.
     return categories().map(
-      category => `<button type="button" class="${PICK_CLASS} min-h-11 flex-none px-3" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" tabindex="${stop === category.id ? 0 : -1}" aria-pressed="${state.category === category.id}">
-        ${category.icon ? icon(category.icon, 16) : ''}<span>${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${categoryCount(category.id)}</span>
+      category => `<button type="button" class="${PICK_CLASS} min-h-11 flex-none px-3${touchActive() ? '' : ' @[30rem]:min-h-9 @[30rem]:w-full'}" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" tabindex="${stop === category.id ? 0 : -1}" aria-pressed="${state.category === category.id}">
+        ${category.icon ? icon(category.icon, 16) : ''}<span class="${touchActive() ? '' : '@[30rem]:min-w-0 @[30rem]:flex-1 @[30rem]:truncate'}">${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${categoryCount(category.id)}</span>
       </button>`
     ).join('')
   }
@@ -2499,11 +2501,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const showCategory = ['all', 'favorite'].includes(state.category)
     const photo = itemImagesOn()
     return `<li class="border-b border-[var(--line-2)] last:border-b-0"><button type="button" id="pos-item-${item.id}" class="group flex ${photo ? 'min-h-10' : 'min-h-8'} w-full items-center gap-3 rounded-md px-2 text-start hover:bg-[var(--line-2)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${TOUCH}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
-      <span class="flex min-w-0 flex-1 items-center gap-2">${photo ? itemPhoto(item, 'size-8 rounded-sm text-small') : ''}<span class="truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${swatches(item)}</span>
-      ${itemTag(item)}
-      ${showCategory ? `<span class="hidden w-28 truncate text-small text-muted sm:block">${esc(t(category.label))}</span>` : ''}
-      <span class="w-32 text-end text-body tabular-nums">${esc(itemPrice(item))}</span>
-      <span class="w-10 text-end">${count ? `<span class="badge fix">×${count}</span>` : ''}</span>
+      <span class="flex min-w-0 flex-1 items-center gap-2">${photo ? itemPhoto(item, 'size-8 rounded-sm text-small') : ''}<span class="grid min-w-0 justify-items-start gap-0.5"><span class="max-w-full truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${itemTag(item)}</span>${swatches(item)}</span>
+      ${showCategory ? `<span class="hidden w-28 flex-none truncate text-small text-muted @[34rem]:block">${esc(t(category.label))}</span>` : ''}
+      <span class="min-w-24 flex-none whitespace-nowrap text-end @[34rem]:w-40 text-body tabular-nums">${esc(itemPrice(item))}</span>
+      <span class="w-9 flex-none text-end">${count ? `<span class="badge fix">×${count}</span>` : ''}</span>
     </button></li>`
   }
 
@@ -2514,7 +2515,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const stop = rovingStop('items', items.filter(item => !unavailable(item)).map(item => item.id))
     return touchActive()
       ? `<ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemTile(item, stop)).join('')}</ul>`
-      : `<ul class="m-0 grid list-none p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemRow(item, stop)).join('')}</ul>`
+      : `<ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemRow(item, stop)).join('')}</ul>`
   }
 
   // The chosen colour, size and add-ons, each as its own label.
@@ -2735,12 +2736,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       ? emptyState({iconName: retail() ? 'i-archive' : 'i-bowl', title: 'No items yet', body: emptyBody})
       : `<ul class="m-0 list-none p-0" aria-label="${esc(t('Order items'))}">${(current.returned || []).map(returnedLineMarkup).join('')}${current.lines.map(lineMarkup).join('')}</ul>`
     return `<div class="grid flex-1 items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] md:items-stretch xl:grid-cols-[minmax(0,1fr)_400px] fit:min-h-0 fit:grid-rows-[minmax(0,1fr)]">
-      <section class="${PANEL} flex min-w-0 flex-col gap-3 p-3 fit:min-h-0" aria-labelledby="pos-menu-title">
+      <section class="${PANEL} @container flex min-w-0 flex-col gap-3 p-3 fit:min-h-0" aria-labelledby="pos-menu-title">
         <h2 class="sr-only" id="pos-menu-title">${esc(t(retail() ? 'Products' : 'Menu'))}</h2>
         <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query, shortcut: touchActive() ? '' : 'F2', trailing: searchKeys})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p></div>
-        <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1">
-          <nav class="scroll-fade-x -m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-fade data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
-          <div class="min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
+        <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1${touchActive() ? '' : ' @[30rem]:grid @[30rem]:grid-cols-[10rem_minmax(0,1fr)] @[30rem]:items-start fit:@[30rem]:grid-rows-[minmax(0,1fr)] fit:@[30rem]:items-stretch'}">
+          <nav class="scroll-fade-x -m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1${touchActive() ? '' : ' @[30rem]:flex-col @[30rem]:gap-1 @[30rem]:overflow-x-visible @[30rem]:overflow-y-auto fit:@[30rem]:min-h-0'}" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-fade data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
+          <div class="@container min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
         </div>
       </section>
       <aside class="${PANEL} flex min-w-0 flex-col fit:min-h-0" id="pos-order-panel" aria-labelledby="pos-order-title">

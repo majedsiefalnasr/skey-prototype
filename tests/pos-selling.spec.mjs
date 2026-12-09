@@ -172,3 +172,28 @@ test('menu items with a photo show it, as decoration, and the hover zoom does no
   await page.reload()
   await expect(page.locator('.pos-view [data-action="item"] img')).toHaveCount(0)
 })
+
+test('with a pointer the categories are a column beside the items and the arrow keys move through them; touch keeps the row', async ({page}, info) => {
+  await openOrder(page)
+  const nav = page.getByRole('navigation', {name: 'Categories'})
+  const buttons = nav.locator('button')
+  if (info.project.use.hasTouch) {
+    await expect(nav).toHaveCSS('flex-direction', 'row')
+    return
+  }
+  await expect(nav).toHaveCSS('flex-direction', 'column')
+  const first = await buttons.nth(0).boundingBox()
+  const second = await buttons.nth(1).boundingBox()
+  expect(second.y).toBeGreaterThan(first.y)
+  expect(second.x).toBeCloseTo(first.x, 0)
+  const items = await page.locator('[data-pos-items]').boundingBox()
+  expect(items.x).toBeGreaterThan(first.x + first.width)
+  await buttons.nth(0).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(buttons.nth(1)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  // A row never runs past the list: the name and the price stay inside it.
+  const overflow = await page.locator('[data-pos-items]').evaluate(node => node.scrollWidth - node.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})

@@ -370,6 +370,22 @@ Decided and applied on 2026-12-08. `tests/page-heading.spec.mjs` covers it.
 
 Decided and applied on 2026-12-09. A line of the order shows the quantity with its − and + buttons, the item's name, its price, and under the name the chosen colour, size and add-ons as small gray labels, the discount as a green label, then the note and the kitchen status. Edit (pencil) and Remove (trash) are icon buttons under the price, 32px with a pointer and 44px on touch, each named by its tooltip. A line already sent to the kitchen has no Edit button. This replaces the "Edit item" text link.
 
+### POS menu categories and items
+
+Decided and applied on 2026-12-09. With a pointer, once the menu panel is 30rem wide, the categories are a column of 10rem beside the items, all visible, and the arrow keys move through them. With touch, or in a narrower panel, they stay a row that scrolls sideways. The item list never scrolls sideways: its column can shrink, so the name and the price always show. The name truncates, an item's tag (Options, Sold out, Low stock) sits under it, and the category column of the All and Favorite lists shows only when the list is 34rem wide.
+
+### POS menu categories and item rows
+
+Decided and applied on 2026-12-09. With a pointer (not touch), once the menu panel is 30rem wide, the categories are a column of 10rem beside the item list, all visible, and the arrow keys move through them. With touch, or in a narrower panel, they stay a row that scrolls sideways. An item row keeps its price and quantity badge at a fixed width at the end, so they never leave the row; the name truncates, and the Options or Sold out label sits under it. The category name column shows only where the list is 34rem wide.
+
+### POS menu categories and items
+
+Decided and applied on 2026-12-09. With a mouse and keyboard, once the menu panel is 30rem wide, the categories are a column on the start side of the items (10rem, every category visible, count at the end) and the arrow keys move through them. With touch, or in a narrower panel, they stay a row that scrolls sideways. An item row never scrolls sideways: the name takes the room and truncates, its tag (Options, Sold out, low stock) sits under the name, the price keeps its width and does not wrap, and the category column of the row shows from 34rem.
+
+### POS menu: categories and items
+
+Decided and applied on 2026-12-09. With a pointer, once the menu panel is 30rem wide, the categories are a column beside the items (10rem wide, label first, count at the end), moved with the arrow keys, Home and End. Below that width, and on touch, they stay a row that scrolls sideways. In the item list the name and its tag (Sold out, Options, Low stock) stack in the first column, and the price never shrinks or wraps (at least 6rem, 10rem from a 34rem panel), so the name truncates before the price does.
+
 ### Need Help button
 
 Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.
