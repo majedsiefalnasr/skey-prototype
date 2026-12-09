@@ -2,13 +2,15 @@ import {encodeHtml} from '../../core/locale.js'
 import {dataListPercent as sharedDataListPercent, renderDataListStatistics as renderSharedDataListStatistics, renderDataListGroupTrigger as renderSharedDataListGroupTrigger, renderDataListGroupingBar as renderSharedDataListGroupingBar} from './statistics.js'
 
 /** Owns list statistics state and its DOM bindings. */
-export function createListStatistics({locale, t, getDataListState, dataListIcon, invoiceListStatistics, customerListStatistics, geoListStatistics, resolvedDataListStatisticsConcept} = {}) {
+export function createListStatistics({locale, t, getDataListState, dataListIcon, invoiceListStatistics, customerListStatistics, geoListStatistics, posOrderStatistics, posListStatistics, resolvedDataListStatisticsConcept} = {}) {
   const dataListPercent = sharedDataListPercent
 
   const DATA_LIST_STATISTICS_FACTORIES = {
     invoice: invoiceListStatistics,
     customer: customerListStatistics,
     geo: geoListStatistics,
+    posOrders: posOrderStatistics,
+    ...posListStatistics,
     // Screen Parameters has no numeric/plottable columns to summarize —
     // its statistics panel stays hidden by default (model.js's
     // createInitialState), but this no-op factory still exists so a user

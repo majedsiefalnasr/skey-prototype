@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
+import {openTableOrder} from './support/pos.mjs'
 
 const lockScreen = page => page.locator('[data-lock]')
 const pinDialog = page => page.locator('[data-lock-pin-host] [role="dialog"]')
@@ -24,7 +25,7 @@ async function boot(page, path = '/pos-system-management/point-of-sale') {
 
 async function openOrder(page) {
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
-  await page.getByRole('button', {name: /A3/}).first().click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
@@ -32,6 +33,8 @@ const lockNow = page => press(page.locator('.lock-menu').first())
 
 async function setPin(page, pin) {
   await page.locator('#lock-new-pin').fill(pin)
+  // Six digits move on by themselves; a shorter PIN waits for Continue.
+  if (pin.length < 6) await page.locator('[data-lock-next]').click()
   await page.locator('#lock-new-pin2').fill(pin)
   await page.locator('[data-lock-save]').click()
 }
@@ -58,8 +61,9 @@ test('locking asks for a PIN once, covers the app and keeps the order', async ({
   await openOrder(page)
   await lockNow(page)
   await expect(pinDialog(page)).toBeVisible()
-  await setPin(page, '12')
-  await expect(page.locator('#lock-new-error')).not.toBeEmpty()
+  // Too short to continue: the button waits for four digits.
+  await page.locator('#lock-new-pin').fill('12')
+  await expect(page.locator('[data-lock-next]')).toBeDisabled()
   await setPin(page, '4821')
   await expect(lockScreen(page)).toBeVisible()
   await expect(page.locator('#lock-pin')).toBeFocused()
@@ -81,10 +85,14 @@ test('locking asks for a PIN once, covers the app and keeps the order', async ({
   await expect(lockScreen(page)).toBeVisible()
 })
 
-test('the point of sale header locks too, and a reload stays locked', async ({page}) => {
+test('full screen covers the top bar, so its menu locks, and a reload stays locked', async ({page}, info) => {
   await boot(page)
   await openOrder(page)
-  await press(page.locator('.pos-view [data-action="lock"]'))
+  await expect(page.locator('.pos-view [data-action="lock"]')).toHaveCount(0)
+  if (info.project.use.viewport?.width < 640) await press(page.locator('.pos-view [data-fk="more"]'))
+  await press(page.locator('.pos-view [data-action="fullscreen"]:visible').first())
+  await press(page.locator('.pos-view [data-fk="more"]'))
+  await press(page.locator('.pos-view .mlist.open [data-action="lock"]'))
   await setPin(page, '4821')
   await page.reload()
   await expect(lockScreen(page)).toBeVisible()
@@ -112,6 +120,7 @@ test('five wrong PINs lead to signing in again, a new PIN and the same order', a
   await expect(page.locator('[data-si-pane="savepin"]')).toBeVisible()
   await expect(page.locator('#si-save-back')).toBeHidden()
   await page.locator('#si-save-pin').fill('9753')
+  await page.locator('#si-save-next').click()
   await page.locator('#si-save-pin2').fill('9753')
   await page.locator('#si-save-go').click()
   await expect(page.locator('.signin-view')).toBeHidden()

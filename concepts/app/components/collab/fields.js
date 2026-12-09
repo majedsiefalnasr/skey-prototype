@@ -114,8 +114,8 @@ const SELECT_SKIN =
 export const TOOLBAR_CONTROL_CLASS = `${CONTROL_BASE} ps-2 pe-2`
 export const SELECT_CONTROL_CLASS = `${CONTROL_BASE} h-8 ps-2 pe-[var(--ds-select-arrow-space)] ${SELECT_SKIN}`
 
-export const searchBox = ({id, label, value = ''}) =>
-  `<label class="flex min-h-8 min-w-[160px] flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2 text-faint sm:max-w-[240px] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]" for="${id}">${icon('i-search', 13)}<input type="search" id="${id}" class="min-w-0 flex-1 border-0 bg-transparent py-1 text-body text-ink outline-none" placeholder="${escapeHtml(t(label))}" aria-label="${escapeHtml(t(label))}" value="${escapeHtml(value)}" autocomplete="off"></label>`
+export const searchBox = ({id, label, value = '', shortcut = '', trailing = ''}) =>
+  `<label class="flex min-h-8 min-w-[160px] flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2 text-faint sm:max-w-[240px] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]" for="${id}">${icon('i-search', 13)}<input type="search" id="${id}" class="min-w-0 flex-1 border-0 bg-transparent py-1 text-body text-ink outline-none" placeholder="${escapeHtml(t(label))}" aria-label="${escapeHtml(t(label))}" value="${escapeHtml(value)}" autocomplete="off"${shortcut ? ` aria-keyshortcuts="${escapeHtml(shortcut)}"` : ''}>${trailing}</label>`
 
 export const toolbarSelect = ({id, label, value, options}) =>
   `<label class="inline-flex items-center gap-1.5 text-xs text-muted" for="${id}">${escapeHtml(t(label))} ${selectInput({id, value, options, extra: {class: SELECT_CONTROL_CLASS}})}</label>`
@@ -141,6 +141,18 @@ export const segmented = ({label, views, current, dataAttr = 'data-view-switch'}
       `<button type="button" data-value="${escapeHtml(id)}" aria-pressed="${id === current}" class="inline-flex min-h-8 items-center gap-1.5 border-0 border-e border-line bg-surface px-2 text-body font-medium text-ink last:border-e-0 hover:bg-[var(--line-2)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink focus-visible:relative focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]">${iconName ? icon(iconName, 14) : ''}<span>${escapeHtml(t(text))}</span></button>`
     )
     .join('')}</div>`
+
+/** Underline tabs that switch or filter one list. They look like the record
+ *  tabs (`.rec-tab`), carry a count after the label, and sit on a full-width
+ *  line, so a screen's views read the same everywhere. Each tab is a button
+ *  with `aria-pressed`; `attrs` adds hooks such as `data-action`. */
+export const countTabs = ({label, tabs, current, dataAttr = 'data-view-switch'}) =>
+  `<div class="border-b border-line"><div class="flex gap-0.5 overflow-x-auto" role="group" aria-label="${escapeHtml(t(label))}" ${dataAttr}>${tabs
+    .map(
+      ({value, text, count, attrs = ''}) =>
+        `<button type="button" class="${value === current ? 'on ' : ''}rec-tab whitespace-nowrap touch:min-h-11" data-value="${escapeHtml(value)}" aria-pressed="${value === current}" ${attrs}>${escapeHtml(t(text))}<span class="ms-1.5 text-small font-normal tabular-nums text-muted">${count}</span></button>`
+    )
+    .join('')}</div></div>`
 
 export const emptyState = ({iconName = 'i-info', title, body = '', action = ''}) =>
   `<div class="mx-auto my-10 grid max-w-[420px] justify-items-center gap-1.5 text-center" data-empty>

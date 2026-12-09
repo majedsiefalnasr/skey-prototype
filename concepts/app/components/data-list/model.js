@@ -100,8 +100,17 @@ export const DATA_LIST_VALID_VIEWS = {
   notifications: ['list', 'cards'],
   notificationDetail: ['list'],
   pos: ['cards', 'list'],
-  posOrders: ['cards', 'list'],
+  posOrders: ['cards', 'list', 'kanban'],
+  kitchen: ['cards', 'list', 'kanban'],
+  deliveryOrders: ['cards', 'list', 'kanban'],
   posRefunds: ['cards', 'list'],
+  posWaiter: ['cards', 'list'],
+  posReturns: ['cards', 'list'],
+  posCashReceipts: ['cards', 'list'],
+  posCashPayments: ['cards', 'list'],
+  posInvoices: ['cards', 'list'],
+  posReservations: ['cards', 'list'],
+  posClearance: ['cards', 'list'],
   orgUsers: ['list'],
   orgAppSessions: ['list'],
   orgDbSessions: ['list'],
@@ -198,7 +207,7 @@ function createInitialState(config, rows, storage, context) {
   // columns to summarize, so its statistics panel starts hidden rather
   // than showing an empty row of cards — same rule everywhere this flag
   // applies (views.js/list.js's row-chrome suppression).
-  const statisticsVisible = config.noRowActions ? false : saved.statisticsVisible
+  const statisticsVisible = config.noStatistics || (config.noRowActions && !config.statistics) ? false : saved.statisticsVisible
   return {
     sourceRows: rows,
     baseRows: rows,
@@ -308,7 +317,10 @@ export function createListModel({config, rows, storage, context = config.singula
         if (state.filter === 'unread' && !row.unread) return false
         if (state.filter === 'read' && row.unread) return false
       }
-      if (['pos', 'posOrders', 'posRefunds'].includes(context) && state.filter !== 'all' && row.status !== state.filter) return false
+      if (['pos', 'posOrders', 'posRefunds', 'kitchen', 'deliveryOrders', 'posReservations', 'posClearance', 'posInvoices', 'posReturns', 'posCashReceipts', 'posCashPayments'].includes(context) && state.filter !== 'all' && row.status !== state.filter) {
+        // A cancelled order is a notice the kitchen must see, whatever the status filter.
+        if (!(context === 'kitchen' && row.status === 'canceled')) return false
+      }
       return state.fieldFilters.every(filter =>
         rowMatchesFieldFilter(row, filter, config.filterFields.find(field => field.key === filter.key))
       )
@@ -365,9 +377,9 @@ export function createListModel({config, rows, storage, context = config.singula
     state.collapsedGroups.clear()
     state.expandedRows.clear()
     state.borderMode = 'default'
-    state.view = 'list'
-    state.savedView = 'list'
-    state.statisticsVisible = defaultStatisticsVisible()
+    state.view = config.defaultView || 'list'
+    state.savedView = state.view
+    state.statisticsVisible = config.noStatistics || (config.noRowActions && !config.statistics) ? false : defaultStatisticsVisible()
     state.savedStatisticsVisible = state.statisticsVisible
     state.statisticsConcept = ''
     state.savedStatisticsConcept = ''

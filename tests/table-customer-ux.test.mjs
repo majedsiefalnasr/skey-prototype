@@ -36,7 +36,7 @@ test('saved filters show five direct choices and an inline overflow submenu', ()
   assert.match(html, /Saved filter 6/)
 })
 
-test('table controls hide print, charts, and kanban without removing their implementations', () => {
+test('table controls hide print and charts, and offer Kanban only where a context supports it', () => {
   const state = {
     view: 'list',
     filter: 'all',
@@ -68,7 +68,10 @@ test('table controls hide print, charts, and kanban without removing their imple
   assert.match(toolbar, /data-list-action="print"[^>]* hidden/)
   assert.match(toolbar, /data-list-action="chart"[^>]* hidden/)
   const invoiceMenu = renderDataListViewMenu('invoice', config, state, deps)
-  assert.match(invoiceMenu, /data-list-view="kanban"[^>]* hidden/)
+  assert.match(invoiceMenu, /data-list-view="kanban"/)
+  assert.doesNotMatch(invoiceMenu, /data-list-view="kanban"[^>]* hidden/)
+  const listOnlyMenu = renderDataListViewMenu('invoice', {...config, supportsKanban: false}, state, deps)
+  assert.doesNotMatch(listOnlyMenu, /data-list-view="kanban"/)
   // A list-only context (no second view) must not be offered views it
   // cannot render: the menu is only rendered when the context declares
   // more than one entry in DATA_LIST_VALID_VIEWS, and its options are

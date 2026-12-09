@@ -125,7 +125,7 @@ test('VQA-02: header identity, year and controls occupy distinct usable bounds',
   await page.locator('.gtop button[aria-controls="notifications-popover"]').click();
   await expect(page.locator('#notifications-popover')).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.locator('.gtop .right .chip').click();
+  await page.locator('.gtop .right .ai-btn').click();
   await expect(page.locator('#aiscrim')).toBeVisible();
   await page.keyboard.press('Escape');
 });

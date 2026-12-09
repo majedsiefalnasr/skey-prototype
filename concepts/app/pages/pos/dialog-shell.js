@@ -13,13 +13,17 @@ const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
 const WIDTHS = {small: '[width:min(400px,_96vw)]', medium: '[width:min(600px,_96vw)]'}
 
 export const createDialogShell = t =>
-  function dialogShell({title, subtitle, body, footer, tone = 'default', size = 'small', titleId = 'pos-dialog-title'}) {
+  // `thumb` is a small picture before the title; `hero` is a banner between the
+  // header and the body. Both are decoration: the caller marks them aria-hidden.
+  function dialogShell({title, subtitle, body, footer, tone = 'default', size = 'small', titleId = 'pos-dialog-title', thumb = '', hero = ''}) {
     return `<div class="dscrim open fixed [inset:0] [background:var(--scrim)] backdrop-blur-[4px] [z-index:130] flex items-center justify-center [padding:var(--ds-space-300)]" data-pos-dialog-scrim>
       <div class="dlg ${WIDTHS[size]} rounded-xl overflow-hidden flex flex-col [max-height:90vh]" role="dialog" aria-modal="true" aria-labelledby="${titleId}" data-tone="${tone}">
         <div class="dhd flex items-start gap-3">
+          ${thumb}
           <div class="min-w-0"><h3 id="${titleId}">${title}</h3>${subtitle ? `<p class="dhd-subtitle">${subtitle}</p>` : ''}</div>
           <button type="button" class="ibtn ms-auto ${TOUCH_ICON}" data-action="dialog-close" aria-label="${escapeHtml(t('Close'))}">${icon('i-x', 15)}</button>
         </div>
+        ${hero}
         <div class="dlg-inner flex min-h-0 flex-col overflow-auto">
           <div class="dbody grid content-start gap-4 p-4">${body}</div>
           ${footer ? `<div class="dfoot flex flex-wrap items-center gap-2 border-t border-line p-4">${footer}</div>` : ''}

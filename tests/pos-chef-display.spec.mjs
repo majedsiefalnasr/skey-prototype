@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
 
 async function openKitchen(page) {
@@ -13,12 +13,13 @@ async function openTable(page) {
   await preparePos(page)
   await page.goto('/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
 const card = (page, number) => page.locator(`.kitchen-view article[data-order="${number}"]`)
-const station = (page, name) => page.getByRole('group', {name: 'Station'}).getByRole('button', {name, exact: true})
+// Each station tab ends with the count of its orders ("Grill1"), so allow trailing digits.
+const station = (page, name) => page.getByRole('group', {name: 'Station'}).getByRole('button', {name: new RegExp(`^${name}\\d*$`)})
 const lines = page => page.locator('.pos-view [data-pos-line]')
 const dialog = page => page.locator('[data-pos-dialog] [role="dialog"]')
 
@@ -41,9 +42,9 @@ test('full screen keeps the keyboard out of the covered app shell', async ({page
   await expect(page.locator('.side')).toHaveJSProperty('inert', true)
   await full.press('Enter')
   await expect(page.locator('.gtop')).toHaveJSProperty('inert', false)
-  await restaurantScreen(page, 'Reservations')
-  await page.getByRole('button', {name: 'Point of Sale', exact: true}).click()
-  await page.locator('.pos-view [data-fk="fullscreen"]').press('Enter')
+  // The point chooser has no full screen: it is offered inside a point.
+  await openTable(page)
+  await page.locator('.pos-view [data-action="fullscreen"]:visible').press('Enter')
   await expect(page.locator('.side')).toHaveJSProperty('inert', true)
   await page.goBack()
   await expect(page.locator('.side')).toHaveJSProperty('inert', false)

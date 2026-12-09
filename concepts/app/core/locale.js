@@ -90,6 +90,8 @@ export function createLocale() {
           'Deactivated on': 'تم التعطيل في',
           Reason: 'السبب',
           'Deactivated invoices are not shown on the board.': 'الفواتير الموقوفة لا تظهر على اللوحة.',
+          'Move here': 'انقل هنا',
+          "Can't move here": 'لا يمكن النقل هنا',
           // Data list pager
           'Previous page': 'الصفحة السابقة',
           'Next page': 'الصفحة التالية',
@@ -203,7 +205,7 @@ export function createLocale() {
           'Customer Statement': 'كشف حساب العميل',
           'Add Contact': 'إضافة جهة اتصال',
           // Topbar chrome / help menu / user menu / language selector
-          'AI Assistant': 'مساعد الذكاء الاصطناعي',
+          'Need Help': 'محتاج مساعدة',
           Alerts: 'التنبيهات',
           'System Alerts': 'تنبيهات النظام',
           'Collapse sidebar': 'طي الشريط الجانبي',
@@ -383,6 +385,9 @@ export function createLocale() {
           'Create PIN': 'إنشاء رمز سري',
           'Create your PIN': 'أنشئ رمزك السري',
           'Save PIN': 'حفظ الرمز السري',
+          'Step 1 of 2': 'الخطوة 1 من 2',
+          'Step 2 of 2': 'الخطوة 2 من 2',
+          'Enter the same PIN again to confirm it.': 'أعد إدخال الرمز السري نفسه لتأكيده.',
           'PINs do not match.': 'الرمزان السريان غير متطابقين.',
           'PIN created — sign in with your PIN next time.':
             'تم إنشاء الرمز السري — سجّل الدخول برمزك السري في المرة القادمة.',

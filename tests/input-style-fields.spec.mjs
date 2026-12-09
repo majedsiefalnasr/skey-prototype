@@ -1,7 +1,7 @@
 // Input styles keep labels clear of their values (#59): floating labels rise
 // above read-only People values, and inline toggles use the whole field width.
 import {expect, test} from '@playwright/test'
-import {POS_PATH, pointCard, preparePos} from './support/pos.mjs'
+import {POS_PATH, openTableOrder, pointCard, preparePos} from './support/pos.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 
@@ -154,14 +154,15 @@ async function openPoint(page, testInfo, width) {
 
 async function openOrder(page, testInfo) {
   await openPoint(page, testInfo, 1440)
-  await page.locator('.pos-view').getByRole('button', {name: /A3/}).first().evaluate(control => control.click())
+  await openTableOrder(page, 'A3')
   await expect(page.locator('#pos-pay')).toBeAttached()
 }
 
 test('the POS customer name fits in the inline style', async ({page}, testInfo) => {
   test.skip(!['desktop', 'mobile-rtl'].includes(testInfo.project.name), 'One run per direction.')
   await openOrder(page, testInfo)
-  expect(await page.locator('#pos-customer').evaluate(valueCut)).toBe(0)
+  // The customer is a text input you can search in, so its value must not be cut.
+  expect(await page.locator('#pos-customer').evaluate(input => input.scrollWidth - input.clientWidth)).toBeLessThanOrEqual(0)
 })
 
 test('the reservation time and guests keep room for their values on a phone in the inline style', async ({page}, testInfo) => {
@@ -209,7 +210,7 @@ test('the POS discount value looks like a field in the inline style', async ({pa
 
 const TOGGLES = [
   {name: 'invoice', path: '/sales-systems-management/sales-invoices', label: /Calculate Tax On Free Qty|الكمية المجانية/},
-  {name: 'customer', path: '/customers/list', label: /Inactivation In Sales Order|أمر البيع/},
+  {name: 'customer', path: '/customers/list', label: /Inactivation In Sales Order|أوامر البيع/},
 ]
 
 for (const screen of TOGGLES) {

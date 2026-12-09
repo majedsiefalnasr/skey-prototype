@@ -1,12 +1,12 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
 
 async function openTable(page) {
   await preparePos(page)
   await page.goto('/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 

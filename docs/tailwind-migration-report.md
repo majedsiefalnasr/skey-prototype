@@ -1107,3 +1107,37 @@ Measured as the size of `dist/concepts/app/styles/tailwind.css`:
 * reviewed growth: **8,381 bytes** (2.7%)
 
 `FINAL_TAILWIND_BASELINE_BYTES` is raised to **324,348**.
+
+## Addendum: 2026-12-09 Need Help button
+
+The top bar button is now `.ai-btn`: a tinted pill with an animated face (hollow-ring eyes, brows), moods, and a coloured shadow that shows on hover, focus and while the assistant works. Its CSS is the "Need Help button" section at the end of `concepts/app/styles/tailwind/shell.css` and the new `--ai-*` tokens in `base.css`. The face poses are one rule each and use no utility classes in markup.
+
+Measured as the size of the compiled Tailwind output:
+
+* before (`48c7fed`): **355,612 bytes**, under the 356,783-byte ceiling
+* after: **361,193 bytes**
+* reviewed growth: **5,581 bytes** (1.6%)
+
+`FINAL_TAILWIND_BASELINE_BYTES` is raised to **361,193**.
+
+## Addendum: 2026-12-09 drawer title face
+
+The assistant drawer title shows the same animated face as the Need Help button, in place of the spark icon. It is a `span.ai-mark` wrapping the face svg; its mood is `listening` when the drawer is open and `thinking` while the assistant works. The face rules in the "Need Help button" section of `shell.css` now also match `.ai-mark`.
+
+Measured as the size of the compiled Tailwind output:
+
+* before: **361,193 bytes**
+* after: **361,729 bytes**
+* reviewed growth: **536 bytes** (0.15%)
+
+`FINAL_TAILWIND_BASELINE_BYTES` is raised to **361,729**.
+
+## Addendum: 2026-12-09 drawer mark in its own column
+
+The drawer face is larger (52x33px) in its own column beside the title, and animated like the button (`createAiFace(mark, {rest: "listening"})`). The Need Help button section of `shell.css` now sits inside `@layer components` so it shares a layer with the phone rules. The button uses `px-2`.
+
+* before: **361,729 bytes**
+* after: **361,783 bytes**
+* reviewed growth: **54 bytes**
+
+`FINAL_TAILWIND_BASELINE_BYTES` is raised to **361,783**.

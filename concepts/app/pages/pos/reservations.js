@@ -1,7 +1,7 @@
 // Reservations screen for the restaurant POS.
-// Lists today's table bookings with arrival and cancel actions. A booking
-// ends when its guests arrive (seated at the point of sale) or it is
-// cancelled.
+// Lists today's table bookings, on the shared data-list, with arrival and
+// cancel actions. A booking ends when its guests arrive (seated at the point of
+// sale) or it is cancelled. The floor is the list's quick filter.
 // A reservation shared with POS is edited here too (one booking per table).
 import {POS_FLOORS} from '../../prototype/fixtures/pos.js'
 import {
@@ -14,31 +14,30 @@ import {
   icon,
 } from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
-import {intlLocale} from '../../core/locale.js'
+import {pageHead} from '../../components/page-head.js'
 
 const TOUCH = 'touch:min-h-11'
 
-const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const RES_ROOT = 'reservations-view flex min-h-0 flex-1 flex-col gap-3'
 
-function clock(time) {
-  return new Date(time).toLocaleTimeString(intlLocale(), {hour: '2-digit', minute: '2-digit'})
-}
-
-export function createReservations({t, locale, toast, navigate}) {
+export function createReservations({t, locale, toast, navigate, listInstance}) {
   const confirm = createConfirm()
   const tablePlan = getTablePlan()
   const root = document.createElement('div')
   root.className = RES_ROOT
-  root.innerHTML = '<p class="sr-only" aria-live="polite" data-res-live></p><header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-res-strip></header><div class="flex min-h-0 flex-1 flex-col gap-3" data-res-list></div>'
-  const strip = root.querySelector('[data-res-strip]')
-  const listRegion = root.querySelector('[data-res-list]')
+  root.innerHTML = `
+    <p class="sr-only" aria-live="polite" data-res-live></p>
+    <header data-res-head></header>
+    <div class="canvas" id="reservations-canvas"></div>
+    <div class="fnav fnav-list" id="reservations-fnav"></div>`
+  const head = root.querySelector('[data-res-head]')
+  const canvas = root.querySelector('#reservations-canvas')
+  const footer = root.querySelector('#reservations-fnav')
   const live = root.querySelector('[data-res-live]')
 
-  const state = {floor: 'all'}
   let mounted = false
   let unsubscribeLocale = null
   let unsubscribeOrders = null
-  let keyAbort = null
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values) => {
@@ -66,10 +65,6 @@ export function createReservations({t, locale, toast, navigate}) {
     return getOrders().some(o => o.type === 'dine-in' && o.table === tableId && (o.status === 'open' || o.status === 'hold'))
   }
 
-  function filteredBookings() {
-    return todaysBookings().filter(b => state.floor === 'all' || b.floor === state.floor)
-  }
-
   function announce(message) {
     live.textContent = ''
     requestAnimationFrame(() => { live.textContent = message })
@@ -80,74 +75,60 @@ export function createReservations({t, locale, toast, navigate}) {
     return floor ? t(floor.label) : id
   }
 
-  function bookingCard(b) {
-    const statusBadge = b.occupied ? '<span class="badge warn" id="res-occupied-' + esc(b.tableId) + '">' + esc(t('Occupied')) + '</span>' : ''
-    const floorName = floorLabel(b.floor)
-    const buttons = '<button type="button" class="lbtn pri ' + TOUCH + '" data-action="arrive" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Guests arrived for table {table}', {table: b.tableId})) + '"' + (b.occupied ? ' disabled aria-describedby="res-occupied-' + esc(b.tableId) + '"' : '') + '>' + icon('i-check', 14) + esc(t('Guests arrived')) + '</button>' +
-      '<button type="button" class="lbtn out ' + TOUCH + '" data-action="cancel" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Cancel reservation for table {table}', {table: b.tableId})) + '">' + icon('i-x', 14) + esc(t('Cancel')) + '</button>'
-    let extra = ''
-    if (b.phone) extra += '<dt class="text-small text-muted">' + t('Phone') + '</dt><dd class="m-0 text-body text-ink [overflow-wrap:anywhere]"><span dir="ltr">' + esc(b.phone) + '</span></dd>'
-    if (b.note) extra += '<dt class="text-small text-muted">' + t('Note') + '</dt><dd class="m-0 text-body text-ink col-span-2 [overflow-wrap:anywhere]">' + esc(b.note) + '</dd>'
-    return '<article class="rounded-lg border border-line bg-surface flex flex-col overflow-hidden" data-table="' + esc(b.tableId) + '">' +
-      '<header class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3">' +
-        '<div class="flex items-center gap-3">' +
-          '<h3 class="m-0 text-heading font-semibold text-ink">' + esc(tr('Table {table}', {table: b.tableId})) + '</h3>' +
-          statusBadge +
-        '</div>' +
-        '<div class="flex flex-wrap items-center gap-2 text-small text-muted">' +
-          icon('i-clock', 14) + esc(tr('{time}', {time: b.time})) + ' &middot; ' + esc(tr('{count} guests', {count: b.guests})) + ' &middot; ' + esc(floorName) +
-        '</div>' +
-      '</header>' +
-      '<div class="p-3 grid grid-cols-[auto_minmax(0,1fr)] gap-2">' +
-        '<dt class="text-small text-muted">' + t('Name') + '</dt>' +
-        '<dd class="m-0 text-body font-semibold text-ink">' + esc(b.name) + '</dd>' +
-        extra +
-      '</div>' +
-      '<footer class="flex flex-wrap items-center justify-between gap-2 border-t border-line p-3">' +
-        '<span class="text-small text-muted">' + esc(tr('{count} seats', {count: b.seats})) + '</span>' +
-        '<div class="flex items-center gap-2">' + buttons + '</div>' +
-      '</footer>' +
-    '</article>'
+  // The main action comes last, so it sits at the end of the row.
+  function bookingActions(b) {
+    return '<button type="button" class="lbtn out ' + TOUCH + '" data-action="cancel" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Cancel reservation for table {table}', {table: b.tableId})) + '">' + icon('i-x', 14) + esc(t('Cancel')) + '</button>' +
+      '<button type="button" class="lbtn pri ' + TOUCH + '" data-action="arrive" data-table="' + esc(b.tableId) + '" aria-label="' + esc(tr('Guests arrived for table {table}', {table: b.tableId})) + '"' + (b.occupied ? ' disabled aria-describedby="res-occupied-' + esc(b.tableId) + '"' : '') + '>' + icon('i-check', 14) + esc(t('Guests arrived')) + '</button>'
   }
 
-  function stripMarkup() {
-    return '<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">' +
-      '<div class="l min-w-0 flex-[1_1_20rem]">' +
-        '<nav class="crumbs" aria-label="' + esc(t('Breadcrumb')) + '"><a href="/" data-home-link>' + esc(t('Home')) + '</a><span class="sep">›</span><span>' + esc(t('POS System Management')) + '</span><span class="sep">›</span><span aria-current="page">' + esc(t('Reservations')) + '</span></nav>' +
-        '<div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">' + esc(t('Reservations')) + '</h1></div>' +
-      '</div>' +
-      '<div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5! [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">' +
-        '<button type="button" class="ibtn border border-line" data-action="floor">' + esc(tr('Floor: {floor}', {floor: state.floor === 'all' ? t('All floors') : floorLabel(state.floor)})) + '</button>' +
-      '</div>' +
-    '</div>'
-  }
-
-  function listMarkup() {
-    const list = filteredBookings()
-    if (!list.length) {
-      return '<div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-8 text-center"><div class="text-muted">' + t('No reservations yet') + '</div><button type="button" class="lbtn pri ' + TOUCH + '" data-action="new">' + esc(t('Reserve table')) + '</button></div>'
+  // One row of the shared list per booking. The row's status is its floor.
+  function bookingRow(b) {
+    return {
+      id: b.tableId,
+      tableName: tr('Table {table}', {table: b.tableId}),
+      name: b.name,
+      time: b.time,
+      guestsLabel: String(b.guests),
+      guests: Number(b.guests || 0),
+      floor: b.floor,
+      floorLabel: floorLabel(b.floor),
+      seatsLabel: String(b.seats),
+      phone: b.phone || '',
+      note: b.note || '',
+      occupied: b.occupied,
+      statusLabel: b.occupied ? t('Occupied') : '',
+      status: b.floor,
+      sortOrder: b.time,
+      actionHtml: bookingActions(b),
+      menu: [
+        {command: 'arrive', icon: 'i-check', label: t('Guests arrived'), disabled: Boolean(b.occupied), describedBy: b.occupied ? `res-occupied-${b.tableId}` : ''},
+        {command: 'cancel', icon: 'i-x', label: t('Cancel')},
+      ],
     }
-    return '<div class="grid gap-3" role="list" aria-label="' + esc(t("Today's reservations")) + '">' + list.map(bookingCard).join('') + '</div>'
+  }
+
+  function headMarkup() {
+    return pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('Reservations'),
+      context: 'posReservations',
+    })
   }
 
   function bindEvents() {
-    strip.addEventListener('click', e => {
-      if (!e.target.closest('[data-action="floor"]')) return
-      const orderFloors = ['all', ...POS_FLOORS.map(floor => floor.id)]
-      state.floor = orderFloors[(orderFloors.indexOf(state.floor) + 1) % orderFloors.length]
-      render()
-      strip.querySelector('[data-action="floor"]').focus()
-    })
-
-    listRegion.addEventListener('click', e => {
+    root.addEventListener('click', e => {
       const action = e.target.closest('[data-action]')
       if (!action) return
-      const act = action.dataset.action
-      const tableId = action.dataset.table
-      if (act === 'arrive') navigate('pos', {seatTable: tableId})
-      else if (act === 'new') navigate('pos', {showTables: true})
-      else if (act === 'cancel') cancelBooking(tableId)
+      run(action.dataset.action, action.dataset.table)
     })
+    document.addEventListener('pos:row-action', ({detail}) => detail.context === 'posReservations' && run(detail.command, detail.key))
+  }
+
+  function run(command, tableId) {
+    if (command === 'arrive') navigate('pos', {seatTable: tableId})
+    else if (command === 'reserve-table') navigate('pos', {showTables: true})
+    else if (command === 'cancel') cancelBooking(tableId)
   }
 
   async function cancelBooking(tableId) {
@@ -164,8 +145,9 @@ export function createReservations({t, locale, toast, navigate}) {
   }
 
   function render() {
-    strip.innerHTML = stripMarkup()
-    listRegion.innerHTML = listMarkup()
+    head.innerHTML = headMarkup()
+    listInstance.setRows(todaysBookings().map(bookingRow))
+    listInstance.activate({root: canvas, footer})
   }
 
   function mount() {
@@ -182,8 +164,7 @@ export function createReservations({t, locale, toast, navigate}) {
     if (!mounted) return
     unsubscribeOrders && unsubscribeOrders()
     unsubscribeLocale && unsubscribeLocale()
-    keyAbort && keyAbort.abort()
-    keyAbort = null
+    listInstance.deactivate()
     mounted = false
     root.remove()
   }
@@ -204,7 +185,6 @@ export function createReservations({t, locale, toast, navigate}) {
       if (!root.isConnected) pageContent.append(root)
       root.hidden = false
       mount()
-      keyAbort = new AbortController()
     },
     deactivate,
     dispose,

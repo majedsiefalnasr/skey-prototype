@@ -14,6 +14,7 @@ import {escapeHtml, icon, recordHighlights, CHIP_CLASS, ERROR_CLASS, HINT_CLASS}
 import {MAIL_FOLDERS, titleOf, searchText} from '../../components/collab/meta.js'
 import {formatDate, formatTime, relativeDay} from '../../core/collab-dates.js'
 import {holdFocus} from '../../components/collab/panel.js'
+import {bindContextMenu} from '../../components/context-menu/context-menu.js'
 
 const isSystemUser = name => /^(system|system admin)$/i.test(name || '')
 const avatar = (person, size) =>
@@ -1402,6 +1403,35 @@ export function createEmail({root, store, toast, related, confirm, users, curren
 
   /* The expand/collapse toggle lives in the mailbox title row, outside the
      rail that renderFolders rebuilds, so it binds once. */
+  // Right-click (or Shift+F10) on a message in the list: the commands of the
+  // open message's toolbar, for this one. A draft keeps the browser's menu.
+  bindContextMenu({
+    root,
+    target: '.email-list-row',
+    signal,
+    items: row => {
+      const m = store.getEntity('mail', row.dataset.id)
+      if (!m || m.folder === 'drafts') return []
+      const inTrash = m.folder === 'trash'
+      const archived = m.folder === 'archive'
+      return [
+        {id: 'reply', label: t('Reply'), icon: 'i-reply'},
+        {id: 'forward', label: t('Forward'), icon: 'i-next'},
+        '-',
+        archived || inTrash ? {id: 'restore', label: t(inTrash ? 'Restore' : 'Move to Inbox'), icon: 'i-undo'} : {id: 'archive', label: t('Archive'), icon: 'i-archive'},
+        ...(m.unread ? [] : [{id: 'unread', label: t('Mark unread'), icon: 'i-mail'}]),
+        {id: 'star', label: t(m.starred ? 'Unstar' : 'Star'), icon: 'i-spark'},
+        {id: 'activity', label: t('Create activity'), icon: 'i-check'},
+        '-',
+        {id: inTrash ? 'purge' : 'trash', label: t(inTrash ? 'Delete permanently' : 'Delete'), icon: 'i-trash', danger: true},
+      ]
+    },
+    onPick: (action, row) => {
+      const m = store.getEntity('mail', row.dataset.id)
+      if (m) runAction(action, m)
+    },
+  })
+
   root.querySelector('[data-rail-toggle]').addEventListener('click', event => {
     state.railOpen = !state.railOpen
     renderFolders()

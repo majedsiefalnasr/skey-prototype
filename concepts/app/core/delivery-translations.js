@@ -1519,5 +1519,13 @@ export const DELIVERY_AR = {
   "Internal": "داخلي",
   "{n} notes": "{n} ملاحظات",
   // #121 Arabic follow-ups
-  "Sales Invoice {no} is {from} and can't move directly to {to}. It must follow the document status flow.": "فاتورة المبيعات {no} حالتها {from} ولا يمكن نقلها مباشرة إلى {to}. يجب أن تتبع مسار حالات المستند."
+  "Sales Invoice {no} is {from} and can't move directly to {to}. It must follow the document status flow.": "فاتورة المبيعات {no} حالتها {from} ولا يمكن نقلها مباشرة إلى {to}. يجب أن تتبع مسار حالات المستند.",
+  "Manage people": "إدارة الأشخاص",
+  "Person report": "تقرير الأشخاص",
+  "Manage notifications": "إدارة الإشعارات",
+  "Notification report": "تقرير الإشعارات",
+  "Manage events": "إدارة الأحداث",
+  "Event report": "تقرير الأحداث",
+  "Manage staff": "إدارة الموظفين",
+  "Staff member report": "تقرير الموظفين",
 }

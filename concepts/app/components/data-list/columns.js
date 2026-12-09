@@ -16,6 +16,7 @@
 // `customerConfig` (configuration only, per the brief — full customer page
 // extraction is Task 7).
 
+import {POS_CASH_REASONS, POS_DRIVERS, POS_FLOORS, POS_RETURN_REASONS, POS_RETURN_STATES} from '../../prototype/fixtures/pos.js'
 import {LIST_ROWS} from '../../prototype/fixtures/invoices.js'
 import {CUSTOMER_ROWS} from '../../prototype/fixtures/customers.js'
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
@@ -37,8 +38,26 @@ import {JOURNAL_ENTRY_ROWS} from '../../prototype/fixtures/journal-entry.js'
 // sideways inside the list, as Customers does; desktop keeps its layout.
 const ORG_TABLE_PHONE_CLASS = 'max-sm:[table-layout:auto]! max-sm:w-max! max-sm:min-w-full! max-sm:[&_col]:w-auto!'
 
+const cashMovementColumns = [
+  {key: 'amount', label: 'Amount'},
+  {key: 'reason', label: 'Reason'},
+  {key: 'point', label: 'POS point'},
+  {key: 'cashier', label: 'Cashier'},
+  {key: 'recorded', label: 'Recorded on'},
+  {key: 'note', label: 'Note'},
+]
+const cashMovementFilterFields = [
+  {key: 'point', label: 'POS point', icon: 'i-doc', type: 'text'},
+  {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+]
+const cashReasonFilters = type => [
+  {key: 'all', label: 'All', icon: 'i-grid'},
+  ...POS_CASH_REASONS[type].map(reason => ({key: reason.id, label: reason.label, icon: 'i-cash'})),
+]
+
 export const DATA_LIST_CONFIG = {
   people: {
+    noStatistics: true,
     label: 'people', singular: 'person', key: 'id', rows: [],
     hideToolbar: true, scrollOverflow: true,
     tableClass: 'min-w-[930px] [&_th[data-col=nameEn]]:min-w-[210px]',
@@ -333,6 +352,7 @@ export const DATA_LIST_CONFIG = {
   // uses for its own interactive cell content (e.g. the record-link
   // button and invoiceStatusBadge).
   orgUsers: {
+    noStatistics: true,
     label: 'accounts',
     singular: 'account',
     key: 'id',
@@ -355,11 +375,13 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgAppSessions: {
+    noStatistics: true,
     label: 'sessions',
     singular: 'session',
     key: 'id',
     rows: [],
     noRowActions: true,
+    contextMenu: true,
     tableClass: ORG_TABLE_PHONE_CLASS,
     columns: [
       {key: 'user', label: 'User'},
@@ -376,11 +398,13 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgDbSessions: {
+    noStatistics: true,
     label: 'sessions',
     singular: 'session',
     key: 'id',
     rows: [],
     noRowActions: true,
+    contextMenu: true,
     tableClass: `${ORG_TABLE_PHONE_CLASS} [&_td[data-col=query]]:[unicode-bidi:plaintext] [[dir=rtl]_&_td[data-col=query]]:text-right`,
     columns: [
       {key: 'id', label: 'Session'},
@@ -397,6 +421,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgAudit: {
+    noStatistics: true,
     label: 'events',
     singular: 'event',
     key: 'id',
@@ -418,6 +443,7 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   orgStaff: {
+    noStatistics: true,
     label: 'staff',
     singular: 'staff member',
     key: 'id',
@@ -438,11 +464,13 @@ export const DATA_LIST_CONFIG = {
     ],
   },
   notifications: {
+    noStatistics: true,
     label: 'notifications',
     singular: 'notification',
     key: 'id',
     rows: [],
     noRowActions: true,
+    contextMenu: true,
     selectable: true,
     selectionActions: [
       {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell'},
@@ -486,7 +514,11 @@ export const DATA_LIST_CONFIG = {
     singular: 'POS point',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
+    // Right-click offers the row's `menu`; no "..." cell, the card's own buttons stay the way in.
+    contextMenu: true,
+    noStatistics: true,
+    scrollOverflow: true,
     defaultView: 'cards',
     columns: [
       {key: 'name', label: 'POS point'},
@@ -507,6 +539,17 @@ export const DATA_LIST_CONFIG = {
     filterFields: [
       {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+      {
+        key: 'branch',
+        label: 'Branch',
+        icon: 'i-location',
+        type: 'select',
+        options: [
+          {value: 'cairo', label: 'Cairo'},
+          {value: 'october', label: '6th of October'},
+          {value: 'alexandria', label: 'Alexandria'},
+        ],
+      },
     ],
   },
   // Point of Sale orders of the current point. Rows are set by pages/pos
@@ -516,8 +559,18 @@ export const DATA_LIST_CONFIG = {
     singular: 'POS order',
     key: 'id',
     rows: [],
-    noRowActions: true,
-    filterChips: true,
+    noRowActions: true, savedViews: true,
+    contextMenu: true,
+    scrollOverflow: true,
+    // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
+    toolbarAction: {action: 'new-order', focusKey: 'orders-new', icon: 'i-plus', label: 'New order'},
+    // A card drags between statuses; pages/pos/pos.js decides each move.
+    kanbanMoves: true,
+    // Kanban: a column per status filter but "All" (pages/invoices/kanban.js).
+    // `tone` picks the column header colour, as the invoice statuses do.
+    supportsKanban: true,
+    // Statistics start visible, as on Invoices, although this list has no row actions.
+    statistics: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Order'},
@@ -531,25 +584,303 @@ export const DATA_LIST_CONFIG = {
     ],
     filters: [
       {key: 'all', label: 'All orders', icon: 'i-grid'},
-      {key: 'open', label: 'In progress', icon: 'i-clock'},
-      {key: 'hold', label: 'Held', icon: 'i-lock'},
-      {key: 'paid', label: 'Paid', icon: 'i-check'},
-      {key: 'return', label: 'Returns', icon: 'i-undo'},
-      {key: 'canceled', label: 'Cancelled', icon: 'i-x'},
+      {key: 'open', label: 'In progress', icon: 'i-clock', tone: 'open'},
+      {key: 'hold', label: 'Held', icon: 'i-lock', tone: 'pending'},
+      {key: 'paid', label: 'Paid', icon: 'i-check', tone: 'posted'},
+      {key: 'return', label: 'Returns', icon: 'i-undo', tone: 'returned'},
+      {key: 'canceled', label: 'Cancelled', icon: 'i-x', tone: 'canceled'},
     ],
     filterFields: [
       {key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'},
       {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
     ],
   },
+  // The Chef display's orders. Rows are set by pages/pos/kitchen.js before each
+  // render, with labels already translated; the station is chosen by the tabs
+  // above the list, not by a filter.
+  kitchen: {
+    label: 'Kitchen orders',
+    singular: 'kitchen order',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    scrollOverflow: true,
+    supportsKanban: true,
+    defaultView: 'cards',
+    // The kitchen's own order: cancelled notices, then pending, preparing and ready, oldest first.
+    defaultSortKey: 'sortOrder',
+    columns: [
+      {key: 'number', label: 'Order number'},
+      {key: 'typeLabel', label: 'Order type'},
+      {key: 'place', label: 'Table or customer'},
+      {key: 'itemsLabel', label: 'Items'},
+      {key: 'waiting', label: 'Waiting'},
+      {key: 'statusLabel', label: 'Status'},
+    ],
+    filters: [
+      {key: 'all', label: 'All orders', icon: 'i-grid'},
+      {key: 'pending', label: 'Pending', icon: 'i-clock', tone: 'pending'},
+      {key: 'preparing', label: 'Preparing', icon: 'i-flame', tone: 'open'},
+      {key: 'ready', label: 'Ready', icon: 'i-check', tone: 'posted'},
+      {key: 'canceled', label: 'Cancelled', icon: 'i-x', tone: 'canceled'},
+    ],
+    filterFields: [{key: 'place', label: 'Table or customer', icon: 'i-doc', type: 'text'}],
+  },
+  // The delivery coordinator's orders. Rows are set by pages/pos/delivery-orders.js
+  // before each render, with labels already translated. The status is the
+  // delivery stage; each stage is a Kanban column.
+  deliveryOrders: {
+    statistics: true,
+    label: 'Delivery orders',
+    singular: 'delivery order',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    scrollOverflow: true,
+    supportsKanban: true,
+    defaultView: 'cards',
+    // Orders needing attention first: ready ones without a driver, then not delivered ones.
+    defaultSortKey: 'sortOrder',
+    columns: [
+      {key: 'number', label: 'Order number'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'area', label: 'Area'},
+      {key: 'total', label: 'Total'},
+      {key: 'paymentLabel', label: 'Payment'},
+      {key: 'driverName', label: 'Driver'},
+      {key: 'ageLabel', label: 'Time'},
+      {key: 'statusLabel', label: 'Status'},
+    ],
+    filters: [
+      {key: 'all', label: 'All orders', icon: 'i-grid'},
+      {key: 'preparing', label: 'Preparing', icon: 'i-flame', tone: 'draft'},
+      {key: 'ready', label: 'Ready', icon: 'i-check', tone: 'pending'},
+      {key: 'out', label: 'Out for delivery', icon: 'i-location', tone: 'open'},
+      {key: 'delivered', label: 'Delivered', icon: 'i-post', tone: 'posted'},
+      {key: 'failed', label: 'Not delivered', icon: 'i-warn', tone: 'returned'},
+    ],
+    filterFields: [
+      {
+        key: 'driverId',
+        label: 'Driver',
+        icon: 'i-user',
+        type: 'select',
+        options: [{value: 'none', label: 'No driver'}, ...POS_DRIVERS.map(driver => ({value: driver.id, label: driver.name}))],
+      },
+      {
+        key: 'paymentKey',
+        label: 'Payment',
+        icon: 'i-cash',
+        type: 'select',
+        options: [{value: 'cod', label: 'Cash on delivery'}, {value: 'prepaid', label: 'Prepaid'}],
+      },
+      {key: 'lateKey', label: 'Late', icon: 'i-clock', type: 'select', options: [{value: 'late', label: 'Late'}, {value: 'ontime', label: 'On time'}]},
+      {key: 'area', label: 'Area', icon: 'i-location', type: 'text'},
+    ],
+  },
+  // Invoices of the POS points, read only. Rows are set by pages/pos/pos-invoice.js
+  // before each render, with labels already translated, like posReturns.
+  posInvoices: {
+    label: 'invoices',
+    singular: 'invoice',
+    statistics: true,
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Invoice'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'amount', label: 'Total'},
+      {key: 'payment', label: 'Payment'},
+      {key: 'typeLabel', label: 'Type'},
+      {key: 'itemsLabel', label: 'Items'},
+      {key: 'point', label: 'POS point'},
+      {key: 'sold', label: 'Sold on'},
+    ],
+    // A row's `status` is its return state.
+    filters: [
+      {key: 'all', label: 'All', icon: 'i-grid'},
+      {key: 'partly', label: POS_RETURN_STATES.partly.label, icon: 'i-undo'},
+      {key: 'full', label: POS_RETURN_STATES.full.label, icon: 'i-check'},
+    ],
+    filterFields: [
+      {key: 'number', label: 'Invoice', icon: 'i-doc', type: 'text'},
+      {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
+    ],
+  },
+  // Today's table bookings, in time order. Rows are set by pages/pos/reservations.js
+  // before each render. A row's `status` is its floor, so the quick filter picks a floor.
+  posReservations: {
+    statistics: true,
+    label: 'reservations',
+    singular: 'reservation',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    defaultView: 'cards',
+    defaultSortKey: 'sortOrder',
+    // Natural column widths; a narrow screen scrolls the table.
+    scrollOverflow: true,
+    // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
+    toolbarAction: {action: 'reserve-table', focusKey: 'reservations-new', icon: 'i-plus', label: 'Reserve table'},
+    columns: [
+      {key: 'tableName', label: 'Table'},
+      {key: 'name', label: 'Name'},
+      {key: 'time', label: 'Time'},
+      {key: 'guestsLabel', label: 'Guests'},
+      {key: 'floorLabel', label: 'Floor'},
+      {key: 'seatsLabel', label: 'Seats'},
+      {key: 'phone', label: 'Phone'},
+      {key: 'statusLabel', label: 'Status'},
+    ],
+    filters: [
+      {key: 'all', label: 'All floors', icon: 'i-grid'},
+      ...POS_FLOORS.map(floor => ({key: floor.id, label: floor.label, icon: 'i-location'})),
+    ],
+    filterFields: [
+      {key: 'name', label: 'Name', icon: 'i-user', type: 'text'},
+      {key: 'phone', label: 'Phone', icon: 'i-doc', type: 'text'},
+    ],
+  },
+  // Closed shifts waiting for the accountant, then the cleared ones. Rows are set by
+  // pages/pos/clearance.js before each render, with labels already translated.
+  posClearance: {
+    statistics: true,
+    label: 'shifts',
+    singular: 'shift',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    defaultView: 'cards',
+    scrollOverflow: true,
+    // Waiting shifts first, the oldest first; cleared ones after, the newest first.
+    defaultSortKey: 'sortOrder',
+    columns: [
+      {key: 'name', label: 'POS point'},
+      {key: 'branchLabel', label: 'Branch'},
+      {key: 'cashier', label: 'Cashier'},
+      {key: 'openedLabel', label: 'Opened at'},
+      {key: 'closedLabel', label: 'Closed at'},
+      {key: 'waitingLabel', label: 'Waiting'},
+      {key: 'expected', label: 'Expected'},
+      {key: 'counted', label: 'Counted'},
+      {key: 'differenceLabel', label: 'Difference'},
+      {key: 'statusLabel', label: 'Status'},
+    ],
+    filters: [
+      {key: 'all', label: 'All shifts', icon: 'i-grid'},
+      {key: 'waiting', label: 'Waiting', icon: 'i-clock', tone: 'pending'},
+      {key: 'cleared', label: 'Cleared', icon: 'i-check', tone: 'posted'},
+    ],
+    filterFields: [
+      {key: 'name', label: 'POS point', icon: 'i-doc', type: 'text'},
+      {key: 'cashier', label: 'Cashier', icon: 'i-user', type: 'text'},
+    ],
+  },
+  // Cash in / out outside a sale, read only. Rows are set by pages/pos/cash-movements.js.
+  posCashReceipts: {
+    statistics: true,
+    label: 'cash receipts',
+    singular: 'cash receipt',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    defaultSortKey: 'time',
+    defaultSortDirection: 'desc',
+    columns: cashMovementColumns,
+    // A row's `status` is its reason.
+    filters: cashReasonFilters('in'),
+    filterFields: cashMovementFilterFields,
+  },
+  posCashPayments: {
+    statistics: true,
+    label: 'cash payments',
+    singular: 'cash payment',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    defaultSortKey: 'time',
+    defaultSortDirection: 'desc',
+    columns: cashMovementColumns,
+    filters: cashReasonFilters('out'),
+    filterFields: cashMovementFilterFields,
+  },
+  // Returns made at the POS points, read only. Rows are set by pages/pos/pos-return.js
+  // before each render, with labels already translated, like posRefunds.
+  posReturns: {
+    statistics: true,
+    label: 'returns',
+    singular: 'return',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    columns: [
+      {key: 'number', label: 'Return'},
+      {key: 'customer', label: 'Customer'},
+      {key: 'amount', label: 'Refund'},
+      {key: 'original', label: 'Original order'},
+      {key: 'reason', label: 'Reason'},
+      {key: 'returned', label: 'Returned on'},
+      {key: 'point', label: 'POS point'},
+    ],
+    // A row's `status` is its return reason.
+    filters: [
+      {key: 'all', label: 'All', icon: 'i-grid'},
+      ...POS_RETURN_REASONS.map(reason => ({key: reason.id, label: reason.label, icon: 'i-undo'})),
+    ],
+    filterFields: [
+      {key: 'number', label: 'Return', icon: 'i-doc', type: 'text'},
+      {key: 'customer', label: 'Customer', icon: 'i-user', type: 'text'},
+    ],
+  },
   // Refunds paid after the return. Rows are set by pages/pos before each
   // render, with labels already translated, like `pos`.
+  // The Waiter display: one row per table with ready items, longest wait first.
+  posWaiter: {
+    label: 'ready tables',
+    singular: 'ready table',
+    key: 'id',
+    rows: [],
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    scrollOverflow: true,
+    defaultView: 'cards',
+    defaultSortKey: 'waitingSince',
+    columns: [
+      {key: 'table', label: 'Table'},
+      {key: 'itemsLabel', label: 'Items'},
+      {key: 'count', label: 'Ready'},
+      {key: 'waitingLabel', label: 'Waiting'},
+    ],
+    filters: [{key: 'all', label: 'All', icon: 'i-grid'}],
+    filterFields: [
+      {key: 'table', label: 'Table', icon: 'i-grid', type: 'text'},
+      {key: 'itemsLabel', label: 'Items', icon: 'i-doc', type: 'text'},
+    ],
+  },
   posRefunds: {
+    statistics: true,
     label: 'refunds',
     singular: 'refund',
     key: 'id',
     rows: [],
-    noRowActions: true,
+    noRowActions: true, savedViews: true,
+    rowMenu: true,
+    scrollOverflow: true,
     defaultView: 'cards',
     columns: [
       {key: 'number', label: 'Return'},

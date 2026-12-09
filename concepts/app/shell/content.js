@@ -27,8 +27,18 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       notifications: '.notifications-list-view:not([hidden])',
       reservations: '.reservations-view:not([hidden])',
       'pos-clearance': '.clearance-view:not([hidden])',
+      'pos-invoice': '.pos-invoice-view:not([hidden])',
+      'pos-return': '.pos-return-view:not([hidden])',
       'pos-return-payments': '.return-payments-view:not([hidden])',
+      'pos-cash-receipts': '.cash-receipts-view:not([hidden])',
+      'pos-cash-payments': '.cash-payments-view:not([hidden])',
       'pos-settings': '.pos-settings-view:not([hidden])',
+      pos: '.pos-view:not([hidden])',
+      kitchen: '.kitchen-view:not([hidden])',
+      'delivery-orders': '.delivery-orders-view:not([hidden])',
+      'waiter-display': '.waiter-display-view:not([hidden])',
+      'customer-display': '.customer-display-view:not([hidden])',
+      placeholder: '.placeholder-view:not([hidden])',
     }
     const selector = selectors[currentContentViewName]
     return selector ? document.querySelector(selector) : null
@@ -70,7 +80,11 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       notifications: '.notifications-list-view',
       reservations: '.reservations-view',
       'pos-clearance': '.clearance-view',
+      'pos-invoice': '.pos-invoice-view',
+      'pos-return': '.pos-return-view',
       'pos-return-payments': '.return-payments-view',
+      'pos-cash-receipts': '.cash-receipts-view',
+      'pos-cash-payments': '.cash-payments-view',
       'pos-settings': '.pos-settings-view',
     }
     const namedViews = Object.fromEntries(

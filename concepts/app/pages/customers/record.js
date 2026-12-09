@@ -57,6 +57,7 @@ import {createScrollNavigator, renderCustomerScroll} from './layouts.js'
 import {createLookups} from './lookups.js'
 import {resolveScroller} from '../../core/scroll.js'
 import {emptyState} from '../../components/collab/fields.js'
+import {recordHead} from '../../components/record-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {createContactDialog, renderContactCards} from './contacts.js'
 import {ensureContacts, saveContact, removeContact, setDefaultContact, updateDefaultContact, DEFAULT_CONTACT_FIELDS} from './contacts-model.js'
@@ -299,7 +300,7 @@ export function createCustomerRecord({root, deps}) {
     const editing = customerState.mode === 'edit' || creating
     const title = creating
       ? t('New Customer')
-      : `${encodeHtml(customerData.customerNo)} · ${encodeHtml(customerData.customerName)}`
+      : `${customerData.customerNo} · ${customerData.customerName}`
     /* Lives in `.recacts` (the .phead action row), never `.arow` — renderChrome
        moves `.arow` out to the shared `.page-action-bar` after every render
        (see below), which drops it from refs.chrome's own subtree and with it
@@ -332,14 +333,15 @@ export function createCustomerRecord({root, deps}) {
       <div class="sp [.d1_.arow_&]:[flex:1]"></div>
       <button type="button" class="lbtn" data-customer-action="accounts-movement"><svg width="15" height="15" aria-hidden="true"><use href="#i-flow" /></svg> ${t('Accounts Movement')}</button>
     </div>
-    <div class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="${t('Breadcrumb')}"><a href="/" data-home-link>${t('Home')}</a><span class="sep">›</span><button class="customer-back" type="button">${t('Customers')}</button><span class="sep">›</span><span aria-current="page">${creating ? t('New') : t('All')}</span></nav>
-        <div class="tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-5 [.d1_&]:mt-2! [.d1_&]:flex-wrap [.d1_&_h1]:[font-size:23px] [.d1_&_h1]:font-semibold"><h1>${title}</h1>${customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : ''}</div>
-        ${deactivationNote}
-      </div>
-      <div class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5!"><span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${editing ? editActions : viewActions}</span></div>
-    </div>`
+    ${recordHead({
+      t,
+      backHtml: `<button class="customer-back" type="button">${t('Customers')}</button>`,
+      current: creating ? 'New' : 'All',
+      title,
+      titleHtml: customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : '',
+      noteHtml: deactivationNote,
+      actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${editing ? editActions : viewActions}</span>`
+    })}`
     const pageActionBar = document.querySelector('.page-action-bar')
     const actionBar = refs.chrome.querySelector('.arow')
     pageActionBar?.querySelector('[data-page-action-bar="customer-record"]')?.remove()

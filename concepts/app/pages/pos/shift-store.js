@@ -15,7 +15,10 @@ const noMethods = () => Object.fromEntries(NON_CASH_METHODS.map(id => [id, 0]))
 
 function seededShift(seed, index) {
   const time = daysAgo => Date.now() - daysAgo * DAY
-  const expected = round(seed.opening + seed.cashIn - seed.cashOut)
+  // A sample movement was recorded by the shift's cashier an hour before closing.
+  const movements = (seed.movements || []).map(entry => ({note: '', ...entry, by: seed.cashier, time: time(seed.closedDaysAgo + 0.04)}))
+  const moved = type => round(movements.reduce((total, entry) => total + (entry.type === type ? entry.amount : 0), 0))
+  const expected = round(seed.opening + seed.cashIn - seed.cashOut + moved('in') - moved('out'))
   return {
     id: index + 1,
     pointId: seed.pointId,
@@ -25,9 +28,9 @@ function seededShift(seed, index) {
     cashIn: seed.cashIn,
     cashOut: seed.cashOut,
     methods: {...noMethods(), ...seed.methods},
-    movedIn: 0,
-    movedOut: 0,
-    movements: [],
+    movedIn: moved('in'),
+    movedOut: moved('out'),
+    movements,
     deferredPaid: [],
     closing: seed.counted === undefined ? null : {counted: seed.counted, expected, difference: round(seed.counted - expected), note: seed.note || '', time: time(seed.closedDaysAgo)},
     closedAt: seed.counted === undefined ? null : time(seed.closedDaysAgo),

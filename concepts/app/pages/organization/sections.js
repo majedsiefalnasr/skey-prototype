@@ -1,3 +1,4 @@
+import {manageMenu} from '../../components/page-head.js'
 import {uiLocale} from '../../core/locale.js'
 import {sectionMessage} from '../../components/collab/fields.js'
 const tableClass =
@@ -13,9 +14,16 @@ function card(title, body, options = '') {
   return `<section class="org-card [border:1px_solid_var(--line)] rounded-lg overflow-hidden bg-surface ${options}"><div class="org-card-hd flex items-center justify-between gap-2 [padding:var(--ds-space-100)_var(--ds-space-150)] [font-size:12.5px] font-bold bg-[var(--line-2)]"><span data-i18n="${title}">${title}</span></div><div class="rec-card-body [padding:var(--ds-space-150)]">${body}</div></section>`
 }
 
+// Sections that are a data list, by their list context.
+const LIST_CONTEXTS = {users: 'orgUsers', 'application-sessions': 'orgAppSessions', 'database-sessions': 'orgDbSessions', audit: 'orgAudit', staff: 'orgStaff'}
+
 function heading(key, sections, encodeHtml) {
   const section = sections[key]
-  return `<header class="mb-3"><h2 class="m-0 text-card-title font-semibold text-ink" data-i18n="${encodeHtml(section.title)}">${encodeHtml(section.title)}</h2><p class="mt-1 mb-0 text-dense text-muted" data-i18n="${encodeHtml(section.description)}">${encodeHtml(section.description)}</p></header>`
+  const text = `<h2 class="m-0 text-card-title font-semibold text-ink" data-i18n="${encodeHtml(section.title)}">${encodeHtml(section.title)}</h2><p class="mt-1 mb-0 text-dense text-muted" data-i18n="${encodeHtml(section.description)}">${encodeHtml(section.description)}</p>`
+  const context = LIST_CONTEXTS[key]
+  return context
+    ? `<header class="mb-3 flex flex-wrap items-start gap-3"><div class="min-w-0 flex-[1_1_20rem]">${text}</div>${manageMenu({t: word => word, context})}</header>`
+    : `<header class="mb-3">${text}</header>`
 }
 
 function badge(value, tone = 'gray') {

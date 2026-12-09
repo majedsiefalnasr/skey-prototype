@@ -18,38 +18,7 @@
         <svg width="15" height="15" aria-hidden="true"><use href="#i-flow" /></svg> <span data-i18n="Documents Flow">Documents Flow</span>
       </button>
     </div>
-    <div class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb" data-i18n-aria-label="Breadcrumb">
-          <a href="/" data-home-link data-i18n="Home">Home</a><span class="sep">›</span
-          ><a href="#" class="record-back" data-i18n="Sales Invoice">Sales Invoice</a
-          ><span class="sep">›</span><span aria-current="page" data-i18n="All">All</span>
-        </nav>
-        <div
-          class="tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-5 [.d1_&]:mt-2! [.d1_&]:flex-wrap [.d1_&_h1]:[font-size:23px] [.d1_&_h1]:font-semibold">
-          <h1>Sales Invoice 126</h1>
-          <button
-            class="ibtn fav-toggle [.rec-adjustment-row_&]:[margin-bottom:var(--ds-space-0)]! [color:var(--faint)]"
-            aria-label="Add to Favorites"
-            data-i18n-aria-label="Add to Favorites"
-            aria-pressed="false">
-            <svg width="16" height="16" aria-hidden="true"><use href="#i-spark" /></svg
-            ><span class="tip" data-i18n="Add to Favorites">Add to Favorites</span>
-          </button>
-          <span class="pill-mount"></span>
-          <span class="badge-mount" style="display: contents"></span>
-        </div>
-      </div>
-      <div
-        class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5!">
-        <button class="lbtn pri" data-act="Save">
-          <svg width="15" height="15" aria-hidden="true"><use href="#i-save" /></svg> <span data-i18n="Save">Save</span>
-        </button>
-        <button class="lbtn out" data-act="Undo">
-          <svg width="15" height="15" aria-hidden="true"><use href="#i-undo" /></svg> <span data-i18n="Undo">Undo</span>
-        </button>
-      </div>
-    </div>
+    <div data-record-head="invoice"></div>
     <div class="canvas">
       <div id="canvas-root">
         <p class="mb-3 text-xs text-muted" data-i18n="Prototype: identity, status and the header fields on the list row (customer, dates, payment type, currency, branch, warehouse, sales rep, price list) follow the selected invoice. Lines, payment details, other tabs, history, totals, dialog amounts and the journal use shared demo data.">Prototype: identity, status and the header fields on the list row (customer, dates, payment type, currency, branch, warehouse, sales rep, price list) follow the selected invoice. Lines, payment details, other tabs, history, totals, dialog amounts and the journal use shared demo data.</p>
@@ -660,34 +629,7 @@
   <!-- include: ../email/templates.html -->
   <template class="list-tpl">
     <div class="list-view flex-1 min-h-0 [&:not([hidden])]:flex [&:not([hidden])]:flex-col" hidden>
-      <div
-        class="phead [.d1_&]:[padding:var(--ds-space-150)_0] [.d1_&]:flex [.d1_&]:items-start [.d1_&]:gap-5 px-4 flex-wrap">
-        <div class="l min-w-0 flex-[1_1_20rem]">
-          <nav class="crumbs [.d3_.otitle_&]:[margin-bottom:var(--ds-space-025)]!" aria-label="Breadcrumb" data-i18n-aria-label="Breadcrumb">
-            <a href="/" data-home-link data-i18n="Home">Home</a><span class="sep">›</span
-            ><span aria-current="page" data-i18n="Sales Invoice">Sales Invoice</span>
-          </nav>
-          <div
-            class="tline [.d1_&]:flex [.d1_&]:items-center [.d1_&]:gap-5 [.d1_&]:mt-2! [.d1_&]:flex-wrap [.d1_&_h1]:[font-size:23px] [.d1_&_h1]:font-semibold">
-            <h1 data-i18n="Sales Invoice">Sales Invoice</h1>
-          </div>
-        </div>
-        <div
-          class="r [.d1_.phead_&]:flex [.d1_.phead_&]:items-center [.d1_.phead_&]:gap-1 [.d1_.phead_&]:mt-1.5!">
-          <details class="data-page-manage" data-list-context="invoice">
-            <summary>
-              <svg width="15" height="15" aria-hidden="true"><use href="#i-sliders" /></svg>
-              <span data-i18n="Manage">Manage</span>
-              <svg width="11" height="11" aria-hidden="true"><use href="#i-caret" /></svg>
-            </summary>
-            <div class="data-menu-popover" role="group" aria-label="Manage invoices" data-i18n-aria-label="Manage invoices"></div>
-          </details>
-          <button class="lbtn pri" id="list-add" type="button">
-            <svg width="15" height="15" aria-hidden="true"><use href="#i-plus" /></svg>
-            <span data-i18n="Add">Add</span>
-          </button>
-        </div>
-      </div>
+      <div data-page-head="invoice"></div>
       <div class="canvas" id="list-canvas" class="px-4"></div>
       <div
         class="fnav fnav-list [.d4_&]:flex [.d4_&]:items-center [.d4_&]:gap-5 [.d4_&]:[padding:var(--ds-space-075)_var(--ds-space-200)] [.d4_&]:bg-surface [.d4_&]:[border-top:1px_solid_var(--line)]"

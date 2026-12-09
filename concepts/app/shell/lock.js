@@ -223,21 +223,35 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
   const newPinFields = () => ['#lock-new-pin', '#lock-new-pin2'].map(selector => pinHost.querySelector(selector))
 
   function askForPin(then, {optional}) {
-    pinRequest = {then, optional, field: 'lock-new-pin'}
+    pinRequest = {then, optional, field: 'lock-new-pin', step: 1}
     renderPinDialog()
     trapFocus(pinHost.querySelector('.dlg'))
     newPinFields()[0].focus()
   }
 
+  // Setting a PIN is two steps in one dialog: choose it, then type it again.
+  function goToStep(step) {
+    pinRequest.step = step
+    pinRequest.field = step === 1 ? 'lock-new-pin' : 'lock-new-pin2'
+    if (step === 1) newPinFields()[1].value = ''
+    renderPinDialog()
+    pinHost.querySelector(`#${pinRequest.field}`).focus()
+  }
+
   function renderPinDialog() {
     const values = newPinFields().map(input => input?.value ?? '')
-    const field = (id, label) => pinField(id, label, {labelClass: 'text-body font-semibold', autocomplete: 'new-password', describedBy: 'lock-new-error'})
+    const {step} = pinRequest
+    const field = (id, label, own) => `<div data-pin-step="${own}"${step === own ? '' : ' hidden'}>${pinField(id, label, {labelClass: 'text-body font-semibold', autocomplete: 'new-password', describedBy: 'lock-new-error'})}</div>`
+    const ready = PIN_PATTERN.test(values[0])
     const markup = dialogShell({
       titleId: 'lock-new-title',
       title: text('Set your PIN'),
-      subtitle: text('4 to 6 digits. It unlocks the screen and signs you in on this device.'),
-      body: `${field('lock-new-pin', 'PIN')}${field('lock-new-pin2', 'Confirm PIN')}<p id="lock-new-error" role="alert" class="${ERROR_CLASS}"></p>${keypad('lock-new-key')}`,
-      footer: `<button type="button" class="lbtn out ms-auto" ${pinRequest.optional ? 'data-lock-skip' : 'data-action="dialog-close"'}>${text(pinRequest.optional ? 'Not now' : 'Cancel')}</button>
+      subtitle: `<span class="font-semibold text-accent">${text(step === 1 ? 'Step 1 of 2' : 'Step 2 of 2')}</span> · ${text(step === 1 ? '4 to 6 digits. It unlocks the screen and signs you in on this device.' : 'Enter the same PIN again to confirm it.')}`,
+      body: `${field('lock-new-pin', 'PIN', 1)}${field('lock-new-pin2', 'Confirm PIN', 2)}<p id="lock-new-error" role="alert" class="${ERROR_CLASS}"></p>${keypad('lock-new-key')}`,
+      footer: step === 1
+        ? `<button type="button" class="lbtn out ms-auto" ${pinRequest.optional ? 'data-lock-skip' : 'data-action="dialog-close"'}>${text(pinRequest.optional ? 'Not now' : 'Cancel')}</button>
+        <button type="button" class="lbtn pri disabled:cursor-not-allowed disabled:opacity-55" data-lock-next${ready ? '' : ' disabled'}>${text('Continue')}</button>`
+        : `<button type="button" class="lbtn out ms-auto" data-lock-prev>${text('Back')}</button>
         <button type="button" class="lbtn pri" data-lock-save>${text('Save PIN')}</button>`,
     })
     // An open dialog keeps its frame, so the focus trap stays on it.
@@ -269,8 +283,14 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
       refuse(input, key)
       input.focus()
     }
-    if (!PIN_PATTERN.test(first.value)) return fail(first, 'PIN must be 4–6 digits.')
-    if (first.value !== second.value) return fail(second, 'PINs do not match.')
+    if (!PIN_PATTERN.test(first.value)) {
+      goToStep(1)
+      return fail(first, 'PIN must be 4–6 digits.')
+    }
+    if (first.value !== second.value) {
+      second.value = ''
+      return fail(second, 'PINs do not match.')
+    }
     pinStore.set(first.value)
     const {then} = pinRequest
     closePinDialog()
@@ -280,6 +300,8 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
 
   pinHost.addEventListener('click', event => {
     if (event.target.closest('[data-lock-save]')) return savePin()
+    if (event.target.closest('[data-lock-next]')) return PIN_PATTERN.test(newPinFields()[0].value) && goToStep(2)
+    if (event.target.closest('[data-lock-prev]')) return goToStep(1)
     if (event.target.closest('[data-lock-skip]')) {
       const {then} = pinRequest
       closePinDialog()
@@ -297,16 +319,21 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
     const [first, second] = newPinFields()
     for (const input of [first, second]) input.removeAttribute('aria-invalid')
     pinHost.querySelector('#lock-new-error').textContent = ''
-    if (pinMismatch(first.value, second.value)) refuse(second, 'PINs do not match.')
-    if (event.target === first && first.value.length === PIN_LENGTH) second.focus()
+    if (event.target === first) {
+      const next = pinHost.querySelector('[data-lock-next]')
+      if (next) next.disabled = !PIN_PATTERN.test(first.value)
+      // A full six digits cannot grow, so it moves on by itself.
+      if (first.value.length === PIN_LENGTH) goToStep(2)
+    } else if (pinMismatch(first.value, second.value)) {
+      refuse(second, 'PINs do not match.')
+    }
   }, {signal})
   pinHost.addEventListener('keydown', event => {
     if (event.key === 'Escape' || event.key === 'Tab') return
     event.stopPropagation()
     if (event.key === 'Enter' && event.target.matches('input')) {
       event.preventDefault()
-      const [first, second] = newPinFields()
-      if (event.target === first && PIN_PATTERN.test(first.value) && !second.value) second.focus()
+      if (pinRequest.step === 1) PIN_PATTERN.test(newPinFields()[0].value) && goToStep(2)
       else savePin()
     }
   }, {signal})

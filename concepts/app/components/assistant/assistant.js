@@ -1,8 +1,15 @@
 import {uiLocale} from '../../core/locale.js'
+import {createAiFace} from './ai-face.js'
 
 export function createAssistant({trapFocus, releaseFocus, closeAllMenus, toast}) {
 const pageAbort = new AbortController()
 const timers = new Set()
+const faces = []
+let working = 0
+const setWorking = delta => {
+  working = Math.max(0, working + delta)
+  faces.forEach(f => f.setBusy(working > 0))
+}
 const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.delete(timer); callback()}, delay); timers.add(timer); return timer }
         const aiscrim = document.getElementById('aiscrim')
         const aiThread = document.getElementById('ai-thread')
@@ -55,6 +62,7 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
           thinking.innerHTML =
             '<span class="ai-orb size-[15px] flex-none rounded-full bg-[conic-gradient(from_0deg,#6c9bff,#a575ff,#ff8dc7,#6c9bff)] [animation:ai-orb-spin_2.2s_linear_infinite,ai-orb-pulse_1.4s_ease-in-out_infinite] motion-reduce:animate-none"></span><span>Thinking<span class="ai-dots ms-0 inline-flex gap-0.5 align-[-0.12em]"><i class="size-1 inline-block rounded-full bg-current opacity-30 [animation:ai-dot-bounce_1.1s_ease-in-out_infinite] motion-reduce:animate-none motion-reduce:opacity-60"></i><i class="size-1 inline-block rounded-full bg-current opacity-30 [animation:ai-dot-bounce_1.1s_ease-in-out_infinite] [animation-delay:0.15s] motion-reduce:animate-none motion-reduce:opacity-60"></i><i class="size-1 inline-block rounded-full bg-current opacity-30 [animation:ai-dot-bounce_1.1s_ease-in-out_infinite] [animation-delay:0.3s] motion-reduce:animate-none motion-reduce:opacity-60"></i></span></span>'
           aiThread.appendChild(thinking)
+            setWorking(1)
           aiThread.scrollTop = aiThread.scrollHeight
 
           const answer = AI_SCENARIOS[text]
@@ -63,6 +71,7 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
           schedule(
             () => {
               thinking.remove()
+              setWorking(-1)
               const bot = document.createElement('div')
               bot.className = 'ai-msg bot max-w-[88%] self-start whitespace-pre-line rounded-xl rounded-bl-sm border border-line bg-[var(--bg)] px-3 py-2 text-body leading-[1.5] text-ink'
               aiThread.appendChild(bot)
@@ -94,9 +103,12 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
         /* not scoped to .gtop: the launchpad boot (showLaunchpad, called during the
    mount loop above) already moved this cluster into .lp-actions by the time
    this wiring runs, so a ".gtop .right" selector would silently match nothing */
-        document
-          .querySelectorAll('.right button.chip')
-          .forEach(b => b.addEventListener('click', openAI, {signal: pageAbort.signal}))
+        document.querySelectorAll('.right button.ai-btn').forEach(b => {
+          b.addEventListener('click', openAI, {signal: pageAbort.signal})
+          faces.push(createAiFace(b))
+        })
+        const mark = aiscrim.querySelector('.ai-mark')
+        if (mark) faces.push(createAiFace(mark, {rest: 'listening'}))
         /* "/" reuses the same suggestions as the chips above the thread — one list, two entry points */
         const aiSlashList = document.getElementById('ai-slash-list')
         document.querySelectorAll('.ai-chip').forEach(c => {
@@ -119,5 +131,5 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
         )
 
 
-return {open: openAI, close: closeAI, dispose() { pageAbort.abort(); timers.forEach(clearTimeout); }, closeAI}
+return {open: openAI, close: closeAI, dispose() { pageAbort.abort(); timers.forEach(clearTimeout); faces.forEach(f => f.dispose()); }, closeAI}
 }

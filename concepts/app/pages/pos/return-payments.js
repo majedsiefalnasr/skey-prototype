@@ -6,12 +6,13 @@ import {POS_CURRENT_CASHIER, POS_DEFER_REASONS, POS_POINTS} from '../../prototyp
 import {escapeHtml} from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {intlLocale} from '../../core/locale.js'
+import {pageHead} from '../../components/page-head.js'
 import {TOUCH} from './dialog-shell.js'
 import {getDeferredRefund, getDeferredRefunds, payDeferredRefund} from './refunds-store.js'
 import {openShiftOf} from './shift-store.js'
 import {paidAmount} from './order-math.js'
 
-const ROOT_CLASS = 'return-payments-view flex min-h-0 flex-1 flex-col gap-3 pb-4'
+const ROOT_CLASS = 'return-payments-view flex min-h-0 flex-1 flex-col gap-3'
 
 export function createReturnPayments({t, locale, formatCurrency, formatDate = value => value, toast, navigate, listInstance}) {
   const confirm = createConfirm()
@@ -61,6 +62,7 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
       original: tr('Order #{number}', {number: entry.original}),
       customer: t(entry.customer),
       amount: money(entry.amount),
+      amountValue: entry.amount,
       reason,
       returned: `${moment(entry.time)} · ${entry.by}`,
       point: pointName(entry.pointId),
@@ -69,23 +71,20 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
       paidLabel: entry.paid ? tr('{time} by {name}', {time: moment(entry.paid.time), name: entry.paid.by}) : '',
       payLabel: tr('Pay {amount}', {amount: money(entry.amount)}),
       blocked,
+      menu: entry.paid ? [] : [{command: 'pay', icon: 'i-cash', label: tr('Pay {amount}', {amount: money(entry.amount)}), disabled: Boolean(blocked), describedBy: blocked ? 'pos-refunds-blocked' : ''}],
     }
   }
 
   function headMarkup() {
-    const due = getDeferredRefunds().filter(entry => !entry.paid)
     const shift = payingShift()
-    const summary = [
-      tr('To pay: {count} · {amount}.', {count: due.length, amount: money(paidAmount(due))}),
-      shift ? tr('Cash leaves your drawer at {point}.', {point: pointName(shift.pointId)}) : '',
-    ]
-    return `<div class="phead flex items-start gap-5 px-4 [.d1_&]:[padding:var(--ds-space-150)_0] flex-wrap">
-      <div class="l min-w-0 flex-[1_1_20rem]">
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('Cash payment for returns'))}</span></nav>
-        <div class="mt-2"><h1 class="text-page-title font-semibold leading-tight text-ink [body.density-compact_&]:text-title">${esc(t('Cash payment for returns'))}</h1></div>
-        <p class="mt-0.5 text-body text-muted">${esc(summary.filter(Boolean).join(' '))}</p>
-      </div>
-    </div>`
+    const summary = [shift ? tr('Cash leaves your drawer at {point}.', {point: pointName(shift.pointId)}) : '']
+    return pageHead({
+      t,
+      section: t('POS System Management'),
+      title: t('Cash payment for returns'),
+      context: 'posRefunds',
+      note: summary.filter(Boolean).join(' '),
+    })
   }
 
   function noticeMarkup(blocked) {
@@ -129,7 +128,7 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
     const body = `${tr('Return #{number}', {number})} · ${money(entry.amount)}`
     live.textContent = body
     toast({tone: 'ok', title: 'Refund paid', body})
-    ;(canvas.querySelector('[data-pos-pay-refund]:not(:disabled)') || canvas.querySelector('input, button'))?.focus()
+    ;(canvas.querySelector('[data-pos-pay-refund]:not(:disabled), .data-row-menu > summary') || canvas.querySelector('input, button'))?.focus()
   }
 
   root.addEventListener('click', event => {

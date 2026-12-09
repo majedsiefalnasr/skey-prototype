@@ -37,8 +37,8 @@ export const POS_SETUP_ISSUES = {
    shift also carries what the accountant received, as the clearance records it. */
 export const POS_SEED_SHIFTS = [
   {pointId: 'main-hall', cashier: CURRENT_USER.name, openedMinutesAgo: 180, opening: 1500, cashIn: 0, cashOut: 0},
-  {pointId: 'terrace', cashier: 'Mona Hassan', closedDaysAgo: 2, opening: 900, cashIn: 150, cashOut: 0, counted: 1000, note: 'Change was given twice to one table.', methods: {card: 1240}},
-  {pointId: 'clothing-store', cashier: 'Salma Nabil', closedDaysAgo: 1, opening: 1500, cashIn: 500, cashOut: 0, counted: 2000, methods: {card: 3200, wallet: 450, credit: 300}},
+  {pointId: 'terrace', cashier: 'Mona Hassan', closedDaysAgo: 2, opening: 900, cashIn: 150, cashOut: 0, counted: 1000, note: 'Change was given twice to one table.', methods: {card: 1240}, movements: [{type: 'in', amount: 200, reason: 'change'}, {type: 'out', amount: 200, reason: 'safe'}]},
+  {pointId: 'clothing-store', cashier: 'Salma Nabil', closedDaysAgo: 1, opening: 1500, cashIn: 500, cashOut: 0, counted: 2000, methods: {card: 3200, wallet: 450, credit: 300}, movements: [{type: 'in', amount: 350, reason: 'other', note: 'Float from the branch office'}, {type: 'out', amount: 120, reason: 'expense', note: 'Receipt paper rolls'}, {type: 'out', amount: 230, reason: 'safe'}]},
   {
     pointId: 'sea-view',
     cashier: 'Karim Adel',
@@ -60,7 +60,7 @@ export const POS_POINT_STATUSES = {
   available: {label: 'Available', tone: 'ok'},
   mine: {label: 'Your shift', tone: 'fix'},
   'in-use': {label: 'In use', tone: 'gray'},
-  closed: {label: 'Closed', tone: 'danger'},
+  closed: {label: 'Closed', tone: 'gray'},
 }
 
 export const POS_POINTS = [
@@ -84,7 +84,7 @@ export const POS_ORDER_STATUSES = {
   open: {label: 'In progress', tone: 'fix'},
   hold: {label: 'Held', tone: 'warn'},
   paid: {label: 'Paid', tone: 'ok'},
-  canceled: {label: 'Cancelled', tone: 'danger'},
+  canceled: {label: 'Cancelled', tone: 'gray'},
   return: {label: 'Return', tone: 'gray'},
 }
 
@@ -114,21 +114,29 @@ export const POS_FLOORS = [
   {id: 'out', label: 'Out area'},
 ]
 
+/* Today's bookings are placed relative to the moment the prototype loads, so
+   the tables always show one booking close to its time, one later and one
+   past it. `HH:MM` on the 24-hour clock. */
+const clockIn = minutes => {
+  const date = new Date(Date.now() + minutes * 60000)
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
 export const POS_TABLE_PLAN = [
   {id: 'A1', floor: 'first', col: 1, row: 1, w: 2, h: 1, seats: 4},
   {id: 'A2', floor: 'first', col: 4, row: 1, w: 1, h: 1, seats: 2},
   {id: 'A3', floor: 'first', col: 5, row: 1, w: 2, h: 1, seats: 4},
-  {id: 'A4', floor: 'first', col: 7, row: 1, w: 2, h: 1, seats: 4},
+  {id: 'A4', floor: 'first', col: 7, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Nour Ali', time: clockIn(-20), guests: '2', phone: '', note: ''}},
   {id: 'A5', floor: 'first', col: 1, row: 2, w: 1, h: 1, seats: 2},
   {id: 'A6', floor: 'first', col: 2, row: 2, w: 2, h: 1, seats: 4},
   {id: 'A7', floor: 'first', col: 4, row: 2, w: 2, h: 1, seats: 4},
   {id: 'A8', floor: 'first', col: 6, row: 2, w: 1, h: 1, seats: 2},
-  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reservation: {name: 'Heba Mostafa', time: '20:30', guests: '6', phone: '0100 234 5678', note: 'Birthday, a cake at 21:00'}},
-  {id: 'A10', floor: 'first', col: 1, row: 3, w: 2, h: 1, seats: 4},
+  {id: 'A9', floor: 'first', col: 7, row: 2, w: 2, h: 1, seats: 6, reservation: {name: 'Heba Mostafa', time: clockIn(30), guests: '6', phone: '0100 234 5678', note: 'Birthday, a cake at 21:00'}},
+  {id: 'A10', floor: 'first', col: 1, row: 3, w: 2, h: 1, seats: 4, needsCleaning: true},
   {id: 'A11', floor: 'first', col: 3, row: 3, w: 1, h: 2, seats: 6},
   {id: 'A12', floor: 'first', col: 4, row: 3, w: 2, h: 1, seats: 4},
   {id: 'B1', floor: 'second', col: 1, row: 1, w: 2, h: 1, seats: 4},
-  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Karim Adel', time: '21:00', guests: '4', phone: '', note: ''}},
+  {id: 'B2', floor: 'second', col: 3, row: 1, w: 2, h: 1, seats: 4, reservation: {name: 'Karim Adel', time: clockIn(120), guests: '4', phone: '', note: ''}},
   {id: 'B3', floor: 'second', col: 5, row: 1, w: 2, h: 1, seats: 4},
   {id: 'B4', floor: 'second', col: 1, row: 2, w: 1, h: 2, seats: 6},
   {id: 'B5', floor: 'second', col: 3, row: 2, w: 2, h: 1, seats: 4},
@@ -141,18 +149,52 @@ export const POS_TABLE_PLAN = [
 
 /* Orders that are already open when the prototype starts, for the main hall. */
 export const POS_SEED_ORDERS = [
-  {number: 1041, pointId: 'main-hall', type: 'dine-in', table: 'A3', guests: '4', customer: 'Walk-in customer', status: 'open', minutesAgo: 35, lines: [{itemId: 'kofta', size: 'regular', addons: ['rice'], qty: 2}, {itemId: 'lemon-mint', size: 'large', addons: [], qty: 2}]},
-  {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
+  {number: 1041, pointId: 'main-hall', type: 'dine-in', table: 'A3', guests: '4', waiter: 'Omar Hassan', customer: 'Walk-in customer', status: 'open', minutesAgo: 35, lines: [{itemId: 'kofta', size: 'regular', addons: ['rice'], qty: 2}, {itemId: 'lemon-mint', size: 'large', addons: [], qty: 2}]},
+  {number: 1042, pointId: 'main-hall', type: 'dine-in', table: 'A7', guests: '2', waiter: 'Mona Adel', billPrinted: true, customer: 'Walk-in customer', status: 'open', minutesAgo: 12, lines: [{itemId: 'shakshuka', size: '', addons: [], qty: 1}, {itemId: 'tea', size: '', addons: [], qty: 2}]},
   {number: 1043, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Ahmed Samir', status: 'hold', minutesAgo: 8, lines: [{itemId: 'koshari', size: 'regular', addons: ['crispy-onion'], qty: 1}, {itemId: 'water', size: '', addons: [], qty: 1}]},
   {number: 1040, pointId: 'main-hall', type: 'takeaway', table: '', guests: '1', customer: 'Walk-in customer', status: 'canceled', minutesAgo: 52, canceledMinutesAgo: 47, cancelReason: 'changed-mind', lines: [{itemId: 'tea', size: '', addons: [], qty: 3}]},
+  /* Delivery orders at the delivery desk, one in each stage. `delivery` holds
+     what the Chef display cannot say: where to, and for the stages after the
+     kitchen, which driver and since when. Cash on delivery orders are still
+     open; prepaid ones are paid by card. */
+  {number: 1051, pointId: 'delivery-desk', type: 'delivery', customer: 'Ahmed Samir', status: 'open', minutesAgo: 10, delivery: {area: 'Heliopolis', address: '12 El Nozha Street'}, lines: [{itemId: 'koshari', qty: 2, kitchenStatus: 'preparing'}, {itemId: 'tea', qty: 1}]},
+  {number: 1052, pointId: 'delivery-desk', type: 'delivery', customer: 'Nour El-Din', status: 'paid', minutesAgo: 14, delivery: {area: 'Nasr City', address: '5 Abbas El Akkad Street'}, lines: [{itemId: 'koshari', qty: 1, kitchenStatus: 'preparing'}, {itemId: 'water', qty: 1}], payments: [{method: 'card', amount: 85.5}]},
+  {number: 1053, pointId: 'delivery-desk', type: 'delivery', customer: 'Heba Mostafa', status: 'open', minutesAgo: 25, delivery: {area: 'Maadi', address: '9 Road 233'}, lines: [{itemId: 'shakshuka', qty: 2, kitchenStatus: 'ready'}, {itemId: 'tea', qty: 2, kitchenStatus: 'ready'}]},
+  {number: 1054, pointId: 'delivery-desk', type: 'delivery', customer: 'Ahmed Samir', status: 'paid', minutesAgo: 55, delivery: {area: 'Heliopolis', address: '12 El Nozha Street'}, lines: [{itemId: 'kofta', qty: 1, kitchenStatus: 'ready'}, {itemId: 'tea', qty: 1, kitchenStatus: 'ready'}], payments: [{method: 'card', amount: 233.7}]},
+  {number: 1055, pointId: 'delivery-desk', type: 'delivery', customer: 'Heba Mostafa', status: 'open', minutesAgo: 40, delivery: {area: 'New Cairo', address: '21 South Teseen Street', driverId: 'hassan', stage: 'out', outMinutesAgo: 15}, lines: [{itemId: 'koshari', qty: 1, kitchenStatus: 'ready'}, {itemId: 'water', qty: 2, kitchenStatus: 'ready'}]},
+  {number: 1056, pointId: 'delivery-desk', type: 'delivery', customer: 'Nour El-Din', status: 'paid', minutesAgo: 70, delivery: {area: 'Zamalek', address: '3 Brazil Street', driverId: 'mahmoud', stage: 'out', outMinutesAgo: 50}, lines: [{itemId: 'shakshuka', qty: 1, kitchenStatus: 'ready'}, {itemId: 'tea', qty: 2, kitchenStatus: 'ready'}], payments: [{method: 'card', amount: 108.3}]},
+  {number: 1057, pointId: 'delivery-desk', type: 'delivery', customer: 'Ahmed Samir', status: 'open', minutesAgo: 95, delivery: {area: 'Heliopolis', address: '12 El Nozha Street', driverId: 'youssef', stage: 'delivered', outMinutesAgo: 60}, lines: [{itemId: 'koshari', qty: 2, kitchenStatus: 'ready'}]},
+  {number: 1058, pointId: 'delivery-desk', type: 'delivery', customer: 'Heba Mostafa', status: 'open', minutesAgo: 80, delivery: {area: 'Dokki', address: '14 Tahrir Street', driverId: 'hassan', stage: 'failed', reason: 'no-answer', outMinutesAgo: 45}, lines: [{itemId: 'shakshuka', qty: 1, kitchenStatus: 'ready'}]},
   /* Paid orders of the clothing store, to return or exchange: by cash, by
      card with an order discount, split over card and cash, and one paid
      too long ago to return. Their items already left the stock counts. */
   {number: 1036, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', minutesAgo: 120, lines: [{itemId: 'polo-shirt', color: 'navy', size: 'M', qty: 1}, {itemId: 'chino-trousers', color: 'beige', size: '32', qty: 1}], payments: [{method: 'card', amount: 700}, {method: 'cash', amount: 500}]},
   {number: 1033, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'paid', daysAgo: 1, minutesAgo: 0, discount: {type: 'percent', value: 10}, lines: [{itemId: 'slim-jeans', color: 'denim', size: '32', qty: 1}, {itemId: 'cotton-socks', qty: 1}], payments: [{method: 'card', amount: 909}]},
   {number: 1031, pointId: 'clothing-store', type: 'in-store', customer: 'Heba Mostafa', status: 'paid', daysAgo: 3, minutesAgo: 0, lines: [{itemId: 'oxford-shirt', color: 'white', size: 'M', qty: 1}, {itemId: 'basic-tee', color: 'black', size: 'L', qty: 2}], payments: [{method: 'cash', amount: 1150, tendered: 1200, change: 50}]},
+  // The sales that the sample returns below were made from.
+  {number: 1003, pointId: 'clothing-store', type: 'in-store', customer: 'Ahmed Samir', status: 'paid', daysAgo: 3, minutesAgo: 0, lines: [{itemId: 'basic-tee', color: 'black', size: 'M', qty: 1}], payments: [{method: 'card', amount: 250}]},
+  {number: 1006, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'paid', daysAgo: 1, minutesAgo: 0, lines: [{itemId: 'slim-jeans', color: 'denim', size: '32', qty: 1}], payments: [{method: 'card', amount: 890}]},
   {number: 1020, pointId: 'clothing-store', type: 'in-store', customer: 'Walk-in customer', status: 'paid', daysAgo: 20, minutesAgo: 0, lines: [{itemId: 'linen-shirt', color: 'beige', size: 'M', qty: 1}], payments: [{method: 'cash', amount: 720}]},
 ]
+
+// The drivers of the delivery desk. Their list will be kept in the POS
+// settings; until that screen exists these are sample drivers.
+export const POS_DRIVERS = [
+  {id: 'hassan', name: 'Hassan Ali'},
+  {id: 'mahmoud', name: 'Mahmoud Saad'},
+  {id: 'youssef', name: 'Youssef Nabil'},
+]
+
+// Why a delivery failed. "Other" asks for a note.
+export const POS_DELIVERY_FAILURES = [
+  {id: 'no-answer', label: 'No answer'},
+  {id: 'wrong-address', label: 'Wrong address'},
+  {id: 'refused', label: 'Customer refused'},
+  {id: 'other', label: 'Other'},
+]
+
+// A delivery order not handed to a driver or delivered this many minutes after it was taken is late.
+export const POS_DELIVERY_LATE_MINUTES = 45
 
 // Why an order was cancelled. "Other" asks for a note.
 export const POS_CANCEL_REASONS = [
@@ -203,6 +245,13 @@ export const POS_DEFER_REASONS = [
 // A credit receipt from an earlier return, partly spent.
 export const POS_SEED_CREDIT_RECEIPTS = [{code: '290000000001', amount: 500, balance: 300, number: null}]
 
+// Sample returns. Their numbers and refunds match the two deferred refunds below,
+// so POS Return and Cash payment for returns name the same returns.
+export const POS_SEED_RETURNS = [
+  {number: 1011, returnOf: 1003, pointId: 'clothing-store', type: 'in-store', customer: 'Ahmed Samir', status: 'return', daysAgo: 3, minutesAgo: 95, waiter: 'Salma Nabil', lines: [], returned: [{key: 'basic-tee|black|M||', itemId: 'basic-tee', color: 'black', size: 'M', addons: [], note: '', qty: 1, refund: 220, restock: true}], returnReason: {reason: 'changed-mind', note: ''}},
+  {number: 1014, returnOf: 1006, pointId: 'clothing-store', type: 'in-store', customer: 'Nour El-Din', status: 'return', daysAgo: 1, minutesAgo: 210, waiter: 'Salma Nabil', lines: [], returned: [{key: 'slim-jeans|denim|32||', itemId: 'slim-jeans', color: 'denim', size: '32', addons: [], note: '', qty: 1, refund: 450, restock: true}], returnReason: {reason: 'wrong-size', note: ''}},
+]
+
 // Refunds that were not paid at the return: one still to pay, one paid.
 export const POS_SEED_DEFERRED_REFUNDS = [
   {number: 1014, original: 1006, customer: 'Nour El-Din', pointId: 'clothing-store', amount: 450, reason: 'no-cash', daysAgo: 1, by: 'Salma Nabil'},
@@ -235,21 +284,21 @@ const GRILL_ADDONS = [
 ]
 
 export const POS_ITEMS = [
-  {id: 'foul', name: 'Foul medames', category: 'breakfast', price: 35, favorite: true},
+  {id: 'foul', image: 'assets/pos/foul.webp', name: 'Foul medames', category: 'breakfast', price: 35, favorite: true},
   {id: 'taameya', name: 'Taameya plate', category: 'breakfast', price: 30},
-  {id: 'shakshuka', name: 'Shakshuka', category: 'breakfast', price: 55},
+  {id: 'shakshuka', image: 'assets/pos/shakshuka.webp', name: 'Shakshuka', category: 'breakfast', price: 55},
   {id: 'feteer', name: 'Feteer with honey', category: 'breakfast', price: 90, soldOut: true},
-  {id: 'kofta', name: 'Kofta', category: 'grills', price: 185, favorite: true, options: {sizes: SIZES, addons: GRILL_ADDONS}},
+  {id: 'kofta', image: 'assets/pos/kofta.webp', name: 'Kofta', category: 'grills', price: 185, favorite: true, options: {sizes: SIZES, addons: GRILL_ADDONS}},
   {id: 'chicken-grill', name: 'Grilled chicken', category: 'grills', price: 160, options: {sizes: SIZES, addons: GRILL_ADDONS}},
   {id: 'mixed-grill', name: 'Mixed grill', category: 'grills', price: 320, options: {sizes: SIZES, addons: GRILL_ADDONS}},
-  {id: 'koshari', name: 'Koshari', category: 'mains', price: 60, favorite: true, options: {sizes: SIZES, addons: [{id: 'crispy-onion', label: 'Extra crispy onion', price: 10}, {id: 'hot-sauce', label: 'Hot sauce', price: 5}]}},
+  {id: 'koshari', image: 'assets/pos/koshari.webp', name: 'Koshari', category: 'mains', price: 60, favorite: true, options: {sizes: SIZES, addons: [{id: 'crispy-onion', label: 'Extra crispy onion', price: 10}, {id: 'hot-sauce', label: 'Hot sauce', price: 5}]}},
   {id: 'molokhia', name: 'Molokhia with rice', category: 'mains', price: 95},
   {id: 'fattah', name: 'Fattah', category: 'mains', price: 140},
   {id: 'shawarma', name: 'Chicken shawarma', category: 'mains', price: 85, favorite: true},
   {id: 'om-ali', name: 'Om Ali', category: 'desserts', price: 65},
   {id: 'basbousa', name: 'Basbousa', category: 'desserts', price: 40},
   {id: 'rice-pudding', name: 'Rice pudding', category: 'desserts', price: 35},
-  {id: 'lemon-mint', name: 'Lemon mint', category: 'drinks', price: 45, favorite: true, options: {sizes: DRINK_SIZES, addons: []}},
+  {id: 'lemon-mint', image: 'assets/pos/lemon-mint.webp', name: 'Lemon mint', category: 'drinks', price: 45, favorite: true, options: {sizes: DRINK_SIZES, addons: []}},
   {id: 'mango', name: 'Mango juice', category: 'drinks', price: 55, options: {sizes: DRINK_SIZES, addons: []}},
   {id: 'turkish-coffee', name: 'Turkish coffee', category: 'drinks', price: 40},
   {id: 'tea', name: 'Tea', category: 'drinks', price: 20},

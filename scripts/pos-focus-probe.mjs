@@ -30,6 +30,7 @@ const browser = await chromium.launch();
 const {page} = await open(browser, POS_PATH, options);
 await pointCard(page, 'main-hall').click();
 await enter(page, '[data-action="table"][data-id="A3"]');
+await enter(page, '[data-pos-dialog] [data-action="table-open"]');
 await record(page, 'order');
 await enter(page, '.pos-view [data-action="pay"]');
 await record(page, 'payment');

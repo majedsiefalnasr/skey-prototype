@@ -190,16 +190,9 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       $('#si-save-who').textContent = `${normalizeEmail(email().value)} · ${tenantName}.skeyerp.com`
     }
     if (id === 'savepin') {
-      $('#si-save-back').hidden = newPinRequired
-      const pin1 = $('#si-save-pin')
-      const pin2 = $('#si-save-pin2')
-      const err = $('#si-save-pin-err')
-      pin1.value = ''
-      pin2.value = ''
-      pin1.removeAttribute('aria-invalid')
-      pin2.removeAttribute('aria-invalid')
-      err.classList.add('hidden')
-      err.textContent = ''
+      $('#si-save-pin').value = ''
+      $('#si-save-pin2').value = ''
+      setPinStep(1)
     }
     resetPaneState(active)
     const selector = active.dataset.siFocus
@@ -222,6 +215,27 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       if (activeFocusCleanup === cleanup) activeFocusCleanup = null
     }
     activeFocusCleanup = cleanup
+  }
+
+  /* Create PIN is one pane in two steps. Step 1 chooses, step 2 confirms. */
+  let pinStep = 1
+  function setPinStep(step) {
+    pinStep = step
+    const pane = $('[data-si-pane="savepin"]')
+    pane.querySelectorAll('[data-pin-step]').forEach(node => {
+      node.hidden = Number(node.dataset.pinStep) !== step
+    })
+    const label = $('#si-save-step')
+    label.textContent = t(step === 1 ? 'Step 1 of 2' : 'Step 2 of 2')
+    label.dataset.i18n = step === 1 ? 'Step 1 of 2' : 'Step 2 of 2'
+    const intro = $('#si-save-pin-intro')
+    const key = step === 1 ? '4 to 6 digits. You will use it instead of your password next time.' : 'Enter the same PIN again to confirm it.'
+    intro.textContent = t(key)
+    intro.dataset.i18n = key
+    $('#si-save-back').hidden = step === 1 && newPinRequired
+    $('#si-save-next').disabled = !PIN_PATTERN.test($('#si-save-pin').value)
+    if (step === 2) $('#si-save-pin2').focus()
+    else if (pane.isConnected && !pane.hidden) $('#si-save-pin').focus()
   }
 
   function defaultSigninLabel() {
@@ -596,53 +610,79 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       $('#si-save-pin-err').textContent = t(key)
       $('#si-save-pin-err').classList.remove('hidden')
     }
+    const [firstPin, secondPin] = [$('#si-save-pin'), $('#si-save-pin2')]
+    const saveNext = $('#si-save-next')
+    const saveErr = $('#si-save-pin-err')
+    const clearPinProblem = () => {
+      firstPin.removeAttribute('aria-invalid')
+      secondPin.removeAttribute('aria-invalid')
+      saveErr.classList.add('hidden')
+      saveErr.textContent = ''
+    }
+    /* Two steps in one pane: choose the PIN, then type it again. The
+       second step is the only place a mismatch can happen. */
+    const goToConfirm = () => {
+      if (!PIN_PATTERN.test(firstPin.value)) return
+      clearPinProblem()
+      setPinStep(2)
+    }
     const saveSubmit = () => {
       if (authenticatedEmail !== ADMIN_EMAIL) return
-      const pin = $('#si-save-pin')
-      const pin2 = $('#si-save-pin2')
-      const err = $('#si-save-pin-err')
-      err.classList.add('hidden')
-      err.textContent = ''
-      pin.removeAttribute('aria-invalid')
-      pin2.removeAttribute('aria-invalid')
-      if (!PIN_PATTERN.test(pin.value)) {
-        showPinProblem(pin, 'PIN must be 4–6 digits.')
-        pin.focus()
+      clearPinProblem()
+      if (!PIN_PATTERN.test(firstPin.value)) {
+        setPinStep(1)
+        showPinProblem(firstPin, 'PIN must be 4–6 digits.')
+        firstPin.focus()
         return
       }
-      if (pin.value !== pin2.value) {
-        showPinProblem(pin2, 'PINs do not match.')
-        pin2.focus()
+      if (firstPin.value !== secondPin.value) {
+        showPinProblem(secondPin, 'PINs do not match.')
+        secondPin.value = ''
+        secondPin.focus()
         return
       }
       upsertAccount({
         tenant: DEMO_DIRECTORY.get(authenticatedEmail),
         email: authenticatedEmail,
         branch,
-        pinHash: hashPin(pin.value),
+        pinHash: hashPin(firstPin.value),
         savedAt: Date.now(),
       })
       toast?.({tone: 'ok', title: t('PIN created — sign in with your PIN next time.')})
       complete()
     }
     $('#si-save-not-now').addEventListener('click', () => complete())
+    saveNext.addEventListener('click', goToConfirm)
     saveGo.addEventListener('click', saveSubmit)
-    const [firstPin, secondPin] = [$('#si-save-pin'), $('#si-save-pin2')]
-    for (const input of [firstPin, secondPin]) {
-      input.addEventListener('input', () => {
-        firstPin.removeAttribute('aria-invalid')
-        secondPin.removeAttribute('aria-invalid')
-        $('#si-save-pin-err').classList.add('hidden')
-        if (pinMismatch(firstPin.value, secondPin.value)) showPinProblem(secondPin, 'PINs do not match.')
-        if (input === firstPin && firstPin.value.length === PIN_LENGTH) secondPin.focus()
-      })
-      input.addEventListener('keydown', event => {
-        if (event.key !== 'Enter') return
-        event.preventDefault()
-        if (input === firstPin && PIN_PATTERN.test(firstPin.value) && !secondPin.value) secondPin.focus()
-        else saveSubmit()
-      })
-    }
+    $('#si-save-back').addEventListener('click', () => {
+      if (pinStep === 2) {
+        secondPin.value = ''
+        clearPinProblem()
+        setPinStep(1)
+      } else show('save')
+    })
+    firstPin.addEventListener('input', () => {
+      clearPinProblem()
+      saveNext.disabled = !PIN_PATTERN.test(firstPin.value)
+      // A full six digits cannot grow, so it moves on by itself.
+      if (firstPin.value.length === PIN_LENGTH) goToConfirm()
+    })
+    secondPin.addEventListener('input', () => {
+      clearPinProblem()
+      if (pinMismatch(firstPin.value, secondPin.value)) {
+        showPinProblem(secondPin, 'PINs do not match.')
+      }
+    })
+    firstPin.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return
+      event.preventDefault()
+      goToConfirm()
+    })
+    secondPin.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return
+      event.preventDefault()
+      saveSubmit()
+    })
 
     /* REQUEST ACCESS — required fields, then an 800ms confirmation. */
     const reqFields = ['#si-req-name', '#si-req-email', '#si-req-org'].map($)

@@ -5,6 +5,7 @@ import {
   POS_ITEMS,
   POS_RETAIL_ITEMS,
   POS_SEED_ORDERS,
+  POS_SEED_RETURNS,
   POS_CUSTOMERS,
   POS_TABLE_PLAN,
   POS_VAT_RATE,
@@ -20,8 +21,9 @@ function seededOrder(seed) {
   const lines = seed.lines.map(line => {
     const spec = {itemId: line.itemId, color: line.color || '', size: line.size || '', addons: [...(line.addons || [])], note: ''}
     const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
-    const sent = business === 'restaurant' && seed.type === 'dine-in' ? line.qty : 0
-    return {...spec, discount: null, key: [spec.itemId, spec.color, spec.size, [...spec.addons].sort().join('+'), spec.note.trim()].join('|'), qty: line.qty, unit: unitPrice(item, spec), sent}
+    const sent = business === 'restaurant' && ['dine-in', 'delivery'].includes(seed.type) ? line.qty : 0
+    const kitchen = line.kitchenStatus ? {kitchenStatus: line.kitchenStatus} : {}
+    return {...spec, discount: null, key: [spec.itemId, spec.color, spec.size, [...spec.addons].sort().join('+'), spec.note.trim()].join('|'), qty: line.qty, unit: unitPrice(item, spec), sent, ...kitchen}
   })
   const time = Date.now() - ((seed.daysAgo || 0) * 1440 + seed.minutesAgo) * 60000
   const created = {
@@ -32,6 +34,7 @@ function seededOrder(seed) {
     customer: seed.customer,
     table: seed.table || '',
     guests: seed.guests || '1',
+    waiter: seed.waiter || POS_CURRENT_CASHIER,
     status: seed.status,
     lines,
     sentAt: lines.some(line => line.sent > 0) ? time : null,
@@ -39,6 +42,18 @@ function seededOrder(seed) {
     sale: null,
     canceled: seed.canceledMinutesAgo ? {time: Date.now() - seed.canceledMinutesAgo * 60000, by: POS_CURRENT_CASHIER, reason: seed.cancelReason || 'other', note: ''} : null,
   }
+  if (seed.delivery) {
+    const {outMinutesAgo, ...delivery} = seed.delivery
+    created.delivery = {driverId: '', stage: '', reason: '', note: '', ...delivery, ...(outMinutesAgo ? {outAt: Date.now() - outMinutesAgo * 60000} : {})}
+  }
+  // A return keeps the lines it gave back and the refund for each, as pos.js records them.
+  if (seed.returnOf) {
+    created.returnOf = seed.returnOf
+    created.returned = seed.returned.map(line => ({...line}))
+    created.returnReason = {...seed.returnReason}
+  }
+  // The bill is printed for this total: any change to the order makes it stale.
+  if (seed.billPrinted) created.billPrintedTotal = orderTotals(lines, {discount: created.discount, vatRate: POS_VAT_RATE, vatIncluded: POS_PRICES_INCLUDE_VAT[business]}).total
   if (seed.payments) {
     const payments = seed.payments.map(payment => ({tendered: payment.amount, change: 0, ...payment}))
     created.sale = {
@@ -71,7 +86,7 @@ function lineKey(line) {
 }
 
 // Initialize with seed data
-let orders = POS_SEED_ORDERS.map(seededOrder)
+let orders = [...POS_SEED_ORDERS, ...POS_SEED_RETURNS].map(seededOrder)
 let nextNumber = Math.max(...orders.map(o => o.number)) + 1
 const tablePlan = POS_TABLE_PLAN.map(table => ({...table, reservation: table.reservation ? {...table.reservation} : null}))
 
@@ -125,6 +140,7 @@ export function createOrder({pointId, type, table = '', guests = '2'}) {
     customer,
     table,
     guests,
+    waiter: POS_CURRENT_CASHIER,
     status: 'open',
     lines: [],
     discount: {type: 'percent', value: 0},
@@ -159,7 +175,27 @@ export function setLineKitchenStatus(orderNumber, lineKeyStr, kitchenStatus) {
   const line = order.lines.find(l => lineKey(l) === lineKeyStr)
   if (!line) return false
   line.kitchenStatus = kitchenStatus
+  // The Waiter display waits from the moment the item turned ready; an item
+  // that is no longer ready is not served yet.
+  if (kitchenStatus === 'ready') line.readyAt = Date.now()
+  else clearServing(line)
   notify('line-kitchen-status', {order, line, kitchenStatus})
+  return true
+}
+
+function clearServing(line) {
+  delete line.readyAt
+  delete line.served
+}
+
+// The waiter took a ready item to the table. It leaves the Waiter display; the
+// kitchen status stays Ready, so the Chef and Customer displays do not change.
+export function serveLine(orderNumber, lineKeyStr) {
+  const order = orders.find(o => o.number === orderNumber)
+  const line = order?.lines.find(l => lineKey(l) === lineKeyStr)
+  if (!line || line.kitchenStatus !== 'ready' || line.served) return false
+  line.served = true
+  notify('line-served', {order, line})
   return true
 }
 
@@ -176,7 +212,10 @@ export function sendToKitchen(number) {
   order.lines.forEach(line => {
     if (line.qty <= (line.sent || 0)) return
     line.sent = line.qty
-    if (line.kitchenStatus === 'ready') line.kitchenStatus = 'pending'
+    if (line.kitchenStatus === 'ready') {
+      line.kitchenStatus = 'pending'
+      clearServing(line)
+    }
   })
   notify('sent-to-kitchen', {order, units})
   return units
@@ -291,6 +330,68 @@ export function setNextNumber(num) {
 // Subscribe to order changes (for the Chef display)
 export function onOrdersChange(fn) {
   return subscribe(fn)
+}
+
+// Delivery. The kitchen decides Preparing and Ready from the items; the rest of
+// the way is kept on `order.delivery`: the driver and the stage once the order
+// is Out for delivery, Delivered, or Not delivered (with a reason).
+const LEFT_THE_KITCHEN = ['out', 'delivered', 'failed']
+
+export const leftKitchen = order => LEFT_THE_KITCHEN.includes(order.delivery?.stage)
+
+export function deliveryStage(order) {
+  if (order.delivery?.stage) return order.delivery.stage
+  const sent = order.lines.filter(line => line.sent > 0)
+  return sent.length && sent.every(line => line.kitchenStatus === 'ready') ? 'ready' : 'preparing'
+}
+
+// Delivery orders of the restaurant points whose items went to the kitchen.
+export function getDeliveryOrders() {
+  return orders.filter(order => order.type === 'delivery' && order.status !== 'canceled' && order.lines.some(line => line.sent > 0))
+}
+
+const deliveryOf = order => (order.delivery ??= {driverId: '', stage: '', reason: '', note: ''})
+
+export function assignDriver(number, driverId) {
+  const order = orders.find(o => o.number === number)
+  if (!order || LEFT_THE_KITCHEN.includes(deliveryStage(order))) return false
+  deliveryOf(order).driverId = driverId
+  notify('driver-assigned', {order})
+  return true
+}
+
+// Only a ready order with a driver goes out.
+export function sendOut(number, time = Date.now()) {
+  const order = orders.find(o => o.number === number)
+  if (!order || deliveryStage(order) !== 'ready' || !order.delivery?.driverId) return false
+  Object.assign(order.delivery, {stage: 'out', outAt: time})
+  notify('delivery-out', {order})
+  return true
+}
+
+export function markDelivered(number) {
+  const order = orders.find(o => o.number === number)
+  if (!order || deliveryStage(order) !== 'out') return false
+  order.delivery.stage = 'delivered'
+  notify('delivery-delivered', {order})
+  return true
+}
+
+export function markNotDelivered(number, reason, note = '') {
+  const order = orders.find(o => o.number === number)
+  if (!order || deliveryStage(order) !== 'out') return false
+  Object.assign(order.delivery, {stage: 'failed', reason, note})
+  notify('delivery-failed', {order, reason})
+  return true
+}
+
+// A Not delivered order goes back to Ready, to be given to a driver again.
+export function sendAgain(number) {
+  const order = orders.find(o => o.number === number)
+  if (!order || deliveryStage(order) !== 'failed') return false
+  Object.assign(order.delivery, {stage: '', driverId: '', reason: '', note: '', outAt: null})
+  notify('delivery-again', {order})
+  return true
 }
 
 // Also expose lineKey for external use

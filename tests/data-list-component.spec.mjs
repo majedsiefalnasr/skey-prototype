@@ -26,6 +26,8 @@ for (const view of ['list', 'responsive', 'adaptive', 'cards']) {
     await summary.click();
     await option.click();
     await settle(page);
+    // A resting pointer over an icon button would show its tooltip in the capture.
+    if (!test.info().project.name.startsWith('mobile')) await page.mouse.move(0, 0);
     await expect(page.locator('[data-data-list="invoice"]')).toBeVisible();
     await expect(page.locator('[data-data-list="invoice"]')).toHaveScreenshot(`${view}.png`, {
       animations: 'disabled',
@@ -33,15 +35,6 @@ for (const view of ['list', 'responsive', 'adaptive', 'cards']) {
     });
   });
 }
-
-test('invoice kanban retains list behavior', async () => {
-  test.skip(
-    true,
-    "Kanban is rendered with a deliberate `hidden` view-menu option (see tests/" +
-      "table-customer-ux.test.mjs's 'table controls hide print, charts, and kanban' " +
-      'expectation), so no visible control drives it.'
-  );
-});
 
 test('rows-per-page control matches the page-jump field', async ({page}) => {
   await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
@@ -417,12 +410,6 @@ test('toolbar data-menus dismiss with Escape and outside click', async ({page}) 
 test('kanban drag to a disallowed status opens the blocked dialog instead of moving', async ({
   page,
 }) => {
-  test.skip(
-    true,
-    "Kanban is rendered with a deliberate `hidden` view-menu option (see tests/" +
-      "table-customer-ux.test.mjs's 'table controls hide print, charts, and kanban' " +
-      'expectation), so no visible control drives it.'
-  );
   await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
   await openSurface(page, 'list');
   const kanbanOption = page.locator('[data-list-view="kanban"]');
@@ -460,7 +447,9 @@ test('kanban drag to a disallowed status opens the blocked dialog instead of mov
   );
 
   await expect(page.locator('#kanban-blocked-body')).toBeVisible();
-  await expect(page.locator('#kanban-blocked-body')).toContainText("can't move directly to Posted");
+  // The sentence is translated (Arabic on the RTL project), so check the
+  // locale-neutral part: the blocked dialog names the invoice that was dropped.
+  await expect(page.locator('#kanban-blocked-body')).toContainText(/\b144\b/);
   // The card must still show its original status — the move did not happen.
   await expect(card).toHaveAttribute('data-kanban-status', 'Draft');
 });

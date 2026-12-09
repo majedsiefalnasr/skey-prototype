@@ -4,6 +4,15 @@ import {DATA_LIST_CONFIG} from '../components/data-list/columns.js'
 import {invoiceHeaderFromRow, statusKeyFromLabel} from '../prototype/fixtures/invoices.js'
 
 /** Owns page list actions state and its DOM bindings. */
+const posRowActions = context => () => ({
+  openRecord: () => false,
+  newRecord: () => {},
+  run: (command, [key]) => {
+    document.dispatchEvent(new CustomEvent('pos:row-action', {detail: {context, command, key}}))
+    return true
+  },
+})
+
 export function createPageListActions({getShowContentView, getState, applyState, applyMode, openGeoRecord, applyDataListToolbarCommand, getCustomers, getPeople, invoiceListStatistics, customerListStatistics, geoListStatistics, dataRecordCardModel, moveInvoiceKanbanCard} = {}) {
   function openNewDataListRecord(context) {
     if (context === 'customer') {
@@ -71,6 +80,20 @@ export function createPageListActions({getShowContentView, getState, applyState,
   // as no-ops rather than omitted so this context's shape still satisfies
   // whatever generically calls actions[context].<method>() (e.g. a stray
   // click bypassing the suppressed row-actions cell).
+  // The right-click menu (`contextMenu` in components/data-list/columns.js) presses the row's own button.
+  function orgSessionListActions() {
+    return {
+      openRecord: () => {},
+      newRecord: () => {},
+      run: (command, [key]) => {
+        const buttons = document.querySelectorAll(`[data-organization-session-action="${command}"]`)
+        const button = [...buttons].find(candidate => candidate.dataset.sessionId === String(key))
+        button?.click()
+        return Boolean(button)
+      },
+    }
+  }
+
   function screenParametersListActions() {
     return {
       openRecord: () => {},
@@ -94,7 +117,11 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      // The right-click menu's commands (`contextMenu` in components/data-list/columns.js).
+      run: (command, [key]) => {
+        document.dispatchEvent(new CustomEvent('notifications:row-action', {detail: {command, key}}))
+        return true
+      },
     }),
     // A POS point opens its order screen (pages/pos), not a record.
     pos: () => ({
@@ -103,7 +130,8 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      // The right-click menu's commands (see `contextMenu` in components/data-list/columns.js).
+      run: posRowActions('pos')().run,
     }),
     // A POS order opens on the order screen, or its paid bill.
     posOrders: () => ({
@@ -112,8 +140,30 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      // Dragging a card between statuses: pages/pos/pos.js answers both.
+      canMove: (key, toStatus) => {
+        const detail = {key, toStatus, allowed: false}
+        document.dispatchEvent(new CustomEvent('pos:order-move-check', {detail}))
+        return detail.allowed
+      },
+      run: (command, [key], {toStatus} = {}) => {
+        if (command === 'open') return posRowActions('posOrders')().run(command, [key])
+        if (command !== 'move-kanban') return false
+        document.dispatchEvent(new CustomEvent('pos:order-move', {detail: {key, toStatus}}))
+        return true
+      },
     }),
+    // These POS records have nothing to open. Their card buttons and row menu are
+    // worked by their own page (pages/pos), which hears `pos:row-action`.
+    kitchen: posRowActions('kitchen'),
+    posWaiter: posRowActions('posWaiter'),
+    deliveryOrders: posRowActions('deliveryOrders'),
+    posInvoices: posRowActions('posInvoices'),
+    posReservations: posRowActions('posReservations'),
+    posClearance: posRowActions('posClearance'),
+    posReturns: posRowActions('posReturns'),
+    posCashReceipts: posRowActions('posCashReceipts'),
+    posCashPayments: posRowActions('posCashPayments'),
     // A deferred refund is paid from its card or row (pages/pos).
     posRefunds: () => ({
       openRecord: key => {
@@ -121,14 +171,17 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      run: () => false,
+      run: (command, [key]) => {
+        document.dispatchEvent(new CustomEvent('pos:pay-refund', {detail: {id: key}}))
+        return true
+      },
     }),
     // Organization Center's 5 contexts are the same shape too — their
     // Revoke/Terminate actions are cell content (renderers.js), not
     // engine-native row actions, so nothing here needs to do anything.
     orgUsers: screenParametersListActions,
-    orgAppSessions: screenParametersListActions,
-    orgDbSessions: screenParametersListActions,
+    orgAppSessions: orgSessionListActions,
+    orgDbSessions: orgSessionListActions,
     orgAudit: screenParametersListActions,
     orgStaff: screenParametersListActions,
   }

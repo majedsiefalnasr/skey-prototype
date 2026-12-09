@@ -15,6 +15,12 @@ const pressWithKeyboard = async (page, control) => {
   await control.focus()
   await page.keyboard.press('Enter')
 }
+// The status is chosen in the list's own filter menu, as in Invoices and POS orders.
+const chooseStatus = async (page, key) => {
+  await page.locator('.kitchen-view .canvas details:has([data-list-filter]) > summary').first().click()
+  await page.locator(`.kitchen-view .canvas [data-list-filter="${key}"]`).click()
+}
+const station = (page, id) => page.locator(`.kitchen-view [data-kitchen-station] button[data-value="${id}"]`)
 const scrolled = page => page.evaluate(() => Math.max(window.scrollY, ...Array.from(document.querySelectorAll('*'), element => element.scrollTop)))
 const missingIcons = page =>
   page.locator('.kitchen-view use').evaluateAll(uses => [...new Set(uses.map(use => use.getAttribute('href')).filter(href => !document.querySelector(href)))])
@@ -42,22 +48,24 @@ test('a line still moves one step per press after leaving and returning', async 
 test('every icon is drawn, and the page names itself in English', async ({page}) => {
   await openKitchen(page)
   expect(await missingIcons(page)).toEqual([])
-  await expect(page.locator('.kitchen-view [aria-current="page"]')).toHaveText('Chef display')
+  await expect(page.locator('.kitchen-view nav[aria-label="Breadcrumb"] [aria-current="page"]')).toHaveText('Chef display')
   expect(await page.locator('.kitchen-view').innerText()).not.toMatch(/[\u0600-\u06FF]/)
   await expect(page.locator('.kitchen-view [data-action="auto-advance"]')).toHaveCount(0)
   await page.locator('.kitchen-view [data-action="sound"]').click()
   expect(await missingIcons(page)).toEqual([])
-  await page.locator('.kitchen-view [data-filter="ready"]').click()
-  await expect(page.locator('.kitchen-view article')).toHaveCount(0)
+  await chooseStatus(page, 'ready')
+  // Only the sample delivery order waiting for a driver (1053, unpaid) is ready; no dine-in order is.
+  await expect(page.locator('.kitchen-view article')).toHaveCount(1)
+  await expect(card(page, 1041)).toHaveCount(0)
   expect(await missingIcons(page)).toEqual([])
 })
 
-test('choosing a filter from the keyboard keeps focus on it', async ({page}) => {
+test('choosing a station from the keyboard keeps focus on it', async ({page}) => {
   await openKitchen(page)
-  const ready = page.locator('.kitchen-view [data-filter="ready"]')
-  await pressWithKeyboard(page, ready)
-  await expect(ready).toHaveAttribute('aria-pressed', 'true')
-  await expect(ready).toBeFocused()
+  const grill = station(page, 'grill')
+  await pressWithKeyboard(page, grill)
+  await expect(grill).toHaveAttribute('aria-pressed', 'true')
+  await expect(grill).toBeFocused()
 })
 
 test('the sound switch keeps keyboard focus', async ({page}) => {
@@ -88,13 +96,14 @@ test('marking a whole order ready or resetting it leaves focus on its card, neve
   await expect(card(page, 1041)).toBeFocused()
 })
 
-test('focus moves to the chosen filter when the card leaves it', async ({page}) => {
+test('focus moves to the chosen station when the card leaves the status filter', async ({page}) => {
   await openKitchen(page)
-  const pending = page.locator('.kitchen-view [data-filter="pending"]')
-  await pending.click()
+  await chooseStatus(page, 'pending')
+  const all = station(page, 'all')
+  await expect(all).toHaveAttribute('aria-pressed', 'true')
   await pressWithKeyboard(page, card(page, 1041).locator('[data-action="ready-order"]'))
   await expect(card(page, 1041)).toHaveCount(0)
-  await expect(pending).toBeFocused()
+  await expect(all).toBeFocused()
 })
 
 test('a pointer press neither scrolls after the card nor draws a focus ring', async ({page}) => {
@@ -109,10 +118,10 @@ test('a pointer press neither scrolls after the card nor draws a focus ring', as
   expect(await page.evaluate(() => document.activeElement.matches(':focus-visible'))).toBe(false)
 })
 
-test('the chosen filter stays readable', async ({page}) => {
+test('the chosen station stays readable', async ({page}) => {
   await openKitchen(page)
   const contrast = () =>
-    page.locator('.kitchen-view [data-filter][aria-pressed="true"]').evaluate(button => {
+    page.locator('.kitchen-view [data-kitchen-station] [aria-pressed="true"]').evaluate(button => {
       const context = document.createElement('canvas').getContext('2d', {willReadFrequently: true})
       const paint = color => {
         context.fillStyle = color
@@ -122,14 +131,17 @@ test('the chosen filter stays readable', async ({page}) => {
           .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
         return 0.2126 * red + 0.7152 * green + 0.0722 * blue
       }
-      paint(getComputedStyle(button.closest('.bg-surface')).backgroundColor)
+      // The first painted background behind the tab; a transparent one leaves the last colour in place.
+      let behindElement = button.parentElement
+      while (behindElement && getComputedStyle(behindElement).backgroundColor === 'rgba(0, 0, 0, 0)') behindElement = behindElement.parentElement
+      paint(getComputedStyle(behindElement).backgroundColor)
       const behind = paint(getComputedStyle(button).backgroundColor)
       const text = paint(getComputedStyle(button).color)
       return (Math.max(text, behind) + 0.05) / (Math.min(text, behind) + 0.05)
     })
   await page.mouse.move(0, 0)
   expect(await contrast()).toBeGreaterThanOrEqual(4.5)
-  await page.locator('.kitchen-view [data-filter="pending"]').click()
+  await station(page, 'grill').click()
   await page.mouse.move(0, 0)
   await expect.poll(contrast).toBeGreaterThanOrEqual(4.5)
 })

@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 
 async function openPoints(page) {
   await preparePos(page)
@@ -18,7 +18,7 @@ const pageOverflow = page => page.locator('.page-content').evaluate(node => node
 async function openOrder(page) {
   await openPoints(page)
   await cardButton(page, 'main-hall').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
@@ -121,7 +121,8 @@ test('a wide screen holds the order screen, and the menu and the order scroll on
 test('paying with a keyboard shows the customer’s contact details', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'the touch bill keeps to lines and totals')
   await openOrder(page)
-  await page.locator('#pos-customer').selectOption('Ahmed Samir')
+  await page.locator('#pos-customer').fill('0100 765')
+  await page.keyboard.press('Enter')
   await page.locator('[data-fk="pay"]:visible').click()
   await expect(page.locator('.pos-view')).toContainText('0100 765 4321')
   await expect(page.locator('.pos-view')).not.toContainText('El Nozha')
@@ -151,4 +152,162 @@ test('Enter on a link or a button does not take the payment, and Enter in the am
   await amount(page).focus()
   await page.keyboard.press('Enter')
   await expect(page.locator('#pos-new-order')).toBeVisible()
+})
+
+test('menu items with a photo show it, as decoration, and the hover zoom does not take the click', async ({page}, info) => {
+  await openOrder(page)
+  const photos = page.locator('.pos-view [data-action="item"] img')
+  await expect(photos).toHaveCount(5)
+  expect(await photos.evaluateAll(list => list.every(image => image.getAttribute('alt') === ''))).toBe(true)
+  const foul = page.locator('#pos-item-foul')
+  await expect(foul).toContainText('Foul medames')
+  if (!info.project.use.hasTouch) {
+    await foul.locator('img').hover()
+    await expect(page.locator('#customer-image-popover')).toBeVisible()
+    await page.mouse.move(2, 2)
+    await expect(page.locator('#customer-image-popover')).toBeHidden()
+  }
+  await foul.click()
+  await expect(foul).toContainText('×1')
+  await page.evaluate(() => localStorage.setItem('skey-pos-item-images', 'off'))
+  await page.reload()
+  await expect(page.locator('.pos-view [data-action="item"] img')).toHaveCount(0)
+})
+
+test('with a pointer the categories are a column beside the items and the arrow keys move through them; touch keeps the row', async ({page}, info) => {
+  await openOrder(page)
+  const nav = page.getByRole('navigation', {name: 'Categories'})
+  const buttons = nav.locator('button')
+  if (info.project.use.hasTouch) {
+    await expect(nav).toHaveCSS('flex-direction', 'row')
+    return
+  }
+  await expect(nav).toHaveCSS('flex-direction', 'column')
+  const first = await buttons.nth(0).boundingBox()
+  const second = await buttons.nth(1).boundingBox()
+  expect(second.y).toBeGreaterThan(first.y)
+  expect(second.x).toBeCloseTo(first.x, 0)
+  const items = await page.locator('[data-pos-items]').boundingBox()
+  expect(items.x).toBeGreaterThan(first.x + first.width)
+  await buttons.nth(0).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(buttons.nth(1)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  // A row never runs past the list: the name and the price stay inside it.
+  const overflow = await page.locator('[data-pos-items]').evaluate(node => node.scrollWidth - node.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+})
+
+test('the customer is found by typing a name or a mobile number; the table list follows the guests', async ({page}, info) => {
+  test.skip(info.project.use.hasTouch, 'typing in the list is for a keyboard')
+  await openOrder(page)
+  const customer = page.locator('#pos-customer')
+  await customer.click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await customer.fill('zzz')
+  await expect(page.getByText('No customer matches')).toBeVisible()
+  await customer.fill('0100 765')
+  await page.keyboard.press('Enter')
+  await expect(customer).toHaveValue('Ahmed Samir')
+  await expect(page.getByRole('listbox')).toBeHidden()
+  // Escape puts the chosen name back.
+  await customer.fill('abc')
+  await page.keyboard.press('Escape')
+  await expect(customer).toHaveValue('Ahmed Samir')
+  // The seated table stays; free tables that seat fewer guests than 8 are not offered.
+  const tables = page.locator('#pos-table')
+  await expect(tables.locator('option[value="A3"]')).toHaveCount(1)
+  await page.locator('#pos-guests').selectOption('8')
+  const seats = await tables.locator('option').evaluateAll(list => list.map(option => option.textContent))
+  expect(seats.filter(text => /· (2|4) seats/.test(text) && !text.startsWith('A3'))).toEqual([])
+})
+
+test('with a keyboard the arrows cross the categories, the items and the lines, and E, Delete, + and - act on a line', async ({page}, info) => {
+  test.skip(info.project.use.hasTouch, 'these are keyboard keys')
+  await openOrder(page)
+  await addItem(page, 0)
+  const lines = page.locator('[data-pos-line]')
+  const last = lines.last()
+  const before = await lines.count()
+  await page.getByRole('navigation', {name: 'Categories'}).locator('button').first().focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[data-pos-roving="items"] button:focus')).toHaveCount(1)
+  await page.keyboard.press('ArrowRight')
+  await expect(lines.first()).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.locator('[data-pos-roving="items"] button:focus')).toHaveCount(1)
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('navigation', {name: 'Categories'}).locator('button:focus')).toHaveCount(1)
+  // + and - change the quantity of the focused line and keep the focus on it.
+  await page.locator('[data-pos-roving="items"] button').first().focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('End')
+  await page.keyboard.press('+')
+  await expect(last.locator('[data-action="qty"][data-delta="-1"] + span')).toHaveText('2')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('-')
+  await expect(last.locator('[data-action="qty"][data-delta="-1"] + span')).toHaveText('1')
+  // E opens the item dialog; Escape closes it.
+  await page.keyboard.press('e')
+  await expect(page.locator('[data-pos-dialog] [role="dialog"]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-pos-dialog] [role="dialog"]')).toHaveCount(0)
+  // Delete removes the line and puts the focus in the item search.
+  await page.locator('[data-pos-line]').last().focus()
+  await page.keyboard.press('Delete')
+  await expect(lines).toHaveCount(before - 1)
+  await expect(page.locator('#pos-item-search')).toBeFocused()
+})
+
+// A real touch drag over a line (the browser sends touch pointer events).
+async function dragLine(page, line, dx) {
+  await line.scrollIntoViewIfNeeded()
+  const box = await line.boundingBox()
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]})
+  for (let step = 1; step <= 8; step++) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x + (dx * step) / 8, y}]})
+  await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})
+  await touch.detach()
+}
+
+test('on a touch screen swiping a line toward its end edits it and toward its start removes it, mirrored in right to left', async ({page}, info) => {
+  test.skip(!info.project.use.hasTouch, 'swiping is for touch')
+  await openOrder(page)
+  await addItem(page, 0)
+  const lines = page.locator('[data-pos-line]')
+  const dialog = page.locator('[data-pos-dialog] [role="dialog"]')
+  const before = await lines.count()
+  const fresh = () => lines.nth(before - 1)
+  // A short drag does nothing and the line comes back.
+  await dragLine(page, fresh(), 30)
+  await expect(dialog).toHaveCount(0)
+  await expect(lines).toHaveCount(before)
+  await expect(fresh().locator('[data-pos-swipe]')).toHaveCSS('transform', 'none')
+  // Toward the end: the item dialog opens.
+  await dragLine(page, fresh(), 150)
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // A line the kitchen has cannot be edited, but its removal asks why.
+  const sent = lines.first()
+  await dragLine(page, sent, 150)
+  await expect(dialog).toHaveCount(0)
+  await dragLine(page, sent, -150)
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Cancel this item?')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  // Toward the start removes a line that was not sent.
+  await dragLine(page, fresh(), -150)
+  await expect(lines).toHaveCount(before - 1)
+  // Right to left mirrors it: the same drag to the right now removes.
+  await addItem(page, 0)
+  await page.evaluate(() => (document.documentElement.dir = 'rtl'))
+  await dragLine(page, fresh(), 150)
+  await expect(lines).toHaveCount(before - 1)
 })

@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {preparePos} from './support/pos.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 
 test.beforeEach(({}, info) => test.skip(!['desktop', 'mobile-touch'].includes(info.project.name), 'behaviour is the same in every appearance'))
 
@@ -7,7 +7,7 @@ async function openOrder(page) {
   await preparePos(page)
   await page.goto('/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
-  await page.getByRole('button', {name: /^A3, Occupied/}).click()
+  await openTableOrder(page, 'A3')
   await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
 }
 
@@ -62,7 +62,7 @@ test('a phone can only use touch, and the menu says so', async ({page}, info) =>
   await expect(choice(page, 'Touch')).toHaveAttribute('aria-checked', 'true')
   await expect(choice(page, 'Automatic')).toBeDisabled()
   await expect(choice(page, 'Mouse and keyboard')).toBeDisabled()
-  await expect(page.getByText('A phone always uses touch.')).toBeVisible()
+  await expect(page.locator('.pos-view .mlist.open').getByText('A phone always uses touch.')).toBeVisible()
   await choice(page, 'Touch').tap()
   expect(await inputMode(page)).toEqual({applied: 'touch', saved: 'touch'})
 })

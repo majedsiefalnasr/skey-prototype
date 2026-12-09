@@ -89,6 +89,20 @@ export function setDataListRecordsStatus(keys, active, config, deps) {
   })
 }
 
+// The page that owns the list does the work and usually redraws it. Focus stays on the
+// row's menu button, so a dialog can return to it and the keyboard does not lose its place.
+function runPageRowAction(home, key, command, deps) {
+  const context = home?.closest('[data-data-list]')?.dataset.dataList
+  home?.querySelector(':scope > summary')?.focus()
+  deps.actions.run(command, [key])
+  if (!context || (document.activeElement && document.activeElement !== document.body)) return
+  // Looked up again: the redraw may have replaced the list's own element.
+  const canvas = document.querySelector(`[data-data-list="${context}"]`)
+  if (!canvas) return
+  const row = canvas.querySelector(`[data-list-row-key="${CSS.escape(key)}"] .data-row-menu > summary`)
+  ;(row || canvas.querySelector('.data-row-menu > summary') || canvas.querySelector('input, button'))?.focus()
+}
+
 export function applyDataListRowAction(context, rowAction, config, deps) {
   /* rowAction can sit inside a nested submenu popover (e.g. a row's "Change
      status" list), which is its own .data-menu-popover but never itself
@@ -108,7 +122,8 @@ export function applyDataListRowAction(context, rowAction, config, deps) {
   if (!key) return false
   const command = rowAction.dataset.listRowAction
   const row = config.rows.find(record => String(record[config.key]) === key)
-  if (command === 'quick-view') deps.openQuickView(context, key)
+  if (command === 'page') runPageRowAction(home ?? rowAction.closest('.data-row-menu'), key, rowAction.dataset.command, deps)
+  else if (command === 'quick-view') deps.openQuickView(context, key)
   else if (command === 'display') deps.actions.openRecord(key, 'view')
   else if (command === 'modify') deps.actions.openRecord(key, 'edit')
   else if (command === 'delete') deps.deleteDataListRecords(context, [key])

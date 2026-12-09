@@ -296,6 +296,7 @@ async function passwordSignIn(page) {
 async function savePin(page, pin = '123456') {
   await page.locator('#si-save-create').click();
   await page.locator('#si-save-pin').fill(pin);
+  if (pin.length < 6) await page.locator('#si-save-next').click();
   await page.locator('#si-save-pin2').fill(pin);
   await page.locator('#si-save-go').click();
   await expect(page.locator('.signin-view')).toBeHidden();
@@ -356,13 +357,24 @@ test('saving a new email-keyed PIN validates it and supports subsequent sign-in'
   await goto(page);
   await passwordSignIn(page);
   await page.locator('#si-save-create').click();
+  // Step 1 cannot continue below four digits.
   await page.locator('#si-save-pin').fill('123');
-  await page.locator('#si-save-go').click();
-  await expect(page.locator('#si-save-pin-err')).toContainText('4–6 digits');
+  await expect(page.locator('#si-save-next')).toBeDisabled();
+  await expect(page.locator('#si-save-step')).toContainText('Step 1 of 2');
+  // Six digits move on to the confirmation by themselves.
   await page.locator('#si-save-pin').fill('123456');
+  await expect(page.locator('#si-save-step')).toContainText('Step 2 of 2');
+  await expect(page.locator('#si-save-pin2')).toBeFocused();
   await page.locator('#si-save-pin2').fill('654321');
+  await expect(page.locator('#si-save-pin-err')).toContainText('do not match');
   await page.locator('#si-save-go').click();
   await expect(page.locator('#si-save-pin-err')).toContainText('do not match');
+  await expect(page.locator('#si-save-pin2')).toHaveValue('');
+  // Back returns to step 1 with the PIN kept.
+  await page.locator('#si-save-back').click();
+  await expect(page.locator('#si-save-step')).toContainText('Step 1 of 2');
+  await expect(page.locator('#si-save-pin')).toHaveValue('123456');
+  await page.locator('#si-save-next').click();
   await page.locator('#si-save-pin2').fill('123456');
   await page.locator('#si-save-go').click();
   await expect(page.locator('.signin-view')).toBeHidden();

@@ -32,14 +32,21 @@ import {createEvents} from './pages/events/events.js'
 import {createPeople} from './pages/people/people.js'
 import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
+import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
 import {getShifts} from './pages/pos/shift-store.js'
 import {createKitchen} from './pages/pos/kitchen.js'
+import {createCustomerDisplay} from './pages/pos/customer-display.js'
+import {createWaiterDisplay} from './pages/pos/waiter-display.js'
+import {createDeliveryOrders} from './pages/pos/delivery-orders.js'
 import {createReservations} from './pages/pos/reservations.js'
 import {createClearance} from './pages/pos/clearance.js'
 import {createReturnPayments} from './pages/pos/return-payments.js'
+import {createPosReturn} from './pages/pos/pos-return.js'
+import {createCashMovements} from './pages/pos/cash-movements.js'
+import {createPosInvoice} from './pages/pos/pos-invoice.js'
 import {createPosSettings} from './pages/pos/settings.js'
 import {createSignIn} from './pages/signin/signin.js'
 import {createOrganizationSessionActions} from './pages/organization/sessions.js'
@@ -47,7 +54,8 @@ import {renderCustomerAvatar} from './pages/customers/images.js'
 import {createSidebar} from './shell/sidebar.js'
 import {createTopbar} from './shell/topbar.js'
 import {createShell} from './shell/shell.js'
-import {createRecordChrome} from './pages/invoices/chrome.js'
+import {mountListHeads} from './pages/list-heads.js'
+import {createRecordChrome, mountRecordHead} from './pages/invoices/chrome.js'
 import {createMenus} from './shell/menus.js'
 import {createActionOverflow} from './shell/action-overflow.js'
 import {createPagers} from './components/record-pager/mount.js'
@@ -58,6 +66,7 @@ import {createCustomize} from './shell/customize.js'
 import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
+import {mountTooltips} from './shell/tooltips.js'
 import {createInvoiceShortcuts} from './pages/invoices/shortcuts.js'
 import {createListRuntime} from './components/data-list/runtime.js'
 import {createPageListActions} from './pages/list-actions.js'
@@ -72,6 +81,7 @@ import {createListStatistics} from './components/data-list/statistics-controller
 import {createListViews} from './components/data-list/renderers.js'
 import {createListCards} from './pages/list-cards.js'
 import {createKanban} from './pages/invoices/kanban.js'
+import {createPosOrderStatistics, posOrderFace} from './pages/pos/orders-list.js'
 import {createStatusDialogs} from './components/data-list/status-dialogs.js'
 import {createScreenParametersDialog} from './components/screen-parameters/screen-parameters.js'
 import {createJournalEntryTable} from './components/screen-parameters/journal-entry.js'
@@ -203,9 +213,16 @@ const NAV_ITEM_LABEL_BY_ID = {
   email: 'Internal Mail',
   pos: 'Point of Sale',
   kitchen: 'Chef display',
+  'delivery-orders': 'Follow delivery orders',
+  'waiter-display': 'Waiter display',
+  'customer-display': 'Customer display',
   reservations: 'Reservations',
   'pos-clearance': 'POS Sales Clearance',
+  'pos-invoice': 'POS Invoice',
+  'pos-return': 'POS Return',
   'pos-return-payments': 'Cash payment for returns',
+  'pos-cash-receipts': 'Cash Receipt Pos',
+  'pos-cash-payments': 'Cash Payment Pos',
   'pos-settings': 'POS Settings',
 }
 /* Rows that exist in more than one group (Activities in CRM and Help
@@ -221,9 +238,16 @@ const NAV_GROUP_LABEL_BY_ID = {
   email: 'Help Screens',
   pos: 'POS System Management',
   kitchen: 'POS System Management',
+  'delivery-orders': 'POS System Management',
+  'waiter-display': 'POS System Management',
+  'customer-display': 'POS System Management',
   reservations: 'POS System Management',
   'pos-clearance': 'POS System Management',
+  'pos-invoice': 'POS System Management',
+  'pos-return': 'POS System Management',
   'pos-return-payments': 'POS System Management',
+  'pos-cash-receipts': 'POS System Management',
+  'pos-cash-payments': 'POS System Management',
   'pos-settings': 'POS System Management',
 }
 let pendingBootId = bootPlan.kind === 'launchpad' ? 'record' : bootPlan.id
@@ -443,6 +467,7 @@ const topbar = createTopbar({
 // after the dictionary switches, so retranslate() reads the new language.
 locale.subscribe(() => topbar.retranslate())
 
+mountRecordHead({t})
 const shell = createShell({
   setupAppSwitcher: (...args) => setupAppSwitcher(...args),
   renderSide: (...args) => sidebar.renderSide(...args),
@@ -452,6 +477,7 @@ const shell = createShell({
   toggleSideCollapse: (...args) => sidebar.toggleSideCollapse(...args),
   getLaunchpadEnabled
 })
+mountListHeads({t})
 
 const menus = createMenus({
   showLaunchpad: (...args) => showLaunchpad(...args),
@@ -846,13 +872,19 @@ const forYou = createForYou({t})
 
 /* "Not in this prototype": what a nav row, quick-list entry or search
    result without a screen opens. */
+const customerDisplay = createCustomerDisplay({t, locale})
+const waiterDisplay = createWaiterDisplay({t, locale, listInstance: listRuntime.dataListInstances.posWaiter})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then)})
-const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
-const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args)})
-const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus})
+const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
+const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
+const deliveryOrders = createDeliveryOrders({t, locale, formatCurrency: formatLocaleCurrency, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.deliveryOrders})
+const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posReservations})
+const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posClearance})
+const posInvoice = createPosInvoice({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posInvoices})
+const posReturn = createPosReturn({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, listInstance: listRuntime.dataListInstances.posReturns})
+const [cashReceipts, cashPayments] = [['in', 'posCashReceipts'], ['out', 'posCashPayments']].map(([type, context]) => createCashMovements({type, t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, listInstance: listRuntime.dataListInstances[context]}))
 const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
-const posSettings = createPosSettings({t, locale, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
+const posSettings = createPosSettings({t, locale, formatCurrency: formatLocaleCurrency, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session
    control through the same change event a manual toggle produces, so the
@@ -920,7 +952,23 @@ const listStatistics = createListStatistics({
   invoiceListStatistics: (...args) => invoiceStatistics.invoiceListStatistics(...args),
   customerListStatistics: (...args) => customerStatistics.customerListStatistics(...args),
   geoListStatistics: (...args) => geoStatistics.geoListStatistics(...args),
+  posOrderStatistics: (...args) => posOrderStatistics.posOrderStatistics(...args),
+  // Resolved on use: the factories are created just below.
+  posListStatistics: Object.fromEntries(['posInvoices', 'posReturns', 'posCashReceipts', 'posCashPayments', 'posRefunds', 'posReservations', 'posClearance', 'deliveryOrders', 'kitchen', 'posWaiter'].map(context => [context, rows => posListStatistics[context](rows)])),
   resolvedDataListStatisticsConcept: (...args) => listMenus.resolvedDataListStatisticsConcept(...args)
+})
+
+const posOrderStatistics = createPosOrderStatistics({
+  sourceCount: () => listRuntime.dataListState.posOrders?.sourceRows.length ?? 0,
+  dataListPercent: (...args) => listStatistics.dataListPercent(...args),
+  formatCurrency: formatLocaleCurrency
+})
+
+const posListStatistics = createPosListStatistics({
+  t,
+  dataListPercent: (...args) => listStatistics.dataListPercent(...args),
+  formatCurrency: formatLocaleCurrency,
+  sourceCount: context => listRuntime.dataListState[context]?.sourceRows.length ?? 0,
 })
 
 const invoiceStatistics = createInvoiceStatistics({
@@ -958,7 +1006,8 @@ const kanban = createKanban({
   releaseFocus,
   toast,
   renderDataList: (...args) => listRuntime.renderDataList(...args),
-  renderDataListRowActions: (...args) => listViews.renderDataListRowActions(...args)
+  renderDataListRowActions: (...args) => listViews.renderDataListRowActions(...args),
+  kanbanFaces: {posOrders: row => posOrderFace(row, t), kitchen: row => row.face, deliveryOrders: row => row.face}
 })
 
 const statusDialogs = createStatusDialogs({
@@ -1086,9 +1135,16 @@ const pageRegistry = new Map([
   ['placeholder', placeholder],
   ['pos', pos],
   ['kitchen', kitchen],
+  ['delivery-orders', deliveryOrders],
+  ['waiter-display', waiterDisplay],
+  ['customer-display', customerDisplay],
   ['reservations', reservations],
   ['pos-clearance', clearance],
+  ['pos-invoice', posInvoice],
+  ['pos-return', posReturn],
   ['pos-return-payments', returnPayments],
+  ['pos-cash-receipts', cashReceipts],
+  ['pos-cash-payments', cashPayments],
   ['pos-settings', posSettings],
   ['signin', signin],
 ])
@@ -1405,8 +1461,8 @@ const currentPlan = () => {
 }
 // Screens that lock themselves when idle. Displays that people only watch
 // never do.
-const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-return-payments', 'pos-settings'])
-const IDLE_EXEMPT_VIEWS = new Set(['kitchen'])
+const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-invoice', 'pos-return', 'pos-return-payments', 'pos-cash-receipts', 'pos-cash-payments', 'pos-settings'])
+const IDLE_EXEMPT_VIEWS = new Set(['kitchen', 'customer-display', 'delivery-orders'])
 const lock = createLock({
   t,
   locale,
@@ -1503,3 +1559,6 @@ if (tourQuery) {
     }, 500)
   }, 60))
 }
+
+// Every icon only button names itself with a tooltip.
+mountTooltips(document.body)

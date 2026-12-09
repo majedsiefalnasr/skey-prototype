@@ -154,12 +154,28 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
       const returned = row.returnState ? ` <span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
       return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>${returned}`
     }
-    if (context === 'posRefunds' && column.key === 'statusLabel') {
-      const pay = row.status === 'due'
-        ? ` <button type="button" class="lbtn out ms-2 touch:min-h-11" data-list-open-record="${encodeHtml(row.id)}" data-pos-pay-refund aria-label="${encodeHtml(`${row.payLabel}, ${row.number}`)}"${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`
-        : ''
-      return `<span class="badge ${row.status === 'due' ? 'warn' : 'ok'}">${encodeHtml(String(value))}</span>${pay}`
+    // Kitchen rows carry the badge tone and the order's buttons (pages/pos/kitchen.js).
+    if (context === 'kitchen' && column.key === 'statusLabel') {
+      return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
     }
+    // Delivery rows carry the stage badge tone, the driver picker and why a delivery failed (pages/pos/delivery-orders.js).
+    if (context === 'deliveryOrders' && column.key === 'statusLabel') {
+      const reason = row.failureReason ? ` <span class="text-muted">${encodeHtml(row.failureReason)}</span>` : ''
+      return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>${reason}`
+    }
+    if (context === 'deliveryOrders' && column.key === 'driverName' && row.driverPickerHtml) return `<div class="[&_.rec-field]:min-w-36">${row.driverPickerHtml}</div>`
+    if (context === 'deliveryOrders' && column.key === 'ageLabel') {
+      const late = row.late ? ` <span class="badge warn">${encodeHtml(t('Late'))}</span>` : ''
+      return `${encodeHtml(String(value))}${late}`
+    }
+    // The waiting time ticks without a redraw (pages/pos/waiter-display.js).
+    if (context === 'posWaiter' && column.key === 'waitingLabel') return `<span data-waiting data-since="${row.waitingSince}">${encodeHtml(String(value))}</span>`
+    if (context === 'posRefunds' && column.key === 'statusLabel') return `<span class="badge ${row.status === 'due' ? 'warn' : 'ok'}">${encodeHtml(String(value))}</span>`
+    // A booking's phone and status (pages/pos/reservations.js).
+    if (context === 'posReservations' && column.key === 'phone') return row.phone ? `<span dir="ltr">${encodeHtml(row.phone)}</span>` : '—'
+    if (context === 'posReservations' && column.key === 'statusLabel') return row.occupied ? `<span class="badge warn" id="res-occupied-${encodeHtml(String(row.id))}">${encodeHtml(String(value))}</span>` : ''
+    // A shift's status (pages/pos/clearance.js).
+    if (context === 'posClearance' && column.key === 'statusLabel') return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>`
     if (SYSTEM_VALUE_COLUMNS[context]?.includes(column.key)) return encodeHtml(t(String(value ?? '')))
     return encodeHtml(String(value ?? ''))
   }
@@ -191,7 +207,19 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     return `<details class="data-menu data-manage-submenu relative"><summary class="flex w-full min-h-[32px] items-center gap-2 rounded-md px-2 py-1.5 text-subtitle! font-normal whitespace-normal text-ink cursor-pointer list-none [&::-webkit-details-marker]:hidden [&_svg:last-child]:ms-auto [&_svg:last-child]:text-muted rtl:[&_svg:last-child]:scale-x-[-1]">${dataListIcon('i-flow', 14)}<span>${t('Change status', 'Change status')}</span>${dataListIcon('i-next', 10)}</summary><div class="${DATA_MENU_POPOVER_CLASS} min-w-[160px] gap-0.5" role="menu">${options}</div></details>`
   }
 
+  // A POS row lists its own actions in `row.menu` (pages/pos); a `note` says why they are off.
+  function pageMenuItems(row) {
+    return (row.menu || [])
+      .map(item => item.note
+        ? `<p class="m-0 max-w-60 px-2 py-1 text-xs text-muted" id="${encodeHtml(item.id)}">${encodeHtml(item.note)}</p>`
+        : `<button type="button" role="menuitem" data-list-row-action="page" data-command="${item.command}"${item.disabled ? ' disabled' : ''}${item.describedBy ? ` aria-describedby="${encodeHtml(item.describedBy)}"` : ''}>${dataListIcon(item.icon)} ${encodeHtml(item.label)}</button>`)
+      .join('')
+  }
+
   function rowMenuItems(context, row, view) {
+    if (DATA_LIST_CONFIG[context]?.rowMenu) return pageMenuItems(row)
+    // `contextMenu` lists offer their row's menu on right-click only: no "..." cell, no card menu.
+    if (DATA_LIST_CONFIG[context]?.contextMenu) return view === 'context' ? pageMenuItems(row) : ''
     if (context === 'people') return `<button type="button" role="menuitem" data-list-row-action="display">${dataListIcon('i-external')} ${t('Display')}</button><button type="button" role="menuitem" data-list-row-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button><div class="data-menu-separator"></div><button class="text-danger" type="button" role="menuitem" data-list-row-action="delete">${dataListIcon('i-trash')} ${t('Delete')}</button>`
     if (view === 'adaptive-footer') {
       const contextActions =

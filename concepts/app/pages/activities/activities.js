@@ -21,6 +21,7 @@ import {
   recordHighlights,
 } from '../../components/collab/fields.js'
 import {renderBoard} from '../../components/collab/kanban.js'
+import {bindContextMenu} from '../../components/context-menu/context-menu.js'
 import {renderCalendar, calendarToolbar, bindCalendarToolbar, calendarRange, shiftDate, presetJump} from '../../components/collab/calendar.js'
 import {
   menuItemRadio,
@@ -71,12 +72,12 @@ const QUICK_FILTERS = [
   ['open', 'Open', 'i-clock'],
   ['done', 'Done', 'i-check'],
 ]
-const STATUS_TONE = {planned: 'gray', in_progress: 'fix', done: 'ok', cancelled: 'danger'}
+const STATUS_TONE = {planned: 'gray', in_progress: 'fix', done: 'ok', cancelled: 'gray'}
 const STATUS_DOT = {
   planned: 'bg-[var(--muted)]',
   in_progress: 'bg-[var(--info)]',
   done: 'bg-[var(--success)]',
-  cancelled: 'bg-[var(--danger)]',
+  cancelled: 'bg-[var(--muted)]',
 }
 
 export function createActivities({store, toast, panel, related, confirm, goHome, users, currentUserId, openItem, composeMailFor, beforeAction = async () => true}) {
@@ -336,6 +337,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
   function renderBody() {
     const body = view().querySelector('[data-collab-body]')
     body._calendarContextAbort?.abort()
+    body._cardContextAbort?.abort()
     if (state.view === 'calendar') return renderCalendarView(body)
     const activities = filtered()
     const columns = [
@@ -365,6 +367,30 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
       },
     })
     bindCardActions(body)
+    // Right-click (or Shift+F10) on a card: the commands of its "..." menu.
+    const cardMenu = new AbortController()
+    body._cardContextAbort = cardMenu
+    bindContextMenu({
+      root: body,
+      target: '[data-card-id]',
+      signal: cardMenu.signal,
+      items: card => {
+        const activity = store.getEntity('activity', card.dataset.cardId)
+        if (!activity) return []
+        return [
+          {id: 'edit', label: t('Edit'), icon: 'i-edit'},
+          ...(isOpenActivity(activity) ? [{id: 'done', label: t('Mark done'), icon: 'i-check'}] : []),
+          {id: 'delete', label: t('Delete'), icon: 'i-trash', danger: true},
+        ]
+      },
+      onPick: (action, card) => {
+        const activity = store.getEntity('activity', card.dataset.cardId)
+        if (!activity) return
+        if (action === 'edit') openActivity(activity.id, {}, {edit: true})
+        else if (action === 'done') markDone(activity)
+        else deleteActivity(activity)
+      },
+    })
   }
 
   function renderCalendarView(body) {

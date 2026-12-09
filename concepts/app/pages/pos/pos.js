@@ -62,9 +62,14 @@ import {
   textarea,
   textInput,
 } from '../../components/collab/fields.js'
+import {bindSearchSelect, searchSelect} from '../../components/collab/search-select.js'
+import {bindContextMenu} from '../../components/context-menu/context-menu.js'
+import {manageMenu, pageHead} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
+import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
+import {syncScrollFade} from '../../core/scroll.js'
 import {nextTab} from '../../core/tabs.js'
 import {
   cleanAmount,
@@ -85,6 +90,10 @@ import {
   unitPrice,
 } from './order-math.js'
 import {tablesMarkup} from './tables.js'
+import {RESERVED_WINDOW_MIN, bookingPhase, minutesUntil} from './table-state.js'
+import {createTableCanvas} from './table-canvas.js'
+import {createImagePreview, dataRecordInitials} from '../customers/images.js'
+import {readItemDetailImages, readItemImages} from './menu-preferences.js'
 import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
@@ -167,22 +176,22 @@ const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]'
 const PICK_CLASS = `flex items-center gap-2 rounded-lg border border-line bg-surface text-start text-body font-medium text-ink hover:bg-[var(--line-2)] aria-pressed:border-[var(--accent-line)] aria-pressed:bg-[var(--accent-soft)] aria-pressed:text-accent-selected-ink disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
 const BACK_ICON = '<svg width="14" height="14" aria-hidden="true" class="rtl:-scale-x-100"><use href="#i-prev"/></svg>'
-const ORDER_STATUS_FILTERS = [
-  {id: 'all', label: 'All orders'},
-  {id: 'open', label: 'In progress'},
-  {id: 'hold', label: 'Held'},
-  {id: 'paid', label: 'Paid'},
-  {id: 'return', label: 'Returns'},
-  {id: 'canceled', label: 'Cancelled'},
-]
 const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
-  'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3'
+  'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3 md:pt-0 md:[&.pos-fullscreen]:pt-0'
 
-export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then()}) {
+export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
+  // The sticky strip bleeds through the page's side padding, which changes
+  // with the layout and the density, so it reads the real value.
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      const box = getComputedStyle(root.classList.contains('pos-fullscreen') ? root : (root.parentElement ?? root))
+      root.style.setProperty('--pos-pad', box.paddingInlineStart)
+    }).observe(root)
+  }
   // A message never covers the screen's main action (the sticky Pay bar on
   // a narrow screen, Take or Refund, New order): the flag group lifts above
   // whichever of them is shown when the flag is placed.
@@ -190,15 +199,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const toast = options => showToast({avoid: mainAction, ...(options.tone === 'ok' ? {ms: CONFIRMATION_MS} : {}), ...options})
   root.innerHTML = `
     <p class="sr-only" aria-live="polite" data-pos-live></p>
-    <header class="md:sticky md:top-0 md:z-[5] md:bg-[var(--bg)]" data-pos-strip></header>
+    <header class="md:sticky md:top-0 md:z-[5] md:-mx-[var(--pos-pad,1rem)] md:bg-surface md:px-[var(--pos-pad,1rem)] md:pt-4 md:[.pos-fullscreen>&]:bg-[var(--bg)] md:[.pos-fullscreen>&]:pt-3" data-pos-strip></header>
     <section class="flex flex-col gap-3" data-pos-points>
       <div class="grid gap-4" data-pos-points-head></div>
       <div class="canvas" id="pos-list-canvas"></div>
       <div class="fnav fnav-list" id="pos-list-fnav"></div>
     </section>
     <section class="flex flex-col gap-3" id="pos-panel-orders" data-pos-orders hidden>
-      <div class="flex flex-wrap items-center justify-between gap-3" data-pos-orders-head></div>
-      <div class="flex flex-wrap gap-2" role="group" data-pos-order-status data-pos-roving="order-status"></div>
       <div class="canvas" id="pos-orders-canvas"></div>
       <div class="fnav fnav-list" id="pos-orders-fnav"></div>
     </section>
@@ -210,13 +217,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const canvas = root.querySelector('#pos-list-canvas')
   const listFooter = root.querySelector('#pos-list-fnav')
   const ordersRegion = root.querySelector('[data-pos-orders]')
-  const ordersHead = root.querySelector('[data-pos-orders-head]')
   const ordersCanvas = root.querySelector('#pos-orders-canvas')
   const ordersFooter = root.querySelector('#pos-orders-fnav')
-  const ordersStatus = root.querySelector('[data-pos-order-status]')
-  ordersCanvas.addEventListener('click', event => {
-    if (event.target.closest('[data-list-clear-filter]')) setTimeout(paintOrderStatus)
-  })
   const work = root.querySelector('[data-pos-work]')
   const dialogHost = root.querySelector('[data-pos-dialog]')
   const live = root.querySelector('[data-pos-live]')
@@ -231,11 +233,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   let creditIndex = 0
   const state = {
     screen: 'points',
-    branch: 'all',
     pointId: null,
     orderNumber: null,
     floor: 'first',
-    tablesView: null,
+    tablesView: 'plan',
     category: 'all',
     query: '',
     offline: false,
@@ -255,13 +256,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   let unsubscribeLocale = null
   let keyAbort = null
   const stripSize = new ResizeObserver(() => root.style.setProperty('--pos-strip-h', `${strip.offsetHeight}px`))
-  const syncFade = nav => {
-    const reach = Math.abs(nav.scrollLeft)
-    const room = nav.scrollWidth - nav.clientWidth
-    nav.toggleAttribute('data-more-start', reach > 1)
-    nav.toggleAttribute('data-more-end', reach < room - 1)
-  }
-  const fadeSize = new ResizeObserver(entries => entries.forEach(entry => syncFade(entry.target)))
+  const fadeSize = new ResizeObserver(entries => entries.forEach(entry => syncScrollFade(entry.target)))
   // A control that takes focus scrolls clear of the bar stuck to the bottom
   // of the screen (WCAG 2.4.11); shell.css reads the bar's height.
   const syncEndBar = () => {
@@ -271,6 +266,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
   const endBarSize = new ResizeObserver(syncEndBar)
   const narrow = window.matchMedia(belowQuery('sm'))
+  // The hover zoom of the customers' photos, for the menu's item photos. One
+  // preview at a time, made while this page is active (the popover is shared).
+  let imagePreview = null
+  const closeImagePreview = () => imagePreview?.close()
+  // The floor plan pans and zooms inside its frame; one view is kept across redraws.
+  const tableCanvas = createTableCanvas(work)
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
@@ -301,7 +302,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   const hasTables = point => point.orderTypes.includes('dine-in')
   const tableOrder = id =>
     getOrders().find(entry => entry.type === 'dine-in' && entry.table === id && (entry.status === 'open' || entry.status === 'hold'))
-  const tablesView = () => state.tablesView ?? (narrow.matches ? 'grid' : 'plan')
   const searchFocus = () => (touchActive() ? null : 'pos-item-search')
   const clock = time =>
     new Date(time).toLocaleTimeString(intlLocale(locale.getLocale?.()), {hour: '2-digit', minute: '2-digit'})
@@ -849,25 +849,44 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     render({focus: null})
   }
 
-  // A table with an order opens that order. A reserved table shows its
-  // booking first. A free table starts an order, or seats the current
-  // dine-in order that has no table yet.
+  // A table with an order, or one waiting to be cleaned, shows its details
+  // first, and a reserved table shows its booking. A free table starts an
+  // order, or seats the current dine-in order that has no table yet.
   function chooseTable(id) {
     if (state.moving) return moveOrderTo(id)
     const table = tablePlan.find(entry => entry.id === id)
-    const existing = tableOrder(id)
-    if (existing && existing.pointId !== state.pointId) {
-      toast({tone: 'info', title: 'This table is open at another POS point', body: id})
-      return
+    if (tableOrder(id) || table.needsCleaning) {
+      state.dialog = {kind: 'table', table: id}
+      return renderDialog()
     }
-    if (existing) {
-      dropEmptyOrder()
-      existing.status = 'open'
-      Object.assign(state, {orderNumber: existing.number, screen: 'order', tableError: false, scanError: ''})
-      return render({focus: searchFocus()})
-    }
-    if (table.reservation) return openReservation(id)
+    if (table.reservation && bookingPhase(table.reservation.time) !== 'later') return openReservation(id)
     seatAt(id)
+  }
+
+  function openTableOrder() {
+    const existing = tableOrder(state.dialog.table)
+    closeDialog()
+    dropEmptyOrder()
+    existing.status = 'open'
+    Object.assign(state, {orderNumber: existing.number, screen: 'order', tableError: false, scanError: ''})
+    render({focus: searchFocus()})
+  }
+
+  // Cancelling a move started here comes back to the tables, not to the order.
+  function moveTableOrder() {
+    const {number} = tableOrder(state.dialog.table)
+    closeDialog()
+    dropEmptyOrder()
+    const back = {orderNumber: state.orderNumber}
+    state.orderNumber = number
+    startMove(back)
+  }
+
+  // A table that needs cleaning is marked clean first; the next tap seats guests.
+  function markClean(id) {
+    tablePlan.find(entry => entry.id === id).needsCleaning = false
+    toast({tone: 'ok', title: tr('{table} is clean', {table: id})})
+    renderWork({focus: `table-${id}`})
   }
 
   function seatAt(id, {customer, guests} = {}) {
@@ -902,6 +921,18 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     render({focus: state.screen === 'order' ? searchFocus() : null})
   }
 
+  // The bill for the table is printed before the guests pay. The tables screen
+  // shows it until an item is added or removed.
+  function printBill(current = order()) {
+    if (!current?.lines.length) return
+    current.billPrintedTotal = totalsOf(current).total
+    toast({tone: 'info', title: tr('Bill sent to the printer for {table}', {table: current.table})})
+    if (state.dialog?.kind !== 'table') return state.screen === 'tables' ? renderWork({focus: `table-${current.table}`}) : render({focus: 'print-bill'})
+    renderWork()
+    renderDialog()
+    dialogHost.querySelector('[data-action="table-print"]')?.focus()
+  }
+
   function holdOrder() {
     const current = order()
     if (!current.lines.length) return
@@ -933,25 +964,118 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     renderDialog()
   }
 
+  // The board's cancel dialog names its order; the order screen's is the current one.
+  const cancelTarget = () => (state.dialog.number ? getOrderByNumber(state.dialog.number) : order())
+
   function confirmCancel() {
-    const {reason, note} = state.dialog
+    const {reason, note, number} = state.dialog
     if (!cancelReady()) return
-    const current = order()
+    const current = cancelTarget()
     cancelOrderStore(current.number, reason, note.trim(), currentPoint().cashier || POS_CURRENT_CASHIER)
     closeDialog()
     toast({tone: 'ok', title: 'Order cancelled'})
+    if (number) return leaveOnBoard(number)
     goStart()
     render({focus: startFocus()})
   }
 
   const cancelReady = () => Boolean(state.dialog?.reason) && (state.dialog.reason !== 'other' || Boolean(state.dialog.note.trim()))
 
+  /* ---------- board moves ---------- */
+
+  // Why a board card cannot move to a status, or '' when it can.
+  function moveRefusal(entry, to) {
+    if (entry.returnOf && entry.status === 'open' && to !== 'paid') return t('Finish or cancel this return on its screen first.')
+    if (entry.status === 'canceled') return t('A cancelled order cannot be reopened.')
+    if (entry.status === 'return') return t('A completed return cannot be changed.')
+    if (entry.status === 'paid') {
+      if (to !== 'return') return t('A paid order cannot change status.')
+      return pointById(entry.pointId)?.business === 'retail' ? returnBlocked(entry) : t('Returns are only taken at a retail point.')
+    }
+    if (to === 'return') return t('Only a paid order can be returned.')
+    if (to === 'paid' && entry.type === 'dine-in' && !entry.table) return t('Choose a table for this order before payment.')
+    return ''
+  }
+
+  // A move runs what the matching button runs. The status changes only when
+  // that step is confirmed, so closing it leaves the card where it was.
+  function moveOrder(number, to) {
+    const entry = getOrderByNumber(number)
+    if (!entry || entry.status === to) return
+    const reason = moveRefusal(entry, to)
+    if (reason) return refuseMove(entry, to, reason)
+    if (to === 'return') return openReturnDialog(number)
+    if (to === 'paid') return payFromBoard(entry)
+    if (to === 'canceled') {
+      state.dialog = {kind: 'cancel', reason: '', note: '', number}
+      return renderDialog()
+    }
+    if (to === 'hold') {
+      holdOrderStore(number)
+      toast({tone: 'ok', title: 'Order held', body: tr('Order #{number}', {number})})
+      return leaveOnBoard(number)
+    }
+    resumeOrderStore(number)
+    toast({tone: 'ok', title: 'Order resumed', body: tr('Order #{number}', {number})})
+    render()
+  }
+
+  // A held or cancelled order is no longer the one the Order tab opens.
+  function leaveOnBoard(number) {
+    if (state.orderNumber === number) state.orderNumber = null
+    render()
+  }
+
+  function refuseMove(entry, to, reason) {
+    const columns = DATA_LIST_CONFIG.posOrders.filters.filter(filter => filter.key !== 'all')
+    const label = key => t(columns.find(column => column.key === key).label)
+    showMoveBlocked({
+      body: tr('Order #{number} is {from} and cannot move to {to}. {reason}', {number: entry.number, from: label(entry.status), to: label(to), reason}),
+      allowed: columns
+        .filter(column => column.key !== entry.status && !moveRefusal(entry, column.key))
+        .map(column => ({tone: column.tone, label: t(column.label)})),
+    })
+  }
+
+  // Payment sends unsent items to the kitchen, which cannot be taken back, so
+  // the cashier agrees to that first.
+  async function payFromBoard(entry) {
+    const unsent = retail() ? 0 : unsentUnits(entry)
+    if (unsent) {
+      const ok = await confirm({
+        title: 'Send items to the kitchen?',
+        body: tr('New items not yet sent: {count}. They go to the kitchen when you continue to payment.', {count: unsent}),
+        confirmLabel: 'Continue to payment',
+      })
+      if (!ok || !mounted || state.screen !== 'orders') return
+    }
+    const board = {orderNumber: state.orderNumber, held: entry.status === 'hold'}
+    entry.status = 'open'
+    Object.assign(state, {orderNumber: entry.number, screen: 'order', sale: null, tableError: false, scanError: ''})
+    goToPayment(board)
+  }
+
+  // Leaving payment goes back to where it was opened from. The order keeps its
+  // status, so leaving a payment opened from the board cancels the move.
+  function backFromPayment() {
+    const {board} = state.payment
+    state.payment = null
+    if (!board) {
+      state.screen = 'order'
+      return render({focus: 'pay'})
+    }
+    if (board.held) order().status = 'hold'
+    Object.assign(state, {screen: 'orders', orderNumber: board.orderNumber})
+    render()
+  }
+
   // Moving an order reuses the tables screen: only free tables can be
   // chosen, a reserved one asks first, and the cashier lands back on the
   // order.
-  function startMove() {
+  function startMove(back = null) {
     const current = order()
     if (!current?.table) return
+    state.moveBack = back
     state.moving = current.number
     state.floor = tablePlan.find(table => table.id === current.table)?.floor || state.floor
     state.screen = 'tables'
@@ -959,6 +1083,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
 
   function cancelMove() {
+    if (state.moveBack) {
+      const from = orders.find(entry => entry.number === state.moving)?.table
+      Object.assign(state, {moving: null, orderNumber: state.moveBack.orderNumber, moveBack: null})
+      return render({focus: `table-${from}`})
+    }
     state.moving = null
     state.screen = 'order'
     render({focus: 'move-table'})
@@ -967,8 +1096,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   async function moveOrderTo(id) {
     const moving = orders.find(entry => entry.number === state.moving)
     const table = tablePlan.find(entry => entry.id === id)
-    if (!moving || !table || tableOrder(id)) return
-    if (table.reservation) {
+    if (!moving || !table || tableOrder(id) || table.needsCleaning) return
+    if (table.reservation && bookingPhase(table.reservation.time) !== 'later') {
       const ok = await confirm({
         title: 'Table reserved',
         body: tr('{table} is reserved at {time}. Move the order here anyway?', {table: id, time: table.reservation.time}),
@@ -978,9 +1107,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     const from = moving.table
     moving.table = id
-    Object.assign(state, {moving: null, orderNumber: moving.number, screen: 'order', tableError: false, scanError: ''})
+    moving.status = 'open'
+    // A move started on a table stays on the tables.
+    const back = state.moveBack
+    Object.assign(state, back ? {orderNumber: back.orderNumber, moveBack: null} : {orderNumber: moving.number, screen: 'order'}, {moving: null, tableError: false, scanError: ''})
     toast({tone: 'ok', title: tr('Order #{number} moved from {from} to {to}', {number: moving.number, from, to: id})})
-    render({focus: 'move-table'})
+    render({focus: back ? `table-${id}` : 'move-table'})
   }
 
   /* ---------- reservations ---------- */
@@ -1081,7 +1213,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     renderWork({focus: `table-${table.id}`})
   }
 
-  function goToPayment() {
+  function goToPayment(board = null) {
     const current = order()
     if (state.screen !== 'order' || !(current?.lines.length || current?.returned?.length)) return
     if (current.type === 'dine-in' && !current.table) {
@@ -1090,7 +1222,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return
     }
     if (!retail() && !current.returnOf) sendToKitchenStore(current.number)
-    state.payment = {method: 'cash', entry: '', fresh: false, payments: [], error: '', credit: null, refund: {as: 'original', cash: 'now', reason: '', note: ''}}
+    state.payment = {board, method: 'cash', entry: '', fresh: false, payments: [], error: '', credit: null, refund: {as: 'original', cash: 'now', reason: '', note: ''}}
     prefillAmount()
     state.screen = 'payment'
     render({focus: paymentFocus()})
@@ -1312,6 +1444,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       by,
     }
     completeOrder(current.number, state.sale)
+    // A paid table is not free until it has been cleaned.
+    const paidTable = current.type === 'dine-in' && !current.returnOf && tablePlan.find(entry => entry.id === current.table)
+    if (paidTable) paidTable.needsCleaning = true
     current.lines
       .filter(line => tracked(itemById(line.itemId)))
       .forEach(line => {
@@ -1581,7 +1716,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const subtitle = store
       ? tr('{price}, VAT included', {price: money(item.price)})
       : tr(item.options ? 'From {price}, before VAT' : '{price}, before VAT', {price: money(item.price)})
-    return dialogShell({title: esc(t(item.name)), subtitle: esc(subtitle), body, footer, size: 'medium'})
+    // The item's photo, large at the top on touch and small beside the title with a mouse.
+    // An item without a photo shows none here: an initials banner would add nothing.
+    const picture = item.image && itemImagesOn() && readItemDetailImages()
+    const hero = picture && touchActive()
+      ? `<div class="flex-none overflow-hidden bg-[var(--line-2)] [block-size:180px] max-sm:[block-size:112px]" aria-hidden="true"><img class="block size-full object-cover" src="${esc(item.image)}" alt="" draggable="false"></div>`
+      : ''
+    const thumb = picture && !touchActive() ? itemPhoto(item, 'size-12 rounded-md') : ''
+    return dialogShell({title: esc(t(item.name)), subtitle: esc(subtitle), body, footer, size: 'medium', hero, thumb})
   }
 
   function heldDialogMarkup() {
@@ -1608,6 +1750,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
 
   function renderDialog() {
+    closeImagePreview()
     if (!state.dialog) return
     const markup =
       {
@@ -1616,6 +1759,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         void: voidDialogMarkup,
         reserve: reserveDialogMarkup,
         reservation: reservationDialogMarkup,
+        table: tableDialogMarkup,
         return: returnDialogMarkup,
         'open-shift': () => {
           const point = pointById(state.dialog.pointId)
@@ -1704,7 +1848,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function cancelDialogMarkup() {
     const dialog = state.dialog
-    const current = order()
+    const current = cancelTarget()
     const other = dialog.reason === 'other'
     const body = `<p class="m-0 text-body text-muted">${esc(t('The order stays in the orders list as cancelled, with your name, the time and the reason.'))}</p>
       <fieldset class="m-0 grid gap-2 border-0 p-0"><legend class="${SECTION_TITLE_CLASS}">${esc(t('Reason'))} <span aria-hidden="true" class="text-[color:var(--danger)]">*</span></legend>${POS_CANCEL_REASONS.map(reason =>
@@ -1771,6 +1915,55 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return dialogShell({title: esc(t('New reservation')), subtitle: esc(t('One booking per table for today.')), body, footer, size: 'medium'})
   }
 
+  // What is at a table before anything changes: the order of an occupied one,
+  // or the cleaning step of a paid one. An order opened at another point is
+  // shown without actions.
+  function tableDialogMarkup() {
+    const table = tablePlan.find(entry => entry.id === state.dialog.table)
+    const tile = tableTile(table)
+    const current = tableOrder(table.id)
+    const title = esc(tr('Table {table}', {table: table.id}))
+    if (!current)
+      return dialogShell({
+        title,
+        subtitle: esc(tile.statusLabel),
+        body: `<p class="m-0 text-body text-muted">${esc(t('Paid, not cleaned yet'))} · ${esc(tile.seatsLabel)}</p>`,
+        footer: `<button type="button" class="lbtn pri ms-auto ${TOUCH}" data-action="table-clean">${icon('i-spark', 14)}${esc(t('Mark as clean'))}</button>`,
+      })
+    const elsewhere = current.pointId !== state.pointId
+    const facts = [
+      ['Seats', tile.seatsLabel],
+      ['Open for', tr('{count} min', {count: tile.minutes})],
+      ['Waiter', current.waiter],
+      ['Customer', current.customer && t(current.customer)],
+    ].filter(([, value]) => value)
+    const marks = [
+      tile.unsent ? ['i-warn', tr('{count} not sent to the kitchen', {count: tile.unsent})] : null,
+      tile.billPrinted ? ['i-print', t('Bill printed')] : null,
+    ].filter(Boolean)
+    const lines = current.lines
+      .map(line => {
+        const details = lineDetails(line)
+        return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 text-body"><span class="font-semibold tabular-nums">${line.qty}×</span><span class="min-w-0"><span class="block text-ink [overflow-wrap:anywhere]">${esc(t(itemById(line.itemId).name))}</span>${details ? `<span class="block text-small text-muted">${esc(details)}</span>` : ''}${line.note ? `<span class="block text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</span>` : ''}</span><span class="tabular-nums">${esc(money(lineTotal(line)))}</span></li>`
+      })
+      .join('')
+    const body = `${elsewhere ? sectionMessage({body: t('This table is open at another POS point'), iconName: 'i-info'}) : ''}
+      <dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3">${facts
+        .map(([label, value]) => `<div class="min-w-0"><dt class="text-small text-muted">${esc(t(label))}</dt><dd class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(value)}</dd></div>`)
+        .join('')}</dl>
+      ${marks.length ? `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted">${marks.map(([iconName, text]) => `<span class="inline-flex items-center gap-1.5">${icon(iconName, 14)}${esc(text)}</span>`).join('')}</p>` : ''}
+      ${current.lines.length ? `<ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${lines}</ul>` : `<p class="m-0 text-body text-muted">${esc(t('No items yet'))}</p>`}
+      <div class="border-t border-line pt-3 [--tw-border-style:dashed]">${totalsMarkup(totalsOf(current), {size: 'medium', vatIncluded: vatIncludedFor(current)})}</div>`
+    const footer = elsewhere
+      ? `<button type="button" class="lbtn out ms-auto ${TOUCH}" data-action="dialog-close">${esc(t('Close'))}</button>`
+      : `${current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-move">${icon('i-location', 14)}${esc(t('Move to another table'))}</button>` : ''}
+        <span class="ms-auto flex flex-wrap gap-2">
+          ${current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-print">${icon('i-print', 14)}${esc(t('Print bill'))}</button>` : ''}
+          <button type="button" class="lbtn pri ${TOUCH}" data-action="table-open">${esc(t('Open order'))}</button>
+        </span>`
+    return dialogShell({title, subtitle: esc(`${tr('Order #{number}', {number: current.number})} · ${tile.statusLabel}`), body, footer, size: 'medium'})
+  }
+
   function reservationDialogMarkup() {
     const dialog = state.dialog
     const table = tablePlan.find(entry => entry.id === dialog.table)
@@ -1823,20 +2016,23 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   /* ---------- top strip ---------- */
 
-  function stripMarkup() {
-    const point = currentPoint()
-    const selling = state.screen !== 'points' && pointById(state.pointId)
-    const section = (label, value) =>
-      `<div class="flex min-w-0 flex-col"><span class="text-caption text-muted${selling ? ' max-sm:sr-only' : ''}">${esc(t(label))}</span><span class="truncate text-body font-semibold text-ink">${value}</span></div>`
-    const shift = point?.shiftStart ? tr('Since {time}', {time: shiftClock(point.shiftStart)}) : '—'
-    const heldCount = selling ? pointHeld().length : 0
-    const waiting = point?.unsynced || 0
-    const connection = state.offline
-      ? `<span class="inline-flex flex-wrap items-center gap-1.5"><span class="badge warn">${esc(t('Offline'))}</span><span class="text-small font-normal text-muted">${esc(waiting ? trCount('{count} order waiting to sync', '{count} orders waiting to sync', waiting) : t('Cash only'))}</span></span>`
-      : `<span class="badge ok">${esc(t('Online'))}</span>`
+  function connectionMarkup() {
+    const waiting = currentPoint()?.unsynced || 0
+    return `<span class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5" role="status"><span class="sr-only">${esc(t('Connection'))}</span>${
+      state.offline
+        ? `<span class="badge warn">${esc(t('Offline'))}</span><span class="text-small text-muted">${esc(waiting ? trCount('{count} order waiting to sync', '{count} orders waiting to sync', waiting) : t('Cash only'))}</span>`
+        : `<span class="badge ok">${esc(t('Online'))}</span>`
+    }</span>`
+  }
+
+  // The actions of the strip's "More actions" menu. The point chooser has no
+  // strip, so its Manage menu carries only what is not tied to a point: Cash
+  // in / out and Full screen belong inside a point. In full screen the top bar is
+  // covered, so Lock screen is offered here.
+  function posMenuMarkup(selling) {
+    const shift = currentPoint()?.shiftStart ? tr('Shift since {time}', {time: shiftClock(currentPoint().shiftStart)}) : ''
     const menuItem = (action, iconName, label, extra = '') =>
       `<button type="button" role="menuitem" class="${TOUCH}" data-action="${action}"${extra}>${icon(iconName, 14)}${esc(t(label))}</button>`
-    const label = text => `<span class="max-sm:sr-only">${esc(t(text))}</span>`
     const phoneLocked = inputMode.locked
     const chosenMode = phoneLocked ? 'touch' : inputMode.preference
     const modeItem = (value, text) => {
@@ -1846,38 +2042,64 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     // Cash in and out belongs to the cashier's open shift. Without the
     // permission the item stays, and says who can give it.
     const ownShift = openShiftOf(POS_CURRENT_CASHIER)
-    const cashItem = !ownShift || ownShift.closing
+    const cashItem = !selling || !ownShift || ownShift.closing
       ? ''
       : state.cashDenied
         ? `${menuItem('cash', 'i-cash', 'Cash in / out', ' aria-disabled="true" aria-describedby="pos-cash-denied-reason" data-denied')}<p class="m-0 px-2 pb-1 text-small text-muted" id="pos-cash-denied-reason">${esc(t('Needs your branch manager’s permission'))}</p>`
         : menuItem('cash', 'i-cash', 'Cash in / out')
+    const choices = `${modeItem('auto', 'Automatic')}${modeItem('touch', 'Touch')}${modeItem('pointer', 'Mouse and keyboard')}
+              ${phoneLocked ? `<p class="m-0 px-2 pb-1 text-small text-muted">${esc(t('A phone always uses touch.'))}</p>` : ''}`
+    // Manage styles only its direct children, so there the choices are not wrapped.
+    const modes = selling
+      ? `<hr>
+            <div role="group" aria-label="${esc(t('Input mode'))}">
+              <div class="glbl" aria-hidden="true">${esc(t('Input mode'))}</div>
+              ${choices}
+            </div>`
+      : `<div class="data-manage-group-label px-2 pt-1.5 pb-1 text-xs font-bold text-muted">${esc(t('Input mode'))}</div>
+            ${choices}`
+    return `
+            ${selling ? `<div class="glbl sm:hidden">${esc(shift ? `${POS_CURRENT_CASHIER} · ${shift}` : POS_CURRENT_CASHIER)}</div>` : ''}
+            ${cashItem}
+            ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
+            ${selling ? `<button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>` : ''}
+            ${state.fullscreen ? menuItem('lock', 'i-lock', 'Lock screen') : ''}
+            ${menuItem('settings', 'i-gear', 'Settings')}
+            ${modes}`
+  }
+
+  function stripMarkup() {
+    if (state.screen === 'points') return ''
+    const point = currentPoint()
+    const selling = pointById(state.pointId)
+    const shift = point?.shiftStart ? tr('Shift since {time}', {time: shiftClock(point.shiftStart)}) : ''
+    const heldCount = pointHeld().length
+    const who = `<span class="font-medium text-ink">${esc(POS_CURRENT_CASHIER)}</span>${shift ? ` · ${esc(shift)}` : ''}`
+    const label = text => `<span class="max-sm:sr-only">${esc(t(text))}</span>`
     const tabs = ['tables', 'order', 'orders', 'done'].includes(state.screen) ? sectionsMarkup() : ''
-    return `<div class="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:gap-x-2 ${selling ? 'max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0 ' : ''}${PANEL} px-3 py-2 max-sm:px-2">
-      ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON} max-sm:row-span-2" data-action="points" data-fk="points">${BACK_ICON}${label('POS points')}</button>${section('POS point', esc(t(selling.name)))}` : ''}
-      <div class="flex min-w-0 gap-x-4${selling ? ' max-sm:hidden' : ''}">${section('Cashier', esc(POS_CURRENT_CASHIER))}${section('Shift', esc(shift))}</div>
-      <div class="flex min-w-0 flex-col${selling ? ' max-sm:items-start' : ''}" role="status"><span class="text-caption text-muted${selling ? ' max-sm:sr-only' : ''}">${esc(t('Connection'))}</span>${connection}</div>
-      ${tabs ? `<div class="flex min-w-0 max-sm:-mb-2 max-sm:border-t max-sm:border-line sm:-my-2 sm:self-stretch ${selling ? ' max-sm:col-span-full' : ''}">${tabs}</div>` : ''}
-      <span class="ms-auto flex items-center gap-2${selling ? ' max-sm:col-start-3 max-sm:row-span-2 max-sm:row-start-1' : ''}">
-        ${selling ? `<button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>` : ''}
-        <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="lock" data-fk="lock">${icon('i-lock', 14)}${label('Lock')}</button>
+    // Laid out like a record header, with no card: the point as the title
+    // with its connection, the cashier and shift under it, the actions at
+    // the end, and the sections as tabs on their own line.
+    return `<div class="flex flex-col">
+      <div class="flex items-center gap-3 max-sm:gap-2${tabs ? ' pb-2' : ''}">
+      <button type="button" class="lbtn out min-h-8 min-w-8 justify-center ${TOUCH_ICON}" data-action="points" data-fk="points">${BACK_ICON}<span class="sr-only">${esc(t('POS points'))}</span></button>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5"><h1 class="m-0 truncate text-title font-semibold text-ink max-sm:text-heading">${esc(t(selling.name))}</h1>${connectionMarkup()}</div>
+        <p class="m-0 truncate text-small text-muted max-sm:hidden">${who}</p>
+      </div>
+      <span class="flex flex-none items-center gap-2">
+        ${state.screen === 'orders' ? manageMenu({t, context: 'posOrders', compact: true}) : ''}
+        <button type="button" class="lbtn out ${TOUCH_ICON}" data-action="held" data-fk="held"${heldCount ? '' : ' disabled'}>${icon('i-clock', 14)}${label('Held orders')}<span class="badge ${heldCount ? 'fix' : 'gray'}">${heldCount}</span></button>
         <button type="button" class="ibtn hide-below-sm ${TOUCH_ICON}" data-action="fullscreen" data-fk="fullscreen" aria-label="${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 16)}</button>
         <span class="menu relative inline-flex flex-none">
           <button type="button" class="ibtn ${TOUCH_ICON}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('More actions'))}" data-fk="more">${icon('i-dots', 16)}</button>
           <div class="mlist mend" role="menu" aria-label="${esc(t('More actions'))}">
-            ${selling ? `<div class="glbl sm:hidden">${esc(`${POS_CURRENT_CASHIER} · ${shift}`)}</div>` : ''}
-            ${cashItem}
-            ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
-            <button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>
-            ${menuItem('settings', 'i-gear', 'Settings')}
-            <hr>
-            <div role="group" aria-label="${esc(t('Input mode'))}">
-              <div class="glbl" aria-hidden="true">${esc(t('Input mode'))}</div>
-              ${modeItem('auto', 'Automatic')}${modeItem('touch', 'Touch')}${modeItem('pointer', 'Mouse and keyboard')}
-              ${phoneLocked ? `<p class="m-0 px-2 pb-1 text-small text-muted">${esc(t('A phone always uses touch.'))}</p>` : ''}
-            </div>
+            ${posMenuMarkup(selling)}
           </div>
         </span>
       </span>
+      </div>
+      ${tabs ? `<div class="border-b border-line md:-mx-[var(--pos-pad,1rem)] md:px-[var(--pos-pad,1rem)]">${tabs}</div>` : ''}
     </div>`
   }
 
@@ -1926,6 +2148,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       shiftLabel,
       shiftNote,
       offline,
+      // Right-click: what the card's button and the "Continue at" banner already offer.
+      menu: !blocked && (point.status === 'available' || point.status === 'mine')
+        ? [
+            {command: 'open', icon: 'i-next', label: t(actionLabel)},
+            ...(point.status === 'mine' && !activeShift(point.id)?.closing ? [{command: 'close-shift', icon: 'i-signout', label: t('Close shift')}] : []),
+          ]
+        : [],
       offlineLabel: point.unsynced ? tr('Offline · {count} to sync', {count: point.unsynced}) : t('Offline'),
       reason:
         point.status === 'in-use'
@@ -1955,7 +2184,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           <span class="grid size-10 flex-none place-items-center rounded-full bg-surface text-accent">${icon('i-clock', 18)}</span>
           <div class="min-w-0 flex-1">
             <h2 class="m-0 text-body font-semibold text-ink" id="pos-continue-title">${esc(tr(closing ? 'Finish closing {point}' : 'Continue at {point}', {point: t(mine.name)}))}</h2>
-            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : tr('Your shift since {time}', {time: shiftClock(mine.shiftStart)}))}</p>
+            <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : `${tr('Your shift since {time}', {time: shiftClock(mine.shiftStart)})}. ${tr('Close your shift at {point} before you start another.', {point: t(mine.name)})}`)}</p>
           </div>
           <div class="flex flex-wrap gap-3 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
             ${closing ? '' : `<button type="button" class="lbtn out ${TOUCH}" data-action="close-shift" data-id="${esc(mine.id)}" data-fk="close-mine">${esc(t('Close shift'))}</button>`}
@@ -1963,20 +2192,22 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
           </div>
         </section>`
       : ''
-    const branches = [['all', 'All branches'], ...POS_BRANCHES.map(branch => [branch.id, branch.label])]
-    return `<div>
-        <nav class="crumbs" aria-label="${esc(t('Breadcrumb'))}"><a href="/" data-home-link>${esc(t('Home'))}</a><span class="sep">›</span><span>${esc(t('POS System Management'))}</span><span class="sep">›</span><span aria-current="page">${esc(t('Point of Sale'))}</span></nav>
-        <h1 class="mt-2 text-page-title font-semibold text-ink">${esc(t('Where are you selling from?'))}</h1>
-        <p class="text-body text-muted">${esc(t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.'))}</p>
-      </div>
+    return `${pageHead({
+        t,
+        section: t('POS System Management'),
+        title: t('Point of Sale'),
+        context: 'pos',
+        menuHtml: posMenuMarkup(null),
+        actionsHtml: state.offline ? connectionMarkup() : '',
+        note: `${t('Where are you selling from?')} ${t('Choose the POS point for this shift. Points in another cashier’s shift or closed cannot be opened.')}`,
+      })}
       ${notice}
-      ${resume}
-      <div class="overflow-x-auto [&_button]:whitespace-nowrap touch:[&_button]:min-h-11">${segmented({label: 'Branch', views: branches, current: state.branch, dataAttr: 'data-pos-branches'})}</div>`
+      ${resume}`
   }
 
   function syncList() {
     if (!listInstance) return
-    listInstance.setRows(points.filter(point => state.branch === 'all' || point.branch === state.branch).map(pointRow))
+    listInstance.setRows(points.map(pointRow))
     listInstance.activate({root: canvas, footer: listFooter})
   }
 
@@ -2008,38 +2239,60 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
   }
 
+  // A booking marks its table Reserved only from 45 minutes before its time;
+  // earlier the table is Free and carries the booking as a note. A table that
+  // was paid for is Needs cleaning until someone marks it clean.
   function tableTile(table) {
     const open = tableOrder(table.id)
-    const status = open ? 'occupied' : table.reservation ? 'reserved' : 'free'
+    const phase = !open && table.reservation ? bookingPhase(table.reservation.time) : ''
+    const status = open ? 'occupied' : table.needsCleaning ? 'cleaning' : phase === 'soon' || phase === 'late' ? 'reserved' : 'free'
+    const later = status === 'free' && phase === 'later'
+    const lateBy = status === 'reserved' && phase === 'late' ? -minutesUntil(table.reservation.time) : 0
     const own = Boolean(state.moving) && open?.number === state.moving
-    const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved'}[status])
+    const statusLabel = t(own ? 'This order' : {free: 'Free', occupied: 'Occupied', reserved: 'Reserved', cleaning: 'Needs cleaning'}[status])
     // Guests against seats: seated on an open order, expected on a booking.
     const guests = Number(open ? open.guests : status === 'reserved' ? table.reservation.guests : 0) || 0
     const seatsLabel = open ? tr('{guests} of {seats} seated', {guests, seats: table.seats}) : tr('{count} seats', {count: table.seats})
     const total = open ? money(totalsOf(open).total) : ''
     const detail = open
       ? `${tr('Order #{number}', {number: open.number})} · ${total}`
-      : table.reservation
+      : status === 'reserved'
         ? `${tr('Reserved at {time}', {time: table.reservation.time})} · ${table.reservation.name}`
-        : ''
+        : later
+          ? `${tr('Booked for {time}', {time: table.reservation.time})} · ${table.reservation.name}`
+          : ''
     // Minutes since the order opened; from 30 and from 60 the plan marks them.
     const minutes = open ? Math.max(0, Math.round((Date.now() - open.time) / 60000)) : 0
     const unsent = open ? unsentUnits(open) : 0
+    // The bill was printed for this total; adding or removing an item makes it stale.
+    const billPrinted = Boolean(open) && open.billPrintedTotal != null && open.billPrintedTotal === totalsOf(open).total
+    const waiter = open?.waiter
+      ? (words => ({
+          name: open.waiter,
+          initials: words.slice(0, 2).map(word => word[0]).join('').toUpperCase(),
+          // First name and the initial of the last: "Omar Hassan" -> "Omar H."
+          short: words.length > 1 ? `${words[0]} ${words[words.length - 1][0]}.` : words[0],
+        }))(open.waiter.split(/\s+/))
+      : null
     return {
       ...table,
       status,
       statusLabel,
+      later,
+      lateBy,
       guests,
       seatsLabel,
-      capacity: status === 'free' ? String(table.seats) : `${guests}/${table.seats}`,
+      capacity: status === 'free' || status === 'cleaning' ? String(table.seats) : `${guests}/${table.seats}`,
       detail,
       number: open?.number ?? null,
       total,
       minutes,
       step: !open ? 0 : minutes >= 60 ? 2 : minutes >= 30 ? 1 : 0,
       unsent,
+      billPrinted,
+      waiter,
       own,
-      disabled: Boolean(state.moving) && status === 'occupied',
+      disabled: Boolean(state.moving) && (status === 'occupied' || status === 'cleaning'),
       ariaLabel: [
         table.id,
         statusLabel,
@@ -2047,10 +2300,19 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         detail,
         open && tr('Open for {count} min', {count: minutes}),
         unsent && tr('{count} not sent to the kitchen', {count: unsent}),
+        billPrinted && t('Bill printed'),
+        lateBy && tr('Late {count} min', {count: lateBy}),
+        waiter && tr('Waiter: {name}', {name: waiter.name}),
       ]
         .filter(Boolean)
         .join(', '),
-      labels: {minutes: tr('{count} min', {count: minutes}), unsent: t('Not sent to the kitchen')},
+      labels: {
+        minutes: tr('{count} min', {count: minutes}),
+        unsent: t('Not sent to the kitchen'),
+        billPrinted: t('Bill printed'),
+        late: lateBy ? tr('Late {count} min', {count: lateBy}) : '',
+        waiter: waiter ? tr('Waiter: {name}', {name: waiter.name}) : '',
+      },
     }
   }
 
@@ -2071,23 +2333,49 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
             : ''
         }<button type="button" class="lbtn out ${TOUCH}" data-action="reserve-new" data-fk="reserve-new"${reservableTables().length ? '' : ' disabled'}>${icon('i-cal', 14)}${esc(t('New reservation'))}</button>`
     return tablesMarkup({
-      view: tablesView(),
-      floorTabs: POS_FLOORS.map(entry => [entry.id, entry.label]),
+      view: state.tablesView,
+      floors: POS_FLOORS.map(entry => [entry.id, `${t(entry.label)} (${tablePlan.filter(table => table.floor === entry.id).length})`]),
       floor: state.floor,
-      legend: [
+      counts: [
         {status: 'free', text: tr('Free: {count}', {count: count('free')})},
         {status: 'occupied', text: tr('Occupied: {count}', {count: count('occupied')})},
         {status: 'reserved', text: tr('Reserved: {count}', {count: count('reserved')})},
+        ...(count('cleaning') ? [{status: 'cleaning', text: tr('Needs cleaning: {count}', {count: count('cleaning')})}] : []),
+      ],
+      keyStatus: [
+        {status: 'free', name: t('Free'), note: t('No open order')},
+        {status: 'occupied', name: t('Occupied'), note: t('Has an open order')},
+        {status: 'reserved', name: t('Reserved'), note: tr('Booking within {minutes} min', {minutes: RESERVED_WINDOW_MIN})},
+        {status: 'cleaning', name: t('Needs cleaning'), note: t('Paid, not cleaned yet')},
       ],
       tiles,
       labels: {
         title: moving ? tr('Move order #{number}', {number: moving.number}) : t('Tables'),
         plan: tr('Tables on {floor}', {floor: t(floor.label)}),
+        canvas: t('Floor plan'),
+        status: t('Status'),
+        floor: t('Floor'),
         seated: t('Seated guest'),
         booked: t('Booked guest'),
-        step1: t('30 min or more'),
-        step2: t('60 min or more'),
+        step1: t('Open for 30 min or more'),
+        step2: t('Open for 60 min or more'),
         unsent: t('Not sent to the kitchen'),
+        billPrinted: t('Bill printed'),
+        bookedLater: t('Booked for later'),
+        key: {
+          tip: t('What the colours and symbols mean'),
+          title: t('Colours and symbols'),
+          status: t('Status'),
+          onTable: t('On the table'),
+          time: t('Time'),
+        },
+        tools: {
+          zoomOut: t('Zoom out'),
+          zoomIn: t('Zoom in'),
+          fit: t('Fit'),
+          center: t('Center'),
+          fullscreen: t('Full screen'),
+        },
       },
       action,
       notice,
@@ -2115,18 +2403,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       itemsLabel: tr('{count} items', {count: totals.count + (entry.returned || []).reduce((sum, line) => sum + line.qty, 0)}),
       items: totals.count + (entry.returned || []).reduce((sum, line) => sum + line.qty, 0),
       total: signed(totals.total),
+      amount: totals.total,
       time: clock(entry.time),
       status: entry.status,
       statusLabel: t(returning && entry.lines.length ? 'Exchange' : POS_ORDER_STATUSES[entry.status].label),
       returnState: returned,
       returnStateLabel: returned ? t(POS_RETURN_STATES[returned].label) : '',
       cashier: entry.sale?.by || currentPoint().cashier || POS_CURRENT_CASHIER,
+      // Right-click: the card's own button.
+      menu: [{command: 'open', icon: 'i-doc', label: t(entry.status === 'paid' || entry.status === 'return' ? 'View bill' : entry.status === 'canceled' ? 'View order' : 'Open order')}],
     }
-  }
-
-  function ordersHeadMarkup() {
-    return `<h2 class="m-0 text-heading font-semibold text-ink">${esc(t('Orders'))}</h2>
-      <button type="button" class="lbtn pri ${TOUCH}" data-action="new-order" data-fk="orders-new">${icon('i-plus', 14)}${esc(t('New order'))}</button>`
   }
 
   function syncOrders() {
@@ -2136,30 +2422,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       .sort((first, second) => second.time - first.time)
       .map(orderRow)
     ordersListInstance.setRows(rows)
-    ordersStatus.setAttribute('aria-label', t('Order status'))
-    ordersStatus.innerHTML = ORDER_STATUS_FILTERS.map(filter => {
-      const on = ordersListInstance.getState().filter === filter.id
-      const count = filter.id === 'all' ? rows.length : rows.filter(row => row.status === filter.id).length
-      return `<button type="button" class="${PICK_CLASS} min-h-8 px-3 ${TOUCH}" data-action="order-status" data-id="${filter.id}" tabindex="${on ? 0 : -1}" aria-pressed="${on}">${esc(t(filter.label))}<span class="text-small font-normal tabular-nums text-muted">${count}</span></button>`
-    }).join('')
     ordersListInstance.activate({root: ordersCanvas, footer: ordersFooter})
-  }
-
-  function paintOrderStatus() {
-    const active = ordersListInstance.getState().filter
-    for (const chip of ordersStatus.querySelectorAll('button')) {
-      const on = chip.dataset.id === active
-      chip.setAttribute('aria-pressed', String(on))
-      chip.tabIndex = on ? 0 : -1
-    }
-  }
-
-  function setOrderStatus(id) {
-    const listState = ordersListInstance.getState()
-    Object.assign(listState, {filter: id, page: 1})
-    listState.selected.clear()
-    ordersListInstance.render()
-    paintOrderStatus()
   }
 
   /* ---------- order screen ---------- */
@@ -2178,9 +2441,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function categoriesMarkup() {
     const stop = rovingStop('categories', categories().map(category => category.id), state.category)
+    // With a pointer, once the menu panel is 30rem wide, the categories are a column beside the items
+    // (see orderMarkup): the label takes the room and the count sits at the end.
     return categories().map(
-      category => `<button type="button" class="${PICK_CLASS} min-h-11 flex-none px-3" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" tabindex="${stop === category.id ? 0 : -1}" aria-pressed="${state.category === category.id}">
-        ${category.icon ? icon(category.icon, 16) : ''}<span>${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${categoryCount(category.id)}</span>
+      category => `<button type="button" class="${PICK_CLASS} min-h-11 flex-none px-3${touchActive() ? '' : ' @[30rem]:min-h-9 @[30rem]:w-full'}" data-action="category" data-id="${category.id}" data-fk="category-${category.id}" tabindex="${stop === category.id ? 0 : -1}" aria-pressed="${state.category === category.id}">
+        ${category.icon ? icon(category.icon, 16) : ''}<span class="${touchActive() ? '' : '@[30rem]:min-w-0 @[30rem]:flex-1 @[30rem]:truncate'}">${esc(t(category.label))}</span><span class="text-small font-normal text-muted">${categoryCount(category.id)}</span>
       </button>`
     ).join('')
   }
@@ -2210,11 +2475,34 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return `<span class="inline-flex items-center gap-1">${colors.map(color => swatchDot(color.swatch)).join('')}<span class="sr-only">${esc(colors.map(color => t(color.label)).join(', '))}</span></span>`
   }
 
+  // Photos show where the menu has some, and while this device has them on.
+  // Items without a photo show their initials, so a row of tiles stays even.
+  const itemImagesOn = () => readItemImages() && catalog().some(entry => entry.image)
+
+  // The photo is decoration: the button's name is the item's name, so alt stays
+  // empty. With a mouse it zooms on hover, as the customer photos do (the shared
+  // preview in pages/customers/images.js); touch shows it large enough already.
+  function itemPhoto(item, sizeClass) {
+    if (!item.image)
+      return `<span class="grid flex-none place-items-center overflow-hidden bg-[var(--line-2)] font-semibold text-muted ${sizeClass}" aria-hidden="true">${esc(dataRecordInitials(t(item.name)))}</span>`
+    const zoom = touchActive()
+      ? ''
+      : ` data-customer-image-preview data-image-hover-only data-customer-image-src="${esc(item.image)}" data-customer-image-alt="${esc(t(item.name))}" data-customer-image-fit="cover" data-customer-image-name="${esc(t(item.name))}" data-customer-image-number="${esc(itemPrice(item))}"`
+    return `<span class="block flex-none overflow-hidden bg-[var(--line-2)] ${sizeClass}" aria-hidden="true"${zoom}><img class="block size-full object-cover group-disabled:grayscale" src="${esc(item.image)}" alt="" loading="lazy" draggable="false"></span>`
+  }
+
+  // Touch: the photo on top, the name and price under it.
   function itemTile(item, stop) {
     const count = qtyInOrder(item.id)
-    return `<li class="min-w-0"><button type="button" id="pos-item-${item.id}" class="flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-lg border p-3 text-start hover:border-[var(--accent-line)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} touch:min-h-28 ${count ? 'border-[var(--accent-line)] bg-[var(--accent-soft)]' : 'border-line bg-surface'}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
-      <span class="flex items-start justify-between gap-2"><span class="grid gap-1"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${swatches(item)}</span>${count ? `<span class="badge fix flex-none">×${count}</span>` : ''}</span>
-      <span class="flex flex-wrap items-center justify-between gap-1.5"><span class="text-body text-ink tabular-nums">${esc(itemPrice(item))}</span>${itemTag(item)}</span>
+    const photo = itemImagesOn()
+    const price = `<span class="flex flex-wrap items-center justify-between gap-1.5"><span class="text-body text-ink tabular-nums">${esc(itemPrice(item))}</span>${itemTag(item)}</span>`
+    const inner = photo
+      ? `${itemPhoto(item, 'w-full [aspect-ratio:4/3] text-heading')}${count ? `<span class="badge fix absolute end-2 top-2">×${count}</span>` : ''}
+      <span class="grid w-full flex-1 content-between gap-2 p-3"><span class="grid gap-1"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${swatches(item)}</span>${price}</span>`
+      : `<span class="flex items-start justify-between gap-2"><span class="grid gap-1"><span class="text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(t(item.name))}</span>${swatches(item)}</span>${count ? `<span class="badge fix flex-none">×${count}</span>` : ''}</span>
+      ${price}`
+    return `<li class="min-w-0"><button type="button" id="pos-item-${item.id}" class="group relative flex h-full min-h-24 w-full flex-col justify-between gap-2 rounded-lg border ${photo ? 'overflow-hidden p-0' : 'p-3'} text-start hover:border-[var(--accent-line)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} touch:min-h-28 ${count ? 'border-[var(--accent-line)] bg-[var(--accent-soft)]' : 'border-line bg-surface'}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
+      ${inner}
     </button></li>`
   }
 
@@ -2222,12 +2510,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const count = qtyInOrder(item.id)
     const category = categories().find(entry => entry.id === item.category)
     const showCategory = ['all', 'favorite'].includes(state.category)
-    return `<li class="border-b border-[var(--line-2)] last:border-b-0"><button type="button" id="pos-item-${item.id}" class="flex min-h-8 w-full items-center gap-3 rounded-md px-2 text-start hover:bg-[var(--line-2)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${TOUCH}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
-      <span class="flex min-w-0 flex-1 items-center gap-2"><span class="truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${swatches(item)}</span>
-      ${itemTag(item)}
-      ${showCategory ? `<span class="hidden w-28 truncate text-small text-muted sm:block">${esc(t(category.label))}</span>` : ''}
-      <span class="w-32 text-end text-body tabular-nums">${esc(itemPrice(item))}</span>
-      <span class="w-10 text-end">${count ? `<span class="badge fix">×${count}</span>` : ''}</span>
+    const photo = itemImagesOn()
+    return `<li class="border-b border-[var(--line-2)] last:border-b-0"><button type="button" id="pos-item-${item.id}" class="group flex ${photo ? 'min-h-10' : 'min-h-8'} w-full items-center gap-3 rounded-md px-2 text-start hover:bg-[var(--line-2)] disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS_RING} ${TOUCH}" data-action="item" data-id="${item.id}" tabindex="${stop === item.id ? 0 : -1}"${unavailable(item) ? ' disabled' : ''}>
+      <span class="flex min-w-0 flex-1 items-center gap-2">${photo ? itemPhoto(item, 'size-8 rounded-sm text-small') : ''}<span class="grid min-w-0 justify-items-start gap-0.5"><span class="max-w-full truncate text-body font-medium text-ink">${esc(t(item.name))}</span>${itemTag(item)}</span>${swatches(item)}</span>
+      ${showCategory ? `<span class="hidden w-28 flex-none truncate text-small text-muted @[34rem]:block">${esc(t(category.label))}</span>` : ''}
+      <span class="min-w-24 flex-none whitespace-nowrap text-end @[34rem]:w-40 text-body tabular-nums">${esc(itemPrice(item))}</span>
+      <span class="w-9 flex-none text-end">${count ? `<span class="badge fix">×${count}</span>` : ''}</span>
     </button></li>`
   }
 
@@ -2238,16 +2526,19 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const stop = rovingStop('items', items.filter(item => !unavailable(item)).map(item => item.id))
     return touchActive()
       ? `<ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemTile(item, stop)).join('')}</ul>`
-      : `<ul class="m-0 grid list-none p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemRow(item, stop)).join('')}</ul>`
+      : `<ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemRow(item, stop)).join('')}</ul>`
   }
 
-  function lineDetails(line) {
+  // The chosen colour, size and add-ons, each as its own label.
+  function lineDetailParts(line) {
     const item = itemById(line.itemId)
     const color = colorOf(item, line.color)
     const size = item.options?.sizes?.find(option => option.id === line.size)
     const addons = line.addons.map(id => item.options.addons.find(option => option.id === id).label)
-    return [color?.label, size?.label, ...addons].filter(Boolean).map(label => t(label)).join(' · ')
+    return [color?.label, size?.label, ...addons].filter(Boolean).map(label => t(label))
   }
+
+  const lineDetails = line => lineDetailParts(line).join(' · ')
 
   // "Discount 10%: −EGP 50.00", or nothing for a line without one.
   function lineDiscountText(line) {
@@ -2264,15 +2555,24 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const item = itemById(line.itemId)
     const name = t(item.name)
     const key = esc(line.key)
-    const details = lineDetails(line)
     const discount = lineDiscountText(line)
+    // The choices and the discount read as small labels under the name.
+    const chips = [...lineDetailParts(line).map(label => `<span class="badge gray">${esc(label)}</span>`), discount ? `<span class="badge ok tabular-nums">${esc(discount)}</span>` : ''].join('')
     const atLimit = available(line.itemId, line.color, line.size) <= 0
     const sent = line.sent || 0
     const [kitchenTone, kitchenLabel] = KITCHEN_BADGE[line.kitchenStatus || 'pending']
     const kitchenMarkup = sent
       ? `<p class="m-0 flex flex-wrap items-center gap-1.5 text-small"><span class="badge ${kitchenTone}">${esc(t(kitchenLabel))}</span>${line.qty > sent ? `<span class="text-[var(--warn-ink)]">${esc(tr('{count} not sent yet', {count: line.qty - sent}))}</span>` : ''}</p>`
       : ''
-    return `<li class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 border-b border-[var(--line-2)] px-3 py-2" data-pos-line="${key}">
+    const swipeable = touchActive()
+    const rows = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 px-3 py-2'
+    const layer = (name, place, tone, iconName, label) =>
+      `<div class="pointer-events-none absolute inset-0 flex items-center gap-2 px-4 text-body font-semibold opacity-0 ${place} ${tone}" aria-hidden="true" data-swipe-layer="${name}">${icon(iconName, 16)}${esc(t(label))}</div>`
+    const layers = swipeable
+      ? `${sent ? '' : layer('edit', 'justify-start', 'bg-[var(--accent-soft)] text-accent-selected-ink', 'i-edit', 'Edit')}${layer('remove', 'justify-end', 'bg-[var(--danger-soft-bg)] text-[var(--danger)]', 'i-trash', 'Remove')}`
+      : ''
+    return `<li class="${swipeable ? 'relative overflow-hidden' : rows} border-b border-[var(--line-2)] ${FOCUS_RING}" data-pos-line="${key}" data-fk="line-${key}" tabindex="0" aria-label="${esc(`${name} × ${line.qty}`)}" aria-keyshortcuts="E Delete + -">
+      ${layers}${swipeable ? `<div class="relative ${rows} touch-pan-y bg-surface" data-pos-swipe>` : ''}
       <div class="inline-flex items-center gap-0.5" role="group" aria-label="${esc(tr('Quantity of {item}', {item: name}))}">
         <button type="button" class="ibtn ${TOUCH_ICON}" data-action="qty" data-key="${key}" data-delta="-1" data-fk="dec-${key}" aria-label="${esc(t('Decrease quantity'))}">${icon('i-minus', 14)}</button>
         <span class="min-w-6 text-center text-body font-semibold tabular-nums">${line.qty}</span>
@@ -2280,16 +2580,18 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       </div>
       <div class="min-w-0 pt-1">
         <p class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(name)}</p>
-        ${details ? `<p class="m-0 text-small text-muted">${esc(details)}</p>` : ''}
-        ${line.note ? `<p class="m-0 text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</p>` : ''}
-        ${discount ? `<p class="m-0 text-small text-[var(--st-post-ink)] tabular-nums">${esc(discount)}</p>` : ''}
+        ${chips ? `<p class="m-0 mt-0.5 flex flex-wrap items-center gap-1">${chips}</p>` : ''}
+        ${line.note ? `<p class="m-0 mt-0.5 text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</p>` : ''}
         ${kitchenMarkup}
-        ${sent ? '' : `<button type="button" class="mt-0.5 min-h-8 border-0 bg-transparent p-0 text-body font-medium text-accent hover:underline ${FOCUS_RING} ${TOUCH}" data-action="edit-line" data-key="${key}" data-fk="edit-${key}" aria-label="${esc(tr('Edit {item}', {item: name}))}">${esc(t('Edit item'))}</button>`}
       </div>
       <div class="flex flex-col items-end gap-0.5">
         <span class="pt-1 text-body font-semibold tabular-nums">${esc(money(lineTotal(line)))}</span>
-        <button type="button" class="ibtn danger ${TOUCH_ICON}" data-action="remove" data-key="${key}" aria-label="${esc(tr('Remove {item}', {item: name}))}">${icon('i-trash', 14)}</button>
+        <span class="inline-flex items-center gap-0.5">
+          ${sent ? '' : `<button type="button" class="ibtn ${TOUCH_ICON}" data-action="edit-line" data-key="${key}" data-fk="edit-${key}" aria-label="${esc(tr('Edit {item}', {item: name}))}">${icon('i-edit', 14)}</button>`}
+          <button type="button" class="ibtn danger ${TOUCH_ICON}" data-action="remove" data-key="${key}" aria-label="${esc(tr('Remove {item}', {item: name}))}">${icon('i-trash', 14)}</button>
+        </span>
       </div>
+      ${swipeable ? '</div>' : ''}
     </li>`
   }
 
@@ -2375,16 +2677,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (line) line.textContent = pinnedText(order())
   }
 
-  // Customers are chosen by id; two with the same name also show their
-  // mobile. A name from a booking that is not in the list stays as it is.
+  // Customers are chosen by id, found by typing part of the name or the
+  // mobile. The walk-in customer is the guest with no saved details. A name
+  // from a booking that is not in the list stays as it is.
   function customerFieldMarkup(current) {
-    const list = getCustomers()
     const chosen = customerOf(current)
-    const repeated = name => list.filter(entry => entry.name === name).length > 1
-    const options = list.map(entry => [entry.id, repeated(entry.name) && entry.mobile ? `${t(entry.name)} · ${entry.mobile}` : entry.name])
-    if (!chosen) options.push(['booking', current.customer])
+    const options = getCustomers().map(entry => ({value: entry.id, label: t(entry.name), detail: entry.mobile}))
+    if (!chosen) options.push({value: 'booking', label: current.customer})
     return `<div class="flex items-end gap-2">
-      <div class="min-w-0 flex-1">${field({id: 'pos-customer', label: 'Customer', control: selectInput({id: 'pos-customer', value: chosen?.id || 'booking', options})})}</div>
+      <div class="min-w-0 flex-1">${field({id: 'pos-customer', label: 'Customer', control: searchSelect({id: 'pos-customer', value: chosen?.id || 'booking', options, placeholder: 'Search by name or mobile', empty: 'No customer matches'})})}</div>
       <button type="button" class="lbtn out flex-none justify-center ${TOUCH}" data-action="customer-new" data-fk="customer-new" aria-label="${esc(t('New customer'))}">${icon('i-plus', 14)}${esc(t('New'))}</button>
     </div>`
   }
@@ -2395,10 +2696,17 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return [type.id, type.label, ORDER_TYPE_ICON[type.id]]
     })
     const dineIn = current.type === 'dine-in'
+    // Only the tables that are free and seat the guests are offered; the one
+    // the order already has stays, with a note when it is too small.
+    const guestCount = Number(current.guests) || 1
     const tables = [
       ['', 'Choose a table'],
-      ...tablePlan.filter(table => table.id === current.table || !tableOrder(table.id)).map(table => [table.id, table.id]),
+      ...tablePlan
+        .filter(table => table.id === current.table || (!tableOrder(table.id) && table.seats >= guestCount))
+        .map(table => [table.id, `${table.id} · ${tr('{count} seats', {count: table.seats})}`]),
     ]
+    const seated = tablePlan.find(table => table.id === current.table)
+    const tooSmall = seated && seated.seats < guestCount ? tr('Table {table} seats {count}, fewer than the guests.', {table: seated.id, count: seated.seats}) : ''
     return `<div class="grid gap-3 border-b border-line p-3" data-pos-order-head>
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="m-0 text-heading font-semibold text-ink" id="pos-order-title">${esc(current.returnOf ? returnTitle(current) : tr('Order #{number}', {number: current.number}))}</h2>
@@ -2406,12 +2714,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       </div>
       ${current.returnOf ? returnHeaderMarkup(current) : ''}
       ${types.length > 1 ? `<div class="[&>div]:flex [&_button]:flex-1 [&_button]:justify-center touch:[&_button]:min-h-11">${segmented({label: 'Order type', views: types, current: current.type, dataAttr: 'data-pos-order-type'})}</div>` : `<p class="m-0 inline-flex items-center gap-1.5 text-body text-ink">${icon(types[0][2], 14)}${esc(t(types[0][1]))}</p>`}
-      <div class="grid gap-3 touch:[&_select]:h-11">
+      <div class="grid gap-3 touch:[&_select]:h-11 touch:[&_input]:h-11">
         ${customerFieldMarkup(current)}
         ${
           dineIn
             ? `<div class="grid grid-cols-2 gap-3">
-                ${field({id: 'pos-table', label: 'Table', required: true, control: selectInput({id: 'pos-table', value: current.table, options: tables})})}
+                ${field({id: 'pos-table', label: 'Table', required: true, hint: tooSmall, control: selectInput({id: 'pos-table', value: current.table, options: tables})})}
                 ${field({id: 'pos-guests', label: 'Guests', control: selectInput({id: 'pos-guests', value: current.guests, options: GUESTS.map(count => [count, String(count)])})})}
               </div>`
             : ''
@@ -2437,9 +2745,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const totals = totalsOf(current)
     const returning = Boolean(current.returnOf)
     const empty = !current.lines.length && !current.returned?.length
-    const keyboardHints = touchActive()
+    // The keys live inside the search field: F2 finds, and Enter adds the first
+    // match once there is something to match. Touch shows neither.
+    const KEY = 'flex-none rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption text-muted'
+    const searchKeys = touchActive()
       ? ''
-      : `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted"><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">F2</kbd> ${esc(t(retail() ? 'Find a product or scan a barcode' : 'Find an item'))}</span><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">Enter</kbd> ${esc(t('Add the first match'))}</span><span><kbd class="rounded border border-line bg-[var(--line-2)] px-1.5 font-mono text-caption">F12</kbd> ${esc(t('Pay'))}</span></p>`
+      : `<kbd class="${KEY}" title="${esc(t(retail() ? 'Find a product or scan a barcode' : 'Find an item'))}">F2</kbd><kbd class="${KEY}" id="pos-item-add-hint" title="${esc(t('Add the first match'))}"${state.query ? '' : ' hidden'}>Enter</kbd>`
     const emptyBody = retail()
       ? touchActive()
         ? 'Tap a product or scan its barcode.'
@@ -2451,12 +2762,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       ? emptyState({iconName: retail() ? 'i-archive' : 'i-bowl', title: 'No items yet', body: emptyBody})
       : `<ul class="m-0 list-none p-0" aria-label="${esc(t('Order items'))}">${(current.returned || []).map(returnedLineMarkup).join('')}${current.lines.map(lineMarkup).join('')}</ul>`
     return `<div class="grid flex-1 items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] md:items-stretch xl:grid-cols-[minmax(0,1fr)_400px] fit:min-h-0 fit:grid-rows-[minmax(0,1fr)]">
-      <section class="${PANEL} flex min-w-0 flex-col gap-3 p-3 fit:min-h-0" aria-labelledby="pos-menu-title">
+      <section class="${PANEL} @container flex min-w-0 flex-col gap-3 p-3 fit:min-h-0" aria-labelledby="pos-menu-title">
         <h2 class="sr-only" id="pos-menu-title">${esc(t(retail() ? 'Products' : 'Menu'))}</h2>
-        <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p>${keyboardHints}</div>
-        <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1">
-          <nav class="scroll-fade-x -m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-fade data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
-          <div class="min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
+        <div class="grid gap-2 [&_label]:max-w-none touch:[&_label]:min-h-11">${searchBox({id: 'pos-item-search', label: retail() ? 'Search products or scan a barcode' : 'Search items', value: state.query, shortcut: touchActive() ? '' : 'F2', trailing: searchKeys})}<p class="${ERROR_CLASS} m-0" id="pos-item-search-error" hidden></p></div>
+        <div class="flex min-w-0 flex-col gap-3 fit:min-h-0 fit:flex-1${touchActive() ? '' : ' @[30rem]:grid @[30rem]:grid-cols-[10rem_minmax(0,1fr)] @[30rem]:items-start fit:@[30rem]:grid-rows-[minmax(0,1fr)] fit:@[30rem]:items-stretch'}">
+          <nav class="scroll-fade-x -m-1 flex min-w-0 flex-none gap-2 overflow-x-auto p-1${touchActive() ? '' : ' @[30rem]:flex-col @[30rem]:gap-1 @[30rem]:overflow-x-visible @[30rem]:overflow-y-auto fit:@[30rem]:min-h-0'}" aria-label="${esc(t('Categories'))}" data-pos-roving="categories" data-pos-fade data-pos-scroll="categories:${esc(point.id)}">${categoriesMarkup()}</nav>
+          <div class="@container min-w-0 fit:-m-1 fit:min-h-0 fit:flex-1 fit:overflow-y-auto fit:p-1" data-pos-items data-pos-scroll="items:${esc(`${point.id}:${state.category}`)}">${itemsMarkup()}</div>
         </div>
       </section>
       <aside class="${PANEL} flex min-w-0 flex-col fit:min-h-0" id="pos-order-panel" aria-labelledby="pos-order-title">
@@ -2468,11 +2779,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         <div class="grid gap-3 rounded-b-lg border-t border-line bg-surface p-3 md:sticky md:bottom-0">
           ${sendMarkup(current)}
           ${totalsMarkup(totals, {vatIncluded: vatIncludedFor(current)})}
-          <div class="grid max-md:hidden"><button type="button" class="lbtn pri lg w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button></div>
+          <div class="grid max-md:hidden"><button type="button" class="lbtn pri lg w-full justify-center text-heading" id="pos-pay" data-action="pay" data-fk="pay"${touchActive() ? '' : ' aria-keyshortcuts="F12"'}${empty ? ' disabled' : ''}>${esc(payLabel(current, totals))}${touchActive() ? '' : ' <kbd class="ms-2 rounded border border-[var(--accent-line)] px-1.5 font-mono text-caption">F12</kbd>'}</button></div>
           ${
             returning
               ? `<button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-return" data-fk="cancel-return">${icon('i-x', 14)}${esc(t('Cancel return'))}</button>`
-              : `<div class="grid grid-cols-2 gap-2">
+              : `${
+                  current.type === 'dine-in' && current.table
+                    ? `<button type="button" class="lbtn out justify-center ${TOUCH}" data-action="print-bill" data-fk="print-bill"${empty ? ' disabled' : ''}>${icon('i-print', 14)}${esc(t('Print bill'))}</button>`
+                    : ''
+                }<div class="grid grid-cols-2 gap-2">
                   <button type="button" class="lbtn out justify-center ${TOUCH}" data-action="hold" data-fk="hold"${empty ? ' disabled' : ''}>${icon('i-clock', 14)}${esc(t('Hold'))}</button>
                   <button type="button" class="lbtn out danger justify-center ${TOUCH}" data-action="cancel-order" data-fk="cancel-order"${empty ? ' disabled' : ''}>${icon('i-x', 14)}${esc(t('Cancel order'))}</button>
                 </div>`
@@ -2678,7 +2993,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
                 : ''
         }
         <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
-          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order"${payment.payments.length ? ` disabled title="${esc(t('Payments were taken. Finish or remove them first.'))}"` : ''}>${BACK_ICON}${esc(t('Back to order'))}</button>
+          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order"${payment.payments.length ? ` disabled title="${esc(t('Payments were taken. Finish or remove them first.'))}"` : ''}>${BACK_ICON}${esc(t(payment.board ? 'Back to orders' : 'Back to order'))}</button>
           <button type="button" class="lbtn pri lg flex-1 justify-center text-heading" id="pos-pay-take" data-action="take" data-fk="pos-pay-take"${ready ? '' : ' disabled'}>${esc(takeLabel)}</button>
         </div>
       </section>
@@ -2781,7 +3096,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         }
         ${blocked ? `<p class="m-0 rounded-md bg-[var(--danger-soft-bg)] p-2 text-body text-[color:var(--danger)]" id="pos-offline-reason">${esc(t('Money cannot go back to a card, e-wallet or receipt while offline. Give a new credit receipt, or refund when you are back online.'))}</p>` : ''}
         <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
-          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t('Back to order'))}</button>
+          <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t(state.payment.board ? 'Back to orders' : 'Back to order'))}</button>
           <button type="button" class="lbtn pri lg flex-1 justify-center text-heading" id="pos-pay-take" data-action="refund" data-fk="pos-pay-take"${blocked ? ' disabled aria-describedby="pos-offline-reason"' : ready ? '' : ' disabled'}>${esc(refundLabel(lines, due))}</button>
         </div>
       </section>
@@ -2905,6 +3220,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function renderWork({focus} = {}) {
     if (!mounted || state.screen === 'points' || state.screen === 'orders') return
+    closeImagePreview()
     const previous = focusKeyOf(document.activeElement)
     // A redraw keeps each part of the order screen where it was scrolled.
     const scrolled = new Map([...work.querySelectorAll('[data-pos-scroll]')].map(node => [node.dataset.posScroll, node.scrollTop]))
@@ -2932,13 +3248,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     endBarSize.disconnect()
     work.querySelectorAll('[data-pos-end-bar]').forEach(bar => endBarSize.observe(bar))
     syncEndBar()
+    if (state.screen === 'tables') tableCanvas.sync()
+    else tableCanvas.leave()
     restoreFocus(previous, state.screen === 'done' ? 'pos-new-order' : focus)
     revealAddedLine()
     syncPinned()
     fadeSize.disconnect()
     work.querySelectorAll('[data-pos-fade]').forEach(nav => {
       fadeSize.observe(nav)
-      syncFade(nav)
+      syncScrollFade(nav)
     })
   }
 
@@ -2961,6 +3279,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     root.classList.toggle('pos-fullscreen', state.fullscreen)
     coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
+    strip.hidden = state.screen === 'points'
+    // The point chooser's page heading brings its own space above.
+    root.classList.toggle('pt-4', state.screen !== 'points')
     strip.innerHTML = stripMarkup()
     const onPoints = state.screen === 'points'
     const onOrders = state.screen === 'orders'
@@ -2977,7 +3298,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       restoreFocus(previous, focus)
     } else if (onOrders) {
       listInstance?.deactivate()
-      ordersHead.innerHTML = ordersHeadMarkup()
       syncOrders()
       restoreFocus(previous, focus)
     } else {
@@ -3004,7 +3324,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const rovingButton = event.target.closest('[data-pos-roving] button')
     if (rovingButton) noteRoving(rovingButton)
     const segment = event.target.closest(
-      '[data-pos-branches] button, [data-pos-order-type] button, [data-pos-discount-type] button, [data-pos-line-discount-type] button, [data-pos-sections] button, [data-pos-floor] button, [data-pos-table-view] button, [data-pos-cash-type] button, [data-pos-refund-as] button, [data-pos-refund-cash] button'
+      '[data-pos-order-type] button, [data-pos-discount-type] button, [data-pos-line-discount-type] button, [data-pos-sections] button, [data-pos-table-view] button, [data-pos-cash-type] button, [data-pos-refund-as] button, [data-pos-refund-cash] button'
     )
     if (segment) {
       const group = segment.parentElement
@@ -3025,18 +3345,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       } else if (group.hasAttribute('data-pos-sections')) {
         selectSection(segment.dataset.value)
         if (segment.dataset.value !== 'order') refocus('data-pos-sections')
-      } else if (group.hasAttribute('data-pos-floor')) {
-        state.floor = segment.dataset.value
-        renderWork()
-        refocus('data-pos-floor')
       } else if (group.hasAttribute('data-pos-table-view')) {
         state.tablesView = segment.dataset.value
         renderWork()
         refocus('data-pos-table-view')
-      } else if (group.hasAttribute('data-pos-branches')) {
-        state.branch = segment.dataset.value
-        render({focus: null})
-        root.querySelector(`[data-pos-branches] button[data-value="${CSS.escape(state.branch)}"]`)?.focus()
       } else if (group.hasAttribute('data-pos-order-type')) {
         order().type = segment.dataset.value
         state.tableError = false
@@ -3063,6 +3375,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       control.closest('.mlist').classList.remove('open')
       trigger.setAttribute('aria-expanded', 'false')
       trigger.focus()
+    }
+    const manage = control.closest('.data-page-manage')
+    if (manage) {
+      manage.open = false
+      manage.querySelector(':scope > summary').focus()
     }
     if (action === 'lock') return onLock?.()
     if (action === 'settings') return navigate?.('pos-settings')
@@ -3100,6 +3417,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (action === 'send-kitchen') return sendKitchen()
     if (action === 'return-confirm') return confirmReturn()
     if (action === 'return-qty') return changeReturnQty(key, Number(delta))
+    if (action === 'table-open') return openTableOrder()
+    if (action === 'table-move') return moveTableOrder()
+    if (action === 'table-print') return printBill(tableOrder(state.dialog.table))
+    if (action === 'table-clean') {
+      const {table} = state.dialog
+      closeDialog()
+      return markClean(table)
+    }
     if (action === 'reserve-new') return openNewReservation()
     if (action === 'reserve-save') return saveReservation()
     if (action === 'reservation-arrived') return seatReservation(true)
@@ -3123,19 +3448,18 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     if (action === 'fullscreen') {
       state.fullscreen = !state.fullscreen
-      return render({focus: narrow.matches ? 'more' : 'fullscreen'})
+      return render({focus: state.screen === 'points' ? 'manage' : narrow.matches ? 'more' : 'fullscreen'})
     }
     if (action === 'show-order') return root.querySelector('#pos-order-panel')?.scrollIntoView({block: 'start'})
     if (action === 'input-mode') {
       inputMode.setPreference(value)
-      return render({focus: 'more'})
+      return render({focus: state.screen === 'points' ? 'manage' : 'more'})
     }
     if (action === 'held') return openHeldDialog()
     if (action === 'category') {
       state.category = id
       return renderWork()
     }
-    if (action === 'order-status') return setOrderStatus(id)
     if (action === 'item') return chooseItem(id)
     if (action === 'table') return chooseTable(id)
     if (action === 'no-table') {
@@ -3160,15 +3484,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     else if (action === 'quick') quickAmount(value)
     else if (action === 'take') takePaymentNow()
     else if (action === 'refund') completeRefund()
-    else if (action === 'back-order') {
-      state.screen = 'order'
-      state.payment = null
-      return render({focus: 'pay'})
-    } else if (action === 'new-order') {
+    else if (action === 'back-order') return backFromPayment()
+    else if (action === 'new-order') {
       goStart()
       return render({focus: startFocus()})
     }
     else if (action === 'print') return toast({tone: 'info', title: 'Receipt sent to the printer'})
+    else if (action === 'print-bill') return printBill()
     else return
     const typedNext = !touchActive() && (action === 'take' || action === 'quick')
     render(typedNext && state.screen === 'payment' ? {focus: paymentFocus()} : {})
@@ -3176,6 +3498,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   function onChange(event) {
     const target = event.target
+    if (target.matches('[data-pos-floor]')) {
+      state.floor = target.value
+      renderWork()
+      return root.querySelector('[data-pos-floor]')?.focus()
+    }
     if (state.dialog?.kind === 'cash') {
       if (target.name !== 'pos-cash-reason') return
       state.dialog.reason = target.value
@@ -3236,13 +3563,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     const current = order()
     if (!current) return
-    if (target.id === 'pos-customer') {
-      const picked = getCustomer(target.value)
-      if (picked) Object.assign(current, {customer: picked.name, customerId: picked.id})
-      syncPinnedText()
-    } else if (target.id === 'pos-guests') {
+    if (target.id === 'pos-guests') {
       current.guests = target.value
-      syncPinnedText()
+      renderWork({focus: 'pos-guests'})
     } else if (target.id === 'pos-table') {
       const from = current.table
       current.table = target.value
@@ -3255,6 +3578,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       if (state.payment && (state.payment.fresh || state.payment.method !== 'cash')) prefillAmount()
       renderWork()
     }
+  }
+
+  function onPickCustomer(event) {
+    const current = order()
+    if (!current || event.detail.id !== 'pos-customer') return
+    const picked = getCustomer(event.detail.value)
+    if (picked) Object.assign(current, {customer: picked.name, customerId: picked.id})
+    syncPinnedText()
   }
 
   function onInput(event) {
@@ -3331,6 +3662,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     if (event.target.id !== 'pos-item-search') return
     state.query = event.target.value
+    root.querySelector('#pos-item-add-hint')?.toggleAttribute('hidden', !state.query)
     if (state.scanError) {
       state.scanError = ''
       setFieldError(root, 'pos-item-search', '')
@@ -3386,9 +3718,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         return redraw()
       }
       if (state.payment.payments.length) return
-      state.screen = 'order'
-      state.payment = null
-      return render({focus: 'pay'})
+      return backFromPayment()
     }
     if (event.key !== 'F12' && !(event.key === 'Enter' && takesOnEnter(event.target))) return
     event.preventDefault()
@@ -3436,6 +3766,138 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return true
   }
 
+  // Between the categories, the items and the order lines: the arrow that
+  // points toward the next panel moves there.
+  function crossRoving(group, event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false
+    const rtl = getComputedStyle(group).direction === 'rtl'
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
+    const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
+    if (event.key !== forward && event.key !== backward) return false
+    const stop = name => {
+      const buttons = [...work.querySelectorAll(`[data-pos-roving="${name}"] button:not(:disabled)`)]
+      return buttons.find(button => button.getAttribute('aria-pressed') === 'true') || buttons.find(button => button.tabIndex === 0) || buttons[0]
+    }
+    const name = group.dataset.posRoving
+    const categories = work.querySelector('[data-pos-roving="categories"]')
+    const column = categories && getComputedStyle(categories).flexDirection === 'column'
+    const oneColumn = getComputedStyle(group).gridTemplateColumns.split(' ').length === 1
+    let target
+    if (name === 'categories' && column && event.key === forward) target = stop('items')
+    else if (name === 'items' && column && event.key === backward) target = stop('categories')
+    else if (name === 'items' && oneColumn && event.key === forward) target = work.querySelector('[data-pos-line]')
+    if (!target) return false
+    event.preventDefault()
+    target.focus()
+    return true
+  }
+
+  // Keys on an order line, or on a control inside it: E edits, Delete removes,
+  // + and - change the quantity, the arrows move between lines, Escape goes
+  // back to the item search. They act on the click each control already has.
+  function lineShortcut(event) {
+    if (event.ctrlKey || event.metaKey || event.altKey || state.dialog) return false
+    if (event.target.matches?.('input, textarea, select')) return false
+    const line = event.target.closest?.('[data-pos-line]')
+    if (!line) return false
+    const press = selector => {
+      event.preventDefault()
+      line.querySelector(selector)?.click()
+      return true
+    }
+    if (event.code === 'KeyE') return press('[data-action="edit-line"]')
+    if (event.key === 'Delete' || event.key === 'Backspace') return press('[data-action="remove"]')
+    if (event.key === '+' || event.code === 'NumpadAdd' || event.code === 'Equal') return press('[data-action="qty"][data-delta="1"]')
+    if (event.key === '-' || event.code === 'NumpadSubtract' || event.code === 'Minus') return press('[data-action="qty"][data-delta="-1"]')
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      root.querySelector('#pos-item-search')?.focus()
+      return true
+    }
+    const lines = [...work.querySelectorAll('[data-pos-line]')]
+    const at = lines.indexOf(line)
+    const moves = {ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: lines.length - 1}
+    if (event.target === line && event.key in moves) {
+      event.preventDefault()
+      lines[Math.max(0, Math.min(lines.length - 1, moves[event.key]))].focus()
+      return true
+    }
+    const rtl = getComputedStyle(line).direction === 'rtl'
+    if (event.target === line && event.key === (rtl ? 'ArrowRight' : 'ArrowLeft')) {
+      const items = [...work.querySelectorAll('[data-pos-roving="items"] button:not(:disabled)')]
+      const back = items.find(button => button.tabIndex === 0) || items[0]
+      if (!back) return false
+      event.preventDefault()
+      back.focus()
+      return true
+    }
+    return false
+  }
+
+  // Swiping an order line on a touch screen: toward the end of the line edits
+  // it, toward the start removes it (the other way round in right to left).
+  // Past a distance the action runs on release, through the same buttons as a
+  // tap, so a sent line still asks why. A vertical drag scrolls as before.
+  let swipe = null
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  function swipeLayers(gesture, shown) {
+    const armed = Math.abs(shown) >= gesture.reach
+    for (const layer of gesture.line.querySelectorAll('[data-swipe-layer]')) {
+      const wanted = (layer.dataset.swipeLayer === 'edit') === shown > 0
+      layer.style.opacity = wanted ? String(armed ? 1 : 0.55 * Math.min(1, Math.abs(shown) / 40)) : '0'
+    }
+  }
+
+  function swipeStart(event) {
+    if (event.pointerType !== 'touch' || !event.isPrimary || state.dialog) return
+    const body = event.target.closest?.('[data-pos-swipe]')
+    if (!body) return
+    const line = body.closest('[data-pos-line]')
+    swipe = {
+      body,
+      line,
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      shown: 0,
+      drag: false,
+      sign: getComputedStyle(body).direction === 'rtl' ? -1 : 1,
+      canEdit: Boolean(line.querySelector('[data-action="edit-line"]')),
+      reach: Math.max(64, Math.min(96, body.offsetWidth * 0.3)),
+    }
+  }
+
+  function swipeMove(event) {
+    if (!swipe || event.pointerId !== swipe.id) return
+    const across = (event.clientX - swipe.x) * swipe.sign
+    const down = event.clientY - swipe.y
+    if (!swipe.drag) {
+      if (Math.abs(down) > 10 && Math.abs(down) > Math.abs(across)) return void (swipe = null)
+      if (Math.abs(across) < 10 || Math.abs(across) < Math.abs(down)) return
+      swipe.drag = true
+      try {
+        swipe.body.setPointerCapture(event.pointerId)
+      } catch {}
+      swipe.body.style.transition = 'none'
+    }
+    const room = swipe.body.offsetWidth * 0.5
+    swipe.shown = Math.max(-room, Math.min(swipe.canEdit ? room : 24, across))
+    swipe.body.style.transform = `translateX(${swipe.shown * swipe.sign}px)`
+    swipeLayers(swipe, swipe.shown)
+  }
+
+  function swipeEnd(event) {
+    const gesture = swipe
+    swipe = null
+    if (!gesture?.drag) return
+    gesture.body.style.transition = reducedMotion() ? 'none' : 'transform 0.16s ease-out'
+    gesture.body.style.transform = ''
+    swipeLayers(gesture, 0)
+    if (event.type !== 'pointerup' || Math.abs(gesture.shown) < gesture.reach) return
+    gesture.line.querySelector(gesture.shown > 0 ? '[data-action="edit-line"]' : '[data-action="remove"]')?.click()
+  }
+
   function onKeydown(event) {
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
@@ -3472,7 +3934,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     }
     const typing = event.target.matches?.('input, textarea, select')
     const roving = event.target.closest?.('[data-pos-roving]')
-    if (roving && moveRoving(roving, event)) return
+    if (roving && (crossRoving(roving, event) || moveRoving(roving, event))) return
     if (state.screen === 'tables' && state.moving && event.key === 'Escape') {
       event.preventDefault()
       return cancelMove()
@@ -3484,6 +3946,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return openOrderFromList(found.number)
     }
     if (state.screen === 'order') {
+      if (lineShortcut(event)) return
       if (event.key === 'F2') {
         event.preventDefault()
         root.querySelector('#pos-item-search')?.focus()
@@ -3528,10 +3991,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     else if (event.key === 'Enter' && takesOnEnter(event.target)) takePaymentNow()
     else if (event.key === 'F12') takePaymentNow()
     else if (event.key === 'Escape' && !state.payment.payments.length) {
-      state.screen = 'order'
-      state.payment = null
       event.preventDefault()
-      return render({focus: 'pay'})
+      return backFromPayment()
     } else return
     event.preventDefault()
     render({focus: paymentFocus()})
@@ -3544,18 +4005,93 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     state.cashDenied = checked('pos-cash-denied', false)
   }
 
+  // Right-click (or Shift+F10) on a table or an order line: a shortcut to
+  // what the table dialog and the line's buttons already offer.
+  function tableMenuItems(element) {
+    if (state.moving || state.dialog) return []
+    const id = element.dataset.id
+    const table = tablePlan.find(entry => entry.id === id)
+    const current = table && tableOrder(id)
+    if (!table) return []
+    if (!current) return table.needsCleaning ? [{id: 'clean', label: t('Mark as clean'), icon: 'i-spark'}] : []
+    if (current.pointId !== state.pointId) return []
+    return [
+      {id: 'open', label: t('Open order'), icon: 'i-doc'},
+      ...(current.lines.length
+        ? [
+            {id: 'move', label: t('Move to another table'), icon: 'i-location'},
+            {id: 'print', label: t('Print bill'), icon: 'i-print'},
+          ]
+        : []),
+    ]
+  }
+
+  function runTableMenu(action, id) {
+    if (action === 'clean') return markClean(id)
+    if (action === 'print') return printBill(tableOrder(id))
+    state.dialog = {kind: 'table', table: id}
+    return action === 'open' ? openTableOrder() : moveTableOrder()
+  }
+
+  const LINE_MENU = [
+    ['edit-line', '', 'Edit', 'i-edit'],
+    ['qty', '1', 'Increase quantity', 'i-plus'],
+    ['qty', '-1', 'Decrease quantity', 'i-minus'],
+    ['remove', '', 'Remove', 'i-trash'],
+  ]
+  const lineButton = (line, action, delta) => line.querySelector(`[data-action="${action}"]${delta ? `[data-delta="${delta}"]` : ''}`)
+  const lineMenuItems = line =>
+    state.dialog
+      ? []
+      : LINE_MENU.flatMap(([action, delta, label, iconName]) => {
+          const button = lineButton(line, action, delta)
+          return button ? [{id: `${action}${delta}`, label: t(label), icon: iconName, danger: action === 'remove', disabled: button.disabled}] : []
+        })
+  const contextAbort = new AbortController()
+  bindContextMenu({root, target: '[data-action="table"]', items: tableMenuItems, onPick: (id, element) => runTableMenu(id, element.dataset.id), signal: contextAbort.signal})
+  // A touch screen has swipe and the buttons; a long press stays the browser's.
+  bindContextMenu({
+    root,
+    target: '[data-pos-line]',
+    items: lineMenuItems,
+    skip: touchActive,
+    onPick: (id, line) => {
+      const match = LINE_MENU.find(([action, delta]) => `${action}${delta}` === id)
+      lineButton(line, match[0], match[1])?.click()
+    },
+    signal: contextAbort.signal,
+  })
+
   const onOpenPoint = event => openPoint(event.detail.id)
   const onOpenOrder = event => openOrderFromList(event.detail.id)
+  // The commands of a point's or an order's right-click menu.
+  const onRowAction = ({detail}) => {
+    if (detail.context === 'pos') {
+      if (detail.command === 'open') openPoint(detail.key)
+      else if (detail.command === 'close-shift') openCloseDialog(detail.key)
+    } else if (detail.context === 'posOrders' && detail.command === 'open') openOrderFromList(detail.key)
+  }
+  const onOrderMoveCheck = event => {
+    const entry = getOrderByNumber(Number(event.detail.key))
+    event.detail.allowed = Boolean(entry) && !moveRefusal(entry, event.detail.toStatus)
+  }
+  const onOrderMove = event => moveOrder(Number(event.detail.key), event.detail.toStatus)
   root.addEventListener('click', onClick)
   root.addEventListener('change', onChange)
   root.addEventListener('input', onInput)
+  root.addEventListener('search-select:pick', onPickCustomer)
+  root.addEventListener('pointerdown', swipeStart)
+  root.addEventListener('pointermove', swipeMove)
+  root.addEventListener('pointerup', swipeEnd)
+  root.addEventListener('pointercancel', swipeEnd)
+  const unbindSearchSelect = bindSearchSelect(root)
   work.addEventListener('scroll', syncPinned, {capture: true, passive: true})
-  work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncFade(event.target), {capture: true, passive: true})
+  work.addEventListener('scroll', event => event.target.matches?.('[data-pos-fade]') && syncScrollFade(event.target), {capture: true, passive: true})
   document.addEventListener('pos:open-point', onOpenPoint)
   document.addEventListener('pos:open-order', onOpenOrder)
-  narrow.addEventListener('change', () => {
-    if (state.screen === 'tables' && state.tablesView === null) renderWork()
-  })
+  document.addEventListener('pos:row-action', onRowAction)
+  document.addEventListener('pos:order-move-check', onOrderMoveCheck)
+  document.addEventListener('pos:order-move', onOrderMove)
   // Only the count dialogs change their markup with the input mode.
   const unsubscribeInput = inputMode.subscribe(({changed}) => {
     if (!changed || !mounted) return
@@ -3591,7 +4127,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       keyAbort = new AbortController()
       document.addEventListener('keydown', onKeydown, {signal: keyAbort.signal})
       window.addEventListener('resize', syncPinned, {signal: keyAbort.signal})
+      window.addEventListener('resize', () => state.screen === 'tables' && tableCanvas.sync(), {signal: keyAbort.signal})
       stripSize.observe(strip)
+      const popover = document.getElementById('customer-image-popover')
+      imagePreview = popover ? createImagePreview({popover}) : null
       if (data?.seatTable) seatArrivingGuests(data.seatTable)
       else if (data?.showTables) showTables()
       else render()
@@ -3602,6 +4141,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       unsubscribeLocale = null
       keyAbort?.abort()
       keyAbort = null
+      imagePreview?.dispose()
+      imagePreview = null
       stripSize.disconnect()
       fadeSize.disconnect()
       endBarSize.disconnect()
@@ -3617,9 +4158,20 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     },
     dispose() {
       this.deactivate()
+      tableCanvas.destroy()
       unsubscribeInput()
+      unbindSearchSelect()
+      contextAbort.abort()
+      root.removeEventListener('search-select:pick', onPickCustomer)
+      root.removeEventListener('pointerdown', swipeStart)
+      root.removeEventListener('pointermove', swipeMove)
+      root.removeEventListener('pointerup', swipeEnd)
+      root.removeEventListener('pointercancel', swipeEnd)
       document.removeEventListener('pos:open-point', onOpenPoint)
       document.removeEventListener('pos:open-order', onOpenOrder)
+      document.removeEventListener('pos:row-action', onRowAction)
+      document.removeEventListener('pos:order-move-check', onOrderMoveCheck)
+      document.removeEventListener('pos:order-move', onOrderMove)
     },
   }
 }

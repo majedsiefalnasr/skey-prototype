@@ -13,6 +13,22 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
     geo: ['code'],
   }
 
+  // The POS lists copy any value, in the table or on a card: many of their records have no other action.
+  const DATA_LIST_COPY_ANY = new Set(['pos', 'posOrders', 'kitchen', 'deliveryOrders', 'posInvoices', 'posReturns', 'posCashReceipts', 'posCashPayments', 'posRefunds', 'posReservations', 'posClearance', 'posWaiter'])
+
+  // The text "Copy value" takes from the clicked cell or card field, or ''.
+  function copyableValue(context, target) {
+    const cell = target.closest('td[data-col]')
+    if (!DATA_LIST_COPY_ANY.has(context))
+      return cell && (DATA_LIST_COPYABLE_COLUMNS[context] || []).includes(cell.dataset.col) ? cell.textContent.trim() : ''
+    const field = cell || target.closest('dd, strong, strong + span, h2, h3, p')
+    // A picker's text is its whole option list, and an action column holds buttons.
+    if (!field || field.classList.contains('data-row-actions-cell') || field.querySelector('.rec-field')) return ''
+    // Without the direction marks that wrap amounts in Arabic.
+    const text = field.textContent.replace(/[\u2066-\u2069\u200E\u200F]/g, '').trim()
+    return text === '—' ? '' : text
+  }
+
   function closeDataListContextMenu() {
     dataListContextMenu.hidden = true
     dataListContextMenu.innerHTML = ''
@@ -95,7 +111,6 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
       )
       return
     }
-    const cell = event.target.closest('td[data-col]')
     const rowEl = event.target.closest('[data-list-row-key]')
     const canvas = event.target.closest('[data-data-list]')
     if (!canvas || !rowEl) return
@@ -104,30 +119,34 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
     const config = DATA_LIST_CONFIG[context]
     const key = rowEl.dataset.listRowKey
 
-    const copyEntry =
-      cell && (DATA_LIST_COPYABLE_COLUMNS[context] || []).includes(cell.dataset.col)
-        ? `<button type="button" role="menuitem" data-context-copy="${encodeHtml(cell.textContent.trim())}">${dataListIcon('i-doc', 13)} ${t('Copy value', 'Copy value')}</button><div class="data-menu-separator"></div>`
-        : ''
+    const value = copyableValue(context, event.target)
+    const copyEntry = value
+      ? `<button type="button" role="menuitem" data-context-copy="${encodeHtml(value)}">${dataListIcon('i-doc', 13)} ${t('Copy value', 'Copy value')}</button>`
+      : ''
+    const withCopy = actions => [copyEntry, actions].filter(Boolean).join('<div class="data-menu-separator"></div>')
 
     if (listState.selected.size > 1 && listState.selected.has(key)) {
       event.preventDefault()
       const actions = renderDataListSelectionActions(config, listState)
-      openDataListContextMenu(event.clientX, event.clientY, `${copyEntry}${actions}`, context)
+      openDataListContextMenu(event.clientX, event.clientY, withCopy(actions), context)
       return
     }
 
-    const row = config.rows.find(record => String(record[config.key]) === key)
-    if (!row) return
+    let rowActionsHtml = ''
+    // A POS list without a row menu has no record actions, only the value to copy.
+    if (config.rowMenu || config.contextMenu || !DATA_LIST_COPY_ANY.has(context)) {
+      // A list with its own row menu is fed by its page, so its rows are in the list state.
+      const rows = config.rowMenu || config.contextMenu ? listState.sourceRows : config.rows
+      const row = rows.find(record => String(record[config.key]) === key)
+      if (!row) return
+      const view = config.contextMenu ? 'context' : rowEl.closest('.data-kanban-card') ? 'kanban' : listState.view
+      rowActionsHtml = rowMenuItems(context, row, view)
+    }
+    const items = withCopy(rowActionsHtml)
+    // With nothing to offer, the browser's own menu stays.
+    if (!items) return
     event.preventDefault()
-    const view = rowEl.closest('.data-kanban-card') ? 'kanban' : listState.view
-    const rowActionsHtml = rowMenuItems(context, row, view)
-    openDataListContextMenu(
-      event.clientX,
-      event.clientY,
-      `${copyEntry}${rowActionsHtml}`,
-      context,
-      key
-    )
+    openDataListContextMenu(event.clientX, event.clientY, items, context, key)
   })
 
   dataListContextMenu.addEventListener('click', event => {
@@ -140,6 +159,8 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
     const rowAction = event.target.closest('[data-list-row-action]')
     if (rowAction) {
       const context = dataListContextMenu.dataset.context
+      // Closing empties the menu, so the button takes its row's key with it.
+      rowAction.dataset.listRowKey = dataListContextMenu.dataset.rowKey ?? ''
       closeDataListContextMenu()
       if (context) applyDataListRowAction(context, rowAction)
       return

@@ -1,12 +1,21 @@
-import {encodeHtml} from '../../core/locale.js'
+import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
 import {NOTIFICATION_DETAILS} from '../../prototype/fixtures/messages.js'
 import {notificationItems, saveNotificationState} from '../../components/notifications/state.js'
 import {notificationActionButtons} from '../../components/notifications/actions.js'
 
+// Right-click: the two buttons the row already has (components/notifications/actions.js).
+function rowMenu(row) {
+  return [
+    ...(row.unread ? [] : [{command: 'read', icon: 'i-bell', label: uiLocale.t('Mark as unread')}]),
+    {command: 'pin', icon: 'i-star', label: uiLocale.t(row.pinned ? 'Unpin notification' : 'Pin notification')},
+  ]
+}
+
 function notificationRows() {
   return notificationItems().map(row => ({
     ...row,
+    menu: rowMenu(row),
     type: row.type || 'System notification',
     source: row.source || 'Sales',
     day: row.time === 'Yesterday' ? 'Yesterday' : row.time.endsWith('d') ? 'Earlier' : 'Today',
@@ -33,6 +42,7 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
   }
 
   function syncRows() {
+    rows.forEach(row => (row.menu = rowMenu(row)))
     const state = listInstance?.getState()
     if (state) state.unreadOnly = showUnreadOnly
     const next = showUnreadOnly ? rows.filter(row => row.unread) : rows
@@ -254,6 +264,7 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
       if (event.key === 'Escape') closeModal()
     })
     document.addEventListener('notifications:open', event => openNotification(event.detail?.id))
+    document.addEventListener('notifications:row-action', ({detail}) => updateNotification(detail.key, detail.command))
     // Render action hints outside table/dialog scrollports so sticky cells cannot clip them.
     const tooltip = document.createElement('div')
     tooltip.id = 'notification-action-tooltip'

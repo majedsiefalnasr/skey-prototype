@@ -23,7 +23,7 @@
  * is direction-aware), so multiple pinned columns stack without overlapping.
  */
 export function applyFrozenDataListColumns(canvas, visibleColumns, listState) {
-  let offset = canvas.querySelector('.inv-grid th:first-child')?.getBoundingClientRect().width || 0
+  let offset = canvas.querySelector('.inv-grid th.data-row-select-cell')?.getBoundingClientRect().width || 0
   visibleColumns.forEach(column => {
     if (!listState.frozenColumns.has(column.key)) return
     const cells = canvas.querySelectorAll(`[data-col="${CSS.escape(column.key)}"]`)

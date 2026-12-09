@@ -135,7 +135,7 @@
      side navigation: the same bar from `sm` up. Below `sm` they are underline
      tabs, and the standard settings style draws its own underline. */
   @media (width >= theme(--breakpoint-sm)) {
-    :is(.profile-scroll-nav, .organization-nav, .customer-scroll-nav, .people-scroll-nav) button[aria-current='page']::before {
+    :is(.profile-scroll-nav, .organization-nav, .customer-scroll-nav, .people-scroll-nav, .pos-settings-nav) button[aria-current='page']::before {
       content: '';
       position: absolute;
       inset-block-start: calc(50% - var(--ds-space-075));
@@ -456,6 +456,7 @@
   }
   .crumbs {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-space-075);
     font-size: 13px;
@@ -1338,7 +1339,8 @@
     border-color: var(--ds-border-bold);
     background: var(--surface-hover);
   }
-  .appearance-option-card[aria-checked='true'] {
+  .appearance-option-card[aria-checked='true'],
+  .appearance-option-card:has(input:checked) {
     border-color: var(--accent);
     background: var(--surface);
     box-shadow: 0 0 0 1px var(--accent);
@@ -1743,7 +1745,7 @@
   .pos-table-body {
     min-width: 0;
     min-height: 0;
-    border-radius: var(--ds-radius-large);
+    border-radius: var(--ds-radius-xlarge);
     background: var(--table-bg);
     transition: background-color 120ms;
   }
@@ -1758,12 +1760,12 @@
   /* On the plan the chairs take a track of their own, 6px from the table. */
   .pos-table.h {
     display: grid;
-    grid-template-rows: var(--ds-space-100) minmax(0, 1fr) var(--ds-space-100);
+    grid-template-rows: var(--ds-space-150) minmax(0, 1fr) var(--ds-space-150);
     row-gap: var(--ds-space-075);
   }
   .pos-table.v {
     display: grid;
-    grid-template-columns: var(--ds-space-100) minmax(0, 1fr) var(--ds-space-100);
+    grid-template-columns: var(--ds-space-150) minmax(0, 1fr) var(--ds-space-150);
     column-gap: var(--ds-space-075);
   }
   .pos-chairs {
@@ -1782,32 +1784,13 @@
   .pos-chair {
     flex: 1 1 0;
     min-width: 0;
-    max-inline-size: var(--ds-space-600);
+    max-inline-size: var(--ds-space-800);
     border-radius: var(--ds-radius-full);
     background: var(--ds-background-neutral-hovered);
   }
   .pos-table.v .pos-chair {
     max-inline-size: none;
     max-block-size: var(--ds-space-600);
-  }
-  /* Phones: narrower chairs, and a tall table puts them above and below too. */
-  @media (width < theme(--breakpoint-sm)) {
-    .pos-table:is(.h, .v) {
-      grid-template-columns: none;
-      grid-template-rows: var(--ds-space-075) minmax(0, 1fr) var(--ds-space-075);
-      gap: var(--ds-space-050) 0;
-    }
-    .pos-chairs,
-    .pos-table.v .pos-chairs {
-      flex-direction: row;
-      gap: var(--ds-space-050);
-      padding-block: 0;
-      padding-inline: var(--ds-space-050);
-    }
-    .pos-table.v .pos-chair {
-      max-inline-size: var(--ds-space-600);
-      max-block-size: none;
-    }
   }
   .pos-chair.seated {
     background: var(--ds-background-warning-bold);
@@ -1821,24 +1804,36 @@
     display: inline-grid;
     flex: none;
     place-items: center;
-    min-inline-size: var(--ds-space-500);
-    block-size: var(--ds-space-300);
+    min-inline-size: var(--ds-space-600);
+    block-size: var(--ds-space-400);
     padding-inline: var(--ds-space-100);
     border-radius: var(--ds-radius-medium);
     background: var(--table-chip-bg);
     color: var(--table-chip-ink);
-    font-size: var(--text-body);
+    font-size: var(--text-heading);
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
   }
-  @media (width < theme(--breakpoint-sm)) {
-    .pos-table.h .pos-table-chip,
-    .pos-table.v .pos-table-chip {
-      min-inline-size: 0;
-      padding-inline: var(--ds-space-050);
-      font-size: var(--text-caption);
-    }
+  /* A table that was paid for waits for cleaning: a dashed edge, not a colour. */
+  .pos-table.cleaning .pos-table-body {
+    outline: 2px dashed var(--ds-border-bold);
+    outline-offset: -2px;
+  }
+  /* The waiter who owns the order, as initials (grid cards; the plan shows a line of text). */
+  .pos-table-waiter {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--ds-space-300);
+    block-size: var(--ds-space-300);
+    border: 1px solid var(--ds-border);
+    border-radius: var(--ds-radius-full);
+    background: var(--surface);
+    color: var(--ds-text);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    line-height: 1;
   }
   /* Items on the order not sent to the kitchen yet: a count on the chip. */
   .pos-table-dot {
@@ -1860,6 +1855,115 @@
   .pos-table-dot.in-legend {
     position: static;
     box-shadow: none;
+  }
+  /* The floor plan canvas: a framed, dotted surface the plan is panned and
+     zoomed inside, like the hierarchy flow in Geography. table-canvas.js sets
+     the transform and the dot grid; the plan itself keeps its fixed width, so
+     tables never shrink below a readable size. */
+  .pos-canvas {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: var(--ds-space-150);
+  }
+  .pos-canvas.is-fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    padding: var(--ds-space-150);
+    background: var(--surface);
+  }
+  .pos-canvas-frame {
+    position: relative;
+    container: pos-canvas / inline-size;
+    flex: 1;
+    min-height: 30rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--ds-radius-large);
+    background: var(--bg);
+  }
+  .pos-canvas-viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    background-image: radial-gradient(var(--line) 1px, transparent 1px);
+    background-size: 16px 16px;
+    outline-offset: -2px;
+  }
+  .pos-canvas-viewport:focus-visible {
+    outline: 2px solid var(--focus);
+  }
+  .pos-canvas-viewport.is-dragging {
+    cursor: grabbing;
+  }
+  .pos-canvas-viewport.is-dragging .pos-table {
+    pointer-events: none;
+  }
+  .pos-canvas-inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 68rem;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  /* The floating bar of the plan: the status legend with its key, then the zoom
+     and view tools. It is two rows until the frame holds them on one. */
+  .pos-canvas-bar {
+    position: absolute;
+    inset-block-end: var(--ds-space-100);
+    inset-inline-end: var(--ds-space-100);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-050);
+    max-inline-size: calc(100% - var(--ds-space-200));
+    padding: var(--ds-space-050);
+    border: 1px solid var(--line);
+    border-radius: var(--ds-radius-large);
+    background: var(--surface);
+    box-shadow: var(--shadow-2);
+  }
+  .pos-canvas-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-100);
+    padding-inline-start: var(--ds-space-100);
+  }
+  .pos-canvas-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-025);
+  }
+  .pos-canvas-sep {
+    flex: none;
+    block-size: 1px;
+    background: var(--line);
+  }
+  .pos-canvas-word {
+    display: none;
+  }
+  @container pos-canvas (width >= 30rem) {
+    .pos-canvas-word {
+      display: inline;
+    }
+  }
+  @container pos-canvas (width >= 54rem) {
+    .pos-canvas-bar {
+      flex-direction: row;
+      align-items: center;
+    }
+    .pos-canvas-sep {
+      inline-size: 1px;
+      block-size: var(--ds-space-250);
+    }
   }
   /* The small table picture on a grid card */
   .pos-table-mini {
@@ -1916,6 +2020,7 @@
     .pos-table-body,
     .pos-table-chip,
     .pos-table-dot,
+    .pos-table-waiter,
     .pos-table-mini-top {
       border: 1px solid CanvasText;
     }
@@ -2748,10 +2853,9 @@
   body.density-compact .gtop {
     padding-block: var(--ds-space-075);
   }
-  body.density-compact .gtop .right .chip,
-  body.density-compact .lp-chrome .right .chip {
-    min-height: var(--touch-min, 28px);
-    padding-block: var(--ds-space-025);
+  body.density-compact .gtop .right .ai-btn,
+  body.density-compact .lp-chrome .right .ai-btn {
+    --ai-h: var(--touch-min, 28px);
   }
   body.density-compact .gtop .avatar,
   body.density-compact .lp-chrome .avatar {
@@ -3072,10 +3176,9 @@
     min-height: 36px;
     padding-block: var(--ds-space-075);
   }
-  body.density-comfortable .gtop .right .chip,
-  body.density-comfortable .lp-chrome .right .chip {
-    min-height: 36px;
-    padding-block: var(--ds-space-075);
+  body.density-comfortable .gtop .right .ai-btn,
+  body.density-comfortable .lp-chrome .right .ai-btn {
+    --ai-h: 36px;
   }
   body.density-comfortable .gtop .avatar,
   body.density-comfortable .lp-chrome .avatar {
@@ -4323,12 +4426,29 @@
       grid-row: 1;
       gap: var(--ds-space-025);
     }
-    .gtop .right .chip {
-      width: 36px;
-      height: 36px;
-      justify-content: center;
-      padding: 0;
-      font-size: 0;
+    /* phone: icon only (the name stays in aria-label); the circle rule is below */
+    .gtop .right .ai-btn .lbl {
+      display: none;
+    }
+    .gtop .right .ai-btn .face {
+      width: 27px;
+      height: 17px;
+      stroke-width: 3.8;
+    }
+    .gtop .right .ai-btn .face .bp {
+      stroke-width: 4;
+    }
+    .gtop .right .ai-btn .face .rays {
+      stroke-width: 3.2;
+    }
+    .gtop .right .ai-btn .face .sym {
+      stroke-width: 4.8;
+    }
+    .gtop .right .ai-btn .face .sym .dots {
+      stroke-width: 6.4;
+    }
+    .gtop .right .ai-btn .face .sym :is(.z1, .z2) {
+      stroke-width: 4;
     }
     .gsearch {
       grid-column: 3 / -1;
@@ -4511,7 +4631,7 @@
     .lp-actions .right {
       gap: var(--ds-space-025);
     }
-    .lp-actions .chip {
+    .lp-actions .ai-btn {
       display: none;
     }
     .lp-actions .right > .menu:nth-of-type(2) {
@@ -4721,5 +4841,252 @@
   }
   .scroll-fade-x[data-more-end] {
     --fade-end: var(--scroll-fade);
+  }
+}
+
+/* The Need Help button in the top bar (shell.html, .ai-btn). A tinted pill with a thin
+   edge and an animated face. Its colours are the ai-* tokens in base.css. The face is
+   moved by concepts/app/components/assistant/ai-face.js through data-mood and data-near, and
+   drawn by ai-face-pose.js (every mood is a set of brow and eye values there).
+   The coloured shadow is off at rest: it shows on hover, keyboard focus and while the
+   assistant is working (data-mood="thinking"). */
+@property --ai-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+@layer components {
+.ai-btn {
+  --ai-h: 32px;
+  --ai-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  isolation: isolate;
+  min-height: var(--ai-h);
+  flex: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  background: transparent;
+  color: color-mix(in srgb, var(--accent) 80%, var(--ink));
+  transition: transform 160ms var(--ai-ease);
+}
+.ai-btn:active {
+  transform: scale(0.97);
+}
+.ai-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* the tinted fill with its thin edge */
+.ai-btn::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--accent-soft);
+  border: 1px solid var(--ai-edge);
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+/* the coloured shadow */
+.ai-btn::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+  filter: blur(9px);
+  opacity: 0;
+  background: conic-gradient(from var(--ai-ang), var(--ai-glow-1), var(--ai-glow-2), var(--ai-glow-3), var(--ai-glow-1));
+  transition: opacity 260ms ease-out;
+}
+.ai-btn:focus-visible::after,
+.ai-btn[data-mood='thinking']::after {
+  opacity: 0.4;
+  animation:
+    ai-orbit 7s linear infinite,
+    ai-breathe 4.5s ease-in-out infinite;
+}
+@media (hover: hover) {
+  .ai-btn:hover::before {
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    border-color: var(--ai-edge-hover);
+  }
+  .ai-btn:hover::after {
+    opacity: 0.4;
+    animation:
+      ai-orbit 7s linear infinite,
+      ai-breathe 4.5s ease-in-out infinite;
+  }
+}
+.ai-btn[data-mood='idea']::before {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: var(--ai-edge-hover);
+}
+@keyframes ai-orbit {
+  to {
+    --ai-ang: 360deg;
+  }
+}
+@keyframes ai-breathe {
+  0%,
+  100% {
+    scale: 0.96;
+  }
+  50% {
+    scale: 1.1;
+  }
+}
+
+/* the face: hollow rings for eyes, brows above them, no pupils. The shapes of the brows, eyes,
+   rays and drops are drawn by ai-face-pose.js; here are only their colours and strokes. */
+:is(.ai-btn, .ai-mark) .face {
+  width: 34px;
+  height: 22px;
+  flex: none;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(calc(var(--lx, 0) * 5deg)) translateX(calc(var(--lx, 0) * 0.8px));
+  transition: transform 200ms ease-out;
+}
+:is(.ai-btn, .ai-mark) .face * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+:is(.ai-btn, .ai-mark) .bp {
+  stroke-width: 3.4;
+}
+:is(.ai-btn, .ai-mark) .rays {
+  stroke: var(--ai-glow-2);
+  stroke-width: 2.8;
+  opacity: 0;
+}
+:is(.ai-btn, .ai-mark) .sym {
+  stroke: var(--ai-glow-2);
+  stroke-width: 4.2;
+}
+:is(.ai-btn, .ai-mark) .sym .dots {
+  stroke-width: 5.6;
+}
+:is(.ai-btn, .ai-mark) .sym :is(.z1, .z2) {
+  stroke-width: 3.4;
+}
+:is(.ai-btn, .ai-mark) .sym path {
+  opacity: 0;
+}
+:is(.ai-btn, .ai-mark) .drop {
+  fill: var(--ai-glow-2);
+  stroke: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ai-btn, .ai-mark),
+  :is(.ai-btn, .ai-mark) *,
+  .ai-btn::before,
+  .ai-btn::after {
+    animation: none !important;
+  }
+}
+
+/* the drawer mark: the same face, larger, in its own column beside the title */
+.ai-mark {
+  display: inline-flex;
+  flex: none;
+}
+.ai-mark .face {
+  width: 52px;
+  height: 33px;
+}
+
+/* below 64rem: never narrower than it is tall, content centred, no gap */
+@media not all and (min-width: 64rem) {
+  .gtop .right .ai-btn {
+    min-width: var(--ai-h);
+    justify-content: center;
+    gap: 0;
+  }
+}
+}
+
+/* Customer display: a number that just became Ready pulses three times. The
+   outline that marks it for 8 seconds is a utility class; reduced motion keeps
+   only the outline. */
+@media (prefers-reduced-motion: no-preference) {
+  .customer-display-fresh {
+    animation: customer-display-fresh 1.1s ease-out 3;
+  }
+}
+@keyframes customer-display-fresh {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    scale: 1;
+  }
+  40% {
+    box-shadow: 0 0 0 var(--ds-space-150) color-mix(in srgb, var(--ds-border-success) 35%, transparent);
+    scale: 1.04;
+  }
+}
+
+/* The tooltip of icon only controls (concepts/app/shell/tooltips.js): one
+   element, placed by script under the control that owns it. It looks like the
+   `.tip` of the top bar buttons. */
+.app-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - var(--ds-space-100)));
+  padding: var(--ds-space-025) var(--ds-space-100);
+  border-radius: var(--ds-radius-small);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-ink);
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 1000;
+}
+.app-tooltip[data-open] {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  .app-tooltip {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}
+
+/* The list of a searchable select (concepts/app/components/collab/search-select.js):
+   a popover placed by script under its input, so no scrolling parent clips it. */
+.search-select-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--ds-space-050);
+  list-style: none;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--ds-radius-large);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-2, var(--shadow-1));
+  z-index: 900;
+}
+@media (forced-colors: active) {
+  .search-select-list {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
   }
 }
