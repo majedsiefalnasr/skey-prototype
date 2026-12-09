@@ -63,6 +63,7 @@ import {
   textInput,
 } from '../../components/collab/fields.js'
 import {bindSearchSelect, searchSelect} from '../../components/collab/search-select.js'
+import {bindContextMenu} from '../../components/context-menu/context-menu.js'
 import {manageMenu, pageHead} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
@@ -926,7 +927,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (!current?.lines.length) return
     current.billPrintedTotal = totalsOf(current).total
     toast({tone: 'info', title: tr('Bill sent to the printer for {table}', {table: current.table})})
-    if (state.dialog?.kind !== 'table') return render({focus: 'print-bill'})
+    if (state.dialog?.kind !== 'table') return state.screen === 'tables' ? renderWork({focus: `table-${current.table}`}) : render({focus: 'print-bill'})
     renderWork()
     renderDialog()
     dialogHost.querySelector('[data-action="table-print"]')?.focus()
@@ -3995,6 +3996,63 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     state.cashDenied = checked('pos-cash-denied', false)
   }
 
+  // Right-click (or Shift+F10) on a table or an order line: a shortcut to
+  // what the table dialog and the line's buttons already offer.
+  function tableMenuItems(element) {
+    if (state.moving || state.dialog) return []
+    const id = element.dataset.id
+    const table = tablePlan.find(entry => entry.id === id)
+    const current = table && tableOrder(id)
+    if (!table) return []
+    if (!current) return table.needsCleaning ? [{id: 'clean', label: t('Mark as clean'), icon: 'i-spark'}] : []
+    if (current.pointId !== state.pointId) return []
+    return [
+      {id: 'open', label: t('Open order'), icon: 'i-doc'},
+      ...(current.lines.length
+        ? [
+            {id: 'move', label: t('Move to another table'), icon: 'i-location'},
+            {id: 'print', label: t('Print bill'), icon: 'i-print'},
+          ]
+        : []),
+    ]
+  }
+
+  function runTableMenu(action, id) {
+    if (action === 'clean') return markClean(id)
+    if (action === 'print') return printBill(tableOrder(id))
+    state.dialog = {kind: 'table', table: id}
+    return action === 'open' ? openTableOrder() : moveTableOrder()
+  }
+
+  const LINE_MENU = [
+    ['edit-line', '', 'Edit', 'i-edit'],
+    ['qty', '1', 'Increase quantity', 'i-plus'],
+    ['qty', '-1', 'Decrease quantity', 'i-minus'],
+    ['remove', '', 'Remove', 'i-trash'],
+  ]
+  const lineButton = (line, action, delta) => line.querySelector(`[data-action="${action}"]${delta ? `[data-delta="${delta}"]` : ''}`)
+  const lineMenuItems = line =>
+    state.dialog
+      ? []
+      : LINE_MENU.flatMap(([action, delta, label, iconName]) => {
+          const button = lineButton(line, action, delta)
+          return button ? [{id: `${action}${delta}`, label: t(label), icon: iconName, danger: action === 'remove', disabled: button.disabled}] : []
+        })
+  const contextAbort = new AbortController()
+  bindContextMenu({root, target: '[data-action="table"]', items: tableMenuItems, onPick: (id, element) => runTableMenu(id, element.dataset.id), signal: contextAbort.signal})
+  // A touch screen has swipe and the buttons; a long press stays the browser's.
+  bindContextMenu({
+    root,
+    target: '[data-pos-line]',
+    items: lineMenuItems,
+    skip: touchActive,
+    onPick: (id, line) => {
+      const match = LINE_MENU.find(([action, delta]) => `${action}${delta}` === id)
+      lineButton(line, match[0], match[1])?.click()
+    },
+    signal: contextAbort.signal,
+  })
+
   const onOpenPoint = event => openPoint(event.detail.id)
   const onOpenOrder = event => openOrderFromList(event.detail.id)
   const onOrderMoveCheck = event => {
@@ -4086,6 +4144,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       tableCanvas.destroy()
       unsubscribeInput()
       unbindSearchSelect()
+      contextAbort.abort()
       root.removeEventListener('search-select:pick', onPickCustomer)
       root.removeEventListener('pointerdown', swipeStart)
       root.removeEventListener('pointermove', swipeMove)

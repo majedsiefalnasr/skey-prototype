@@ -398,6 +398,10 @@ Decided and applied on 2026-12-09. Besides F2 (search), Enter (add the first mat
 
 Decided and applied on 2026-12-09. On a touch screen an order line slides sideways: toward the end of the line it edits (blue layer under it), toward the start it removes (red layer), and both are mirrored in right to left. The action runs on release past about 30% of the line's width (64 to 96px); a shorter drag springs back and does nothing, and a mostly vertical drag scrolls as before. It presses the same buttons as a tap, so a line already sent to the kitchen cannot be edited and removing it still asks why. The edit and remove buttons stay as the alternative without gestures. A pointer does not swipe, and the markup for a pointer is unchanged. With reduced motion the line returns without animation.
 
+### Context menu outside the data lists
+
+Decided and applied on 2026-12-09. `concepts/app/components/context-menu/context-menu.js` (`bindContextMenu`) gives a right-click (or Shift+F10 and the Menu key) menu to things that are not data-list rows, with the look of the data-list menu. It is a shortcut: every item is already a visible control on the same screen, so touch, keyboard and screen readers lose nothing. With no items the browser's own menu stays. Arrows, Home and End move, Enter picks, Escape closes and returns focus to what was clicked. Where it is used: a POS table with an order on this point (Open order, Move to another table, Print bill) or one needing cleaning (Mark as clean), a POS order line with a pointer (Edit, quantity, Remove; a touch screen keeps swipe and the buttons), and an Internal Mail message in the list (Reply, Forward, Archive or Restore, Mark unread, Star, Create activity, Delete; a draft keeps the browser's menu). Not offered on inputs, dialogs, sign-in, lock and the customer display.
+
 ### Need Help button
 
 Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.
