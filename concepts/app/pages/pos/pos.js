@@ -2517,13 +2517,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       : `<ul class="m-0 grid list-none p-0" aria-label="${esc(t('Items'))}" data-pos-roving="items">${items.map(item => itemRow(item, stop)).join('')}</ul>`
   }
 
-  function lineDetails(line) {
+  // The chosen colour, size and add-ons, each as its own label.
+  function lineDetailParts(line) {
     const item = itemById(line.itemId)
     const color = colorOf(item, line.color)
     const size = item.options?.sizes?.find(option => option.id === line.size)
     const addons = line.addons.map(id => item.options.addons.find(option => option.id === id).label)
-    return [color?.label, size?.label, ...addons].filter(Boolean).map(label => t(label)).join(' · ')
+    return [color?.label, size?.label, ...addons].filter(Boolean).map(label => t(label))
   }
+
+  const lineDetails = line => lineDetailParts(line).join(' · ')
 
   // "Discount 10%: −EGP 50.00", or nothing for a line without one.
   function lineDiscountText(line) {
@@ -2540,8 +2543,9 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const item = itemById(line.itemId)
     const name = t(item.name)
     const key = esc(line.key)
-    const details = lineDetails(line)
     const discount = lineDiscountText(line)
+    // The choices and the discount read as small labels under the name.
+    const chips = [...lineDetailParts(line).map(label => `<span class="badge gray">${esc(label)}</span>`), discount ? `<span class="badge ok tabular-nums">${esc(discount)}</span>` : ''].join('')
     const atLimit = available(line.itemId, line.color, line.size) <= 0
     const sent = line.sent || 0
     const [kitchenTone, kitchenLabel] = KITCHEN_BADGE[line.kitchenStatus || 'pending']
@@ -2556,15 +2560,16 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       </div>
       <div class="min-w-0 pt-1">
         <p class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${esc(name)}</p>
-        ${details ? `<p class="m-0 text-small text-muted">${esc(details)}</p>` : ''}
-        ${line.note ? `<p class="m-0 text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</p>` : ''}
-        ${discount ? `<p class="m-0 text-small text-[var(--st-post-ink)] tabular-nums">${esc(discount)}</p>` : ''}
+        ${chips ? `<p class="m-0 mt-0.5 flex flex-wrap items-center gap-1">${chips}</p>` : ''}
+        ${line.note ? `<p class="m-0 mt-0.5 text-small text-muted">${esc(tr('Note: {note}', {note: line.note}))}</p>` : ''}
         ${kitchenMarkup}
-        ${sent ? '' : `<button type="button" class="mt-0.5 min-h-8 border-0 bg-transparent p-0 text-body font-medium text-accent hover:underline ${FOCUS_RING} ${TOUCH}" data-action="edit-line" data-key="${key}" data-fk="edit-${key}" aria-label="${esc(tr('Edit {item}', {item: name}))}">${esc(t('Edit item'))}</button>`}
       </div>
       <div class="flex flex-col items-end gap-0.5">
         <span class="pt-1 text-body font-semibold tabular-nums">${esc(money(lineTotal(line)))}</span>
-        <button type="button" class="ibtn danger ${TOUCH_ICON}" data-action="remove" data-key="${key}" aria-label="${esc(tr('Remove {item}', {item: name}))}">${icon('i-trash', 14)}</button>
+        <span class="inline-flex items-center gap-0.5">
+          ${sent ? '' : `<button type="button" class="ibtn ${TOUCH_ICON}" data-action="edit-line" data-key="${key}" data-fk="edit-${key}" aria-label="${esc(tr('Edit {item}', {item: name}))}">${icon('i-edit', 14)}</button>`}
+          <button type="button" class="ibtn danger ${TOUCH_ICON}" data-action="remove" data-key="${key}" aria-label="${esc(tr('Remove {item}', {item: name}))}">${icon('i-trash', 14)}</button>
+        </span>
       </div>
     </li>`
   }

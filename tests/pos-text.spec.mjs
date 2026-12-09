@@ -26,13 +26,20 @@ test('the skip link and the search hint read correctly in Arabic', async ({page}
   await expect(hint).toHaveCSS('direction', 'ltr')
 })
 
-test('the Edit item link is 32px tall with a pointer and 44px on touch', async ({page}, info) => {
+test('a line’s edit and remove buttons are icons, 32px with a pointer and 44px on touch, each with a name', async ({page}, info) => {
   await openOrder(page)
   await page.locator('[data-action="item"]:not([disabled])').first().click()
-  const link = page.locator('[data-action="edit-line"]').first()
-  await expect(link).toBeVisible()
-  await expect(link).toHaveCSS('font-size', '14px')
-  await expect(link).toHaveCSS('min-height', info.project.name === 'desktop' ? '32px' : '44px')
+  const line = page.locator('[data-pos-line]').last()
+  const size = info.project.name === 'desktop' ? 32 : 44
+  for (const action of ['edit-line', 'remove']) {
+    const button = line.locator(`[data-action="${action}"]`)
+    await expect(button).toBeVisible()
+    await expect(button).toHaveAttribute('aria-label', /\S/)
+    const box = await button.boundingBox()
+    expect(box.width).toBeGreaterThanOrEqual(size)
+    expect(box.height).toBeGreaterThanOrEqual(size)
+  }
+  await expect(line.getByText('Edit item')).toHaveCount(0)
 })
 
 test('the side navigation title is translated in Arabic', async ({page}) => {

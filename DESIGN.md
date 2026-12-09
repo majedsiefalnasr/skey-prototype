@@ -366,6 +366,10 @@ Decided and applied on 2026-12-08. `tests/page-heading.spec.mjs` covers it.
 - Every screen shows the loading skeleton on arrival. A new view needs its entry in `currentSkeletonContainer()` in `concepts/app/shell/content.js`.
 - A breadcrumb uses `.crumbs`. When it runs out of room it wraps between items, never inside one.
 
+### POS order line
+
+Decided and applied on 2026-12-09. A line of the order shows the quantity with its − and + buttons, the item's name, its price, and under the name the chosen colour, size and add-ons as small gray labels, the discount as a green label, then the note and the kitchen status. Edit (pencil) and Remove (trash) are icon buttons under the price, 32px with a pointer and 44px on touch, each named by its tooltip. A line already sent to the kitchen has no Edit button. This replaces the "Edit item" text link.
+
 ### Need Help button
 
 Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Need Help button" section of `concepts/app/styles/tailwind/shell.css`; the face is chosen by `concepts/app/components/assistant/ai-face.js` and drawn by `concepts/app/components/assistant/ai-face-pose.js`.
