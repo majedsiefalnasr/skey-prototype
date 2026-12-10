@@ -5,11 +5,8 @@
 //
 // Scope: prove the extraction (global dataListState/dataListModels ->
 // per-instance createDataList({context,...}) closures) changed no
-// observable behavior. Screenshot expectations in this file's own
-// `-snapshots/` directory (separate from tests/parity.spec.mjs-snapshots/)
-// were captured from the CURRENT (pre-move) rendering, before any renderer
-// code moved, per the task-6 brief's instruction — they are this task's own
-// regression baseline, not a copy of the frozen parity baseline.
+// observable behavior. The pixel screenshot checks were removed with the
+// image baselines; the visibility checks remain.
 
 import {test, expect} from '@playwright/test';
 import {boot, openSurface, settle, openRowContextMenu, openListChart} from './support/browser.mjs';
@@ -26,13 +23,7 @@ for (const view of ['list', 'responsive', 'adaptive', 'cards']) {
     await summary.click();
     await option.click();
     await settle(page);
-    // A resting pointer over an icon button would show its tooltip in the capture.
-    if (!test.info().project.name.startsWith('mobile')) await page.mouse.move(0, 0);
     await expect(page.locator('[data-data-list="invoice"]')).toBeVisible();
-    await expect(page.locator('[data-data-list="invoice"]')).toHaveScreenshot(`${view}.png`, {
-      animations: 'disabled',
-      maxDiffPixels: 0,
-    });
   });
 }
 

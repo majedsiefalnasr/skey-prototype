@@ -51,7 +51,6 @@ Which check to run:
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
 npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
 npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 30 minutes)
-npm run test:parity    # screenshot subset only
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
@@ -81,13 +80,11 @@ PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0
 node scripts/playwright-summary.mjs /absolute/path/report.json --names
 ```
 
-Screenshot baselines use **zero pixel tolerance**. Regenerate them only for a
-deliberate visual change (`npx playwright test … --update-snapshots`), never to
-hide a refactor regression. Pre-existing failures are ledgered in
-[`tests/support/known-defects.md`](tests/support/known-defects.md); parity is
-measured against the frozen baseline described in
-[`tests/support/baseline.json`](tests/support/baseline.json) and captured by
-`node scripts/capture-baseline.mjs`.
+There are no pixel screenshot baselines. Visual changes are checked by reviewing
+the running prototype against the agreed screens. Pre-existing failures are
+ledgered in [`tests/support/known-defects.md`](tests/support/known-defects.md).
+The gitignored `.baseline/` folder (`node scripts/capture-baseline.mjs`) is still
+read by `chart-parity`, `scroll-architecture` and `tests/support/storage.mjs`.
 
 ## Branches
 

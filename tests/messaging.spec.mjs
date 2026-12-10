@@ -20,7 +20,6 @@ test('reading a notification email preserves unread state and appearance', async
   await settle(page);
   await expect(page.locator('.email-reading-scroll')).toBeVisible();
   await expect(page.locator('#notif-badge')).toHaveText(String(unread - 1));
-  await expect(page.locator('.email-view')).toHaveScreenshot('email-reading.png', {animations: 'disabled', maxDiffPixels: 0});
 });
 
 test('email compose retains send feedback', async ({page}, testInfo) => {

@@ -48,8 +48,7 @@ With the static server above running in another terminal:
 PARITY_URL=http://127.0.0.1:4183 npm run test:browser -- --workers=2
 ```
 
-`npm run test:browser` uses port 4173 by default. `npm run test:parity` runs the screenshot
-subset. Browser discovery includes only `.spec.mjs`; `npm run test:unit` runs `.test.mjs`.
+`npm run test:browser` uses port 4173 by default. Browser discovery includes only `.spec.mjs`; `npm run test:unit` runs `.test.mjs`.
 Finish unit tests before browser tests because the build tests regenerate `dist/`.
 
 The seven browser projects cover desktop, mobile touch, dark, light/dark high contrast,

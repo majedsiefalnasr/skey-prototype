@@ -1,13 +1,11 @@
 // Browser behavior checks for the shared shell facilities extracted in
 // Task 4 (locale, appearance, dialog focus, toast, work, loading). These
 // exercise the facilities only through existing UI/DOM affordances already
-// present in the baseline (no new testing hooks) — the same convention
-// tests/parity.spec.mjs follows.
+// present in the baseline (no new testing hooks).
 //
 // Scope: prove the extraction changed no observable behavior for the one
-// thing each facility does. This is not a re-run of the full parity matrix;
-// tests/parity.spec.mjs / the Task 4 report cover the broader screenshot
-// check separately.
+// thing each facility does. The broader screenshot check was removed with the
+// image baselines.
 
 import {test, expect} from '@playwright/test';
 import {boot, openSurface, settle, openRowContextMenu, openListChart, recordAction} from './support/browser.mjs';
@@ -256,7 +254,7 @@ test('a simulated failure resets busy state and shows the existing toast', async
   // Existing prototype demo controls (hidden by the concept page's own
   // stylesheet the same way #rtl is — see boot()'s comment) put the record
   // into an editable, dirty state and force the next simulated operation to
-  // fail, exactly like tests/parity.spec.mjs's project setup drives #rtl.
+  // fail, exactly like tests/support/browser.mjs drives #rtl.
   await page.locator('#mode').evaluate(element => {
     element.value = 'edit';
     element.dispatchEvent(new Event('change', {bubbles: true}));
