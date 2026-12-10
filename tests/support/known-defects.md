@@ -34,6 +34,10 @@ visual state, not an endorsement that the state is desired.
    390x900. Not exercised as a passing assertion here; out of scope for this
    refactor (Responsive design).
 
+   **Resolved (VQA-01); re-checked 2026-12-10.** At 390px the reader and
+   composer are usable, left to right and right to left. `messaging.spec.mjs`
+   now sends a message on the mobile projects.
+
 ## P1 — Major
 
 2. **List pagination Previous/Next buttons have no accessible name.**

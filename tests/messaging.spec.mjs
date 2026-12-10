@@ -23,9 +23,6 @@ test('reading a notification email preserves unread state and appearance', async
 });
 
 test('email compose retains send feedback', async ({page}, testInfo) => {
-  // Known defect #1: the mobile email layout clips the composer; keep the
-  // mobile case skipped until that separate layout fix lands.
-  test.skip(testInfo.project.use.viewport.width < 900, 'Known defect #1: mobile email layout clips the composer.');
   await openSurface(page, 'list');
   await openSurface(page, 'email');
   await settle(page);
@@ -33,7 +30,7 @@ test('email compose retains send feedback', async ({page}, testInfo) => {
   await page.locator('#email-compose-to').fill('reader@example.com');
   await page.locator('.email-composer-input').fill('Test message');
   await page.locator('.email-send').click();
-  await expect(page.getByText('Message sent', {exact: true})).toBeVisible();
+  await expect(page.getByText(testInfo.project.use.rtl ? 'تم إرسال الرسالة' : 'Message sent', {exact: true})).toBeVisible();
   await expect(page.locator('.email-composer-input')).toHaveValue('');
 });
 
