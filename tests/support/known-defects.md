@@ -244,15 +244,13 @@ baseline was changed to make them pass.
 full suite on a frozen build of the tree before demo-prototype delivery work:
 **1,360 passed, 73 failed, 541 skipped** (30.2 min). Classified by entry
 description (the exact 76-name list was not retained): #14 = 1, #16 = 2,
-#15 + #17 = 70, unclassified new = 0. Evidence:
-`docs/superpowers/reports/2026-10-17-pre-delivery-suite.json`.
+#15 + #17 = 70, unclassified new = 0. The detailed JSON report was archived with the retired Superpowers reports.
 
 ## How this ledger is used by tests
 
 ### Demo delivery corrections (2026-10-17)
 
-Evidence and outstanding gates:
-`docs/superpowers/reports/2026-10-17-demo-prototype-acceptance.md`.
+The detailed acceptance report was archived with the retired Superpowers reports.
 
 | Entry | Correction | Regression evidence |
 |---|---|---|
@@ -301,8 +299,7 @@ additional failures are screenshot differences awaiting visual review.
 Final focused checks pass after ten new behavioral test failures were corrected.
 This combines a prior-build sweep with final-build focused evidence; G7 is
 still unrun. Historical 55/76 counts above remain historical records.
-See `docs/superpowers/reports/2026-10-17-delivery-regression-comparison.json`
-and the consolidated acceptance record for exact names and provenance.
+The detailed regression comparison and consolidated acceptance record were archived with the retired Superpowers reports.
 
 ## Status on feat/ads-alignment (#59, 2026-11-28)
 
