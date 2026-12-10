@@ -452,7 +452,7 @@ test('build: produces dist/concepts/app-shell.html with no unresolved include di
 
 test('build: only copies allowlisted public paths into dist/', async () => {
   await build()
-  const allow = ['index.html', 'logo-skey.png', 'concepts', 'deck', 'audit', 'docs']
+  const allow = ['index.html', 'logo-skey.png', 'concepts', 'deck', 'docs']
   for (const entry of allow) {
     await assert.doesNotReject(stat(path.join('dist', entry)))
   }

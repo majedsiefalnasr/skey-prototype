@@ -15,7 +15,7 @@ ADS is the default for tokens, component behaviour, sizes and breakpoints. Every
 
 The font stays the `system-ui` stack. Font sizes and line heights follow ADS (#28); the font family does not.
 
-The work follows the [ADS alignment design](../superpowers/specs/2026-11-25-ads-alignment-design.md) and is implemented in issues #34 to #44.
+The work follows the ADS alignment design and is implemented in issues #34 to #44.
 
 ## Consequences
 
