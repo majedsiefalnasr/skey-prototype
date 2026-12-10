@@ -46,7 +46,7 @@ export async function assemble(file, stack = []) {
 // copied into dist/. Anything else (node_modules/, scripts/, tests/,
 // package.json, dotfiles, dev/build/test artifacts, ...) is excluded by
 // omission — this list is copied FROM, nothing else is walked.
-const PUBLIC_PATHS = ['index.html', 'logo-skey.png', 'concepts', 'deck', 'docs', 'presentation'];
+const PUBLIC_PATHS = ['index.html', 'logo-skey.png', 'concepts', 'deck', 'presentation'];
 
 const DEV_EXCLUDES = new Set(['node_modules', 'dist', 'scripts', 'tests', '.git', '.github',
   '.superpowers', '.baseline', 'test-results', 'playwright-report', 'blob-report',
