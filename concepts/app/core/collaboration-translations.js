@@ -425,5 +425,11 @@ export const COLLAB_AR = {
   "messages selected": "رسائل محددة",
   "Selection actions": "إجراءات التحديد",
   "Selected messages": "الرسائل المحددة",
-  "Move selection to folder": "نقل المحدد إلى مجلد"
+  "Move selection to folder": "نقل المحدد إلى مجلد",
+  "New message": "رسالة جديدة",
+  "Not saved yet": "لم تُحفظ بعد",
+  "Draft saved {v0}": "تم حفظ المسودة {v0}",
+  "Name or email…": "الاسم أو البريد الإلكتروني…",
+  "Add Cc…": "إضافة نسخة…",
+  "Remove {v0}": "إزالة {v0}"
 }

@@ -94,14 +94,14 @@ export function createRelatedItems({store, toast, currentUserId, users = [], ope
           : `<p class="mt-1.5 text-body text-muted" data-related-empty>${t(readOnly ? 'No related items yet.' : 'No related items yet. Link existing work or create something new from here.')}</p>`
       }
       ${readOnly ? '' : `<div class="mt-3 flex flex-wrap gap-2">
-        <button type="button" class="lbtn" data-related-link>${icon('i-plus')} Link existing…</button>
+        <button type="button" class="lbtn" data-related-link>${icon('i-plus')} ${t('Link existing…')}</button>
         ${
           allowCreate
             ? `<div class="relative" data-related-create-wrap>
-          <button type="button" class="lbtn" data-related-create aria-haspopup="menu" aria-expanded="false">Create related ${icon('i-caret', 12)}</button>
+          <button type="button" class="lbtn" data-related-create aria-haspopup="menu" aria-expanded="false">${t('Create related')} ${icon('i-caret', 12)}</button>
           <div class="absolute bottom-full start-0 z-10 mb-1 hidden min-w-[160px] gap-0.5 rounded-lg border border-line bg-surface p-1.5 shadow-shell [&.open]:grid" role="menu" aria-label="${escapeHtml(t("Create related"))}">
             ${['note', 'activity', 'event']
-              .map(type => `<button type="button" role="menuitem" class="${MENU_ITEM_CLASS}" data-create-type="${type}">${icon(TYPE_META[type].icon)}${TYPE_META[type].label}</button>`)
+              .map(type => `<button type="button" role="menuitem" class="${MENU_ITEM_CLASS}" data-create-type="${type}">${icon(TYPE_META[type].icon)}${t(TYPE_META[type].label)}</button>`)
               .join('')}
           </div>
         </div>`
