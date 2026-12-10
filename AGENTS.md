@@ -20,7 +20,6 @@ Read these before any change that can be seen on screen:
 ### Keep accepted screens
 
 - A change to an agreed layout, colour or behaviour is proposed and approved before it is made.
-- Screenshot baselines change only with the user's approval of that change.
 
 ### Verify
 

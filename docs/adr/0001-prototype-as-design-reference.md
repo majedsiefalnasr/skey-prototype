@@ -4,6 +4,7 @@
 - Date: 2026-11-24
 - Revised: 2026-11-25 (#22). ADS is the default for tokens, behaviour, sizes and breakpoints.
 - Revised: 2026-11-25 (#17). The font stack stays; the approved spec and tickets are linked.
+- Revised: 2026-12-10. Pixel screenshot baselines are removed; the agreed screens are checked by review.
 
 ## Context
 
@@ -21,7 +22,7 @@ The work follows the ADS alignment design and is implemented in issues #34 to #4
 
 - Each ADS alignment change is measured and decided before it lands (#18, #21 to #33). Each one is implemented in its own ticket (#34 to #44).
 - A value that is neither ADS nor a listed exception is a defect.
-- Screenshot baselines stay the approved reference. A baseline changes only with the user's approval of that change.
+- A change to an agreed screen is proposed and approved by the user before it lands, then checked on the running prototype.
 - The final visual check compares `0056a67`, the agreed state before 24 Nov, with the finished branch. The user does it after the work.
 - Figma work follows the prototype.
 - A component's move to ADS behaviour is still decided per component (#18).

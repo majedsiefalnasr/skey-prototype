@@ -26,7 +26,7 @@ import {boot, openSurface, settle} from './support/browser.mjs';
 
 // `#customer-mode`/`#customer-layout` are the demo-bar prototype controls
 // (existing <select> elements, same family as the invoice record's `#mode`
-// used by tests/parity.spec.mjs and tests/support/browser.mjs) — the
+// used by tests/support/browser.mjs) — the
 // established way these scenarios drive the customer record's mode/layout,
 // not new testing hooks.
 async function openCustomerRecordInMode(page, mode) {
