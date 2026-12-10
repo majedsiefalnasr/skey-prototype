@@ -116,8 +116,10 @@ test.describe('customer record lifecycle', () => {
     await openSurface(page, 'customer-record');
     await settle(page);
     const tabs = page.locator('[data-customer-tab]');
-    const count = await tabs.count();
-    test.skip(count < 2, 'guided layout not active for this record/viewport');
+    // Guided tabs are currently not rendered by the customer record page,
+    // which always uses the scroll renderer. Keep this dormant-feature case
+    // skipped until guided layout is available again.
+    test.skip(await tabs.count() < 2, 'Guided customer layout is currently hidden.');
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
   });
@@ -138,7 +140,7 @@ test.describe('customer record lifecycle', () => {
     await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
     await openCustomerRecordInMode(page, 'edit');
     const trigger = page.locator('[data-customer-lookup]').first();
-    test.skip((await trigger.count()) === 0, 'no lookup-enabled field on this record/layout');
+    await expect(trigger).toBeVisible();
     await trigger.click();
     const menu = page.locator('#customer-lookup-menu');
     await expect(menu).toBeVisible();
@@ -148,7 +150,7 @@ test.describe('customer record lifecycle', () => {
     await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
     await openCustomerRecordInMode(page, 'edit');
     const trigger = page.locator('[data-customer-lookup]').first();
-    test.skip((await trigger.count()) === 0, 'no lookup-enabled field on this record/layout');
+    await expect(trigger).toBeVisible();
     await trigger.click();
     await page.locator('[data-customer-lookup-action="search"]').click();
     const row = page.locator('[data-customer-lookup-value]').first();
