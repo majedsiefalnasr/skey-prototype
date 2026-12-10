@@ -60,3 +60,30 @@ test('assistant proposal answers and closes with Escape', async ({page}) => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#aiscrim')).toBeHidden();
 });
+
+test('compose pane labels follow the interface language', async ({page}, testInfo) => {
+  const rtl = Boolean(testInfo.project.use.rtl);
+  const pick = (en, ar) => (rtl ? ar : en);
+  await openSurface(page, 'list');
+  await openSurface(page, 'email');
+  await settle(page);
+  await page.locator('.email-compose').click();
+  const pane = page.locator('#email-reading');
+  const to = page.locator('#email-compose-to');
+  await expect(pane.locator('h2')).toHaveText(pick('New message', 'رسالة جديدة'));
+  await expect(pane.locator('[data-draft-status]')).toHaveText(pick('Not saved yet', 'لم تُحفظ بعد'));
+  await expect(pane.locator('label[for="email-compose-to"]')).toHaveText(pick('To', 'إلى'));
+  await expect(to).toHaveAttribute('placeholder', pick('Name or email…', 'الاسم أو البريد الإلكتروني…'));
+
+  await page.locator('[data-add-cc]').click();
+  await expect(pane.locator('label[for="email-compose-cc"]')).toHaveText(pick('Cc', 'نسخة إلى'));
+  await expect(page.locator('#email-compose-cc')).toHaveAttribute('placeholder', pick('Add Cc…', 'إضافة نسخة…'));
+
+  await to.fill('reader@example.com');
+  await to.press('Enter');
+  await expect(pane.locator('[data-remove-recipient]')).toHaveAttribute('aria-label', pick('Remove reader@example.com', 'إزالة reader@example.com'));
+
+  await page.locator('[data-save-draft]').click();
+  await expect(pane.locator('[data-draft-status]')).toContainText(pick('Draft saved', 'تم حفظ المسودة'));
+  await expect(pane.locator('[data-related-link]')).toHaveText(pick('Link existing…', 'ربط عنصر موجود…'));
+});

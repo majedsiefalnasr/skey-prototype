@@ -996,15 +996,15 @@ export function createEmail({root, store, toast, related, confirm, users, curren
 
   function recipientRow(kind, people, pending = '') {
     const id = `email-compose-${kind}`
-    return `<div class="${COMPOSE_ROW_CLASS} relative"><label for="${id}">${kind === 'to' ? 'To' : 'Cc'}</label>
+    return `<div class="${COMPOSE_ROW_CLASS} relative"><label for="${id}">${t(kind === 'to' ? 'To' : 'Cc')}</label>
       <span class="flex flex-1 flex-wrap items-center gap-1.5" data-recipients="${kind}">
         ${people
           .map(
             (p, index) =>
-              `<span class="${CHIP_CLASS}" data-recipient-chip dir="auto">${escapeHtml(p.name || p.email)}<button type="button" class="ms-0.5 inline-grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-ink" data-remove-recipient="${kind}:${index}" aria-label="Remove ${escapeHtml(p.name || p.email)}">${icon('i-x', 10)}</button></span>`
+              `<span class="${CHIP_CLASS}" data-recipient-chip dir="auto">${escapeHtml(p.name || p.email)}<button type="button" class="ms-0.5 inline-grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-ink" data-remove-recipient="${kind}:${index}" aria-label="${escapeHtml(t('Remove {v0}').replace('{v0}', () => p.name || p.email))}">${icon('i-x', 10)}</button></span>`
           )
           .join('')}
-        <input type="text" id="${id}" class="${COMPOSE_INPUT_CLASS}" placeholder="${kind === 'to' ? 'Name or email…' : 'Add Cc…'}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-suggestions">
+        <input type="text" id="${id}" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t(kind === 'to' ? 'Name or email…' : 'Add Cc…'))}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-suggestions">
       </span>
       <ul id="${id}-suggestions" role="listbox" aria-label="${escapeHtml(t("Suggested recipients"))}" class="absolute start-[var(--ds-space-800)] top-full z-20 m-0 hidden max-h-[220px] min-w-[260px] list-none overflow-auto rounded-lg border border-line bg-surface p-1 shadow-shell [&.open]:block"></ul>
     </div>`
@@ -1017,8 +1017,8 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     const bodyText = draft ? (Array.isArray(draft.body) ? draft.body.join('\n\n') : draft.body || '') : ''
     pane.innerHTML = `<div class="flex flex-wrap items-center gap-1 border-b border-line px-4 py-2" role="toolbar" aria-label="${escapeHtml(t("Draft actions"))}">
         ${narrow() ? `<button type="button" class="${TOOL_CLASS}" data-mail-back>${icon('i-prev')} ${t('Back')}</button>` : ''}
-        <h2 class="me-auto text-heading font-semibold text-ink">${draft ? 'Draft' : 'New message'}</h2>
-        <span class="${HINT_CLASS}" data-draft-status aria-live="polite">${draft?.savedAt ? `Draft saved ${escapeHtml(formatTime(draft.savedAt))}` : 'Not saved yet'}</span>
+        <h2 class="me-auto text-heading font-semibold text-ink">${t(draft ? 'Draft' : 'New message')}</h2>
+        <span class="${HINT_CLASS}" data-draft-status aria-live="polite">${escapeHtml(draft?.savedAt ? t('Draft saved {v0}').replace('{v0}', () => formatTime(draft.savedAt)) : t('Not saved yet'))}</span>
       </div>
       <div class="email-reading-scroll nc-scroll min-h-0 flex-1 overflow-auto px-6 py-2 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
         ${recipientRow('to', composeTo, draft?.toInput)}
@@ -1228,7 +1228,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     if (!state.draftId || !store.getEntity('mail', state.draftId)) return
     store.updateEntity('mail', state.draftId, {...read(), savedAt: store.now()})
     const status = root.querySelector('[data-draft-status]')
-    if (status) status.textContent = `Draft saved ${formatTime(store.now())}`
+    if (status) status.textContent = t('Draft saved {v0}').replace('{v0}', () => formatTime(store.now()))
     /* Skip the rail while a folder is being named: re-rendering it would
        clear the input the user is typing in. */
     if (!state.folderForm) renderFolders()
