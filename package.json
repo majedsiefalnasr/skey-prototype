@@ -9,6 +9,7 @@
     "build": "node scripts/build.mjs",
     "test:unit": "node --test tests/*.test.mjs",
     "test:parity": "playwright test tests/parity.spec.mjs",
+    "test:quick": "playwright test tests/routing.spec.mjs tests/invoice-journey.spec.mjs tests/customer-journey.spec.mjs tests/navigation-honesty.spec.mjs --project=desktop --project=mobile-touch",
     "test:browser": "playwright test"
   },
   "license": "UNLICENSED",
