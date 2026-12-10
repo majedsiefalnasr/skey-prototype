@@ -13,7 +13,7 @@ const evidence = path.resolve(args['--evidence']);
 const buildRoot = path.resolve(args['--build-root']);
 const base = process.env.PARITY_URL;
 assert(base && new URL(base).hostname === '127.0.0.1', 'Require isolated localhost PARITY_URL');
-const manifestPath = 'docs/superpowers/plans/2026-10-16-visual-capture-manifest.json';
+const manifestPath = 'tests/support/visual-capture-manifest.json';
 const manifestBytes = await readFile(manifestPath);
 const manifest = JSON.parse(manifestBytes);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');

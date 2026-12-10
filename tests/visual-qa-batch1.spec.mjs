@@ -1,7 +1,7 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
-const manifest = JSON.parse(await readFile(new URL('../docs/superpowers/plans/2026-10-16-visual-capture-manifest.json', import.meta.url)));
+const manifest = JSON.parse(await readFile(new URL('./support/visual-capture-manifest.json', import.meta.url)));
 
 async function go(page, info, route = '/help-screens/email') {
   await page.clock.setFixedTime(new Date('2026-10-13T10:24:00.000Z'));
