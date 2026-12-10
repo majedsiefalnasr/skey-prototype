@@ -5,9 +5,17 @@ on:
   push:
     branches: [main, develop]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   build-and-unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -17,3 +25,34 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run test:unit
+
+  quick-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Serve dist and run quick browser checks
+        env:
+          PARITY_URL: http://127.0.0.1:4183
+        run: |
+          node scripts/serve.mjs --root dist --port 4183 &
+          SERVER_PID=$!
+          curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4183/ > /dev/null
+          npm run test:quick
+          status=$?
+          kill $SERVER_PID
+          exit $status
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quick-browser-traces
+          path: test-results/
+          if-no-files-found: ignore

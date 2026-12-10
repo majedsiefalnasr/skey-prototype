@@ -45,11 +45,20 @@ legacy entry document.
 
 ## Tests
 
+Which check to run:
+
 ```sh
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
-npm run test:browser   # Playwright — *.spec.mjs, 7 projects
+npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
+npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 30 minutes)
 npm run test:parity    # screenshot subset only
 ```
+
+`test:quick` is what CI runs on every pull request (`quick-browser` job, against a
+served `dist/` on port 4183). Its four files cover routing, the invoice and customer
+journeys and navigation honesty. They do not cover geo, email, messaging, lifecycle,
+components, accessibility, dark, high-contrast or mobile RTL. Locally it took about
+90 seconds with 132 passed and 2 skipped. CI has not run it yet.
 
 Browser projects: `desktop`, `mobile-touch`, `desktop-dark`,
 `desktop-high-contrast-light`, `desktop-high-contrast-dark`, `mobile-rtl`, and
