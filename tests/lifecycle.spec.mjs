@@ -164,7 +164,7 @@ test.describe('customer record lifecycle', () => {
     await boot(page, (process.env.PARITY_URL ?? 'http://127.0.0.1:4173'));
     await openCustomerRecordInMode(page, 'edit');
     const trigger = page.locator('[data-customer-lookup="operationUnit"]').first();
-    test.skip((await trigger.count()) === 0, 'no operationUnit lookup field on this record/layout');
+    await expect(trigger).toBeVisible();
     await trigger.click();
     await page.locator('[data-customer-lookup-action="add"]').click();
     await expect(page.locator('.customer-unit-drawer').first()).toBeVisible();
