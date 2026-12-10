@@ -58,6 +58,23 @@ test('assistant proposal answers and closes with Escape', async ({page}) => {
   await expect(page.locator('#aiscrim')).toBeHidden();
 });
 
+test('compose fields follow the interface when empty and the message language when filled', async ({page}, testInfo) => {
+  await openSurface(page, 'list');
+  await openSurface(page, 'email');
+  await settle(page);
+  await page.locator('.email-compose').click();
+  for (const selector of ['#email-compose-subject', '#email-compose-body']) {
+    const field = page.locator(selector);
+    await expect(field).toHaveCSS('direction', testInfo.project.use.rtl ? 'rtl' : 'ltr');
+    await field.fill('رسالة عربية');
+    await expect(field).toHaveCSS('direction', 'rtl');
+    await field.fill('English message');
+    await expect(field).toHaveCSS('direction', 'ltr');
+    await field.clear();
+    await expect(field).toHaveCSS('direction', testInfo.project.use.rtl ? 'rtl' : 'ltr');
+  }
+});
+
 test('compose pane labels follow the interface language', async ({page}, testInfo) => {
   const rtl = Boolean(testInfo.project.use.rtl);
   const pick = (en, ar) => (rtl ? ar : en);
