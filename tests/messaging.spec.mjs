@@ -24,7 +24,9 @@ test('reading a notification email preserves unread state and appearance', async
 });
 
 test('email compose retains send feedback', async ({page}, testInfo) => {
-  test.skip(testInfo.project.use.viewport.width < 900, 'Known baseline mobile email layout clips the composer.');
+  // Known defect #1: the mobile email layout clips the composer; keep the
+  // mobile case skipped until that separate layout fix lands.
+  test.skip(testInfo.project.use.viewport.width < 900, 'Known defect #1: mobile email layout clips the composer.');
   await openSurface(page, 'list');
   await openSurface(page, 'email');
   await settle(page);
