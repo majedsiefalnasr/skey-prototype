@@ -452,10 +452,12 @@ test('build: produces dist/concepts/app-shell.html with no unresolved include di
 
 test('build: only copies allowlisted public paths into dist/', async () => {
   await build()
-  const allow = ['index.html', 'logo-skey.png', 'concepts', 'deck', 'docs']
+  const allow = ['index.html', 'logo-skey.png', 'concepts', 'deck']
   for (const entry of allow) {
     await assert.doesNotReject(stat(path.join('dist', entry)))
   }
+  // docs/ is repository documentation and is not published to the site.
+  await assert.rejects(stat(path.join('dist', 'docs')))
   // node_modules, scripts, tests, package.json etc. must never be copied.
   for (const forbidden of [
     'node_modules',
