@@ -1,13 +1,12 @@
 // One POS invoice as a data-list card: its number, the customer, the total and
 // how it was paid. Its footer opens the details or prints the invoice. Card
 // classes are passed in by pages/list-cards.js, as for returns and refunds.
-import {encodeHtml, uiLocale} from '../../core/locale.js'
+import {encodeHtml} from '../../core/locale.js'
+import {posCardFact} from './card-fact.js'
 
 export function renderPosInvoiceCard(row, {cardClass, identityClass}) {
-  const {t} = uiLocale
   const id = encodeHtml(row.id)
-  const fact = (label, value, wide = false) =>
-    `<div class="min-w-0${wide ? ' col-span-2' : ''}"><dt class="mb-0.5! text-small text-muted">${encodeHtml(t(label))}</dt><dd class="m-0! text-dense font-semibold text-ink [overflow-wrap:anywhere]">${encodeHtml(value || '—')}</dd></div>`
+  const fact = (label, value, wide = false) => posCardFact(label, value, {wide, dash: true})
   const returned = row.returnLabel ? `<span class="badge ${row.returnTone} flex-none">${encodeHtml(row.returnLabel)}</span>` : ''
   return `<article class="${cardClass} data-record-card-pos flex! flex-col touch:gap-4" role="listitem" data-list-row-key="${id}" data-order="${id}">
     <header class="data-record-card-header flex min-w-0 items-start gap-2">

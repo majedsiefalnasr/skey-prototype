@@ -7,6 +7,7 @@
 // Card classes are passed in by pages/list-cards.js, as for POS points.
 import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {POS_ORDER_STATUSES, POS_RETURN_STATES} from '../../prototype/fixtures/pos.js'
+import {posCardFact} from './card-fact.js'
 
 const ORDER_TYPE_ICON = {'dine-in': 'i-bowl', takeaway: 'i-archive', delivery: 'i-location'}
 
@@ -14,8 +15,7 @@ export function renderPosOrderCard(row, {dataListIcon, cardClass, identityClass}
   const {t} = uiLocale
   const status = POS_ORDER_STATUSES[row.status]
   const id = encodeHtml(row.id)
-  const fact = (label, value) =>
-    `<div class="min-w-0"><dt class="mb-0.5! text-small text-muted">${encodeHtml(t(label))}</dt><dd class="m-0! truncate text-dense font-semibold text-ink">${encodeHtml(value)}</dd></div>`
+  const fact = (label, value) => posCardFact(label, value, {truncate: true})
   const closed = ['paid', 'canceled', 'return'].includes(row.status)
   const actionLabel = row.status === 'paid' || row.status === 'return' ? 'View bill' : row.status === 'canceled' ? 'View order' : 'Open order'
   const returned = row.returnState ? `<span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
