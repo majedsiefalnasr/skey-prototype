@@ -83,6 +83,28 @@ test('a number that becomes Ready is outlined, pulses when motion is allowed, an
   expect(await animation()).toBe('none')
   await page.emulateMedia({reducedMotion: 'no-preference'})
   expect(await animation()).toBe('customer-display-fresh')
-  await expect(page.locator('[data-customer-display-column="ready"]')).toContainText('1053')
+  // 1053 is an order of the Alexandria delivery desk; this screen is on Cairo HQ.
+  await expect(page.locator('[data-customer-display-column="ready"]')).not.toContainText('1053')
   await expect(page.locator('[data-customer-display-column="ready"] [data-new-ready]')).toHaveCount(0, {timeout: 12000})
+})
+
+// The display shows the orders of the branch the shell is on, nothing else.
+const switchBranch = (page, name) => page.locator(`.branch-submenu [data-branch="${name}"]`).evaluate(button => button.click())
+const withNumber = (page, number) => columns(page).filter({hasText: String(number)})
+
+test('the customer display lists only the orders of the screen\'s branch', async ({page}) => {
+  await openCustomerDisplay(page)
+  // Cairo HQ: 1041 is a main-hall order, 1053 belongs to the Alexandria delivery desk.
+  await expect(withNumber(page, 1041)).toHaveCount(1)
+  await expect(withNumber(page, 1053)).toHaveCount(0)
+  await switchBranch(page, 'Alexandria')
+  await expect(withNumber(page, 1053)).toHaveCount(1)
+  await expect(withNumber(page, 1041)).toHaveCount(0)
+})
+
+test('a branch with no restaurant points shows both columns empty', async ({page}) => {
+  await openCustomerDisplay(page)
+  await switchBranch(page, 'Giza')
+  await expect(columns(page).nth(0)).toContainText('Nothing is being prepared right now.')
+  await expect(columns(page).nth(1)).toContainText('No order is ready yet.')
 })

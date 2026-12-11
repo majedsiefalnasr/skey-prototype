@@ -22,11 +22,14 @@ const COLUMNS = [
 // The order numbers the kitchen still works on, by the Chef display's rule:
 // restaurant orders with items sent to the kitchen, not cancelled. An order is
 // Ready when every sent item is ready. A dine-in order stays until it is paid.
-export function customerDisplayGroups(orders = getOrders()) {
+// Only the orders of the branch the shell is on appear.
+const shellBranchId = () => document.querySelector('.branch-submenu [data-branch][aria-checked="true"]')?.dataset.branchId || ''
+
+export function customerDisplayGroups(orders = getOrders(), branchId = shellBranchId()) {
   const groups = {preparing: [], ready: []}
   for (const order of orders) {
     const point = POS_POINTS.find(entry => entry.id === order.pointId)
-    if (point?.business !== 'restaurant' || leftKitchen(order)) continue
+    if (point?.business !== 'restaurant' || point.branch !== branchId || leftKitchen(order)) continue
     const sent = order.lines.filter(line => line.sent > 0)
     if (!sent.length) continue
     const open = ['open', 'hold'].includes(order.status)
