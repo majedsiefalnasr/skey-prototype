@@ -1,4 +1,4 @@
-import {encodeHtml} from '../core/locale.js'
+import {encodeHtml, uiLocale} from '../core/locale.js'
 import {CUSTOMER_ROWS} from '../prototype/fixtures/customers.js'
 
 /** Owns advanced search state and its DOM bindings. */
@@ -56,28 +56,28 @@ export function createAdvancedSearch({trapFocus, releaseFocus, openGeoRecord, re
     document.querySelector('#adv-search-scrim .as-fields').innerHTML = fields
       .map(field => {
         const key = encodeHtml(field.key)
-        const label = encodeHtml(field.label)
+        const label = encodeHtml(uiLocale.t(field.label))
         if (field.type === 'select') {
           const options = field.options
-            .map(option => `<option>${encodeHtml(option)}</option>`)
+            .map(option => `<option>${encodeHtml(uiLocale.t(option))}</option>`)
             .join('')
           return `<div class="as-field"><label for="as-${key}">${label}</label><select id="as-${key}" data-advanced-filter="${key}">${options}</select></div>`
         }
-        return `<div class="as-field"><label for="as-${key}">${label}</label><input id="as-${key}" data-advanced-filter="${key}" type="text" placeholder="${encodeHtml(field.placeholder)}"></div>`
+        return `<div class="as-field"><label for="as-${key}">${label}</label><input id="as-${key}" data-advanced-filter="${key}" type="text" placeholder="${encodeHtml(uiLocale.t(field.placeholder))}"></div>`
       })
       .join('')
     document.querySelector('#adv-search-scrim .as-inp input').placeholder =
       context === 'customer'
-        ? 'Search by customer number, name, type, or country'
+        ? uiLocale.t('Search by customer number, name, type, or country')
         : context === 'geo'
-          ? 'Search by location code, name, parent, or type'
-          : 'Search by document number, customer, or amount'
+          ? uiLocale.t('Search by location code, name, parent, or type')
+          : uiLocale.t('Search by document number, customer, or amount')
     document.querySelector('#adv-search-scrim .as-list').innerHTML =
       context === 'customer'
-        ? '<div class="as-grp">Matching customers</div><button type="button" class="as-item" role="option" data-customer-no="200010"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-user" /></svg></span><span class="tx"><span class="t">200010 · customer_412</span><span class="s">Retail · Active</span></span></button>'
+        ? '<div class="as-grp">' + uiLocale.t('Matching customers') + '</div><button type="button" class="as-item" role="option" data-customer-no="200010"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-user" /></svg></span><span class="tx"><span class="t">200010 · customer_412</span><span class="s">Retail · Active</span></span></button>'
         : context === 'geo'
-          ? '<div class="as-grp">Matching locations</div><button type="button" class="as-item" role="option" data-geo-search-code="CAI"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-flow" /></svg></span><span class="tx"><span class="t">CAI · Cairo Governorate</span><span class="s">Governorate · Active</span></span></button>'
-          : '<div class="as-grp">Matching invoices</div><button type="button" class="as-item" role="option"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-doc" /></svg></span><span class="tx"><span class="t">#126 · محمد احمد</span><span class="s">13/08/2026 · Credit</span></span></button><button type="button" class="as-item" role="option"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-doc" /></svg></span><span class="tx"><span class="t">#140 · العميل الاول</span><span class="s">13/08/2026 · Credit</span></span></button>'
+          ? '<div class="as-grp">' + uiLocale.t('Matching locations') + '</div><button type="button" class="as-item" role="option" data-geo-search-code="CAI"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-flow" /></svg></span><span class="tx"><span class="t">CAI · Cairo Governorate</span><span class="s">Governorate · Active</span></span></button>'
+          : '<div class="as-grp">' + uiLocale.t('Matching invoices') + '</div><button type="button" class="as-item" role="option"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-doc" /></svg></span><span class="tx"><span class="t">#126 · محمد احمد</span><span class="s">13/08/2026 · Credit</span></span></button><button type="button" class="as-item" role="option"><span class="ic"><svg width="14" height="14" aria-hidden="true"><use href="#i-doc" /></svg></span><span class="tx"><span class="t">#140 · العميل الاول</span><span class="s">13/08/2026 · Credit</span></span></button>'
     document.getElementById('adv-search-apply').hidden = context !== 'customer'
   }
 
