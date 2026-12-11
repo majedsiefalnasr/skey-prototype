@@ -169,6 +169,7 @@ export function createGeography({
     row.level = (parentRow?.level || 0) + 1
     const cascadeLevel = current => {
       GEO_ROWS.filter(child => child.parentCode === current.code).forEach(child => {
+        child.parent = `${current.code} - ${current.name}`
         child.level = current.level + 1
         cascadeLevel(child)
       })
