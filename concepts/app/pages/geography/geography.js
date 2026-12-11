@@ -227,7 +227,7 @@ export function createGeography({
   }
 
   function openGeoRecord(code, mode = 'view') {
-    geoState.code = code || GEO_ROWS[0].code
+    geoState.code = code || GEO_ROWS[0]?.code || ''
     geoState.mode = mode
     let parentCode = GEO_ROWS.find(row => row.code === geoState.code)?.parentCode
     while (parentCode) {
@@ -543,8 +543,13 @@ export function createGeography({
         const removedCount = deleteGeoTree(code)
         closeGeoDeleteTreeConfirm()
         if (geoFlowNodeOpen) closeGeoFlowNodeDialog()
-        renderGeoRecord()
-        if (geoState.hierarchyView === 'flow') fitGeoFlow()
+        if (GEO_ROWS.length) {
+          renderGeoRecord()
+          if (geoState.hierarchyView === 'flow') fitGeoFlow()
+        } else {
+          // No locations left: there is no record to show, so go back to the list.
+          showContentView('geo-list')
+        }
         toast({
           tone: 'ok',
           title: 'Location tree deleted',
