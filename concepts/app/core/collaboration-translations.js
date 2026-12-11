@@ -322,6 +322,7 @@ export const COLLAB_AR = {
   "To": "إلى",
   "Cc": "نسخة إلى",
   "Add Cc": "إضافة نسخة",
+  "“{value}” isn’t a valid email address. Pick a user or type a full address.": "“{value}” ليس عنوان بريد إلكتروني صالحًا. اختر مستخدمًا أو اكتب العنوان كاملًا.",
   "Subject": "الموضوع",
   "Message": "الرسالة",
   "Write your message…": "اكتب رسالتك…",
