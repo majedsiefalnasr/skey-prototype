@@ -694,7 +694,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     const count = state.selectedIds.size
     const moveTargets = allFolders()
     return `<div class="flex flex-wrap items-center gap-0.5 border-b border-line px-4 py-2" role="toolbar" aria-label="${escapeHtml(t("Selection actions"))}">
-      <span class="mr-1.5 text-body font-semibold text-ink">${count} ${t('selected')}</span>
+      <span class="me-1.5 text-body font-semibold text-ink">${count} ${t('selected')}</span>
       <span class="mx-1.5 h-5 w-px flex-none bg-line" aria-hidden="true"></span>
       <button type="button" class="${TOOL_CLASS}" data-bulk="read">${icon('i-mail')}<span>${t("Mark read")}</span></button>
       <button type="button" class="${TOOL_CLASS}" data-bulk="archive">${icon('i-archive')}<span>${t("Archive")}</span></button>
@@ -1001,7 +1001,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
         ${people
           .map(
             (p, index) =>
-              `<span class="${CHIP_CLASS}" data-recipient-chip dir="auto">${escapeHtml(p.name || p.email)}<button type="button" class="ms-0.5 inline-grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-ink" data-remove-recipient="${kind}:${index}" aria-label="${escapeHtml(t('Remove {v0}').replace('{v0}', () => p.name || p.email))}">${icon('i-x', 10)}</button></span>`
+              `<span class="${CHIP_CLASS}" data-recipient-chip dir="auto">${escapeHtml(p.name || p.email)}<button type="button" class="ms-0.5 inline-grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-ink touch:size-11" data-remove-recipient="${kind}:${index}" aria-label="${escapeHtml(t('Remove {v0}').replace('{v0}', () => p.name || p.email))}">${icon('i-x', 10)}</button></span>`
           )
           .join('')}
         <input type="text" id="${id}" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t(kind === 'to' ? 'Name or email…' : 'Add Cc…'))}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-suggestions">
@@ -1022,7 +1022,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       </div>
       <div class="email-reading-scroll nc-scroll min-h-0 flex-1 overflow-auto px-6 py-2 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
         ${recipientRow('to', composeTo, draft?.toInput)}
-        ${composeCc.length || draft?.ccInput ? recipientRow('cc', composeCc, draft?.ccInput) : `<div class="py-1"><button type="button" class="border-0 bg-transparent p-0 text-dense text-accent hover:underline" data-add-cc>${t("Add Cc")}</button></div>`}
+        ${composeCc.length || draft?.ccInput ? recipientRow('cc', composeCc, draft?.ccInput) : `<div class="py-1"><button type="button" class="border-0 bg-transparent p-0 text-dense text-accent hover:underline touch:min-h-11 touch:min-w-11" data-add-cc>${t("Add Cc")}</button></div>`}
         <div class="${COMPOSE_ROW_CLASS}"><label for="email-compose-subject">${t("Subject")}</label><input type="text" id="email-compose-subject" class="${COMPOSE_INPUT_CLASS} placeholder-shown:[direction:inherit]" placeholder="${escapeHtml(t("Subject\u2026"))}" dir="auto" value="${escapeHtml(draft?.subject || '')}"></div>
         <label class="sr-only" for="email-compose-body">${t("Message")}</label>
         <textarea id="email-compose-body" class="email-composer-input placeholder-shown:[direction:inherit] mt-3 w-full min-h-[180px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" placeholder="${escapeHtml(t("Write your message\u2026"))}" dir="auto">${escapeHtml(bodyText)}</textarea>
@@ -1114,7 +1114,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
         : []
       active = 0
       list.innerHTML = options
-        .map((u, index) => `<li role="option" id="email-${kind}-option-${index}" data-index="${index}" aria-selected="${index === active}" class="cursor-pointer rounded-md px-2 py-1.5 text-body text-ink hover:bg-[var(--line-2)] aria-selected:bg-[var(--accent-soft)]">${escapeHtml(u.name)} <span class="text-xs text-muted">${escapeHtml(u.email)} · ${escapeHtml(u.role)}</span></li>`)
+        .map((u, index) => `<li role="option" id="email-${kind}-option-${index}" data-index="${index}" aria-selected="${index === active}" class="cursor-pointer rounded-md px-2 py-1.5 text-body text-ink touch:flex touch:min-h-11 touch:flex-wrap touch:items-center touch:gap-x-1 hover:bg-[var(--line-2)] aria-selected:bg-[var(--accent-soft)]">${escapeHtml(u.name)} <span class="text-xs text-muted">${escapeHtml(u.email)} · ${escapeHtml(u.role)}</span></li>`)
         .join('')
       const open = options.length > 0
       list.classList.toggle('open', open)
