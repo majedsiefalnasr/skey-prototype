@@ -47,9 +47,16 @@ for (const [device, motion, moves] of [['reduce', 'full', true], ['no-preference
 }
 
 test('the busy spinner keeps turning in reduced motion', async ({page}) => {
+  await page.clock.install()
+  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**', route => route.abort())
   await choose(page, 'no-preference', 'reduced')
-  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<svg class="spin" id="probe-spin"></svg>'))
-  await expect(page.locator('#probe-spin')).toHaveCSS('animation-name', 'spin')
+  await page.goto('/sales-systems-management/sales-invoices')
+  await page.locator('[data-list-open-record="145"]').first().click()
+  await page.locator('[data-act="Modify"]:visible').first().click()
+  await page.locator('#items-body .items-code').first().fill('Demo item')
+  await page.clock.pauseAt(Date.now() + 60_000) // keep the button busy
+  await page.locator('[data-act="Save"]:visible').first().click()
+  await expect(page.locator('[aria-busy="true"] svg.spin')).toHaveCSS('animation-name', 'spin')
 })
 
 test('the assistant face follows a change of motion while the page is open', async ({page}) => {
