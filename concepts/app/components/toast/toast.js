@@ -12,7 +12,7 @@
 // and 5% smaller, with only their frame showing, and at most 3 are shown.
 // Hovering or focusing the group spreads the stack out and pauses every
 // timer. A toast can be swiped down or towards the inline-start to
-// dismiss it.
+// dismiss it. In reduced motion a toast only fades in and out, over 100ms.
 //
 //   createToast(host) returns toast({tone, title, body, action,
 //   onAction, ms, avoid}). `avoid` is a control the toast must not
@@ -36,6 +36,11 @@ const AUTO_DISMISS_MS = 8000
 
 /** Sonner's enter, exit and restack duration. */
 const MOTION_MS = 400
+
+/** The fade in and out in reduced motion (the `duration-100` below). */
+const REDUCED_MOTION_MS = 100
+
+const reducedMotion = () => document.documentElement.dataset.motion === 'reduced'
 
 /** How far each older toast peeks above the one in front (Sonner). */
 const STACK_PEEK = 14
@@ -168,10 +173,10 @@ export function createToast(host) {
     hold(el)
     el.style.pointerEvents = 'none'
     el.setAttribute('data-exit', '')
-    if (wasFront && !swiped) el.style.transform += ' translateY(100%)'
+    if (wasFront && !swiped && !reducedMotion()) el.style.transform += ' translateY(100%)'
     el.style.opacity = '0'
     restack()
-    setTimeout(() => el.remove(), MOTION_MS)
+    setTimeout(() => el.remove(), reducedMotion() ? REDUCED_MOTION_MS : MOTION_MS)
   }
 
   const setExpanded = value => {
@@ -214,7 +219,7 @@ export function createToast(host) {
       const dy = event.clientY - drag.y
       if (!drag.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 4) {
         drag.axis = Math.abs(dy) >= Math.abs(dx) ? 'y' : 'x'
-        el.style.transitionProperty = 'opacity, visibility, height'
+        if (!reducedMotion()) el.style.transitionProperty = 'opacity, visibility, height'
       }
       if (drag.axis === 'y') drag.amount = Math.max(0, dy)
       if (drag.axis === 'x') drag.amount = Math.max(0, dx * drag.start)
@@ -227,7 +232,7 @@ export function createToast(host) {
       el.style.transitionProperty = ''
       if (!axis) return
       if (amount >= SWIPE_DISTANCE || amount / Math.max(1, Date.now() - time) > SWIPE_VELOCITY) {
-        el.style.translate = axis === 'y' ? '0 100%' : `${start * 100}% 0`
+        if (!reducedMotion()) el.style.translate = axis === 'y' ? '0 100%' : `${start * 100}% 0`
         dismiss(el, true)
       } else el.style.translate = ''
     }
@@ -244,7 +249,7 @@ export function createToast(host) {
     const t = document.createElement('div')
     t.className = [
       `toast ${tone} pointer-events-auto absolute bottom-0 start-0 flex w-full touch-none flex-col rounded-xl border-4 shadow-shell`,
-      'origin-top transition-[transform,opacity,height,visibility,translate] duration-[400ms] ease-[ease] [:where(html[data-motion=reduced])_&]:transition-none',
+      'origin-top transition-[transform,opacity,height,visibility,translate] duration-[400ms] ease-[ease] [:where(html[data-motion=reduced])_&]:transition-[opacity,visibility] [:where(html[data-motion=reduced])_&]:duration-100',
       // Bridges the gap above each toast while the stack is spread out,
       // so the pointer moving between toasts does not collapse it.
       'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[calc(var(--flag-gap)+4px)] [[data-expanded]>&]:before:pointer-events-auto',

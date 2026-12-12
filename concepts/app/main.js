@@ -408,6 +408,8 @@ const home = createHome({buildRailAndPanel: (...args) => sidebar.buildRailAndPan
   }, visibleGroups: (...args) => sidebar.visibleGroups(...args), getCurrentApp: () => sidebar.getCurrentAppLabel(), closeAllMenus: (...args) => menus.closeAllMenus(...args), onLaunchpadShow, onLaunchpadHide, openForYou: (...args) => openForYou(...args)})
 
 const {buildNavLaunchpad, restoreLaunchpadActions, stopSearchTyping, startSearchTyping, hideLaunchpad, getLaunchpadUserName, showLaunchpad, setupAppSwitcher} = home
+// The typed search label follows a change of motion while the screen is open.
+motion.subscribe(() => document.querySelectorAll('.search-typing-label').forEach(startSearchTyping))
 
 const topbar = createTopbar({
   toast,
