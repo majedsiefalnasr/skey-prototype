@@ -1368,7 +1368,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
         </div>
       </div>`
     bindBulkToolbar(pane.querySelector('[data-mail-toolbar]'))
-    if (messages.length !== deckPrevCount && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (messages.length !== deckPrevCount && document.documentElement.dataset.motion !== 'reduced') {
       const grew = messages.length > deckPrevCount
       pane.querySelector('[data-sel-card]:last-child')?.animate(
         [

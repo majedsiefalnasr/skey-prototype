@@ -282,7 +282,7 @@ body
           grid-column: span 1;
         }
 }
-@media (prefers-reduced-motion: reduce) {
+:where(html[data-motion='reduced']) {
 .rec-card-hd::after {
           transition: none;
         }

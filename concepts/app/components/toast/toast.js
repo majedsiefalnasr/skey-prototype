@@ -79,7 +79,7 @@ const TONES = {
 }
 
 /** Header and body fade out while their toast is stacked behind another. */
-const PART = 'transition-[opacity,visibility] duration-[400ms] motion-reduce:transition-none [[data-behind]>&]:invisible [[data-behind]>&]:opacity-0'
+const PART = 'transition-[opacity,visibility] duration-[400ms] [:where(html[data-motion=reduced])_&]:transition-none [[data-behind]>&]:invisible [[data-behind]>&]:opacity-0'
 
 /**
  * @param {HTMLElement} host
@@ -244,7 +244,7 @@ export function createToast(host) {
     const t = document.createElement('div')
     t.className = [
       `toast ${tone} pointer-events-auto absolute bottom-0 start-0 flex w-full touch-none flex-col rounded-xl border-4 shadow-shell`,
-      'origin-top transition-[transform,opacity,height,visibility,translate] duration-[400ms] ease-[ease] motion-reduce:transition-none',
+      'origin-top transition-[transform,opacity,height,visibility,translate] duration-[400ms] ease-[ease] [:where(html[data-motion=reduced])_&]:transition-none',
       // Bridges the gap above each toast while the stack is spread out,
       // so the pointer moving between toasts does not collapse it.
       'before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-[calc(var(--flag-gap)+4px)] [[data-expanded]>&]:before:pointer-events-auto',

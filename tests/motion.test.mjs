@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {readdirSync, readFileSync} from 'node:fs'
 import {createMotion} from '../concepts/app/core/motion.js'
 
 function device({reduce = false, saved, blocked = false} = {}) {
@@ -52,6 +53,14 @@ test('an unknown value or blocked storage falls back to Automatic', () => {
   assert.equal(motion.preference, 'auto')
   motion.setPreference('reduced')
   assert.equal(root.dataset.motion, 'reduced')
+})
+
+test('only the motion resolver reads the device motion setting', () => {
+  const app = new URL('../concepts/', import.meta.url)
+  const readers = readdirSync(app, {recursive: true})
+    .filter(file => /\.(css|html|m?js)$/.test(file) && !file.includes('third-party'))
+    .filter(file => /prefers-reduced-motion|motion-(reduce|safe):/.test(readFileSync(new URL(file, app), 'utf8')))
+  assert.deepEqual(readers, ['app/core/motion.js'])
 })
 
 test('listeners learn when the device setting changes', () => {

@@ -59,7 +59,7 @@ function animateNumberTicker(el, {duration = 900, delay = 0} = {}) {
   requestAnimationFrame(step)
 }
 function initNumberTickers(root) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (document.documentElement.dataset.motion === 'reduced') return
   root
     .querySelectorAll(
       '.data-stat-card strong, .data-stat-operation-value strong, .data-stat-analytical > strong, .data-stat-exception-lead strong, .data-stat-exception-row > output'
@@ -92,7 +92,7 @@ function skeletonShape(overlay, bounds, {rect, kind, radius = 6, widthScale = 1,
   if (box.width < 4 || box.height < minimumHeight) return
   const shape = document.createElement('span')
   const animatedClass =
-    ' bg-[linear-gradient(90deg,var(--line-2)_25%,color-mix(in_srgb,var(--line-2)_55%,var(--surface))_50%,var(--line-2)_75%)] bg-[length:250%_100%] [animation:skeleton-shimmer_1.4s_ease-in-out_infinite] motion-reduce:animate-none'
+    ' bg-[linear-gradient(90deg,var(--line-2)_25%,color-mix(in_srgb,var(--line-2)_55%,var(--surface))_50%,var(--line-2)_75%)] bg-[length:250%_100%] [animation:skeleton-shimmer_1.4s_ease-in-out_infinite] [:where(html[data-motion=reduced])_&]:animate-none'
   const kindClass = kind === 'surface'
     ? ' bg-[color-mix(in_srgb,var(--line-2)_35%,transparent)] border-0 border-solid border-line'
     : kind === 'divider'

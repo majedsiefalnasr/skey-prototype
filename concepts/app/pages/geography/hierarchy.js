@@ -373,7 +373,7 @@ function centerGeoFlow() {
           viewport.scrollTo({
             left: contentCenterX - viewport.clientWidth / 2,
             top: contentCenterY - viewport.clientHeight / 2,
-            behavior: 'smooth',
+            behavior: document.documentElement.dataset.motion === 'reduced' ? 'auto' : 'smooth',
           })
         }
 

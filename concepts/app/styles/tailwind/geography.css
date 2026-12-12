@@ -326,7 +326,7 @@
     .geo-form .rec-field-wide { grid-column: auto; }
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  :where(html[data-motion='reduced']) {
     .geo-tree-node .geo-node-chevron,
     .geo-panel-toggle svg {
       transition: none;

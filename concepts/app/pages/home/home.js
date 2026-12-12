@@ -185,7 +185,7 @@ export function createHome({
     if (
       getLocale() !== 'en' ||
       !searchTypingLabelIsVisible(label) ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.documentElement.dataset.motion === 'reduced'
     ) {
       label.classList.remove('is-typing')
       return

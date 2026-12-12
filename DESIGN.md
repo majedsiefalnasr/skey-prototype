@@ -289,6 +289,17 @@ Decided on 2026-12-02 from the Point of Sale UX review, not yet applied; each it
 - Decided and applied on 2026-12-12 (#152), from `@atlaskit/drawer` 14.3.15: drawer widths use the ADS names `narrow` 360px, `medium` 5in (480px), `wide` 600px, `extended` 95vw and `full` 100vw, as `.drawer-w-*` classes with a viewport cap. Modals take the ADS names `small` 400px, `medium` 600px, `large` 800px and `x-large` 968px as `.dlg-w-*`, and `.dlg-w-medium.wide` promotes to `x-large`. The customer unit drawer is `extended` (was 80vw) and the nested parent-unit drawer is `wide` (was 60vw); both fill the screen below `xs`, which is a product decision, not an ADS rule. ADS recommends `medium` or `wide` for most drawers and `extended` only with caution; the unit form still lays out comfortably at 1440px.
 - Decided and applied on 2026-12-11 (#151): the 34×20 `switchRow` on the note and event forms and the 34×20 customer and invoice dialog toggles move to the same 32×16 size with a 12px thumb, reading `--ds-switch-*`. The dialog track takes its width and height from `.customer-dialog-toggle-track` in `concepts/app/styles/tailwind/customers.css`; the POS settings switch keeps a 44×24 size on touch, where a cashier taps it.
 
+## Motion
+
+The Motion setting in Appearance (`skey-motion`) is Automatic, Reduced or Full. Automatic follows the device; Reduced and Full override it. `concepts/app/core/motion.js` puts the result on `<html data-motion>` as `reduced` or `full`, and styles and scripts read only that, never the device query.
+
+In reduced motion:
+
+- A busy spinner keeps turning: it is the only sign that work is still running.
+- Skeletons and the assistant's thinking dots are still.
+- Short fades that are already approved stay.
+- Scripted scrolling jumps instead of gliding.
+
 ## Digits
 
 Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arabic included: amounts, quantities, counts, dates, times and codes. Month names, weekdays and AM/PM marks stay in Arabic. Dates and times go through `intlLocale()` in `concepts/app/core/locale.js` (`ar-EG-u-nu-latn` in Arabic); amounts go through `formatCurrency`. Fixed Arabic copy is written with Latin digits too.
@@ -417,13 +428,13 @@ Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Nee
 
 - The top bar button is named "Need Help" (Arabic "محتاج مساعدة"), including its `aria-label` and the assistant drawer title. Its markup is `.ai-btn` in `concepts/app/shell/shell.html`.
 - It is a tinted pill (`--accent-soft` fill, thin `--ai-edge` border) with an animated face: hollow-ring eyes and brows, no pupils. Hover, press, click, keyboard focus and the assistant working each give the face a mood.
-- The eyes follow the pointer only while it is within 100px of the button, never across the page. Under `prefers-reduced-motion` the face does not track, blink or move on its own.
+- The eyes follow the pointer only while it is within 100px of the button, never across the page. In reduced motion the face does not track, blink or move on its own.
 - The coloured shadow (`--ai-glow-1..3`) is off at rest. It shows on hover, on keyboard focus and while the assistant is working.
 - On a phone it is a 32px circle with the face only; the name stays in `aria-label`. Its height follows the density (`--ai-h`: 28px compact, 32px default, 36px comfortable).
 - The `--ai-*` colours are new project tokens in `concepts/app/styles/tailwind/base.css` (light, dark and the two high-contrast themes; in high contrast the edge uses `--accent-line` and `--accent`). They are not ADS tokens.
 - The face has 23 moods in `MOODS` of `ai-face-pose.js`, drawn smooth (there is no pixel mode). Twelve come from the 8-bit reference (flirting, joyful, angry, sad, anxious, sceptical, bright idea, listening, sweating, brooding, pleased, sorry), eight from the agent states (writing, error, processing, confused, searching, sleeping, done, warning), plus idle, surprised and thinking. The product uses idle (rest), joyful (hover), surprised (press), listening (keyboard focus, and the drawer's rest), bright idea (click) and thinking (the assistant working). The others are available through `setMood(name)` on `createAiFace` (for example error, done or warning) and are not wired to any event yet.
 - Moving from one mood to the next follows the reference: the brows go first and overshoot, the eyes close almost shut in the middle while their shape changes, extras fade in late, and the whole face lifts a little. Angry is entered and left without the squash or lift. A reaction to the pointer, keyboard or assistant takes 520ms; `setMood` takes 1150ms. Thinking and searching move the eyes (scan or look); error draws crossed eyes. Blinks close the left eye deeper than the right.
-- Three moods carry a symbol beside the face, at the inline end so it is never clipped and mirrored in right to left: processing shows one to three dots that count up, sleeping shows two Zs that rise and fade on their own loops, warning shows an exclamation mark that hops. The symbols use `--ai-glow-2` and are drawn thicker than the face (`.sym` in `shell.css`; thicker again on a phone) because the button is small. Sad has a larger tear than the sweat drop. Under `prefers-reduced-motion` the symbols are drawn still (dots: three, Zs and mark at rest).
+- Three moods carry a symbol beside the face, at the inline end so it is never clipped and mirrored in right to left: processing shows one to three dots that count up, sleeping shows two Zs that rise and fade on their own loops, warning shows an exclamation mark that hops. The symbols use `--ai-glow-2` and are drawn thicker than the face (`.sym` in `shell.css`; thicker again on a phone) because the button is small. Sad has a larger tear than the sweat drop. In reduced motion the symbols are drawn still (dots: three, Zs and mark at rest).
 
 ### Rows that run out of room
 

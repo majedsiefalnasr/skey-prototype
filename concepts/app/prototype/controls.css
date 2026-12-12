@@ -506,7 +506,7 @@
           padding-inline-end: 50px;
         }
       }
-      @media (prefers-reduced-motion: reduce) {
+      :where(html[data-motion='reduced']) {
         #kit,
         #kit-notes,
         #kit :is(svg, .demo-toggle-track, .demo-toggle-track::after) {

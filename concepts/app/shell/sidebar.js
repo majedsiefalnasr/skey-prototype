@@ -261,7 +261,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     const body = document.createElement('div')
     body.className = 'nc-scroll nc3-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1.5 pt-0.5 transition-opacity duration-[120ms] ease-out'
     panel.appendChild(body)
-    const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduceMotion = () => document.documentElement.dataset.motion === 'reduced'
     /* the For You rail icon renders forYouGroups instead of a NAV_TREE branch —
        one flat, unlabeled-depth list of screens per user-made group, each group
        getting its own title row instead of the single app title an ordinary

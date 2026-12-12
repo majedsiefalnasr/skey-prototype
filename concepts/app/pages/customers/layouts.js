@@ -147,7 +147,7 @@ export function createScrollNavigator({root, sectionOrder, customerState, prefix
       section.getBoundingClientRect().top -
       viewportTop(scroller) -
       stickyOffset()
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reducedMotion = document.documentElement.dataset.motion === 'reduced'
     scroller.scrollTo({top: Math.max(0, targetTop), behavior: reducedMotion ? 'auto' : 'smooth'})
     const finishNavigation = () => {
       if (thisNavigationId !== navigationId || navigationKey !== key) return
