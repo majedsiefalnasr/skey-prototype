@@ -21,3 +21,6 @@ output/
 
 # Graphity
 graphify-out/
+
+# Local planning drafts (specs and tickets before they are published)
+.scratch/
