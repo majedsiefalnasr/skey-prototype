@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 
 // Primary button press, Toasts and the launchpad in Full and Reduced motion (#170).
 
@@ -297,4 +298,102 @@ test('the launchpad stops typing when the device turns reduced motion on', async
   await expect(label).toHaveText(text)
   await page.clock.runFor(3000)
   await expect(label).toHaveText(text)
+})
+
+// A toast with no `avoid` behind a POS toast that has one: on a phone the group
+// lifts off the sticky Pay bar while the POS toast is in front.
+async function liftedOverPlain(page) {
+  await preparePos(page)
+  await go(page, '/pos-system-management/point-of-sale')
+  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
+  await openTableOrder(page, 'A3')
+  await page.keyboard.press('Control+s') // plain, at the back
+  await page.locator('.pos-view [data-action="item"]:not([disabled])').first().click()
+  const save = page.locator('[data-pos-dialog] [data-action="dialog-save"]')
+  if (await save.isVisible()) {
+    for (const group of await page.locator('[data-pos-dialog] fieldset').all()) await group.locator('input:not([disabled])').first().check({force: true})
+    await save.click()
+  }
+  await page.locator('.pos-view [data-pos-line] [data-action="remove"]').last().click() // avoids, in front
+  const front = page.locator('.toast').last()
+  await expect(page.locator('.toast')).toHaveCount(2)
+  await expect(front).toHaveCSS('opacity', '1')
+  // The precondition: the group is lifted off the bar.
+  await expect.poll(() => page.locator('.toastwrap').evaluate(group => group.style.translate)).not.toBe('')
+  return front
+}
+
+test('reduced motion: a toast lifted off a control fades where it is', async ({page}) => {
+  test.skip(!test.info().project.use.hasTouch, 'the group only lifts on a phone')
+  test.skip(Boolean(test.info().project.use.rtl), 'the lift is vertical, the same in both directions')
+  await open(page, 'reduced', '/')
+  const front = await liftedOverPlain(page)
+  const tops = await front.evaluate(element => new Promise(resolve => {
+    const top = () => Math.round(element.getBoundingClientRect().top)
+    const seen = [top()]
+    element.querySelector('.x').click()
+    const sample = () => {
+      if (!element.isConnected) return resolve(seen)
+      seen.push(top())
+      requestAnimationFrame(sample)
+    }
+    sample()
+  }))
+  expect([...new Set(tops)]).toEqual([tops[0]])
+  // The toast that stays drops back to the anchor: nothing left to lift off.
+  const group = page.locator('.toastwrap')
+  await expect(page.locator('.toast')).toHaveCount(1)
+  await expect.poll(() => group.evaluate(element => element.style.translate)).toBe('')
+  const anchor = await group.evaluate(element => element.getBoundingClientRect().bottom)
+  const kept = await page.locator('.toast').boundingBox()
+  expect(Math.round(kept.y + kept.height)).toBe(Math.round(anchor))
+})
+
+/** Flips the device setting and waits until the page has been told. */
+async function setDevice(page, reducedMotion) {
+  await page.evaluate(() => {
+    window.__told = false
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => (window.__told = true), {once: true})
+  })
+  await page.emulateMedia({reducedMotion})
+  await expect.poll(() => page.evaluate(() => window.__told)).toBe(true)
+}
+
+test('a change of motion starts no typing the screen did not have', async ({page}) => {
+  test.skip(Boolean(test.info().project.use.rtl), 'the label is only typed in English')
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await go(page, '/system/profile')
+  const topbar = page.locator('.gtop .shell-search-label')
+  await expect(topbar).not.toHaveClass(/is-typing/)
+  await setDevice(page, 'reduce')
+  await setDevice(page, 'no-preference')
+  await expect(topbar).not.toHaveClass(/is-typing/)
+})
+
+test('a change of motion does not restart typing that search stopped', async ({page}) => {
+  test.skip(Boolean(test.info().project.use.rtl), 'the label is only typed in English')
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await go(page, '/')
+  const label = searchLabel(page)
+  await expect(label).toHaveClass(/is-typing/)
+  await page.keyboard.press('Control+k')
+  await expect(page.locator('.spanel.open')).toBeVisible()
+  await expect(label).not.toHaveClass(/is-typing/)
+  await setDevice(page, 'reduce')
+  await setDevice(page, 'no-preference')
+  await expect(label).not.toHaveClass(/is-typing/)
+})
+
+test('a device change that keeps the motion leaves the typing where it is', async ({page}) => {
+  test.skip(Boolean(test.info().project.use.rtl), 'the label is only typed in English')
+  await page.clock.install()
+  await open(page, 'full', '/')
+  const label = searchLabel(page)
+  await expect(label).toHaveClass(/is-typing/)
+  const resting = await label.getAttribute('data-search-static')
+  await page.clock.runFor(1000)
+  await expect(label).not.toHaveText(resting)
+  // The person chose Full, so the device asking again changes nothing.
+  await setDevice(page, 'no-preference')
+  expect(await label.textContent()).not.toBe(resting)
 })

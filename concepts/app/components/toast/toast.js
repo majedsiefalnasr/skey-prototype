@@ -97,6 +97,8 @@ export function createToast(host) {
   /** toast → {left, start, id} of its auto-dismiss timer. */
   const timers = new WeakMap()
   let expanded = false
+  /** How far the group is lifted off a control, in px. */
+  let lifted = 0
 
   const live = () => [...host.children].filter(el => !el.hasAttribute('data-exit'))
 
@@ -122,16 +124,22 @@ export function createToast(host) {
     // retries a failed send on a phone): the group lifts above it.
     const target = front && avoids.get(front)
     const avoid = typeof target === 'function' ? target() : target
+    let lift = 0
     if (avoid?.isConnected) {
       const a = avoid.getBoundingClientRect()
       const box = host.getBoundingClientRect()
       const covers = a.width > 0 && a.bottom > anchor - frontHeight && a.top < anchor && a.right > box.left && a.left < box.right
-      const lift = covers ? Math.min(anchor - a.top + gap, anchor - frontHeight - gap) : 0
-      if (lift > 0) {
+      lift = covers ? Math.max(0, Math.min(anchor - a.top + gap, anchor - frontHeight - gap)) : 0
+      if (lift) {
         host.style.translate = `0 ${-lift}px`
         anchor -= lift
       }
     }
+    // In reduced motion a leaving toast fades where it is: it takes back the
+    // distance the group has just moved for the toasts that stay.
+    if (reducedMotion() && lift !== lifted)
+      for (const el of host.querySelectorAll(':scope > [data-exit]')) el.style.bottom = `${(parseFloat(el.style.bottom) || 0) + lifted - lift}px`
+    lifted = lift
     let offset = 0
     stack.forEach((el, slot) => {
       const height = heights.get(el) ?? el.offsetHeight
