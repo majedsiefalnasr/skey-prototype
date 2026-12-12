@@ -34,6 +34,7 @@ import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
 import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
+import {createMotion} from './core/motion.js'
 import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
 import {getShifts} from './pages/pos/shift-store.js'
@@ -161,6 +162,7 @@ function explainNoTour() {
 }
 const savedPrototypeState = readPrototypeState(sessionStorage)
 const inputMode = createInputMode()
+const motion = createMotion()
 const pinStore = createPinStore({email: CURRENT_USER.email})
 // Wired before createPrototypeControls() restores the harness, so a saved
 // simulated device is replayed onto this listener.
@@ -564,7 +566,7 @@ const customize = createCustomize({
   renderSide: (...args) => sidebar.renderSide(...args)
 })
 
-const appearanceControls = createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode})
+const appearanceControls = createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode, motion})
 
 /* ---- collaboration suite: one panel, one confirm, one Related Items
    component shared by Notes, Activities, Events, People Data and Mail.

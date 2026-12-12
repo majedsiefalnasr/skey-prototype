@@ -25,7 +25,7 @@ import {normalizeHexColor, deriveAccentPair} from '../core/appearance.js'
  * only ever called after the profile page has rendered (see
  * `pages/profile/profile.js`'s `render()`), so it also looks up Category B
  * elements fresh rather than relying on construction-time references. */
-export function createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode} = {}) {
+export function createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode, motion} = {}) {
   const preferenceKey = 'skey-appearance-preferences'
   let preferences = {}
   try { preferences = JSON.parse(localStorage.getItem(preferenceKey) || '{}') || {} } catch {}
@@ -189,6 +189,7 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     )
     syncInterfaceScaleControl()
     syncInputModeControl()
+    syncMotionControl()
     if (appearanceHighContrast) appearanceHighContrast.checked = highContrastToggle.checked
     if (appearanceLaunchpad) appearanceLaunchpad.checked = document.getElementById('launchpad').checked
     if (appearanceFontFamily) appearanceFontFamily.value = fontChoice
@@ -212,6 +213,15 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     if (lockedNote) lockedNote.hidden = !locked
   }
   inputMode?.subscribe(() => syncInputModeControl())
+
+  function syncMotionControl() {
+    if (!motion) return
+    syncAppearanceChoices('[data-appearance-motion]', 'appearanceMotion', motion.preference)
+    document.querySelectorAll('[data-automatic-motion]').forEach(note => {
+      note.hidden = note.dataset.automaticMotion !== motion.automatic
+    })
+  }
+  motion?.subscribe(() => syncMotionControl())
 
   function bindAppearanceRadioKeys(group, selector) {
     if (!group) return
@@ -322,6 +332,15 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
       card.addEventListener('click', () => inputMode?.setPreference(card.dataset.appearanceInputMode))
     )
 
+    bindAppearanceRadioKeys(
+      document.querySelector('.appearance-motion-grid'),
+      '[data-appearance-motion]'
+    )
+
+    document.querySelectorAll('[data-appearance-motion]').forEach(card =>
+      card.addEventListener('click', () => motion?.setPreference(card.dataset.appearanceMotion))
+    )
+
     document.querySelectorAll('[data-appearance-layout]').forEach(card =>
       card.addEventListener('click', () => {
         const layoutSelect = document.getElementById('content-layout')
@@ -402,6 +421,7 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
       if (resetFontFamily) resetFontFamily.value = 'system'
       applyFontFamily('system')
       inputMode?.setPreference('auto')
+      motion?.setPreference('auto')
       themeSelect.dispatchEvent(new Event('change'))
       highContrastToggle.dispatchEvent(new Event('change'))
       layoutSelect.dispatchEvent(new Event('change'))
