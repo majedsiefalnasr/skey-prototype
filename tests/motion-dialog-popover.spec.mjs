@@ -224,5 +224,37 @@ for (const {device, motion} of MODES) {
       await expect(scrim).toBeHidden()
       expect(await running(scrim)).toEqual({})
     })
+
+    for (const via of ['pointer', 'keyboard']) {
+      test(`${motion}: the collaboration ${kind} reopened by ${via} during its exit stays open and acts once`, async ({page}) => {
+        test.skip(test.info().project.name !== 'desktop', 'Desktop collaboration flow')
+        const {opener, trigger, scrim, box, close, focus} = await setup(page, device, motion)
+        await opener.click()
+        await trigger.click()
+        await expect(focus).toBeFocused()
+        await close.click()
+        // Still inside the exit: the picture is running, so the reopen lands mid-exit.
+        expect(await scrim.evaluate(element => element.getAnimations().length)).toBeGreaterThan(0)
+        if (via === 'pointer') {
+          if (kind === 'confirm') await opener.click()
+          await trigger.click()
+        } else {
+          if (kind === 'confirm') await opener.press('Enter')
+          await trigger.press('Enter')
+        }
+        await expect(scrim).toBeVisible()
+        await expect(focus).toBeFocused()
+        await expect(box).toBeVisible()
+        if (kind === 'confirm') {
+          await box.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+          await scrim.locator('[data-confirm-ok]').click()
+        } else {
+          await page.keyboard.press('Escape')
+        }
+        // Slowed playback would keep the exit running; finish it, then the dialog must be gone.
+        await scrim.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+        await expect(scrim).toBeHidden()
+      })
+    }
   }
 }
