@@ -405,6 +405,21 @@ function renderAppearanceSectionFields() {
       </button>
     </div>`,
       'appearance-group-input-style'
+    ) +
+    renderCard(
+      'Motion',
+      `<div class="dgrid appearance-motion-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Motion" data-i18n-aria-label="Motion">
+      <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-motion="auto" aria-checked="true">
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Automatic">Automatic</span><small class="block text-xs text-muted" data-automatic-motion="reduced" data-i18n="Follows this device. Now: reduced motion." hidden>Follows this device. Now: reduced motion.</small><small class="block text-xs text-muted" data-automatic-motion="full" data-i18n="Follows this device. Now: full motion.">Follows this device. Now: full motion.</small></span></span>
+      </button>
+      <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-motion="reduced" aria-checked="false">
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Reduced motion">Reduced motion</span></span></span>
+      </button>
+      <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-motion="full" aria-checked="false">
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Full motion">Full motion</span></span></span>
+      </button>
+    </div>`,
+      'appearance-group-motion'
     )
   )
 }

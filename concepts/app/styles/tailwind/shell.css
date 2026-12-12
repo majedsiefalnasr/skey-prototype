@@ -1032,7 +1032,8 @@
   .appearance-group-card-style {
     order: 7;
   }
-  .appearance-group-input-style {
+  .appearance-group-input-style,
+  .appearance-group-motion {
     order: 8;
   }
   .appearance-theme-grid {
@@ -1214,6 +1215,7 @@
       [data-appearance-card-style],
       [data-appearance-input-style],
       [data-appearance-input-mode],
+      [data-appearance-motion],
       [data-appearance-scale]
     )[aria-checked='true']
     .theme-choice-radio {
@@ -1227,6 +1229,7 @@
       [data-appearance-card-style],
       [data-appearance-input-style],
       [data-appearance-input-mode],
+      [data-appearance-motion],
       [data-appearance-scale]
     )[aria-checked='true']
     .theme-choice-radio::after {
@@ -1264,7 +1267,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .appearance-input-style-grid,
-  .appearance-input-mode-grid {
+  .appearance-input-mode-grid,
+  .appearance-motion-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .appearance-scale-control {
@@ -1682,7 +1686,8 @@
     .appearance-density-grid,
     .appearance-card-style-grid,
     .appearance-input-style-grid,
-    .appearance-input-mode-grid {
+    .appearance-input-mode-grid,
+    .appearance-motion-grid {
       grid-template-columns: 1fr;
     }
   }
