@@ -5,6 +5,7 @@
 // (`row.footerHtml`) because its buttons act on the order.
 // Card classes are passed in by pages/list-cards.js, as for POS orders.
 import {encodeHtml, uiLocale} from '../../core/locale.js'
+import {posCardFact} from './card-fact.js'
 
 export function renderDeliveryOrderCard(row, {dataListIcon, cardClass, identityClass}) {
   const {t} = uiLocale

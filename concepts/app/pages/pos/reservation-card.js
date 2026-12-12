@@ -2,12 +2,12 @@
 // and the number of guests, then floor, seats, phone and note. Its footer holds
 // Guests arrived and Cancel. Card classes are passed in by pages/list-cards.js.
 import {encodeHtml, uiLocale} from '../../core/locale.js'
+import {posCardFact} from './card-fact.js'
 
 export function renderPosReservationCard(row, {cardClass, identityClass}) {
   const {t} = uiLocale
   const id = encodeHtml(row.id)
-  const fact = (label, value, wide = false) =>
-    `<div class="min-w-0${wide ? ' col-span-2' : ''}"><dt class="mb-0.5! text-small text-muted">${encodeHtml(t(label))}</dt><dd class="m-0! text-dense font-semibold text-ink [overflow-wrap:anywhere]">${value}</dd></div>`
+  const fact = (label, value, wide = false) => posCardFact(label, value, {wide, html: true})
   const text = value => encodeHtml(value || '—')
   const badge = row.occupied ? `<span class="badge warn ms-auto shrink-0" id="res-occupied-${id}">${encodeHtml(row.statusLabel)}</span>` : ''
   return `<article class="${cardClass} data-record-card-pos flex! flex-col touch:gap-4" role="listitem" data-list-row-key="${id}" data-table="${id}">
