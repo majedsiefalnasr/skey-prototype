@@ -940,6 +940,36 @@
     max-height: calc(90vh / var(--ui-scale, 1)) !important;
     max-width: calc((100vw - 32px) / var(--ui-scale, 1));
   }
+  /* Sized dialog widths (DESIGN.md: 400, 600, 800 and 968px, capped at 96vw).
+     `.wide` promotes a 600 dialog to 968. Below `xs` the block above makes every
+     dialog full screen, so these widths only apply from phone-landscape up. */
+  .dlg-w-400 {
+    width: var(--dlg-w-400);
+  }
+  .dlg-w-600 {
+    width: var(--dlg-w-600);
+  }
+  .dlg-w-600.wide {
+    width: var(--dlg-w-968);
+  }
+  .dlg-w-800 {
+    width: var(--dlg-w-800);
+  }
+  .dlg-w-968 {
+    width: var(--dlg-w-968);
+  }
+  /* Record drawers keep a side panel on wide screens and fill the phone. */
+  .customer-unit-drawer {
+    width: 80vw;
+  }
+  .customer-nested-unit-drawer {
+    width: 60vw;
+  }
+  @media (width < theme(--breakpoint-xs)) {
+    .customer-unit-drawer {
+      width: 100%;
+    }
+  }
   @media (width < theme(--breakpoint-xs)) {
     :is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]):has(.dlg, .kbdsheet) {
       padding: 0;

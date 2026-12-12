@@ -33,6 +33,12 @@
     --ds-switch-height: 1rem;
     --ds-switch-thumb-size: 0.75rem;
     --ds-switch-thumb-travel: calc(var(--ds-switch-width) - var(--ds-switch-thumb-size) - 2 * var(--ds-space-025));
+    /* Sized-dialog widths: the four ADS steps from DESIGN.md, each capped at 96vw.
+       Dialogs take a `.dlg-w-*` class instead of an inline pixel value. */
+    --dlg-w-400: min(400px, 96vw);
+    --dlg-w-600: min(600px, 96vw);
+    --dlg-w-800: min(800px, 96vw);
+    --dlg-w-968: min(968px, 96vw);
   }
 
   /* Theme custom-property tokens (concepts/app/styles/tokens.css, folded in here so

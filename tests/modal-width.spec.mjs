@@ -25,7 +25,7 @@ test('every sized modal renders at an ADS width at 1440px, including the wide st
     for (const element of document.querySelectorAll('.dlg, .kbdsheet')) {
       const name = element.getAttribute('aria-label') || element.id || element.className.split(' ').slice(0, 2).join(' ')
       rows.push([name, measure(element)])
-      if (/\[&\.wide\]/.test(element.className)) {
+      if (/\bdlg-w-600\b/.test(element.className)) {
         const hadWide = element.classList.contains('wide')
         element.classList.add('wide')
         rows.push([`${name} (wide)`, measure(element)])

@@ -210,15 +210,23 @@ test('operation-unit drawers retain their primary and nested widths', async () =
     new URL('../concepts/app/pages/customers/dialogs.html', import.meta.url),
     'utf8'
   )
+  const shellStyles = await readFile(
+    new URL('../concepts/app/styles/tailwind/shell.css', import.meta.url),
+    'utf8'
+  )
 
   const primaryDrawer = dialogs.match(/class="customer-unit-drawer absolute[^\n]+"/)[0]
   const nestedDrawer = dialogs.match(
     /class="customer-unit-drawer customer-nested-unit-drawer[^\n]+"/
   )[0]
-  assert.match(primaryDrawer, /\[width:80vw\]/)
   assert.doesNotMatch(primaryDrawer, /\bw-full\b/)
-  assert.match(nestedDrawer, /\[width:60vw\]/)
   assert.doesNotMatch(nestedDrawer, /\bw-full\b/)
+  assert.match(shellStyles, /\.customer-unit-drawer\s*\{\s*width:\s*80vw;/)
+  assert.match(shellStyles, /\.customer-nested-unit-drawer\s*\{\s*width:\s*60vw;/)
+  assert.match(
+    shellStyles,
+    /@media \(width < theme\(--breakpoint-xs\)\)\s*\{\s*\.customer-unit-drawer\s*\{\s*width:\s*100%;/
+  )
 })
 
 test('global search defaults to screens-only mode while retaining other search implementations', async () => {
