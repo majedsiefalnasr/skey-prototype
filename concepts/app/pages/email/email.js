@@ -1125,7 +1125,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       const value = input.value.trim().replace(/,$/, '')
       if (!value) return false
       if (!EMAIL_PATTERN.test(value)) {
-        setComposeError(`“${value}” isn’t a valid email address. Pick a user or type a full address.`)
+        setComposeError(uiLocale.tr('“{value}” isn’t a valid email address. Pick a user or type a full address.', {value}))
         return false
       }
       setComposeError('')

@@ -1205,3 +1205,28 @@ test('collaboration screens mirror in RTL and translate their titles', async ({p
   const archived = await page.locator('.notes-view [data-column="archived"]').boundingBox()
   expect(archived.x).toBeLessThan(board.x)
 })
+
+test('the email compose pane is Arabic in Arabic mode, with Latin digits', async ({page}) => {
+  await go(page, '/help-screens/email')
+  await page.locator('#rtl').evaluate(el => {
+    el.checked = true
+    el.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await page.locator('.email-compose').click()
+  await expect(page.locator('#email-reading h2')).toHaveText('رسالة جديدة')
+  await expect(page.locator('[data-draft-status]')).toHaveText('لم تُحفظ بعد')
+  await expect(page.locator('label[for="email-compose-to"]')).toHaveText('إلى')
+  await expect(page.locator('#email-compose-to')).toHaveAttribute('placeholder', 'الاسم أو البريد الإلكتروني…')
+  await page.locator('[data-add-cc]').click()
+  await expect(page.locator('label[for="email-compose-cc"]')).toHaveText('نسخة إلى')
+  await expect(page.locator('#email-compose-cc')).toHaveAttribute('placeholder', 'إضافة نسخة…')
+  // The typed address is a parameter of the message, not part of its key.
+  await page.locator('#email-compose-to').fill('abc,')
+  await expect(page.locator('[data-compose-error]')).toHaveText('“abc” ليس عنوان بريد إلكتروني صالحًا. اختر مستخدمًا أو اكتب العنوان كاملًا.')
+  await page.locator('#email-compose-subject').fill('Quarter close plan')
+  const status = page.locator('[data-draft-status]')
+  await expect(status).toContainText('تم حفظ المسودة')
+  await expect(status).toHaveText(/\d/)
+  await expect(status).not.toHaveText(/[٠-٩]/)
+})
