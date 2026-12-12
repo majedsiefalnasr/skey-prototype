@@ -398,6 +398,12 @@
   .lbtn.pri:hover:not(:disabled) {
     background: var(--accent-hover);
   }
+  /* The press fades in; release and hover stay instant. A toned dialog keeps
+     its own colours: its rules below come later with the same weight. */
+  .lbtn.pri:active:not(:disabled) {
+    background: var(--ds-background-brand-bold-pressed);
+    transition: background-color 100ms;
+  }
   .lbtn.out {
     border-color: var(--line);
     background: var(--surface);
