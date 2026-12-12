@@ -143,22 +143,26 @@
 [dir='rtl'] .customer-lookup-results tbody tr[aria-selected='true'] td:first-child {
         box-shadow: inset -3px 0 0 var(--accent);
       }
+.customer-dialog-toggle-track {
+        width: var(--ds-switch-width);
+        height: var(--ds-switch-height);
+      }
 .customer-dialog-toggle-track::after {
         position: absolute;
-        top: 3px;
-        inset-inline-start: 3px;
-        width: 14px;
-        height: 14px;
+        top: var(--ds-space-025);
+        inset-inline-start: var(--ds-space-025);
+        width: var(--ds-switch-thumb-size);
+        height: var(--ds-switch-thumb-size);
         border-radius: 50%;
         background: var(--surface);
         box-shadow: var(--shadow-1);
         content: '';
       }
 .customer-dialog-toggle input:checked + .customer-dialog-toggle-track::after {
-        transform: translateX(14px);
+        transform: translateX(var(--ds-switch-thumb-travel));
       }
 [dir='rtl'] .customer-dialog-toggle input:checked + .customer-dialog-toggle-track::after {
-        transform: translateX(-14px);
+        transform: translateX(calc(var(--ds-switch-thumb-travel) * -1));
       }
 body.cards-fieldset .prototype-surface-card {
         overflow: visible;
