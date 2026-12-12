@@ -940,6 +940,54 @@
     max-height: calc(90vh / var(--ui-scale, 1)) !important;
     max-width: calc((100vw - 32px) / var(--ui-scale, 1));
   }
+  /* ADS modal width names and pixel mappings (DESIGN.md); `.wide` promotes a
+     medium dialog to x-large. Below `xs`, every dialog is full screen. */
+  .dlg-w-small {
+    width: var(--dlg-w-small);
+  }
+  .dlg-w-medium {
+    width: var(--dlg-w-medium);
+  }
+  .dlg-w-medium.wide {
+    width: var(--dlg-w-x-large);
+  }
+  .dlg-w-large {
+    width: var(--dlg-w-large);
+  }
+  .dlg-w-x-large {
+    width: var(--dlg-w-x-large);
+  }
+  /* ADS drawer widths, each constrained to the viewport. The customer unit
+     drawer uses `extended` and the nested parent-unit drawer uses `wide`;
+     below `xs` both fill the phone (a product decision). */
+  .drawer-w-narrow {
+    width: 360px;
+    max-width: 100%;
+  }
+  .drawer-w-medium {
+    width: 5in;
+    max-width: 100%;
+  }
+  .drawer-w-wide {
+    width: 600px;
+    max-width: 100%;
+  }
+  .drawer-w-extended {
+    width: 95vw;
+    max-width: 100%;
+  }
+  .drawer-w-full {
+    width: 100vw;
+    max-width: 100%;
+  }
+  /* The customer unit drawers take their widths from the ADS drawer classes
+     in the markup: `extended` for the unit drawer, `wide` for the nested one.
+     Full screen on a phone is a product decision, not an ADS rule. */
+  @media (width < theme(--breakpoint-xs)) {
+    .customer-unit-drawer {
+      width: 100%;
+    }
+  }
   @media (width < theme(--breakpoint-xs)) {
     :is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]):has(.dlg, .kbdsheet) {
       padding: 0;

@@ -10,7 +10,7 @@ export const TOUCH = 'touch:min-h-11'
 export const TOUCH_ICON = 'touch:min-h-11 touch:min-w-11'
 
 const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
-const WIDTHS = {small: '[width:min(400px,_96vw)]', medium: '[width:min(600px,_96vw)]'}
+const WIDTHS = {small: 'dlg-w-small', medium: 'dlg-w-medium'}
 
 export const createDialogShell = t =>
   // `thumb` is a small picture before the title; `hero` is a banner between the

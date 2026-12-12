@@ -76,6 +76,25 @@ test('the Parent Unit hierarchy button opens the unit picker at 390px', async ({
   await expect(page.locator('#unit-picker-scrim .dlg')).toBeVisible()
 })
 
+test('the unit drawers keep their side panel and fill the phone', async ({page}) => {
+  const drawer = await openUnitDrawer(page)
+  await page.locator('#customer-unit-parent-trigger').click()
+  await page.locator('#customer-unit-lookup-menu [data-customer-lookup-action="add"]').click()
+  const nested = page.locator('#customer-parent-unit-drawer-scrim .customer-unit-drawer')
+  await expect(nested).toBeVisible()
+  await settle(page)
+
+  const widthOf = locator => locator.evaluate(element => Math.round(element.getBoundingClientRect().width))
+  const viewportWidth = page.viewportSize().width
+  if (viewportWidth < 480) {
+    expect(await widthOf(drawer)).toBe(viewportWidth)
+    expect(await widthOf(nested)).toBe(viewportWidth)
+  } else {
+    expect(await widthOf(drawer)).toBe(Math.round(viewportWidth * 0.95))
+    expect(await widthOf(nested)).toBe(600)
+  }
+})
+
 test('Add Location marks empty required fields invalid and clears them when filled', async ({page}) => {
   await openUnitDrawer(page)
   await page.locator('#customer-unit-location-trigger').click()

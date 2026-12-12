@@ -33,6 +33,12 @@
     --ds-switch-height: 1rem;
     --ds-switch-thumb-size: 0.75rem;
     --ds-switch-thumb-travel: calc(var(--ds-switch-width) - var(--ds-switch-thumb-size) - 2 * var(--ds-space-025));
+    /* ADS modal sizes from @atlaskit/modal-dialog: small 400px, medium 600px,
+       large 800px, x-large 968px. Capped at 96vw. */
+    --dlg-w-small: min(400px, 96vw);
+    --dlg-w-medium: min(600px, 96vw);
+    --dlg-w-large: min(800px, 96vw);
+    --dlg-w-x-large: min(968px, 96vw);
   }
 
   /* Theme custom-property tokens (concepts/app/styles/tokens.css, folded in here so
