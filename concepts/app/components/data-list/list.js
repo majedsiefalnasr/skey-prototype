@@ -27,6 +27,7 @@
 // re-introducing a global itself.
 
 import {uiLocale} from '../../core/locale.js'
+import {changedStateKeys, fadeStateIndicators} from '../../core/state-fade.js'
 import {dockPager, undockPager} from './footer.js'
 import {createListModel, DATA_LIST_VALID_VIEWS} from './model.js'
 import {createListChart} from './charts.js'
@@ -499,7 +500,15 @@ export function renderDataList(
      ideas ("how rows are organized" vs "the rows themselves") read as
      distinct pieces of UI rather than one glued block. */
   const groupingCard = groupingBar ? `<div class="data-group-card">${groupingBar}</div>` : ''
+  const stateField = {invoice: 'status', posOrders: 'status', deliveryOrders: 'status', notifications: 'unread'}[context]
+  const fade = stateField && listState.canvas
+    ? changedStateKeys(listState.seenStates, rows, row => String(row[config.key]), row => row[stateField])
+    : null
   canvas.innerHTML = `${statistics}${chart}${config.hideToolbar && !listState.selected.size ? '' : `<div class="data-list-controls grid gap-2 mb-2">${toolbar}</div>`}${groupingCard}<div class="data-list-shell relative overflow-visible rounded-lg border border-line bg-surface [box-shadow:var(--shadow-1)]" data-data-list="${context}">${records}</div>`
+  if (fade) {
+    listState.seenStates = fade.next
+    fadeStateIndicators(canvas, fade.changed, document.documentElement.dataset.motion === 'reduced')
+  }
   /* Paging/record-nav swaps the whole canvas back in via innerHTML, so every
      stat card is a fresh element — animating on those renders would replay
      the count-up on each click, reading as the numbers "resetting" rather
@@ -818,6 +827,7 @@ export function createDataList({context, config, rows, locale, actions, storage,
 
   function deactivate() {
     undockPager(footerEl)
+    listState.seenStates = undefined
     listState.abortController?.abort()
     listState.abortController = null
   }

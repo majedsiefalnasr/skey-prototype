@@ -308,6 +308,8 @@ Primary button press, Toasts and the launchpad (#170):
 - Launchpad, full motion: the staggered reveal, the drifting shapes, the name gradient and the typed search label.
 - Launchpad, reduced motion: everything is at its final position and nothing repeats, including when the setting changes while the launchpad is open.
 
+State changes (#165): only a confirmed change to the same record fades. Fade opacity only, for 150ms in Full and 100ms in Reduced. Never fade on first render, when an action is cancelled, or when a redraw or timer refresh leaves the state unchanged. This applies to invoice list and card status badges and the invoice record status pill, POS order status badges, delivery order stage badges, and notification titles when their read state changes. It does not apply to invoice Kanban cards or kitchen board badges.
+
 ## Digits
 
 Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arabic included: amounts, quantities, counts, dates, times and codes. Month names, weekdays and AM/PM marks stay in Arabic. Dates and times go through `intlLocale()` in `concepts/app/core/locale.js` (`ar-EG-u-nu-latn` in Arabic); amounts go through `formatCurrency`. Fixed Arabic copy is written with Latin digits too.

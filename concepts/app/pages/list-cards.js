@@ -26,7 +26,7 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
   }
 
   function invoiceStatusBadge(status) {
-    return `<span class="badge invoice-status data-[s=open]:bg-[var(--st-open-bg)] data-[s=open]:text-[var(--st-open-ink)] data-[s=draft]:bg-[var(--st-draft-bg)] data-[s=draft]:text-[var(--st-draft-ink)] data-[s=pending]:bg-[var(--st-pend-bg)] data-[s=pending]:text-[var(--st-pend-ink)] data-[s=posted]:bg-[var(--st-post-bg)] data-[s=posted]:text-[var(--st-post-ink)] data-[s=returned]:bg-[var(--st-retn-bg)] data-[s=returned]:text-[var(--st-retn-ink)] data-[s=canceled]:bg-[var(--st-canc-bg)] data-[s=canceled]:text-[var(--st-canc-ink)] data-[s=inactive]:bg-[var(--st-inac-bg)] data-[s=inactive]:text-[var(--st-inac-ink)]" data-s="${encodeHtml(invoiceStatusKey(status))}">${encodeHtml(uiLocale.t('Invoice status: ' + status, status))}</span>`
+    return `<span data-state-indicator class="badge invoice-status data-[s=open]:bg-[var(--st-open-bg)] data-[s=open]:text-[var(--st-open-ink)] data-[s=draft]:bg-[var(--st-draft-bg)] data-[s=draft]:text-[var(--st-draft-ink)] data-[s=pending]:bg-[var(--st-pend-bg)] data-[s=pending]:text-[var(--st-pend-ink)] data-[s=posted]:bg-[var(--st-post-bg)] data-[s=posted]:text-[var(--st-post-ink)] data-[s=returned]:bg-[var(--st-retn-bg)] data-[s=returned]:text-[var(--st-retn-ink)] data-[s=canceled]:bg-[var(--st-canc-bg)] data-[s=canceled]:text-[var(--st-canc-ink)] data-[s=inactive]:bg-[var(--st-inac-bg)] data-[s=inactive]:text-[var(--st-inac-ink)]" data-s="${encodeHtml(invoiceStatusKey(status))}">${encodeHtml(uiLocale.t('Invoice status: ' + status, status))}</span>`
   }
 
   function customerRecordCardModel(row) {
@@ -209,7 +209,7 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
         ${dataRecordCardSelectMarkup(config, key, listState.selected.has(key))}
         <span class="data-record-avatar grid size-9 flex-none place-items-center rounded-full bg-[var(--line-2)] text-ink" aria-hidden="true">${dataListIcon(icon, 16)}</span>
         <button class="${DATA_RECORD_CARD_IDENTITY_CLASS}${row.unread ? ' [&_strong]:text-accent!' : ' is-read [&_strong]:text-muted!'}" type="button" data-list-open-record="${encodeHtml(key)}" aria-label="${encodeHtml(uiLocale.tr(row.unread ? 'Unread. Open notification: {subject}' : 'Open notification: {subject}', {subject: row.what}))}">
-          <div><strong class="${row.unread ? 'text-accent font-semibold' : 'text-muted font-medium'}">${row.unread ? `<span class="sr-only">${encodeHtml(uiLocale.t('Unread'))}: </span>` : ''}${encodeHtml(row.what)}</strong><span>${encodeHtml(row.who)}</span></div>
+          <div><strong class="${row.unread ? 'text-accent font-semibold' : 'text-muted font-medium'}" data-state-indicator>${row.unread ? `<span class="sr-only">${encodeHtml(uiLocale.t('Unread'))}: </span>` : ''}${encodeHtml(row.what)}</strong><span>${encodeHtml(row.who)}</span></div>
         </button>
         <span class="ms-auto flex-none self-start">${notificationActionButtons(row)}</span>
       </header>

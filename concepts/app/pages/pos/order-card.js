@@ -27,7 +27,7 @@ export function renderPosOrderCard(row, {dataListIcon, cardClass, identityClass}
   return `<article class="${cardClass} data-record-card-pos flex! flex-col touch:gap-4" role="listitem" data-list-row-key="${id}" data-pos-status="${encodeHtml(row.status)}">
     <header class="data-record-card-header flex min-w-0 items-start gap-2">
       <button class="${identityClass}" type="button" data-list-open-record="${id}" aria-label="${encodeHtml(`${row.numberLabel}, ${row.statusLabel}`)}"><div><strong>${encodeHtml(row.numberLabel)}</strong><span>${encodeHtml(row.typeLabel)} · ${encodeHtml(row.time)}</span></div></button>
-      <span class="flex max-w-3/5 flex-none flex-wrap justify-end gap-1"><span class="badge ${status.tone}">${encodeHtml(row.statusLabel)}</span>${returned}</span>
+      <span class="flex max-w-3/5 flex-none flex-wrap justify-end gap-1"><span class="badge ${status.tone}" data-state-indicator>${encodeHtml(row.statusLabel)}</span>${returned}</span>
     </header>
     <div class="data-record-card-snapshot grid grid-cols-[minmax(0,1fr)_auto] items-end gap-5 rounded-md bg-[var(--line-2)] px-3 py-3 [&>div]:min-w-0 [&_small]:block [&_small]:text-small [&_small]:text-muted [&_span]:block [&_span]:text-small [&_span]:text-muted">
       <div><span>${encodeHtml(row.placeLabel)}</span><strong class="my-0.5! flex min-w-0 items-center gap-1.5 text-body text-ink [&_svg]:flex-none [&_svg]:text-muted">${dataListIcon(ORDER_TYPE_ICON[row.type], 14)}<b class="min-w-0 truncate font-semibold">${encodeHtml(row.placeValue)}</b></strong><small class="truncate">${encodeHtml(counts)}</small></div>
