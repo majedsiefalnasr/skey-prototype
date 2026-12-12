@@ -300,6 +300,14 @@ In reduced motion:
 - Short fades that are already approved stay.
 - Scripted scrolling jumps instead of gliding.
 
+Primary button press, Toasts and the launchpad (#170):
+
+- Primary button press (`.lbtn.pri`), in full and reduced motion: only the colour changes. The background fades to `--ds-background-brand-bold-pressed` over 100ms, with no scale; release and hover stay instant. Neutral buttons have no pressed colour, and neither do the primary buttons of a toned dialog, which keep their tone colours.
+- Toast, full motion: the Sonner-style behaviour listed under Flag motion in Deviations. Its 400ms is that component's value, not a motion token.
+- Toast, reduced motion: a toast fades in and out over 100ms. It does not rise, slide out or glide when the stack moves, and a swiped toast fades where it was let go.
+- Launchpad, full motion: the staggered reveal, the drifting shapes, the name gradient and the typed search label.
+- Launchpad, reduced motion: everything is at its final position and nothing repeats, including when the setting changes while the launchpad is open.
+
 ## Digits
 
 Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arabic included: amounts, quantities, counts, dates, times and codes. Month names, weekdays and AM/PM marks stay in Arabic. Dates and times go through `intlLocale()` in `concepts/app/core/locale.js` (`ar-EG-u-nu-latn` in Arabic); amounts go through `formatCurrency`. Fixed Arabic copy is written with Latin digits too.

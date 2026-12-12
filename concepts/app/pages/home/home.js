@@ -95,6 +95,8 @@ export function createHome({
   }
   let launchpadReturnFocus = null
   const searchTypingAnimations = new WeakMap()
+  /** Labels the screen is typing, also while reduced motion holds them still. */
+  const searchTypingLabels = new WeakSet()
   const searchTypingSuffixes = ['apps', 'screens', 'actions']
   const SEARCH_TYPING_START_DELAY_MS = 700
   const SEARCH_TYPING_TYPE_DELAY_MS = 70
@@ -152,6 +154,7 @@ export function createHome({
     if (!label) return
     searchTypingAnimations.get(label)?.abort()
     searchTypingAnimations.delete(label)
+    searchTypingLabels.delete(label)
     label.classList.remove('is-typing')
   }
 
@@ -181,12 +184,12 @@ export function createHome({
 
   async function startSearchTyping(label) {
     searchTypingAnimations.get(label)?.abort()
+    searchTypingAnimations.delete(label)
     label.textContent = t(label.dataset.searchStatic)
-    if (
-      getLocale() !== 'en' ||
-      !searchTypingLabelIsVisible(label) ||
-      document.documentElement.dataset.motion === 'reduced'
-    ) {
+    const types = getLocale() === 'en' && searchTypingLabelIsVisible(label)
+    if (types) searchTypingLabels.add(label)
+    else searchTypingLabels.delete(label)
+    if (!types || document.documentElement.dataset.motion === 'reduced') {
       label.classList.remove('is-typing')
       return
     }
@@ -197,7 +200,15 @@ export function createHome({
     await runSearchTyping(label, controller.signal)
     if (searchTypingAnimations.get(label) !== controller) return
     searchTypingAnimations.delete(label)
+    searchTypingLabels.delete(label)
     label.classList.remove('is-typing')
+  }
+
+  // A change of motion stops or resumes only the typing the screen already has.
+  function followSearchMotion(label) {
+    if (!searchTypingLabels.has(label)) return
+    const reduced = document.documentElement.dataset.motion === 'reduced'
+    if (reduced === searchTypingAnimations.has(label)) startSearchTyping(label)
   }
 
   function hideLaunchpad(frame, {restoreFocus = false, targetRoute = null} = {}) {
@@ -600,6 +611,7 @@ export function createHome({
     restoreLaunchpadActions,
     stopSearchTyping,
     startSearchTyping,
+    followSearchMotion,
     hideLaunchpad,
     getLaunchpadUserName,
     showLaunchpad,
