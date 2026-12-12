@@ -25,7 +25,7 @@ test('every sized modal renders at an ADS width at 1440px, including the wide st
     for (const element of document.querySelectorAll('.dlg, .kbdsheet')) {
       const name = element.getAttribute('aria-label') || element.id || element.className.split(' ').slice(0, 2).join(' ')
       rows.push([name, measure(element)])
-      if (/\bdlg-w-600\b/.test(element.className)) {
+      if (/\bdlg-w-medium\b/.test(element.className)) {
         const hadWide = element.classList.contains('wide')
         element.classList.add('wide')
         rows.push([`${name} (wide)`, measure(element)])
@@ -36,6 +36,9 @@ test('every sized modal renders at an ADS width at 1440px, including the wide st
   })
   expect(widths.length).toBeGreaterThan(30)
   expect(widths.filter(([, width]) => !ADS_WIDTHS.includes(width))).toEqual([])
+  for (const size of ['small', 'medium', 'large', 'x-large']) {
+    expect(await page.locator(`.dlg-w-${size}`).count()).toBeGreaterThan(0)
+  }
 })
 
 test('every sized modal fills the screen below 480px', async ({page}) => {

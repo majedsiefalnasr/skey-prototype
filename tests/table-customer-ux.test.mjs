@@ -215,14 +215,14 @@ test('operation-unit drawers retain their primary and nested widths', async () =
     'utf8'
   )
 
-  const primaryDrawer = dialogs.match(/class="customer-unit-drawer absolute[^\n]+"/)[0]
+  const primaryDrawer = dialogs.match(/class="customer-unit-drawer drawer-w-extended[^\n]+"/)[0]
   const nestedDrawer = dialogs.match(
-    /class="customer-unit-drawer customer-nested-unit-drawer[^\n]+"/
+    /class="customer-unit-drawer customer-nested-unit-drawer drawer-w-wide[^\n]+"/
   )[0]
   assert.doesNotMatch(primaryDrawer, /\bw-full\b/)
   assert.doesNotMatch(nestedDrawer, /\bw-full\b/)
-  assert.match(shellStyles, /\.customer-unit-drawer\s*\{\s*width:\s*80vw;/)
-  assert.match(shellStyles, /\.customer-nested-unit-drawer\s*\{\s*width:\s*60vw;/)
+  assert.match(shellStyles, /\.drawer-w-extended\s*\{\s*width:\s*95vw;/)
+  assert.match(shellStyles, /\.drawer-w-wide\s*\{\s*width:\s*600px;/)
   assert.match(
     shellStyles,
     /@media \(width < theme\(--breakpoint-xs\)\)\s*\{\s*\.customer-unit-drawer\s*\{\s*width:\s*100%;/

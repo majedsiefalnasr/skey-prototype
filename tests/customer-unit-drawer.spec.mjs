@@ -90,8 +90,8 @@ test('the unit drawers keep their side panel and fill the phone', async ({page})
     expect(await widthOf(drawer)).toBe(viewportWidth)
     expect(await widthOf(nested)).toBe(viewportWidth)
   } else {
-    expect(await widthOf(drawer)).toBe(Math.round(viewportWidth * 0.8))
-    expect(await widthOf(nested)).toBe(Math.round(viewportWidth * 0.6))
+    expect(await widthOf(drawer)).toBe(Math.round(viewportWidth * 0.95))
+    expect(await widthOf(nested)).toBe(600)
   }
 })
 
