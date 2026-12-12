@@ -14,12 +14,14 @@ export function changedStateKeys(seen, records, keyOf, stateOf) {
   return {changed, next}
 }
 
+export function fadeStateIndicator(indicator, reduced) {
+  indicator?.animate?.([{opacity: 0.4}, {opacity: 1}], {duration: reduced ? 100 : 150, easing: 'ease-out'})
+}
+
 /** Fade the indicator of each changed record. Runs only after the new markup exists. */
 export function fadeStateIndicators(root, keys, reduced) {
-  const duration = reduced ? 100 : 150
   for (const key of keys) {
     const row = [...root.querySelectorAll('[data-list-row-key]')].find(el => el.dataset.listRowKey === String(key))
-    const indicator = row?.querySelector('[data-state-indicator]')
-    if (indicator?.animate) indicator.animate([{opacity: 0.4}, {opacity: 1}], {duration, easing: 'ease-out'})
+    fadeStateIndicator(row?.querySelector('[data-state-indicator]'), reduced)
   }
 }
