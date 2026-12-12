@@ -212,7 +212,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     btn.innerHTML =
       '<span class="nc1-lbl"></span>' +
       (isBranch
-        ? '<svg class="nc1-chev shrink-0 text-faint transition-transform duration-[120ms]" width="12" height="12" aria-hidden="true"><use href="#i-caret"/></svg>'
+        ? '<svg class="nc1-chev shrink-0 text-faint transition-transform duration-[150ms]" width="12" height="12" aria-hidden="true"><use href="#i-caret"/></svg>'
         : '')
     btn.querySelector('.nc1-lbl').textContent = t(label)
     node.appendChild(btn)
@@ -259,7 +259,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       panel.appendChild(favs)
     }
     const body = document.createElement('div')
-    body.className = 'nc-scroll nc3-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1.5 pt-0.5 transition-opacity duration-[120ms] ease-out'
+    body.className = 'nc-scroll nc3-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1.5 pt-0.5 transition-opacity duration-[150ms] ease-out'
     panel.appendChild(body)
     const reduceMotion = () => document.documentElement.dataset.motion === 'reduced'
     /* the For You rail icon renders forYouGroups instead of a NAV_TREE branch —
@@ -316,7 +316,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     const root = document.createElement('div')
     root.className = 'nc nc2 relative flex min-h-0 flex-1'
     const rail = document.createElement('div')
-    rail.className = 'nc2-rail absolute inset-s-0 inset-y-0 z-[4] flex h-full w-[var(--rail-w)] shrink-0 flex-col overflow-hidden border-e border-line bg-surface px-1.5 transition-[width] duration-[120ms] ease-out'
+    rail.className = 'nc2-rail absolute inset-s-0 inset-y-0 z-[4] flex h-full w-[var(--rail-w)] shrink-0 flex-col overflow-hidden border-e border-line bg-surface px-1.5 transition-[width] duration-[150ms] ease-out'
     /* Three blocks: the quick groups pin the top of the rail, the apps scroll
        between them, and the Account group pins the bottom. Nothing but apps
        lives in the scrolling middle, so neither end can drift out of reach —

@@ -316,6 +316,10 @@ Primary button press, Toasts and the launchpad (#170):
 
 State changes (#165): only a confirmed change to the same record fades. Fade opacity only, for 150ms in Full and 100ms in Reduced. Never fade on first render, when an action is cancelled, or when a redraw or timer refresh leaves the state unchanged. This applies to invoice list and card status badges and the invoice record status pill, POS order status badges, delivery order stage badges, and notification titles when their read state changes. It does not apply to invoice Kanban cards or kitchen board badges.
 
+### Duration scale (ADS)
+
+Reference durations, in milliseconds: `instant` 0, `xxshort` 50, `xshort` 100, `short` 150, `medium` 200, `long` 250, `xlong` 400, `xxlong` 600. These are documented ADS values; this section does not define CSS custom properties. Match an interaction to this scale only after its visible timing has been approved. Existing component easings remain in place unless separately approved. Keeping approved 100ms fades under Reduced is an intentional deviation from ADS guidance, which disables motion for reduced-motion preferences. Toast keeps its existing Sonner-style behavior; its 400ms implementation duration is a component value, not a choice derived from the ADS scale.
+
 ## Digits
 
 Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arabic included: amounts, quantities, counts, dates, times and codes. Month names, weekdays and AM/PM marks stay in Arabic. Dates and times go through `intlLocale()` in `concepts/app/core/locale.js` (`ar-EG-u-nu-latn` in Arabic); amounts go through `formatCurrency`. Fixed Arabic copy is written with Latin digits too.
