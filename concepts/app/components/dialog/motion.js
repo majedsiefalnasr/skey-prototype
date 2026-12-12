@@ -43,7 +43,8 @@ export function createDialogMotion(document) {
     },
 
     visualEnter(scrim, box, duration = 250) {
-      visualExits.get(scrim)?.()
+      // Ending a pending exit must not run its `after`: the caller has just reopened the dialog.
+      visualExits.get(scrim)?.(false)
       if (keyboard(root)) return
       scrim.hidden = false
       box.hidden = false
@@ -56,7 +57,7 @@ export function createDialogMotion(document) {
     },
 
     visualExit(scrim, box, {duration = 200, after = () => {}} = {}) {
-      visualExits.get(scrim)?.()
+      visualExits.get(scrim)?.(false)
       if (keyboard(root)) {
         after()
         return
@@ -69,17 +70,18 @@ export function createDialogMotion(document) {
       const exits = [scrim.animate([{opacity: 1}, {opacity: 0}], timing)]
       if (!reduced(root)) exits.push(box.animate([{scale: '1'}, {scale: '0.95'}], timing))
       let active = true
-      const end = () => {
+      // `complete` is false when a newer open or close replaces this exit.
+      const end = (complete = true) => {
         if (!active) return
         active = false
         visualExits.delete(scrim)
         exits.forEach(animation => animation.cancel())
         scrim.inert = false
         delete scrim.dataset.closing
-        after()
+        if (complete) after()
       }
       visualExits.set(scrim, end)
-      exits[0].finished.then(end, end)
+      exits[0].finished.then(() => end(), () => end())
       return end
     },
 
