@@ -618,6 +618,7 @@
     inset-block-start: auto;
     inset-block-end: calc(100% + 4px);
   }
+  [data-closing] { pointer-events: none; interactivity: inert; }
   /* ---- popover motion (#164), Full: 8px and fade, Reduced: fade only ----
      150ms in, 100ms out. Keyboard actions do not wait for either. */
   :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover) {
@@ -635,7 +636,12 @@
     transition-duration: var(--popover-motion);
     transition-timing-function: ease-in;
   }
-  details:has(> .data-menu-popover)::details-content {
+  /* Only the close waits: an opened menu's content is visible at once, so
+     focus can move into it in the same frame (filter chips, #164). */
+  details[open]:has(> .data-menu-popover)::details-content {
+    transition: none;
+  }
+  details:not([open]):has(> .data-menu-popover)::details-content {
     transition: content-visibility 100ms allow-discrete;
   }
   @starting-style {

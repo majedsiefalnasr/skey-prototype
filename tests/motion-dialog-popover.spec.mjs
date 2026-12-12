@@ -162,3 +162,67 @@ test('a filter popover redrawn while open does not arrive again', async ({page})
   await expect(editor).toBeVisible()
   expect(await running(editor)).toEqual({})
 })
+
+for (const {device, motion} of MODES) {
+  test(`${motion}: a row action popover leaves by pointer but not by keyboard`, async ({page}) => {
+    test.skip(test.info().project.name !== 'desktop', 'Desktop row actions')
+    await start(page, device, motion, '/customers/list')
+    const trigger = page.locator('details.data-row-menu > summary').first()
+    await trigger.click()
+    const menu = page.locator('body > .data-menu-popover').filter({has: page.locator('[data-list-row-action]')})
+    await expect(menu).toBeVisible()
+    await menu.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+    const exiting = await menu.elementHandle()
+    await trigger.click()
+    await expect(trigger.locator('..')).not.toHaveAttribute('open')
+    await expect.poll(() => exiting.evaluate(element => element.getAnimations().some(animation => animation.effect?.getTiming().duration === 100))).toBe(true)
+    await expect(menu).toHaveCSS('pointer-events', 'none')
+
+    await trigger.press('Enter')
+    await expect(menu).toBeVisible()
+    expect(await running(menu)).toEqual({})
+    await trigger.press('Escape')
+    await expect(menu).toBeHidden()
+  })
+
+  for (const kind of ['confirm', 'picker']) {
+    const setup = async (page, device, motion) => {
+      await start(page, device, motion, '/help-screens/notes')
+      await page.locator('[data-card-open]', {hasText: 'Payment terms for Al Noor'}).click()
+      const panel = page.locator('#collab-panel')
+      const isPicker = kind === 'picker'
+      const opener = panel.getByRole('button', {name: isPicker ? 'Edit' : 'More actions'})
+      const trigger = isPicker ? panel.locator('[data-related-link]') : page.getByRole('menuitem', {name: 'Delete'})
+      const scrim = page.locator(`#collab-${kind}`)
+      const box = scrim.locator(isPicker ? '[data-picker-box]' : '[data-confirm-box]')
+      const close = scrim.locator(isPicker ? '[data-picker-done]' : '[data-confirm-cancel]')
+      const focus = isPicker ? scrim.getByRole('searchbox') : scrim.locator('[data-confirm-ok]')
+      return {opener, trigger, scrim, box, close, focus}
+    }
+
+    test(`${motion}: the collaboration ${kind} animates for pointer only`, async ({page}) => {
+      test.skip(test.info().project.name !== 'desktop', 'Desktop collaboration flow')
+      const {opener, trigger, scrim, box, close, focus} = await setup(page, device, motion)
+      await opener.click()
+      await trigger.click()
+      await expect(focus).toBeFocused()
+      expect(await running(scrim)).toEqual({opacity: ['0', '1', motion === 'full' ? 250 : 100]})
+      expect(await running(box)).toEqual(motion === 'full' ? {scale: ['0.95', '1', 250]} : {})
+      await box.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await close.click()
+      expect(await running(scrim)).toEqual({opacity: ['1', '0', motion === 'full' ? 200 : 100]})
+    })
+
+    test(`${motion}: the collaboration ${kind} opens and closes by keyboard without motion`, async ({page}) => {
+      test.skip(test.info().project.name !== 'desktop', 'Desktop collaboration flow')
+      const {opener, trigger, scrim, focus} = await setup(page, device, motion)
+      await opener.press('Enter')
+      await trigger.press('Enter')
+      await expect(focus).toBeFocused()
+      expect(await running(scrim)).toEqual({})
+      await page.keyboard.press('Escape')
+      await expect(scrim).toBeHidden()
+      expect(await running(scrim)).toEqual({})
+    })
+  }
+}

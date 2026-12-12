@@ -177,12 +177,47 @@ export function createListMenus({t, toast, computeDataListLayoutDirty, applyData
 
   function parkRowMenuPopover(details) {
     if (!details.classList.contains('data-row-menu')) return
+    // Reopening during an exit finishes that exit, so a stale fade cannot linger.
+    details.__rowMenuExit?.()
     const popover = details.querySelector(':scope > .data-menu-popover')
     if (!popover || popover.dataset.parked) return
     popover.dataset.parked = 'true'
     popover.__homeParent = details
     popover.__homeNext = popover.nextSibling
     document.body.appendChild(popover)
+  }
+
+  function closeRowMenuPopover(details) {
+    if (!details.classList.contains('data-row-menu')) {
+      unparkRowMenuPopover(details)
+      return
+    }
+    const popover = [...document.body.children].find(child => child.__homeParent === details)
+    if (!popover?.dataset.parked) return
+    details.__rowMenuExit?.()
+    if (document.documentElement.hasAttribute('data-keyboard')) {
+      unparkRowMenuPopover(details)
+      return
+    }
+    popover.inert = true
+    popover.dataset.closing = ''
+    const reducedMotion = document.documentElement.dataset.motion === 'reduced'
+    const animation = popover.animate(
+      reducedMotion ? [{opacity: 1}, {opacity: 0}] : [{opacity: 1, transform: 'translateY(0)'}, {opacity: 0, transform: 'translateY(-8px)'}],
+      {duration: 100, easing: 'ease-in'}
+    )
+    let active = true
+    const end = () => {
+      if (!active || details.__rowMenuExit !== end) return
+      active = false
+      delete details.__rowMenuExit
+      animation.cancel()
+      popover.inert = false
+      delete popover.dataset.closing
+      unparkRowMenuPopover(details)
+    }
+    details.__rowMenuExit = end
+    animation.finished.then(end, end)
   }
 
   function unparkRowMenuPopover(details) {
@@ -230,7 +265,7 @@ export function createListMenus({t, toast, computeDataListLayoutDirty, applyData
       const details = event.target.closest?.('.data-menu, .data-page-manage')
       if (!details) return
       if (!details.open) {
-        unparkRowMenuPopover(details)
+        closeRowMenuPopover(details)
         /* Any close path (outside click, Escape, hover-exclusivity) drops
            the pin so a stale pin never keeps a closed popover "pinned". */
         delete details.dataset.pinned
@@ -367,9 +402,12 @@ export function createListMenus({t, toast, computeDataListLayoutDirty, applyData
         homeParent?.closest('[data-data-list]')?.dataset.dataList ||
         homeParent?.dataset.listContext
       homeParent?.removeAttribute('open')
-      // A record action can detach the list before its toggle event bubbles.
-      // Return the popup now so it cannot remain over the destination page.
-      if (homeParent) unparkRowMenuPopover(homeParent)
+      // Record actions may immediately replace the list; finish its exit before
+      // applying the action so a parked popover cannot remain over the page.
+      if (homeParent) {
+        homeParent.__rowMenuExit?.()
+        unparkRowMenuPopover(homeParent)
+      }
       if (context) applyDataListRowAction(context, parkedRowAction)
       return
     }

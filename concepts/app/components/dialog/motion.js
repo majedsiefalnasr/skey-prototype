@@ -11,6 +11,7 @@ export function createDialogMotion(document) {
   const root = document.documentElement
   const entrances = new WeakMap()
   const leaving = new Map() // scrim -> ends its exit now
+  const visualExits = new WeakMap()
 
   function play(scrim, box, entering, display) {
     const still = reduced(root)
@@ -39,6 +40,47 @@ export function createDialogMotion(document) {
       const shown = {scrim, box, host, display: getComputedStyle(scrim).display}
       if (!redraw && !keyboard(root)) entrances.set(scrim, play(scrim, box, true))
       return shown
+    },
+
+    visualEnter(scrim, box, duration = 250) {
+      visualExits.get(scrim)?.()
+      if (keyboard(root)) return
+      scrim.hidden = false
+      box.hidden = false
+      scrim.inert = false
+      delete scrim.dataset.closing
+      const timing = {duration: reduced(root) ? 100 : duration, easing: 'ease-out'}
+      const entrance = [scrim.animate([{opacity: 0}, {opacity: 1}], timing)]
+      if (!reduced(root)) entrance.push(box.animate([{scale: '0.95'}, {scale: '1'}], timing))
+      return entrance
+    },
+
+    visualExit(scrim, box, {duration = 200, after = () => {}} = {}) {
+      visualExits.get(scrim)?.()
+      if (keyboard(root)) {
+        after()
+        return
+      }
+      scrim.hidden = false
+      box.hidden = false
+      scrim.inert = true
+      scrim.dataset.closing = ''
+      const timing = {duration: reduced(root) ? 100 : duration, easing: 'ease-in'}
+      const exits = [scrim.animate([{opacity: 1}, {opacity: 0}], timing)]
+      if (!reduced(root)) exits.push(box.animate([{scale: '1'}, {scale: '0.95'}], timing))
+      let active = true
+      const end = () => {
+        if (!active) return
+        active = false
+        visualExits.delete(scrim)
+        exits.forEach(animation => animation.cancel())
+        scrim.inert = false
+        delete scrim.dataset.closing
+        after()
+      }
+      visualExits.set(scrim, end)
+      exits[0].finished.then(end, end)
+      return end
     },
 
     exit(shown) {
