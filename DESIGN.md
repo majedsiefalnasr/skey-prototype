@@ -300,6 +300,12 @@ In reduced motion:
 - Short fades that are already approved stay.
 - Scripted scrolling jumps instead of gliding.
 
+Dialogs and popovers:
+
+- Full motion: dialogs fade and scale from 95% to 100% over 250ms on entry and 200ms on exit. Popovers fade and slide 8px over 150ms on entry and 100ms on exit.
+- Reduced motion: dialogs and popovers fade over 100ms, without scale or slide.
+- An open or close triggered by a keyboard action is immediate in either mode. Focus, keyboard access and accessibility change with the open or close, without waiting for the visual transition.
+
 ## Digits
 
 Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arabic included: amounts, quantities, counts, dates, times and codes. Month names, weekdays and AM/PM marks stay in Arabic. Dates and times go through `intlLocale()` in `concepts/app/core/locale.js` (`ar-EG-u-nu-latn` in Arabic); amounts go through `formatCurrency`. Fixed Arabic copy is written with Latin digits too.

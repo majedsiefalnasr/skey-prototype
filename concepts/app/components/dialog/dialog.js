@@ -26,7 +26,12 @@
 // guards), so the dialog's own close logic runs. A popup open inside the
 // dialog keeps the key for itself.
 //
+// A modal opened or closed here also gets its motion (motion.js), and
+// `<html data-keyboard>` says whether the last input was a key, which stills it.
+//
 // createDialogFocus(document) returns {trapFocus, releaseFocus, dispose}.
+
+import {createDialogMotion} from './motion.js'
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
@@ -34,7 +39,9 @@ const MENU = '[role="menu"], .mlist'
 const ESCAPE_CLOSES = '.dlg, .kbdsheet'
 const OPEN_POPUP = '[aria-haspopup]:not([aria-haspopup="dialog"])[aria-expanded="true"], details.data-menu[open], .mlist.open'
 
-const rendered = element => Boolean(element?.isConnected && element.getClientRects().length)
+// A dialog still fading out is closed already.
+const rendered = element =>
+  Boolean(element?.isConnected && element.getClientRects().length && !element.closest('[data-closing]'))
 // What Tab can really reach: nothing inside a closed <details>, and only the
 // checked radio of a group.
 const tabbable = (element, box) =>
@@ -120,13 +127,17 @@ export function createDialogFocus(document) {
   let trapped = null,
     lastFocused = null,
     escaping = null
+  const motion = createDialogMotion(document)
 
   const trapFocus = box => {
     if (!box) return
     const active = document.activeElement === document.body ? lastFocused : document.activeElement
     const existing = stack.findIndex(entry => entry.box === box || (!entry.box.isConnected && entry.box.contains(active)))
+    // A dialog redrawn in place does not arrive again.
+    const redraw = existing !== -1
     const returnTo = existing === -1 ? active : stack.splice(existing, 1)[0].returnTo
-    stack.push({box, returnTo})
+    const shown = motion.enter(box, redraw)
+    stack.push({box, returnTo, shown})
     trapped = box
     const first = box.querySelector(FOCUSABLE)
     ;(first || box).focus?.()
@@ -134,13 +145,21 @@ export function createDialogFocus(document) {
   const releaseFocus = () => {
     const index = stack.findLastIndex(entry => !rendered(entry.box))
     if (index === -1) return
-    const [{returnTo}] = stack.splice(index, 1)
-    if (stack.slice(index).some(entry => rendered(entry.box))) return
-    trapped = stack.findLast(entry => rendered(entry.box))?.box ?? null
-    if (!returnFocus(returnTo, document, trapped) && trapped) (trapped.querySelector(FOCUSABLE) || trapped).focus?.()
+    const [{returnTo, shown}] = stack.splice(index, 1)
+    if (!stack.slice(index).some(entry => rendered(entry.box))) {
+      trapped = stack.findLast(entry => rendered(entry.box))?.box ?? null
+      if (!returnFocus(returnTo, document, trapped) && trapped) (trapped.querySelector(FOCUSABLE) || trapped).focus?.()
+    }
+    motion.exit(shown)
   }
 
   const controller = new AbortController()
+  // Captured, so it is set before any handler opens or closes something.
+  for (const type of ['keydown', 'pointerdown'])
+    document.addEventListener(type, () => document.documentElement.toggleAttribute('data-keyboard', type === 'keydown'), {
+      capture: true,
+      signal: controller.signal,
+    })
   document.addEventListener(
     'focusin',
     e => {
