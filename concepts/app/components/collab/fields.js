@@ -76,9 +76,9 @@ export const switchInput = ({id, label, checked = false} = {}) =>
 export const switchRow = ({id, label, checked = false} = {}) =>
   `<label class="flex w-full min-h-[38px] cursor-pointer items-center justify-between gap-4 rounded-md border border-line bg-surface px-3 py-1.5 hover:border-[var(--accent-line)] focus-within:border-[var(--focus)] focus-within:[box-shadow:inset_0_0_0_1px_var(--focus)]" for="${escapeHtml(id)}">
     <span class="text-body font-normal text-ink">${escapeHtml(t(label))}</span>
-    <span class="relative inline-flex h-5 w-[34px] flex-none">
+    <span class="relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none">
       <input type="checkbox" role="switch" id="${escapeHtml(id)}" name="${escapeHtml(id)}" class="peer absolute inset-0 m-0 cursor-pointer opacity-0"${checked ? ' checked' : ''}>
-      <span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-colors duration-[120ms] before:absolute before:start-[var(--ds-space-025)] before:top-[var(--ds-space-025)] before:size-4 before:rounded-full before:bg-inverse before:transition-transform before:duration-[120ms] before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[14px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[14px]"></span>
+      <span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-colors duration-[120ms] before:absolute before:start-[var(--ds-space-025)] before:top-[var(--ds-space-025)] before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-transform before:duration-[120ms] before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span>
     </span>
   </label>`
 

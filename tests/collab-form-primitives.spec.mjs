@@ -85,7 +85,7 @@ test('form primitives', async ({page}) => {
   expect(await toggle.isChecked()).toBe(true)
   const switchBox = await page.locator('label[for="probe-toggle"] > span').last().boundingBox()
   const rowBox = await page.locator('label[for="probe-toggle"]').boundingBox()
-  expect(Math.round(switchBox.width)).toBe(34)
+  expect(Math.round(switchBox.width)).toBe(32)
   expect(rowBox.height).toBeGreaterThanOrEqual(38)
   if (SHOT) await page.screenshot({path: `${SHOT}/probe-switchrow.png`})
 

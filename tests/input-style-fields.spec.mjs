@@ -227,12 +227,20 @@ for (const screen of TOGGLES) {
         const range = document.createRange()
         range.selectNodeContents([...element.querySelectorAll('span')].find(span => span.textContent.trim()))
         const text = range.getBoundingClientRect()
-        const track = [...element.querySelectorAll('span')].filter(span => !span.textContent.trim() && span.getClientRects().length).at(-1).getBoundingClientRect()
+        const trackElement = [...element.querySelectorAll('span')].filter(span => !span.textContent.trim() && span.getClientRects().length).at(-1)
+        const track = trackElement.getBoundingClientRect()
+        const thumb = getComputedStyle(trackElement, '::after')
         const inside = rect => rect.width > 0 && rect.left >= box.left - 0.5 && rect.right <= box.right + 0.5 && rect.top >= box.top - 0.5 && rect.bottom <= box.bottom + 0.5
         const field = element.closest('.rec-field:not(.customer-dialog-toggle)') ?? element
-        return {text: inside(text), track: inside(track), fullWidth: Math.abs(field.getBoundingClientRect().width - box.width) < 1}
+        return {
+          text: inside(text),
+          track: inside(track),
+          fullWidth: Math.abs(field.getBoundingClientRect().width - box.width) < 1,
+          trackSize: [Math.round(track.width), Math.round(track.height)],
+          thumbSize: [parseFloat(thumb.width), parseFloat(thumb.height)],
+        }
       })
-      expect(reading).toEqual({text: true, track: true, fullWidth: true})
+      expect(reading).toEqual({text: true, track: true, fullWidth: true, trackSize: [32, 16], thumbSize: [12, 12]})
     })
   }
 }
