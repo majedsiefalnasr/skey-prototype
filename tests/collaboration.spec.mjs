@@ -848,6 +848,67 @@ test.describe('internal mail', () => {
     expect(Math.abs(layout.headCenter - layout.scrollCenter)).toBeLessThan(2)
   })
 
+  test('the selection count keeps its gap on the reading-direction side', async ({page}) => {
+    await go(page, '/help-screens/email')
+    await page.locator('[data-mail-select-all]').check()
+    const count = page.locator('[data-mail-toolbar] [role="toolbar"] > span').first()
+    const margins = () => count.evaluate(el => ({left: parseFloat(getComputedStyle(el).marginLeft), right: parseFloat(getComputedStyle(el).marginRight)}))
+    expect(await margins()).toEqual({left: 0, right: 6})
+    await page.locator('#rtl').evaluate(el => {
+      el.checked = true
+      el.dispatchEvent(new Event('change', {bubbles: true}))
+    })
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.locator('[data-mail-toolbar] [role="toolbar"] > span').first()).toBeVisible()
+    expect(await margins()).toEqual({left: 6, right: 0})
+  })
+
+  test('compose recipient controls are 44px on touch and unchanged with a pointer', async ({page}) => {
+    await go(page, '/help-screens/email')
+    await page.locator('.email-compose').click()
+    await page.locator('#email-compose-to').fill('Mariam')
+    const option = page.getByRole('option', {name: /Mariam Adel/})
+    const addCc = page.locator('[data-add-cc]')
+    const size = async locator => {
+      const box = await locator.boundingBox()
+      return {width: Math.round(box.width), height: Math.round(box.height)}
+    }
+    // Pointer: the compact sizes stay.
+    expect((await size(option)).height).toBeLessThan(44)
+    await option.click()
+    const remove = page.locator('[data-remove-recipient="to:0"]')
+    expect(await size(remove)).toEqual({width: 16, height: 16})
+    expect((await size(addCc)).height).toBeLessThan(44)
+    // Touch: every one of them reaches 44px.
+    await page.evaluate(() => { document.documentElement.dataset.input = 'touch' })
+    const touchRemove = await size(remove)
+    expect(touchRemove.width).toBeGreaterThanOrEqual(44)
+    expect(touchRemove.height).toBeGreaterThanOrEqual(44)
+    const touchCc = await size(addCc)
+    expect(touchCc.width).toBeGreaterThanOrEqual(44)
+    expect(touchCc.height).toBeGreaterThanOrEqual(44)
+    await addCc.click()
+    await page.locator('#email-compose-cc').fill('Mariam')
+    expect((await size(page.getByRole('option', {name: /Mariam Adel/}))).height).toBeGreaterThanOrEqual(44)
+  })
+
+  test('the remove-recipient button names the recipient in Arabic too', async ({page}) => {
+    await go(page, '/help-screens/email')
+    await page.locator('.email-compose').click()
+    await page.locator('#email-compose-to').fill('Mariam')
+    await page.getByRole('option', {name: /Mariam Adel/}).click()
+    await expect(page.locator('[data-remove-recipient="to:0"]')).toHaveAttribute('aria-label', 'Remove Mariam Adel')
+    await page.locator('#rtl').evaluate(el => {
+      el.checked = true
+      el.dispatchEvent(new Event('change', {bubbles: true}))
+    })
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await page.locator('.email-compose').click()
+    await page.locator('#email-compose-to').fill('Mariam')
+    await page.getByRole('option', {name: /Mariam Adel/}).click()
+    await expect(page.locator('[data-remove-recipient="to:0"]')).toHaveAttribute('aria-label', 'إزالة Mariam Adel')
+  })
+
   test('entering a mailbox opens no message until one is clicked', async ({page}) => {
     await go(page, '/help-screens/email')
     // The reading pane waits behind the first click: no auto-opened message,
