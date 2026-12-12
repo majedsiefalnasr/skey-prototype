@@ -7,6 +7,10 @@ const {t} = uiLocale
 // so a link made here is visible from both ends everywhere.
 import {escapeHtml, icon} from '../collab/fields.js'
 import {holdFocus} from '../collab/panel.js'
+import {createDialogMotion} from '../dialog/motion.js'
+let visualMotion
+// Created on first use: this module is also imported where there is no document.
+const motion = () => (visualMotion ??= createDialogMotion(document))
 import {TYPE_META, TYPE_ORDER, titleOf, metaLine, searchText} from '../collab/meta.js'
 import {addMinutes, nextHalfHour} from '../../core/collab-dates.js'
 import {createRelatedPreview} from './preview.js'
@@ -258,7 +262,7 @@ export function createRelatedItems({store, toast, currentUserId, users = [], ope
       typeBar.removeEventListener('click', onType)
       done.removeEventListener('click', close)
       dialog.removeEventListener('click', onBackdrop)
-      dialog.classList.remove('open')
+      motion().visualExit(dialog, box, {after: () => dialog.classList.remove('open')})
       onClose(linkedCount)
       if (returnTo && document.contains(returnTo)) returnTo.focus()
       else document.querySelector('#collab-panel [data-related-link]')?.focus()
@@ -268,6 +272,7 @@ export function createRelatedItems({store, toast, currentUserId, users = [], ope
     status.textContent = ''
     renderResults()
     dialog.classList.add('open')
+    motion().visualEnter(dialog, box)
     const release = holdFocus(box, close)
     search.addEventListener('input', onInput)
     search.addEventListener('keydown', onKey)

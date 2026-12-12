@@ -315,9 +315,14 @@ export function restoreDataListSearchFocus(canvas) {
 export function restoreDataListFilterFocus(canvas, filterKey, deps) {
   const editor = canvas.querySelector(`[data-filter-editor-key="${CSS.escape(filterKey)}"]`)
   if (!editor) return
+  // Redrawn, not opened: the popover does not arrive again.
+  const reopen = () => {
+    editor.open = true
+    editor.querySelector('.data-menu-popover')?.getAnimations?.().forEach(animation => animation.finish())
+  }
   const input = editor.querySelector('[data-list-filter-value]')
   if (!input) {
-    editor.open = true
+    reopen()
     const dateControl = editor.querySelector(
       '[data-list-date-amount], [data-list-date-unit], [data-list-date-specific], [data-list-date-range-from], [data-list-date-range-to]'
     )
@@ -327,7 +332,7 @@ export function restoreDataListFilterFocus(canvas, filterKey, deps) {
     requestAnimationFrame(() => deps.positionDataMenu(editor))
     return
   }
-  editor.open = true
+  reopen()
   input.focus({preventScroll: true})
   input.setSelectionRange(input.value.length, input.value.length)
   requestAnimationFrame(() => deps.positionDataMenu(editor))

@@ -300,6 +300,12 @@ In reduced motion:
 - Short fades that are already approved stay.
 - Scripted scrolling jumps instead of gliding.
 
+Dialogs and popovers:
+
+- Full motion: dialogs fade and scale from 95% to 100% over 250ms on entry and 200ms on exit. Popovers fade and slide 8px over 150ms on entry and 100ms on exit.
+- Reduced motion: dialogs and popovers fade over 100ms, without scale or slide.
+- An open or close triggered by a keyboard action is immediate in either mode. Focus, keyboard access and accessibility change with the open or close, without waiting for the visual transition.
+
 Primary button press, Toasts and the launchpad (#170):
 
 - Primary button press (`.lbtn.pri`), in full and reduced motion: only the colour changes. The background fades to `--ds-background-brand-bold-pressed` over 100ms, with no scale; release and hover stay instant. Neutral buttons have no pressed colour, and neither do the primary buttons of a toned dialog, which keep their tone colours.

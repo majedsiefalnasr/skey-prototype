@@ -20,16 +20,11 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  opacity: 0;
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-2);
-  transform: translateY(4px);
-  transition: opacity 0.16s ease-out, transform 0.16s ease-out;
 }
-.customer-image-popover:popover-open { opacity: 1; transform: translateY(0); }
-@starting-style { .customer-image-popover:popover-open { opacity: 0; transform: translateY(4px); } }
 .customer-image-popover::backdrop { background: transparent; }
 .customer-image-popover-media {
   width: 100%;

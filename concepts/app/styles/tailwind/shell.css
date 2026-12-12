@@ -618,6 +618,43 @@
     inset-block-start: auto;
     inset-block-end: calc(100% + 4px);
   }
+  [data-closing] { pointer-events: none; interactivity: inert; }
+  /* ---- popover motion (#164), Full: 8px and fade, Reduced: fade only ----
+     150ms in, 100ms out. Keyboard actions do not wait for either. */
+  :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover) {
+    --popover-motion: 150ms;
+    --popover-offset: calc(-1 * var(--ds-space-100));
+    transition: opacity var(--popover-motion) ease-out, transform var(--popover-motion) ease-out, display var(--popover-motion) allow-discrete, overlay var(--popover-motion) allow-discrete;
+  }
+  :where(.mlist.mup) { --popover-offset: var(--ds-space-100); }
+  :where(.mlist:not(.open), .stpop:not(.open), .data-menu-popover[hidden], details:not([open]) > .data-menu-popover, .customer-lookup-menu[hidden], .search-select-list:not(:popover-open), .customer-image-popover:not(:popover-open)) {
+    --popover-motion: 100ms;
+    opacity: 0;
+    transform: translateY(var(--popover-offset));
+    pointer-events: none;
+    interactivity: inert;
+    transition-duration: var(--popover-motion);
+    transition-timing-function: ease-in;
+  }
+  /* Only the close waits: an opened menu's content is visible at once, so
+     focus can move into it in the same frame (filter chips, #164). */
+  details[open]:has(> .data-menu-popover)::details-content {
+    transition: none;
+  }
+  details:not([open]):has(> .data-menu-popover)::details-content {
+    transition: content-visibility 100ms allow-discrete;
+  }
+  @starting-style {
+    :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover) { opacity: 0; transform: translateY(var(--popover-offset)); }
+  }
+  :where(html[data-motion="reduced"]) :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover) {
+    transform: none;
+    transition-property: opacity, display, overlay;
+    transition-behavior: allow-discrete;
+    transition-duration: 100ms;
+  }
+  :where(html[data-keyboard]) :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover),
+  html[data-keyboard] details:has(> .data-menu-popover)::details-content { transition: none; }
   .mlist button:not([role='tab']) {
     display: flex;
     width: 100%;
