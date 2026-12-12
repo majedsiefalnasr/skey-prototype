@@ -20,7 +20,7 @@ export function createPageListActions({getShowContentView, getState, applyState,
       return
     }
     if (context === 'geo') {
-      openGeoRecord(GEO_ROWS[0].code, 'create')
+      openGeoRecord(GEO_ROWS[0]?.code, 'create')
       return
     }
     document.getElementById('mode').value = 'create'
