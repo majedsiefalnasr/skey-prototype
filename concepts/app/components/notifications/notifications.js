@@ -2,6 +2,7 @@ import {EMAIL_DATA, NOTIF_DATA} from '../../prototype/fixtures/messages.js'
 import {uiLocale} from '../../core/locale.js'
 import {nextTab} from '../../core/tabs.js'
 import {notificationItems} from './state.js'
+import {changedStateKeys, fadeStateIndicator} from '../../core/state-fade.js'
 
 const EMAIL_AVATAR_TONE_1_CLASS = 'bg-[var(--avatar-tone-1-bg)]! text-[var(--avatar-tone-1-ink)]!'
 const EMAIL_AVATAR_TONE_2_CLASS = 'bg-[var(--avatar-tone-2-bg)]! text-[var(--avatar-tone-2-ink)]!'
@@ -28,7 +29,7 @@ let notificationSnapshot = ''
         const emailAvatarTone = hue => (Math.abs(Math.round(Number(hue) / 60)) % 5) + 1
         const emailAvatarToneClass = hue => EMAIL_AVATAR_TONE_CLASSES[emailAvatarTone(hue) - 1]
         const unreadOnly = () => document.getElementById('notif-unread-only')?.checked
-        const renderEmailTab = body => {
+        const renderEmailTab = (body, shown) => {
           const inbox = getEmailMessages()
           const messages = unreadOnly() ? inbox.filter(message => message.unread) : inbox
           if (!messages.length) {
@@ -63,13 +64,14 @@ let notificationSnapshot = ''
               closeAllMenus()
               openEmailView(m.id)
             }, {signal: pageAbort.signal})
+            shown.push({key: `email:${m.id}`, unread: m.unread, title: row.querySelector('.notif-txt')})
             body.appendChild(row)
           })
         }
-        const renderNotif = tab => {
+        const drawNotif = (tab, shown) => {
           const body = document.getElementById('notif-body')
           if (tab === 'email') {
-            renderEmailTab(body)
+            renderEmailTab(body, shown)
             return
           }
           const reminders = getEventReminders()
@@ -94,8 +96,19 @@ let notificationSnapshot = ''
             row.querySelector('b').textContent = uiLocale.t(n.who)
             row.querySelector('.notif-what').textContent = uiLocale.t(n.what)
             row.querySelector('.notif-time').textContent = uiLocale.t(n.time)
+            shown.push({key: n.event ? `reminder:${n.event.id}:${n.time}` : `direct:${n.id}`, unread: n.unread, title: row.querySelector('.notif-txt')})
             body.appendChild(row)
           })
+        }
+        let shownUnread = null
+        // Only a change to a record already drawn counts; a redraw with the same state, or the first draw, fades nothing.
+        const renderNotif = (tab, {fade = false} = {}) => {
+          const shown = []
+          drawNotif(tab, shown)
+          const {changed, next} = changedStateKeys(shownUnread, shown, entry => entry.key, entry => entry.unread)
+          const titles = new Map(shown.map(entry => [entry.key, entry.title]))
+          shownUnread = next
+          if (fade) for (const key of changed) fadeStateIndicator(titles.get(key), document.documentElement.dataset.motion === 'reduced')
         }
         function selectNotificationTab(tab) {
           tab
@@ -147,7 +160,7 @@ let notificationSnapshot = ''
           const badge = document.getElementById('notif-badge')
           badge.textContent = count
           badge.hidden = !count
-          if (snapshot !== notificationSnapshot && document.getElementById('notifications-popover').classList.contains('open')) renderNotif(document.querySelector('.notif-tabs [aria-selected="true"]')?.dataset.tab || 'direct')
+          if (snapshot !== notificationSnapshot && document.getElementById('notifications-popover').classList.contains('open')) renderNotif(document.querySelector('.notif-tabs [aria-selected="true"]')?.dataset.tab || 'direct', {fade: true})
           notificationSnapshot = snapshot
         }
         syncNotifBadge()

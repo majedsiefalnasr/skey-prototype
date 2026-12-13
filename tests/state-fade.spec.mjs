@@ -11,7 +11,7 @@ test.beforeEach(async ({page}) => {
     Element.prototype.animate = function (frames, options) {
       if (frames?.[0]?.opacity === 0.4 && frames?.[1]?.opacity === 1) {
         window.__fades.push({
-          key: this.matches('.stpill') ? 'record' : this.closest('[data-list-row-key]')?.dataset.listRowKey,
+          key: this.closest('.notif-row') ? 'bell-row' : this.matches('.stpill') ? 'record' : this.closest('[data-list-row-key]')?.dataset.listRowKey,
           visible: this.checkVisibility(),
           notificationTitle: this.matches('#notifications-list-canvas [data-list-open-record] > span:not(.sr-only), #notifications-list-canvas [data-list-open-record] strong'),
           duration: options.duration,
@@ -54,6 +54,31 @@ async function redraw(page, info, element) {
   await setRtl(page, Boolean(info.project.use.rtl))
   await expect.poll(() => before.evaluate(node => node.isConnected)).toBe(false)
 }
+
+test('the bell fades only the notification whose read state changes while the panel is open', async ({page}, info) => {
+  await open(page, info, '/help-screens/email')
+  const panel = page.locator('#notifications-popover')
+  await page.locator('[aria-controls="notifications-popover"]').click()
+  await expect(panel).toHaveClass(/\bopen\b/)
+  const firstRow = panel.locator('#notif-body .notif-row').first()
+  const wasUnread = await firstRow.evaluate(row => row.classList.contains('unread'))
+  // A change from another write (the store event) while the panel is open.
+  await page.evaluate(unread => {
+    const saved = JSON.parse(localStorage.getItem('skey:notification-state') || '{}')
+    saved['direct-0'] = {unread, pinned: false}
+    localStorage.setItem('skey:notification-state', JSON.stringify(saved))
+    document.dispatchEvent(new Event('notifications:changed'))
+  }, !wasUnread)
+  await expectFades(page, ['bell-row'])
+  // Switching tabs, closing and reopening draw the same records again: nothing fades.
+  await panel.locator('.notif-tabs button[data-tab="email"]').click()
+  await panel.locator('.notif-tabs button[data-tab="direct"]').click()
+  await page.keyboard.press('Escape')
+  await expect(panel).not.toHaveClass(/\bopen\b/)
+  await page.locator('[aria-controls="notifications-popover"]').click()
+  await expect(panel).toHaveClass(/\bopen\b/)
+  await expectFades(page, ['bell-row'])
+})
 
 const INVOICES = '/sales-systems-management/sales-invoices'
 const invoiceRow = (page, no) => page.locator(`[data-list-row-key="${no}"]:visible`).first()
