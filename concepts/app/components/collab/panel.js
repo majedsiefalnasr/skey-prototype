@@ -11,17 +11,16 @@ const {t} = uiLocale
 // shared trap — still pointed at the panel — never pulls focus back.
 import {escapeHtml, icon} from './fields.js'
 import {returnFocus} from '../dialog/dialog.js'
-
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
-
-/** Keep Tab inside `box` and run `onEscape` for Escape. Returns a remover. */
 import {createDialogMotion} from '../dialog/motion.js'
 
 let visualMotion
 // Created on first use: this module is also imported where there is no document.
 const motion = () => (visualMotion ??= createDialogMotion(document))
 
+const FOCUSABLE =
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
+
+/** Keep Tab inside `box` and run `onEscape` for Escape. Returns a remover. */
 export function holdFocus(box, onEscape) {
   const handler = event => {
     if (event.key === 'Escape') {
