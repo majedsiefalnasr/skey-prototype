@@ -158,7 +158,15 @@ export function createPageListActions({getShowContentView, getState, applyState,
     kitchen: posRowActions('kitchen'),
     posWaiter: posRowActions('posWaiter'),
     deliveryOrders: posRowActions('deliveryOrders'),
-    posInvoices: posRowActions('posInvoices'),
+    // A double-click opens the invoice's details, as the row menu's Details does.
+    posInvoices: () => ({
+      openRecord: key => {
+        document.dispatchEvent(new CustomEvent('pos:row-action', {detail: {context: 'posInvoices', command: 'details', key}}))
+        return true
+      },
+      newRecord: () => {},
+      run: posRowActions('posInvoices')().run,
+    }),
     posReservations: posRowActions('posReservations'),
     posClearance: posRowActions('posClearance'),
     posReturns: posRowActions('posReturns'),

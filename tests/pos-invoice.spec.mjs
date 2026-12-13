@@ -42,6 +42,15 @@ test('Details opens the invoice and Escape closes it', async ({page}) => {
   await expect(card(page, 1031).locator('[data-action="details"]')).toBeFocused()
 })
 
+test('a double-click on an invoice row in List view opens its details', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'view switching is the same in every appearance')
+  await openInvoices(page)
+  await view(page).locator('details:has([data-list-view]) > summary').click()
+  await view(page).locator('[data-list-view="list"]').click()
+  await view(page).locator('tbody tr[data-list-row-key="1031"] td').nth(1).dblclick()
+  await expect(view(page).locator('[role="dialog"]')).toContainText('Invoice #1031')
+})
+
 test('Print invoice prints that invoice alone and clears the sheet', async ({page}) => {
   await openInvoices(page)
   await card(page, 1033).locator('[data-action="print-invoice"]').click()
