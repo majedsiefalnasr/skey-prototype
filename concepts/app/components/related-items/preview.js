@@ -3,9 +3,13 @@ import {formatDate, formatTime} from '../../core/collab-dates.js'
 import {DEFAULT_EVENT_ZONE} from '../../core/event-scheduling.js'
 import {escapeHtml, icon, CHIP_CLASS} from '../collab/fields.js'
 import {holdFocus} from '../collab/panel.js'
+import {createDialogMotion} from '../dialog/motion.js'
 import {TYPE_META, titleOf, kindLabel, kindIcon, statusLabel, noteGroupLabel, folderText, conversionLabel, assigneeIdsOf, userName, isOverdue, isOpenActivity} from '../collab/meta.js'
 
 const {t} = uiLocale
+let visualMotion
+// Created on first use: this module is also imported where there is no document.
+const motion = () => (visualMotion ??= createDialogMotion(document))
 const text = value => `<span class="whitespace-pre-line" dir="auto">${escapeHtml(value || '—')}</span>`
 const stamp = value => value ? `${formatDate(value)}${value.includes('T') ? ` ${formatTime(value)}` : ''}` : '—'
 const chip = (label, tone = 'gray', name = '') => `<span class="badge ${tone} inline-flex items-center gap-1.5">${name ? icon(name, 13) : ''}${escapeHtml(label)}</span>`
@@ -120,9 +124,12 @@ export function createRelatedPreview({store, users, openItem}) {
     function close() {
       release()
       controller.abort()
-      dialog.classList.remove('open')
+      // The body is emptied after the exit, so the dialog does not fade out blank.
+      motion().visualExit(dialog, box, {after: () => {
+        dialog.classList.remove('open')
+        dialog.querySelector('[data-preview-body]').innerHTML = ''
+      }})
       for (const sibling of background) sibling.inert = false
-      dialog.querySelector('[data-preview-body]').innerHTML = ''
       if (returnTo?.isConnected) returnTo.focus({preventScroll: true})
     }
     const release = holdFocus(box, close)
@@ -136,6 +143,7 @@ export function createRelatedPreview({store, users, openItem}) {
       if (event.target === dialog) close()
     }, {signal})
     dialog.classList.add('open')
+    motion().visualEnter(dialog, box)
     box.focus()
   }
 

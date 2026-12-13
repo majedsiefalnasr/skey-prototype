@@ -1,8 +1,20 @@
 import {test, expect} from '@playwright/test'
 import {settle} from './support/browser.mjs'
+import {leafletBase, readLeaflet} from '../scripts/cache-leaflet.mjs'
 
-async function openCustomer(page, rtl) {
+async function openCustomer(page, rtl, {offlineMap = false} = {}) {
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  // Leaflet comes from the cached, hash-checked copy, so the map never waits on unpkg.
+  await page.route(`${leafletBase}**`, async route => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1)
+    // Marker and layer images do not affect zoom, so only the two script and style files are served.
+    if (offlineMap || (!name.endsWith('.js') && !name.endsWith('.css'))) return route.abort()
+    await route.fulfill({
+      body: await readLeaflet(name),
+      contentType: name.endsWith('.css') ? 'text/css' : 'application/javascript',
+      headers: {'access-control-allow-origin': '*'},
+    })
+  })
   await page.goto('/customers/list')
   for (const [id, value] of [['simulate-loading', false], ['rtl', rtl]]) await page.locator(`#${id}`).evaluate((el, checked) => {
     el.checked = checked
@@ -226,8 +238,7 @@ test('compact contact rows expose a separate read-only view without changing the
 })
 
 test('location coordinates validate and synchronize across the contact dialog and default info offline', async ({page}, info) => {
-  await page.route('https://unpkg.com/leaflet@1.9.4/**', route => route.abort())
-  await openCustomer(page, Boolean(info.project.use.rtl))
+  await openCustomer(page, Boolean(info.project.use.rtl), {offlineMap: true})
   const defaultLatitude = page.locator('[data-customer-field="contactLatitude"]')
   const defaultLongitude = page.locator('[data-customer-field="contactLongitude"]')
   await expect(defaultLatitude).toBeDisabled()
@@ -313,6 +324,41 @@ test('manual coordinate pairs recenter the same marker without replacing focused
   await expect(latitude).toHaveValue('29.977300')
   await expect(longitude).toHaveValue('31.132500')
 })
+
+for (const [motion, device] of [['reduced', 'no-preference'], ['full', 'reduce']]) {
+  test(`map zoom follows ${motion} motion on a ${device} device`, async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'Keyboard-free zoom buttons behave the same in every appearance')
+    await page.emulateMedia({reducedMotion: device})
+    await page.route('https://tile.openstreetmap.org/**', route => route.abort())
+    await page.goto('/system/profile?section=appearance')
+    if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+    await page.locator(`[data-appearance-motion="${motion}"]`).click()
+    await openCustomer(page, false)
+    await modifyCustomer(page)
+    const map = page.locator('[data-customer-section="defaultContact"] [data-location-map]')
+    const marker = map.locator('.leaflet-marker-icon')
+    await map.click({position: {x: 130, y: 90}})
+    await expect(marker).toBeVisible()
+    const zoomLevel = src => Number(new URL(src).pathname.split('/').at(-3))
+    const zoomBefore = await map.locator('.leaflet-tile').first().getAttribute('src')
+    const levelBefore = zoomLevel(zoomBefore)
+    const paneAnimating = () => page.evaluate(() => document.querySelector('[data-customer-section="defaultContact"] [data-location-map] .leaflet-map-pane').classList.contains('leaflet-zoom-anim'))
+    await page.evaluate(() => {
+      const pane = document.querySelector('[data-customer-section="defaultContact"] [data-location-map] .leaflet-map-pane')
+      window.__zoomAnimated = pane.classList.contains('leaflet-zoom-anim')
+      new MutationObserver(() => {
+        window.__zoomAnimated ||= pane.classList.contains('leaflet-zoom-anim')
+      }).observe(pane, {attributeFilter: ['class']})
+    })
+    await map.locator('.leaflet-control-zoom-in').click()
+    await expect.poll(async () => {
+      const src = await map.locator('.leaflet-tile').first().getAttribute('src')
+      return src ? zoomLevel(src) : null
+    }).toBe(levelBefore + 1)
+    await expect.poll(paneAnimating).toBe(false)
+    expect(await page.evaluate(() => window.__zoomAnimated)).toBe(motion === 'full')
+  })
+}
 
 test('new customers expose contact and sub ledger add actions', async ({page}, info) => {
   await openCustomer(page, Boolean(info.project.use.rtl))

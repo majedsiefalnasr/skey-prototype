@@ -87,7 +87,7 @@
 
   /* The mailbox rail is the shell's icon rail (`.nc2-rail`) rebuilt: the same
      --rail-w collapsed width, the same 36px rows carrying an 18px icon and a
-     13px label, the same 6px gutters, separators and 120ms width easing — so
+     13px label, the same 6px gutters, separators and 150ms width easing — so
      the two rails read as one component at the same sizes. Two opening modes,
      the same split the shell rail's `wide` state uses: hovering (or focusing
      into) the collapsed rail peeks it open as a temporary flyout over the
@@ -113,7 +113,8 @@
       padding-inline: var(--ds-space-075);
       overflow: hidden;
       background: var(--surface);
-      transition: width 120ms ease-out;
+      transition: width 150ms ease-out;
+      :where(html[data-motion='reduced']) & { transition: none; }
     }
     /* The temporary view: peek open over the list, shadow and all, and fold
        back the moment the pointer or focus leaves — the shell rail's own

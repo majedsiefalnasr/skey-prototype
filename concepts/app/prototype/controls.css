@@ -280,7 +280,7 @@
         height: 17px;
         border-radius: 999px;
         background: var(--ds-border-bold);
-        transition: background-color 0.12s;
+        transition: background-color 0.15s;
       }
       #kit .kit-b .demo-toggle-track::after {
         content: '';
@@ -291,7 +291,7 @@
         height: 13px;
         border-radius: 50%;
         background: var(--inverse);
-        transition: inset-inline-start 0.12s;
+        transition: inset-inline-start 0.15s;
       }
       #kit .kit-b .demo-toggle input:checked + .demo-toggle-track {
         background: var(--accent);
@@ -506,10 +506,12 @@
           padding-inline-end: 50px;
         }
       }
-      @media (prefers-reduced-motion: reduce) {
+      :where(html[data-motion='reduced']) {
         #kit,
         #kit-notes,
-        #kit :is(svg, .demo-toggle-track, .demo-toggle-track::after) {
+        #kit svg,
+        #kit .demo-toggle-track,
+        #kit .demo-toggle-track::after {
           transition: none;
         }
       }

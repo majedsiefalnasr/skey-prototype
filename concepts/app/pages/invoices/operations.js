@@ -1,6 +1,7 @@
 import {uiLocale} from '../../core/locale.js'
 import {LIST_ROWS, INVOICE_TRANSITIONS, invoiceHeaderFromRow, statusKeyFromLabel} from '../../prototype/fixtures/invoices.js'
 import {createRecordPager} from '../../components/record-pager/pager.js'
+import {fadeStateIndicator} from '../../core/state-fade.js'
 
 /* Edits that never fire a field input/change (rows added or removed, cells pasted or
    duplicated) call this after changing the open document; createInvoiceOperations listens
@@ -104,11 +105,17 @@ const recordPagers = new Map(
         }
         let pendingStatusAction = null
         const setStatus = status => {
+          /* only a saved record changing its own status fades; drafts and navigation do not */
+          const changed = state.mode !== 'create' && state.status !== status
           document.getElementById('st').value = status
           state.status = status
           const row = state.sourceInvoiceNo && LIST_ROWS.find(row => String(row.no) === state.sourceInvoiceNo)
           if (row && state.mode !== 'create') row.status = STATUSES[status].label
           applyState()
+          if (changed) {
+            const pill = [...document.querySelectorAll('.pill-mount .stpill')].find(pill => pill.checkVisibility())
+            fadeStateIndicator(pill, document.documentElement.dataset.motion === 'reduced')
+          }
         }
         const openRDlg = kind => {
           rscrim.querySelectorAll('.dlg').forEach(d => {

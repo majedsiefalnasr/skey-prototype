@@ -34,7 +34,7 @@ export function createHome({
     const tile = document.createElement('button')
     tile.type = 'button'
     tile.className =
-      'lp-tile group grid min-h-[116px] grid-cols-[40px_minmax(0,1fr)_14px] content-start items-start gap-5 sm:max-md:gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-[border-color,background-color] duration-[120ms] ease-out hover:border-[var(--accent-line)] focus-visible:border-accent'
+      'lp-tile group grid min-h-[116px] grid-cols-[40px_minmax(0,1fr)_14px] content-start items-start gap-5 sm:max-md:gap-3 rounded-xl border border-line bg-surface p-4 text-start transition-[border-color,background-color] duration-[150ms] ease-out hover:border-[var(--accent-line)] focus-visible:border-accent'
     tile.dataset.tone = meta.tone
     tile.dataset.i18nOriginal = label
     tile.innerHTML =
@@ -61,7 +61,7 @@ export function createHome({
     const tag = document.createElement('button')
     tag.type = 'button'
     tag.className =
-      'lp-tag group inline-flex max-w-full flex-none items-center gap-2 rounded-lg border border-line bg-surface py-2 pe-3 ps-2 text-start transition-[border-color,background-color] duration-[120ms] ease-out hover:border-[var(--accent-line)] focus-visible:border-accent ' +
+      'lp-tag group inline-flex max-w-full flex-none items-center gap-2 rounded-lg border border-line bg-surface py-2 pe-3 ps-2 text-start transition-[border-color,background-color] duration-[150ms] ease-out hover:border-[var(--accent-line)] focus-visible:border-accent ' +
       cls
     tag.innerHTML =
       `<span class="lp-tag-ic flex size-7 flex-none items-center justify-center rounded-md bg-[var(--line-2)] text-muted"><svg width="15" height="15" aria-hidden="true"><use href="#${icon}"/></svg></span>` +
@@ -95,6 +95,8 @@ export function createHome({
   }
   let launchpadReturnFocus = null
   const searchTypingAnimations = new WeakMap()
+  /** Labels the screen is typing, also while reduced motion holds them still. */
+  const searchTypingLabels = new WeakSet()
   const searchTypingSuffixes = ['apps', 'screens', 'actions']
   const SEARCH_TYPING_START_DELAY_MS = 700
   const SEARCH_TYPING_TYPE_DELAY_MS = 70
@@ -152,6 +154,7 @@ export function createHome({
     if (!label) return
     searchTypingAnimations.get(label)?.abort()
     searchTypingAnimations.delete(label)
+    searchTypingLabels.delete(label)
     label.classList.remove('is-typing')
   }
 
@@ -181,12 +184,12 @@ export function createHome({
 
   async function startSearchTyping(label) {
     searchTypingAnimations.get(label)?.abort()
+    searchTypingAnimations.delete(label)
     label.textContent = t(label.dataset.searchStatic)
-    if (
-      getLocale() !== 'en' ||
-      !searchTypingLabelIsVisible(label) ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
+    const types = getLocale() === 'en' && searchTypingLabelIsVisible(label)
+    if (types) searchTypingLabels.add(label)
+    else searchTypingLabels.delete(label)
+    if (!types || document.documentElement.dataset.motion === 'reduced') {
       label.classList.remove('is-typing')
       return
     }
@@ -197,7 +200,15 @@ export function createHome({
     await runSearchTyping(label, controller.signal)
     if (searchTypingAnimations.get(label) !== controller) return
     searchTypingAnimations.delete(label)
+    searchTypingLabels.delete(label)
     label.classList.remove('is-typing')
+  }
+
+  // A change of motion stops or resumes only the typing the screen already has.
+  function followSearchMotion(label) {
+    if (!searchTypingLabels.has(label)) return
+    const reduced = document.documentElement.dataset.motion === 'reduced'
+    if (reduced === searchTypingAnimations.has(label)) startSearchTyping(label)
   }
 
   function hideLaunchpad(frame, {restoreFocus = false, targetRoute = null} = {}) {
@@ -600,6 +611,7 @@ export function createHome({
     restoreLaunchpadActions,
     stopSearchTyping,
     startSearchTyping,
+    followSearchMotion,
     hideLaunchpad,
     getLaunchpadUserName,
     showLaunchpad,

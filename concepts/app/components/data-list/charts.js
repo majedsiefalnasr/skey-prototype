@@ -231,8 +231,11 @@ export function renderDataListChart(context, rows, config, listState, deps) {
  */
 export function createListChart({root, locale}) {
   let chart = null
+  let motionObserver
 
   function destroy() {
+    motionObserver?.disconnect()
+    motionObserver = undefined
     if (chart) {
       chart.destroy()
       chart = null
@@ -260,7 +263,9 @@ export function createListChart({root, locale}) {
     const seriesName = yField ? locale.t(yField.label, yField.label) : locale.t('Count', 'Count')
     const valueFormatter = value => formatDataListChartValue(value, yValueType)
     const theme = dataListChartTheme()
-    const isDark = document.documentElement.dataset.colorMode === 'dark'
+    const motionRoot = document.documentElement
+    let animate = motionRoot.dataset.motion !== 'reduced'
+    const isDark = motionRoot.dataset.colorMode === 'dark'
     const options = {
       chart: {
         type: apexType,
@@ -268,6 +273,7 @@ export function createListChart({root, locale}) {
         toolbar: {show: false},
         fontFamily: 'inherit',
         foreColor: theme.text,
+        animations: {enabled: animate, respectReducedMotion: false},
       },
       colors: dataListChartColors(),
       legend: {position: isRadial ? 'bottom' : 'top', labels: {colors: theme.ink}},
@@ -297,6 +303,13 @@ export function createListChart({root, locale}) {
     }
     chart = new ApexCharts(mount, options)
     chart.render()
+    motionObserver = new MutationObserver(() => {
+      const enabled = motionRoot.dataset.motion !== 'reduced'
+      if (animate === enabled) return
+      animate = enabled
+      chart.updateOptions({chart: {animations: {enabled, respectReducedMotion: false}}}, true, false)
+    })
+    motionObserver.observe(motionRoot, {attributeFilter: ['data-motion']})
   }
 
   return {render, destroy}

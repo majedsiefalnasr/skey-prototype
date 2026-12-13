@@ -31,7 +31,6 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
 
   function closeDataListContextMenu() {
     dataListContextMenu.hidden = true
-    dataListContextMenu.innerHTML = ''
     delete dataListContextMenu.dataset.context
     delete dataListContextMenu.dataset.rowKey
     delete dataListContextMenu.dataset.columnKey

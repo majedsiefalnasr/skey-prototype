@@ -3839,7 +3839,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   // Past a distance the action runs on release, through the same buttons as a
   // tap, so a sent line still asks why. A vertical drag scrolls as before.
   let swipe = null
-  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  const reducedMotion = () => document.documentElement.dataset.motion === 'reduced'
 
   function swipeLayers(gesture, shown) {
     const armed = Math.abs(shown) >= gesture.reach

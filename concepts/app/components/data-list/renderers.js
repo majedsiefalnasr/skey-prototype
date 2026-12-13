@@ -85,7 +85,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     if (context === 'people' && column.key === 'nameEn') return `<button type="button" class="border-0 bg-transparent p-0 text-start font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}" data-row-open="${encodeHtml(row.id)}"><span dir="auto">${encodeHtml(row.nameEn)}</span>${row.nameAr ? `<small class="block text-xs font-normal text-muted" dir="rtl" lang="ar">${encodeHtml(row.nameAr)}</small>` : ''}</button>`
     if (context === 'notifications' && column.key === 'what') {
       const tone = row.unread ? 'font-semibold text-accent' : 'font-medium text-muted'
-      return `<button type="button" class="flex w-full min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-start ${tone} hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${row.unread ? `<span class="sr-only">${encodeHtml(t('Unread'))}: </span>` : ''}<span class="min-w-0 whitespace-normal break-words">${encodeHtml(row.what)}</span></button>`
+      return `<button type="button" class="flex w-full min-w-0 items-center gap-2 border-0 bg-transparent p-0 text-start ${tone} hover:underline focus-visible:outline-2 focus-visible:outline-[var(--focus)]" data-list-open-record="${encodeHtml(row.id)}">${row.unread ? `<span class="sr-only">${encodeHtml(t('Unread'))}: </span>` : ''}<span class="min-w-0 whitespace-normal break-words" data-state-indicator>${encodeHtml(row.what)}</span></button>`
     }
     if (context === 'notifications' && column.key === 'source') return encodeHtml(t(String(value ?? '')))
     if (context === 'notifications' && column.key === 'actions') return notificationActionButtons(row)
@@ -152,7 +152,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     }
     if (context === 'posOrders' && column.key === 'statusLabel') {
       const returned = row.returnState ? ` <span class="badge ${POS_RETURN_STATES[row.returnState].tone}">${encodeHtml(row.returnStateLabel)}</span>` : ''
-      return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}">${encodeHtml(String(value))}</span>${returned}`
+      return `<span class="badge ${POS_ORDER_STATUSES[row.status].tone}" data-state-indicator>${encodeHtml(String(value))}</span>${returned}`
     }
     // Kitchen rows carry the badge tone and the order's buttons (pages/pos/kitchen.js).
     if (context === 'kitchen' && column.key === 'statusLabel') {
@@ -161,7 +161,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
     // Delivery rows carry the stage badge tone, the driver picker and why a delivery failed (pages/pos/delivery-orders.js).
     if (context === 'deliveryOrders' && column.key === 'statusLabel') {
       const reason = row.failureReason ? ` <span class="text-muted">${encodeHtml(row.failureReason)}</span>` : ''
-      return `<span class="badge ${row.statusTone}">${encodeHtml(String(value))}</span>${reason}`
+      return `<span class="badge ${row.statusTone}" data-state-indicator>${encodeHtml(String(value))}</span>${reason}`
     }
     if (context === 'deliveryOrders' && column.key === 'driverName' && row.driverPickerHtml) return `<div class="[&_.rec-field]:min-w-36">${row.driverPickerHtml}</div>`
     if (context === 'deliveryOrders' && column.key === 'ageLabel') {

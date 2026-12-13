@@ -62,6 +62,9 @@
         background: var(--inverse);
         transition: inset-inline-start 0.15s;
       }
+:where(html[data-motion='reduced']) .tgl input::after {
+        transition: none;
+      }
 .tgl input:checked::after {
         inset-inline-start: 19.5px;
       }
@@ -112,7 +115,7 @@
         border-inline-end: 2px solid currentColor;
         border-block-end: 2px solid currentColor;
         transform: rotate(45deg) translateY(-2px);
-        transition: transform 0.18s ease-out;
+        transition: transform 0.15s ease-out;
       }
 .rec-card-hd[aria-expanded='false']::after {
         transform: rotate(-45deg);

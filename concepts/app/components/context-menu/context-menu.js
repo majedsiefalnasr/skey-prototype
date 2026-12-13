@@ -53,7 +53,6 @@ function open({x, y, items, onPick, from}) {
   closeMenu = (restore = false) => {
     abort.abort()
     popover.hidden = true
-    popover.innerHTML = ''
     closeMenu = () => {}
     if (restore && origin?.isConnected) origin.focus({preventScroll: true})
     origin = null

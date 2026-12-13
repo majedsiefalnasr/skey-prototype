@@ -8,7 +8,7 @@
    - setMood(name) shows any mood of the pose file until setMood(null); a reaction above wins over it
    - the eyes follow the pointer only while it is within NEAR px of the button
    - when idle it blinks and now and then does a small move of its own
-   Under prefers-reduced-motion the face snaps to each mood: no tracking, blinking or idle moves. */
+   Under reduced motion the face snaps to each mood: no tracking, blinking or idle moves. */
 
 import {MOODS, createPose} from './ai-face-pose.js'
 
@@ -21,7 +21,7 @@ const clamp = v => Math.max(-1, Math.min(1, v))
 /** `rest` is the mood when nothing is happening: 'idle' on the button, 'listening' on the drawer mark.
  * @returns {{setBusy(on: boolean): void, setMood(name: string | null): void, dispose(): void}} */
 export function createAiFace(button, {rest = 'idle'} = {}) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const reduced = {get matches() { return document.documentElement.dataset.motion === 'reduced' }}
   const abort = new AbortController()
   const {signal} = abort
   const timers = new Set()

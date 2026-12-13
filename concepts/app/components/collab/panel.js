@@ -11,6 +11,11 @@ const {t} = uiLocale
 // shared trap — still pointed at the panel — never pulls focus back.
 import {escapeHtml, icon} from './fields.js'
 import {returnFocus} from '../dialog/dialog.js'
+import {createDialogMotion} from '../dialog/motion.js'
+
+let visualMotion
+// Created on first use: this module is also imported where there is no document.
+const motion = () => (visualMotion ??= createDialogMotion(document))
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
@@ -60,6 +65,7 @@ export function createConfirm() {
     box.dataset.tone = tone === 'danger' ? 'danger' : 'default'
     const returnTo = document.activeElement
     dialog.classList.add('open')
+    motion().visualEnter(dialog, box)
     ok.focus()
     return new Promise(resolve => {
       const finish = result => {
@@ -67,7 +73,7 @@ export function createConfirm() {
         ok.removeEventListener('click', onOk)
         cancel.removeEventListener('click', onCancel)
         dialog.removeEventListener('click', onBackdrop)
-        dialog.classList.remove('open')
+        motion().visualExit(dialog, box, {after: () => dialog.classList.remove('open')})
         returnFocus(returnTo, document)
         resolve(result)
       }

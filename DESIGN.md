@@ -289,6 +289,45 @@ Decided on 2026-12-02 from the Point of Sale UX review, not yet applied; each it
 - Decided and applied on 2026-12-12 (#152), from `@atlaskit/drawer` 14.3.15: drawer widths use the ADS names `narrow` 360px, `medium` 5in (480px), `wide` 600px, `extended` 95vw and `full` 100vw, as `.drawer-w-*` classes with a viewport cap. Modals take the ADS names `small` 400px, `medium` 600px, `large` 800px and `x-large` 968px as `.dlg-w-*`, and `.dlg-w-medium.wide` promotes to `x-large`. The customer unit drawer is `extended` (was 80vw) and the nested parent-unit drawer is `wide` (was 60vw); both fill the screen below `xs`, which is a product decision, not an ADS rule. ADS recommends `medium` or `wide` for most drawers and `extended` only with caution; the unit form still lays out comfortably at 1440px.
 - Decided and applied on 2026-12-11 (#151): the 34×20 `switchRow` on the note and event forms and the 34×20 customer and invoice dialog toggles move to the same 32×16 size with a 12px thumb, reading `--ds-switch-*`. The dialog track takes its width and height from `.customer-dialog-toggle-track` in `concepts/app/styles/tailwind/customers.css`; the POS settings switch keeps a 44×24 size on touch, where a cashier taps it.
 
+## Motion
+
+The Motion setting in Appearance (`skey-motion`) is Automatic, Reduced or Full. Automatic follows the device; Reduced and Full override it. `concepts/app/core/motion.js` puts the result on `<html data-motion>` as `reduced` or `full`, and styles and scripts read only that, never the device query.
+
+In reduced motion:
+
+- A busy spinner keeps turning: it is the only sign that work is still running.
+- Skeletons and the assistant's thinking dots are still.
+- Short fades that are already approved stay.
+- Scripted scrolling jumps instead of gliding.
+
+Dialogs and popovers:
+
+- Full motion: dialogs fade and scale from 95% to 100% over 250ms on entry and 200ms on exit. Popovers fade and slide 8px over 150ms on entry and 100ms on exit.
+- Reduced motion: dialogs and popovers fade over 100ms, without scale or slide.
+- An open or close triggered by a keyboard action is immediate in either mode. Focus, keyboard access and accessibility change with the open or close, without waiting for the visual transition.
+
+Primary button press, Toasts and the launchpad (#170):
+
+- Primary button press (`.lbtn.pri`), in full and reduced motion: only the colour changes. The background fades to `--ds-background-brand-bold-pressed` over 100ms, with no scale; release and hover stay instant. Neutral buttons have no pressed colour, and neither do the primary buttons of a toned dialog, which keep their tone colours.
+- Toast, full motion: the Sonner-style behaviour listed under Flag motion in Deviations. Its 400ms is that component's value, not a motion token.
+- Toast, reduced motion: a toast fades in and out over 100ms. It does not rise, slide out or glide when the stack moves, and a swiped toast fades where it was let go.
+- Launchpad, full motion: the staggered reveal, the drifting shapes, the name gradient and the typed search label.
+- Launchpad, reduced motion: everything is at its final position and nothing repeats, including when the setting changes while the launchpad is open.
+
+State changes (#165): only a confirmed change to the same record fades. Fade opacity only, for 150ms in Full and 100ms in Reduced. Never fade on first render, when an action is cancelled, or when a redraw or timer refresh leaves the state unchanged. This applies to invoice list and card status badges and the invoice record status pill, POS order status badges, delivery order stage badges, and notification titles when their read state changes. It does not apply to invoice Kanban cards or kitchen board badges.
+
+Existing interactions aligned in #172 use these durations in Full motion:
+
+- 100ms for tooltips, floating labels, tree group opacity and the sidebar content fade. The sidebar swaps content at the end of its 100ms fade-out.
+- 150ms for switches, sidebar handle, POS table background, tree and record header chevrons, email folder rail width, launchpad tags and the assistant input border.
+- 200ms for the selected-message card transition in email.
+
+In Reduced motion, switch thumbs, sidebar and email rail widths, and chevrons snap to their new positions. The assistant button does not scale, its face changes pose instantly, and the organization uptime bars stay the same size on hover. Chart, guided tour and customer map motion follow the resolved preference. Direct manipulation of the map remains available.
+
+### Duration scale (ADS)
+
+Reference durations, in milliseconds: `instant` 0, `xxshort` 50, `xshort` 100, `short` 150, `medium` 200, `long` 250, `xlong` 400, `xxlong` 600. These are documented ADS values; this section does not define CSS custom properties. Match an interaction to this scale only after its visible timing has been approved. Existing component easings remain in place unless separately approved. Keeping approved 100ms fades under Reduced is an intentional deviation from ADS guidance, which disables motion for reduced-motion preferences. Toast keeps its existing Sonner-style behavior; its 400ms implementation duration is a component value, not a choice derived from the ADS scale.
+
 ## Digits
 
 Decided on 2026-11-29. Numbers use Latin digits (0-9) in every UI language, Arabic included: amounts, quantities, counts, dates, times and codes. Month names, weekdays and AM/PM marks stay in Arabic. Dates and times go through `intlLocale()` in `concepts/app/core/locale.js` (`ar-EG-u-nu-latn` in Arabic); amounts go through `formatCurrency`. Fixed Arabic copy is written with Latin digits too.
@@ -417,13 +456,13 @@ Applied on 2026-12-09. `tests/ai-button.spec.mjs` covers it. Its CSS is the "Nee
 
 - The top bar button is named "Need Help" (Arabic "محتاج مساعدة"), including its `aria-label` and the assistant drawer title. Its markup is `.ai-btn` in `concepts/app/shell/shell.html`.
 - It is a tinted pill (`--accent-soft` fill, thin `--ai-edge` border) with an animated face: hollow-ring eyes and brows, no pupils. Hover, press, click, keyboard focus and the assistant working each give the face a mood.
-- The eyes follow the pointer only while it is within 100px of the button, never across the page. Under `prefers-reduced-motion` the face does not track, blink or move on its own.
+- The eyes follow the pointer only while it is within 100px of the button, never across the page. In reduced motion the face does not track, blink or move on its own.
 - The coloured shadow (`--ai-glow-1..3`) is off at rest. It shows on hover, on keyboard focus and while the assistant is working.
 - On a phone it is a 32px circle with the face only; the name stays in `aria-label`. Its height follows the density (`--ai-h`: 28px compact, 32px default, 36px comfortable).
 - The `--ai-*` colours are new project tokens in `concepts/app/styles/tailwind/base.css` (light, dark and the two high-contrast themes; in high contrast the edge uses `--accent-line` and `--accent`). They are not ADS tokens.
 - The face has 23 moods in `MOODS` of `ai-face-pose.js`, drawn smooth (there is no pixel mode). Twelve come from the 8-bit reference (flirting, joyful, angry, sad, anxious, sceptical, bright idea, listening, sweating, brooding, pleased, sorry), eight from the agent states (writing, error, processing, confused, searching, sleeping, done, warning), plus idle, surprised and thinking. The product uses idle (rest), joyful (hover), surprised (press), listening (keyboard focus, and the drawer's rest), bright idea (click) and thinking (the assistant working). The others are available through `setMood(name)` on `createAiFace` (for example error, done or warning) and are not wired to any event yet.
 - Moving from one mood to the next follows the reference: the brows go first and overshoot, the eyes close almost shut in the middle while their shape changes, extras fade in late, and the whole face lifts a little. Angry is entered and left without the squash or lift. A reaction to the pointer, keyboard or assistant takes 520ms; `setMood` takes 1150ms. Thinking and searching move the eyes (scan or look); error draws crossed eyes. Blinks close the left eye deeper than the right.
-- Three moods carry a symbol beside the face, at the inline end so it is never clipped and mirrored in right to left: processing shows one to three dots that count up, sleeping shows two Zs that rise and fade on their own loops, warning shows an exclamation mark that hops. The symbols use `--ai-glow-2` and are drawn thicker than the face (`.sym` in `shell.css`; thicker again on a phone) because the button is small. Sad has a larger tear than the sweat drop. Under `prefers-reduced-motion` the symbols are drawn still (dots: three, Zs and mark at rest).
+- Three moods carry a symbol beside the face, at the inline end so it is never clipped and mirrored in right to left: processing shows one to three dots that count up, sleeping shows two Zs that rise and fade on their own loops, warning shows an exclamation mark that hops. The symbols use `--ai-glow-2` and are drawn thicker than the face (`.sym` in `shell.css`; thicker again on a phone) because the button is small. Sad has a larger tear than the sweat drop. In reduced motion the symbols are drawn still (dots: three, Zs and mark at rest).
 
 ### Rows that run out of room
 

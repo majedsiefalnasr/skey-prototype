@@ -27,6 +27,7 @@
 // re-introducing a global itself.
 
 import {uiLocale} from '../../core/locale.js'
+import {changedStateKeys, fadeStateIndicators} from '../../core/state-fade.js'
 import {dockPager, undockPager} from './footer.js'
 import {createListModel, DATA_LIST_VALID_VIEWS} from './model.js'
 import {createListChart} from './charts.js'
@@ -253,7 +254,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
       : ''
   const unreadToggle =
     context === 'notifications'
-      ? `<span class="data-toolbar-separator w-px h-6 mx-0.5 bg-line" aria-hidden="true"></span><label class="inline-flex items-center gap-1.5 min-h-8" for="notifications-page-unread-only"><span class="switch relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none"><input class="peer absolute inset-0 m-0 cursor-pointer opacity-0" id="notifications-page-unread-only" type="checkbox"${listState.unreadOnly ? ' checked' : ''} aria-label="${encodeHtml(t('Only show unread', 'Only show unread'))}" /><span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-[background] duration-[120ms] before:absolute before:start-0.5 before:top-0.5 before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-[translate] before:duration-[120ms] before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span></span><span class="text-xs text-muted">${encodeHtml(t('Only show unread', 'Only show unread'))}</span></label>`
+      ? `<span class="data-toolbar-separator w-px h-6 mx-0.5 bg-line" aria-hidden="true"></span><label class="inline-flex items-center gap-1.5 min-h-8" for="notifications-page-unread-only"><span class="switch relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none"><input class="peer absolute inset-0 m-0 cursor-pointer opacity-0" id="notifications-page-unread-only" type="checkbox"${listState.unreadOnly ? ' checked' : ''} aria-label="${encodeHtml(t('Only show unread', 'Only show unread'))}" /><span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-[background] duration-[150ms] before:absolute before:start-0.5 before:top-0.5 before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-[translate] before:duration-[150ms] [:where(html[data-motion=reduced])_&]:before:duration-0 before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span></span><span class="text-xs text-muted">${encodeHtml(t('Only show unread', 'Only show unread'))}</span></label>`
       : ''
   const plainFilters = config.noRowActions && !config.savedViews
   const filterCluster = plainFilters
@@ -314,9 +315,14 @@ export function restoreDataListSearchFocus(canvas) {
 export function restoreDataListFilterFocus(canvas, filterKey, deps) {
   const editor = canvas.querySelector(`[data-filter-editor-key="${CSS.escape(filterKey)}"]`)
   if (!editor) return
+  // Redrawn, not opened: the popover does not arrive again.
+  const reopen = () => {
+    editor.open = true
+    editor.querySelector('.data-menu-popover')?.getAnimations?.().forEach(animation => animation.finish())
+  }
   const input = editor.querySelector('[data-list-filter-value]')
   if (!input) {
-    editor.open = true
+    reopen()
     const dateControl = editor.querySelector(
       '[data-list-date-amount], [data-list-date-unit], [data-list-date-specific], [data-list-date-range-from], [data-list-date-range-to]'
     )
@@ -326,7 +332,7 @@ export function restoreDataListFilterFocus(canvas, filterKey, deps) {
     requestAnimationFrame(() => deps.positionDataMenu(editor))
     return
   }
-  editor.open = true
+  reopen()
   input.focus({preventScroll: true})
   input.setSelectionRange(input.value.length, input.value.length)
   requestAnimationFrame(() => deps.positionDataMenu(editor))
@@ -499,7 +505,15 @@ export function renderDataList(
      ideas ("how rows are organized" vs "the rows themselves") read as
      distinct pieces of UI rather than one glued block. */
   const groupingCard = groupingBar ? `<div class="data-group-card">${groupingBar}</div>` : ''
+  const stateField = {invoice: 'status', posOrders: 'status', deliveryOrders: 'status', notifications: 'unread'}[context]
+  const fade = stateField && listState.canvas
+    ? changedStateKeys(listState.seenStates, rows, row => String(row[config.key]), row => row[stateField])
+    : null
   canvas.innerHTML = `${statistics}${chart}${config.hideToolbar && !listState.selected.size ? '' : `<div class="data-list-controls grid gap-2 mb-2">${toolbar}</div>`}${groupingCard}<div class="data-list-shell relative overflow-visible rounded-lg border border-line bg-surface [box-shadow:var(--shadow-1)]" data-data-list="${context}">${records}</div>`
+  if (fade) {
+    listState.seenStates = fade.next
+    fadeStateIndicators(canvas, fade.changed, document.documentElement.dataset.motion === 'reduced')
+  }
   /* Paging/record-nav swaps the whole canvas back in via innerHTML, so every
      stat card is a fresh element — animating on those renders would replay
      the count-up on each click, reading as the numbers "resetting" rather
@@ -818,6 +832,7 @@ export function createDataList({context, config, rows, locale, actions, storage,
 
   function deactivate() {
     undockPager(footerEl)
+    listState.seenStates = undefined
     listState.abortController?.abort()
     listState.abortController = null
   }

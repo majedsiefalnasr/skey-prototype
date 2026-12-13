@@ -53,7 +53,6 @@ export function createContextMenu({menuEl, deps}) {
 
   function close() {
     menuEl.hidden = true
-    menuEl.innerHTML = ''
     delete menuEl.dataset.context
     delete menuEl.dataset.rowKey
     delete menuEl.dataset.columnKey
