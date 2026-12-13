@@ -13,6 +13,22 @@ test.beforeEach(async ({page}, info) => {
 
 const shadowOpacity = btn => btn.evaluate(el => Number(getComputedStyle(el, '::after').opacity))
 
+test('the approved press and glow timings use their ADS durations in Full and Reduced motion', async ({page}) => {
+  const button = page.locator('.gtop .ai-btn')
+  const durations = () => button.evaluate(el => ({
+    press: getComputedStyle(el).transitionDuration,
+    glow: getComputedStyle(el, '::after').transitionDuration,
+  }))
+
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
+  await expect.poll(durations).toEqual({press: '0.1s', glow: '0.15s'})
+
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
+  await expect.poll(durations).toEqual({press: '0s', glow: '0.15s'})
+})
+
 test('the button is named Need Help and opens the assistant', async ({page}) => {
   const btn = page.getByRole('button', {name: 'Need Help'})
   await expect(btn).toBeVisible()
