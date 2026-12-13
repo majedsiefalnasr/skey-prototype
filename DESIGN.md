@@ -448,7 +448,7 @@ Also on: an Activities board card (Edit, Mark done, Delete: its "..." menu), a n
 
 The Organization application and database sessions tables use the same `contextMenu` flag: a row offers Revoke or Terminate, the button its State cell shows, and only when that button is shown. The command presses that button, so the reason dialog still opens.
 
-The POS points and POS orders lists are data-lists, so they use the data-list's own menu: a list config with `contextMenu: true` (`components/data-list/columns.js`) offers its row's `menu` items on right-click, under Copy value, with no "..." cell and no menu on the cards. The page hears the command as `pos:row-action`, as the other POS lists do. A point you can start or continue offers that action and, when you sell there, Close shift; an order offers Open order, View bill or View order, the same as its card button.
+The POS points and POS orders lists are data-lists, so they use the data-list's own menu: a list config with `rowMenu: true` (`components/data-list/columns.js`) offers its row's `menu` items in the table's "..." cell and on right-click under Copy value, with no menu on the cards (decided on 2026-12-13; the table had no "..." cell before). A row with nothing to offer keeps an empty cell. In the POS List view, the "..." column fits its button and shared padding, matching Sales Invoices whether the POS table fits or scrolls. The page hears the command as `pos:row-action`, as the other POS lists do. A point you can start or continue offers that action and, when you sell there, Close shift; an order offers Open order, View bill or View order, the same as its card button.
 
 ### Need Help button
 
