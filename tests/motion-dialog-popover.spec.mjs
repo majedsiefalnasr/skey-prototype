@@ -186,6 +186,8 @@ for (const [name, setup] of Object.entries(HELD)) {
       const activate = test.info().project.use.hasTouch ? 'tap' : 'click'
       const {opener, scrim, box, close, focus, body} = await setup(page, device, motion)
       await opener[activate]()
+      await box.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await scrim.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
       await close[activate]()
       // Still inside the exit: the picture is running, so the reopen lands mid-exit.
       expect(await running(scrim)).toHaveProperty('opacity')
@@ -367,6 +369,8 @@ for (const {device, motion} of MODES) {
         await opener.click()
         await trigger.click()
         await expect(focus).toBeFocused()
+        await box.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+        await scrim.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
         await close.click()
         // Still inside the exit: the picture is running, so the reopen lands mid-exit.
         expect(await scrim.evaluate(element => element.getAnimations().length)).toBeGreaterThan(0)
