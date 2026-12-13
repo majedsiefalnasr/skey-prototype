@@ -69,7 +69,7 @@ test('the heading shows the branch the shell is on and follows a branch switch',
   await expect(badge).toHaveText('Alexandria')
 })
 
-test('a number that becomes Ready is outlined, pulses when motion is allowed, and the mark ends', async ({page}) => {
+test('a number that becomes Ready is outlined, follows Automatic and Full motion, and the mark ends', async ({page}) => {
   await openCustomerDisplay(page)
   await page.evaluate(async () => {
     const store = await import('/concepts/app/pages/pos/orders-store.js')
@@ -78,11 +78,11 @@ test('a number that becomes Ready is outlined, pulses when motion is allowed, an
   })
   const tile = page.locator('[data-customer-display-column="ready"] [data-new-ready]')
   await expect(tile).toHaveText('1041')
-  // Every project emulates reduced motion, so ask for both settings here.
   const animation = () => tile.evaluate(element => getComputedStyle(element).animationName)
-  expect(await animation()).toBe('none')
+  await expect.poll(animation).toBe('none')
   await page.emulateMedia({reducedMotion: 'no-preference'})
-  expect(await animation()).toBe('customer-display-fresh')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
+  await expect.poll(animation).toBe('customer-display-fresh')
   // 1053 is an order of the Alexandria delivery desk; this screen is on Cairo HQ.
   await expect(page.locator('[data-customer-display-column="ready"]')).not.toContainText('1053')
   await expect(page.locator('[data-customer-display-column="ready"] [data-new-ready]')).toHaveCount(0, {timeout: 12000})

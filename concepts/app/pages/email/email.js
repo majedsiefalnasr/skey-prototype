@@ -1375,7 +1375,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
           {opacity: 0, transform: `translateY(${grew ? 10 : -6}px) scale(${grew ? 0.98 : 1})`},
           {opacity: 1, transform: 'none'},
         ],
-        {duration: 180, easing: 'ease-out'}
+        {duration: 200, easing: 'ease-out'}
       )
     }
     deckPrevCount = messages.length

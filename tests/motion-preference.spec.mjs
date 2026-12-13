@@ -55,6 +55,18 @@ test('the keyboard reaches the motion choices and changes each one', async ({pag
   await expect(resolved(page)).toHaveAttribute('data-motion', 'full')
 })
 
+for (const [mode, device, duration] of [['reduced', 'no-preference', '0s'], ['full', 'reduce', '0.15s']]) {
+  test(`${mode} motion sets the appearance switch thumb transition on a ${device} device`, async ({page}) => {
+    await openAppearance(page, device)
+    await choice(page, mode).click()
+    const toggle = page.locator('#appearance-high-contrast')
+    const checked = await toggle.isChecked()
+    await toggle.press('Space')
+    await expect(toggle).toBeChecked({checked: !checked})
+    expect(await toggle.evaluate(input => getComputedStyle(input.nextElementSibling, '::before').transitionDuration)).toBe(duration)
+  })
+}
+
 test('the motion setting reads in Arabic', async ({page}) => {
   await openAppearance(page, 'reduce')
   await page.locator('#rtl').evaluate(control => {

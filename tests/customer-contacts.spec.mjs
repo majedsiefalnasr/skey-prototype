@@ -1,8 +1,8 @@
 import {test, expect} from '@playwright/test'
 import {settle} from './support/browser.mjs'
 
-async function openCustomer(page, rtl) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+async function openCustomer(page, rtl, {loadLeaflet = false} = {}) {
+  if (!loadLeaflet) await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
   await page.goto('/customers/list')
   for (const [id, value] of [['simulate-loading', false], ['rtl', rtl]]) await page.locator(`#${id}`).evaluate((el, checked) => {
     el.checked = checked
@@ -313,6 +313,48 @@ test('manual coordinate pairs recenter the same marker without replacing focused
   await expect(latitude).toHaveValue('29.977300')
   await expect(longitude).toHaveValue('31.132500')
 })
+
+for (const [motion, device] of [['reduced', 'no-preference'], ['full', 'reduce']]) {
+  test(`map zoom follows ${motion} motion on a ${device} device`, async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'Keyboard-free zoom buttons behave the same in every appearance')
+    await page.emulateMedia({reducedMotion: device})
+    await page.route('https://tile.openstreetmap.org/**', route => route.abort())
+    await page.goto('/system/profile?section=appearance')
+    if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+    await page.locator(`[data-appearance-motion="${motion}"]`).click()
+    await openCustomer(page, false, {loadLeaflet: true})
+    await modifyCustomer(page)
+    const map = page.locator('[data-customer-section="defaultContact"] [data-location-map]')
+    const marker = map.locator('.leaflet-marker-icon')
+    await map.click({position: {x: 130, y: 90}})
+    await expect(marker).toBeVisible()
+    const zoomLevel = src => Number(new URL(src).pathname.split('/').at(-3))
+    const zoomBefore = await map.locator('.leaflet-tile').first().getAttribute('src')
+    const levelBefore = zoomLevel(zoomBefore)
+    const frames = page.evaluate(() => new Promise(resolve => {
+      let animated = false
+      const element = document.querySelector('[data-customer-section="defaultContact"] [data-location-map]')
+      const pane = element.querySelector('.leaflet-map-pane')
+      const observer = new MutationObserver(records => {
+        animated ||= pane.classList.contains('leaflet-zoom-anim') || records.some(record => record.oldValue?.includes('leaflet-zoom-anim'))
+      })
+      observer.observe(pane, {attributeFilter: ['class'], attributeOldValue: true})
+      const clickTarget = document.querySelector('[data-customer-section="defaultContact"] [data-location-map]')
+      clickTarget.querySelector('.leaflet-control-zoom-in').addEventListener('click', () => {
+        setTimeout(() => {
+          observer.disconnect()
+          resolve(animated)
+        }, 400)
+      }, {once: true})
+    }))
+    await map.locator('.leaflet-control-zoom-in').click()
+    expect(await frames).toBe(motion === 'full')
+    await expect.poll(async () => {
+      const src = await map.locator('.leaflet-tile').first().getAttribute('src')
+      return src ? zoomLevel(src) : null
+    }).toBe(levelBefore + 1)
+  })
+}
 
 test('new customers expose contact and sub ledger add actions', async ({page}, info) => {
   await openCustomer(page, Boolean(info.project.use.rtl))

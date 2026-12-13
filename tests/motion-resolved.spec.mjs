@@ -1,4 +1,6 @@
 import {test, expect} from '@playwright/test'
+import {chartURL, readChart} from '../scripts/cache-chart.mjs'
+import {openListChart} from './support/browser.mjs'
 
 // What moves follows the resolved preference (`<html data-motion>`), not the device query.
 
@@ -39,12 +41,69 @@ for (const [device, motion, moves] of [['reduce', 'full', true], ['no-preference
     await still(expect(page.locator('.lp-tile').first())).toHaveCSS('animation-name', 'none')
   })
 
+  test(`${motion} motion decides whether invoice chart bars animate on a ${device} device`, async ({page}) => {
+    const body = await readChart()
+    await page.route(chartURL, route => route.fulfill({
+      body,
+      contentType: 'application/javascript',
+      headers: {'access-control-allow-origin': '*'},
+    }))
+    await choose(page, device, motion)
+    await page.goto('/sales-systems-management/sales-invoices')
+    const barShapes = page.evaluate(() => new Promise(resolve => {
+      const shapes = new Set()
+      let started = false
+      let frames = 0
+      function sample() {
+        const bars = [...document.querySelectorAll('.apexcharts-bar-series path.apexcharts-bar-area')]
+        if (bars.length) {
+          started = true
+          shapes.add(bars.map(bar => bar.getAttribute('d')).join('|'))
+          frames += 1
+        }
+        if (started && frames >= 30) resolve(shapes.size)
+        else requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+    }))
+    await openListChart(page)
+    await expect(page.locator('.apexcharts-bar-area').first()).toBeVisible()
+    expect((await barShapes) > 1).toBe(moves)
+  })
+
+  test(`${motion} motion controls the guided tour on a ${device} device`, async ({page}) => {
+    await choose(page, device, motion)
+    await page.goto('/sales-systems-management/sales-invoices?tour=list')
+    const overlay = page.locator('.driver-overlay')
+    await expect(page.locator('.driver-popover')).toBeVisible()
+    await expect(overlay).toHaveCSS('animation-name', moves ? 'animate-fade-in' : 'none')
+  })
+
   test(`${motion} motion decides the assistant's thinking dots on a ${device} device`, async ({page}) => {
     await page.clock.install()
     await choose(page, device, motion)
     await still(expect(await askAssistant(page))).toHaveCSS('animation-name', 'none')
   })
 }
+
+test('the tour keeps its popover when motion becomes reduced during a step transition', async ({page}) => {
+  await page.clock.install()
+  await page.emulateMedia({reducedMotion: 'no-preference'})
+  await page.goto('/sales-systems-management/sales-invoices?tour=list')
+  const popover = page.locator('.driver-popover')
+  await expect(popover).toContainText('Search this list')
+  // Finish step 1's highlight, then hold the clock so step 2 stays mid-transition.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
+  await page.locator('.driver-popover-next-btn').evaluate(button => button.click())
+  await expect(popover).toHaveCSS('display', 'none')
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
+  await page.clock.resume()
+  await expect(popover).toBeVisible()
+  await expect(popover).toContainText('Open a record')
+  await page.locator('.driver-popover-next-btn').click()
+  await expect(page.locator('.driver-popover')).toContainText('Page through results')
+})
 
 test('the busy spinner keeps turning in reduced motion', async ({page}) => {
   await page.clock.install()
@@ -73,4 +132,16 @@ test('the assistant face follows a change of motion while the page is open', asy
   await page.locator('[data-appearance-motion="reduced"]').click()
   await approach()
   await expect(face).not.toHaveAttribute('data-near')
+})
+
+test('pressing the assistant button does not scale it in reduced motion', async ({page}) => {
+  await choose(page, 'no-preference', 'reduced')
+  const button = page.locator('button.ai-btn:visible').first()
+  await button.hover()
+  await page.mouse.down()
+  try {
+    await expect(button).toHaveCSS('transform', 'none')
+  } finally {
+    await page.mouse.up()
+  }
 })

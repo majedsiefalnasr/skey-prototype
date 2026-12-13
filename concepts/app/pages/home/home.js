@@ -61,7 +61,7 @@ export function createHome({
     const tag = document.createElement('button')
     tag.type = 'button'
     tag.className =
-      'lp-tag group inline-flex max-w-full flex-none items-center gap-2 rounded-lg border border-line bg-surface py-2 pe-3 ps-2 text-start transition-[border-color,background-color] duration-[120ms] ease-out hover:border-[var(--accent-line)] focus-visible:border-accent ' +
+      'lp-tag group inline-flex max-w-full flex-none items-center gap-2 rounded-lg border border-line bg-surface py-2 pe-3 ps-2 text-start transition-[border-color,background-color] duration-[150ms] ease-out hover:border-[var(--accent-line)] focus-visible:border-accent ' +
       cls
     tag.innerHTML =
       `<span class="lp-tag-ic flex size-7 flex-none items-center justify-center rounded-md bg-[var(--line-2)] text-muted"><svg width="15" height="15" aria-hidden="true"><use href="#${icon}"/></svg></span>` +

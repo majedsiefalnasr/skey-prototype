@@ -316,6 +316,14 @@ Primary button press, Toasts and the launchpad (#170):
 
 State changes (#165): only a confirmed change to the same record fades. Fade opacity only, for 150ms in Full and 100ms in Reduced. Never fade on first render, when an action is cancelled, or when a redraw or timer refresh leaves the state unchanged. This applies to invoice list and card status badges and the invoice record status pill, POS order status badges, delivery order stage badges, and notification titles when their read state changes. It does not apply to invoice Kanban cards or kitchen board badges.
 
+Existing interactions aligned in #172 use these durations in Full motion:
+
+- 100ms for tooltips, floating labels, tree group opacity and the sidebar content fade. The sidebar swaps content at the end of its 100ms fade-out.
+- 150ms for switches, sidebar handle, POS table background, tree and record header chevrons, email folder rail width, launchpad tags and the assistant input border.
+- 200ms for the selected-message card transition in email.
+
+In Reduced motion, switch thumbs, sidebar and email rail widths, and chevrons snap to their new positions. The assistant button does not scale, its face changes pose instantly, and the organization uptime bars stay the same size on hover. Chart, guided tour and customer map motion follow the resolved preference. Direct manipulation of the map remains available.
+
 ### Duration scale (ADS)
 
 Reference durations, in milliseconds: `instant` 0, `xxshort` 50, `xshort` 100, `short` 150, `medium` 200, `long` 250, `xlong` 400, `xxlong` 600. These are documented ADS values; this section does not define CSS custom properties. Match an interaction to this scale only after its visible timing has been approved. Existing component easings remain in place unless separately approved. Keeping approved 100ms fades under Reduced is an intentional deviation from ADS guidance, which disables motion for reduced-motion preferences. Toast keeps its existing Sonner-style behavior; its 400ms implementation duration is a component value, not a choice derived from the ADS scale.

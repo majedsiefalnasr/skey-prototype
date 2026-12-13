@@ -66,6 +66,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   let active = false
   let driverObj = null
   let invokerEl = null
+  let motionObserver
+  const animateTour = () => doc.documentElement?.dataset?.motion !== 'reduced'
 
   ensureStyle()
 
@@ -117,8 +119,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     const driverSteps = nextSteps.map(toDriverStep).filter(step => step.element)
     if (!driverSteps.length) return false
     invokerEl = invoker || doc.activeElement || null
+    const animate = animateTour()
     driverObj = makeDriver({
-      animate: true,
+      animate,
       allowClose: true,
       overlayClickBehavior: 'close',
       allowKeyboardControl: true,
@@ -140,6 +143,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
         // Done) funnel here since dismiss() wasn't called. Idempotent
         // with dismiss() — flags are already clear and focus may schedule
         // twice on the same element, which is a visual no-op.
+        motionObserver?.disconnect()
+        motionObserver = undefined
         active = false
         driverObj = null
         const returnTo = invokerEl
@@ -153,6 +158,25 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     })
     active = true
     driverObj.drive()
+    if (driverObj && doc.defaultView?.MutationObserver) {
+      motionObserver = new doc.defaultView.MutationObserver(() => {
+        const animate = animateTour()
+        const config = driverObj.getConfig()
+        if (config.animate === animate) return
+        driverObj.setConfig({...config, animate})
+        // Driver applies these classes only when the tour starts.
+        doc.body.classList.toggle('driver-fade', animate)
+        doc.body.classList.toggle('driver-simple', !animate)
+        // If the running step was waiting for its highlight animation,
+        // enter it immediately so its popover is not lost on the switch.
+        const popover = doc.querySelector('.driver-popover')
+        if (!animate && (!popover || popover.style.display === 'none')) {
+          const step = driverObj.getActiveIndex()
+          if (step !== undefined) driverObj.moveTo(step)
+        }
+      })
+      motionObserver.observe(doc.documentElement, {attributeFilter: ['data-motion']})
+    }
     return true
   }
 
@@ -179,6 +203,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // so the kill switch must never depend on the hook firing.
     const obj = driverObj
     const returnTo = invokerEl
+    motionObserver?.disconnect()
+    motionObserver = undefined
     driverObj = null
     invokerEl = null
     active = false

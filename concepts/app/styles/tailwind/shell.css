@@ -237,8 +237,11 @@
     height: 100%;
     background: transparent;
     transition:
-      background 0.12s,
-      width 0.12s;
+      background 0.15s,
+      width 0.15s;
+  }
+  :where(html[data-motion='reduced']) .side-handle::before {
+    transition-property: background;
   }
   .side-handle:is(:hover, :focus-visible)::before {
     width: 3px;
@@ -447,7 +450,7 @@
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.12s, display 0.12s allow-discrete;
+    transition: opacity 0.1s, display 0.1s allow-discrete;
     z-index: 40;
   }
   [dir='rtl'] .tip {
@@ -1840,7 +1843,7 @@
     min-height: 0;
     border-radius: var(--ds-radius-xlarge);
     background: var(--table-bg);
-    transition: background-color 120ms;
+    transition: background-color 150ms;
   }
   .pos-table:hover:not(:disabled) .pos-table-body {
     background: var(--table-bg-hovered);
@@ -2449,7 +2452,8 @@
     color: var(--ink);
   }
   .cs-tree-row .cs-expand svg {
-    transition: transform 0.12s;
+    transition: transform 0.15s;
+    :where(html[data-motion='reduced']) & { transition: none; }
   }
   .cs-tree-row .cs-expand[aria-expanded='true'] svg {
     transform: rotate(90deg);
@@ -2487,7 +2491,7 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     background: var(--line-2);
-    transition: opacity 0.12s;
+    transition: opacity 0.1s;
   }
   .cs-group.dragging {
     opacity: 0.4;
@@ -2531,7 +2535,8 @@
     color: var(--ink);
   }
   .cs-group-expand svg {
-    transition: transform 0.12s;
+    transition: transform 0.15s;
+    :where(html[data-motion='reduced']) & { transition: none; }
   }
   .cs-group-expand[aria-expanded='true'] svg {
     transform: rotate(90deg);
@@ -4259,7 +4264,7 @@
     font-size: 13px;
     color: var(--muted);
     pointer-events: none;
-    transition: 0.12s ease;
+    transition: 0.1s ease;
     transition-property: top, font-size;
   }
   body.style-floated .rec-field:has(input:focus, select:focus, textarea:focus) label,
@@ -5085,6 +5090,14 @@
   .ai-btn::after {
     animation: none !important;
   }
+  .ai-btn:active,
+  :is(.ai-btn, .ai-mark) .face {
+    transform: none;
+  }
+  .ai-btn,
+  :is(.ai-btn, .ai-mark) .face {
+    transition: none;
+  }
 }
 
 /* the drawer mark: the same face, larger, in its own column beside the title */
@@ -5146,7 +5159,7 @@
   line-height: 16px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.12s;
+  transition: opacity 0.1s;
   z-index: 1000;
 }
 .app-tooltip[data-open] {

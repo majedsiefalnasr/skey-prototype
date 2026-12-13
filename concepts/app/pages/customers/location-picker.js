@@ -44,6 +44,31 @@ function loadLeaflet() {
   return leafletPromise
 }
 
+function followMapMotion(map, root) {
+  const {setView, panBy} = map
+  const {zoomAnimation, inertia} = map.options
+  const reduced = () => root.dataset.motion === 'reduced'
+  // Wheel, double-click and zoom buttons use setView; keyboard panning uses panBy.
+  map.setView = (point, zoom, options) => setView.call(map, point, zoom, reduced() ? {
+    ...options,
+    zoom: {...options?.zoom, animate: false},
+    pan: {...options?.pan, animate: false},
+  } : options)
+  map.panBy = (offset, options) => panBy.call(map, offset, reduced() ? {...options, animate: false} : options)
+  const apply = () => {
+    // Pinch settling and drag inertia read these options for each gesture.
+    map.options.zoomAnimation = zoomAnimation && !reduced()
+    map.options.inertia = inertia && !reduced()
+  }
+  apply()
+  const observer = new MutationObserver(() => {
+    apply()
+    if (reduced()) map.stop()
+  })
+  observer.observe(root, {attributeFilter: ['data-motion']})
+  return observer
+}
+
 export function mountLocationPicker(host, onChange = () => {}) {
   const latitude = host.querySelector('[data-location-latitude]')
   const longitude = host.querySelector('[data-location-longitude]')
@@ -54,6 +79,7 @@ export function mountLocationPicker(host, onChange = () => {}) {
   let pin
   let disposed = false
   let syncTimer
+  let motionObserver
   const coordinates = () => validateCoordinatePair(latitude.value, longitude.value) || !latitude.value.trim() ? null : [Number(latitude.value), Number(longitude.value)]
   const selectPoint = latlng => {
     if (disposed || readOnly) return
@@ -92,7 +118,10 @@ export function mountLocationPicker(host, onChange = () => {}) {
   }
   loadLeaflet().then(L => {
     if (disposed || !host.isConnected) return
-    map = L.map(mapElement).setView(coordinates() || [26.8206, 30.8025], coordinates() ? 13 : 5)
+    map = L.map(mapElement)
+    const motionRoot = host.ownerDocument?.documentElement
+    if (motionRoot) motionObserver = followMapMotion(map, motionRoot)
+    map.setView(coordinates() || [26.8206, 30.8025], coordinates() ? 13 : 5)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -111,6 +140,7 @@ export function mountLocationPicker(host, onChange = () => {}) {
       control.removeEventListener('input', scheduleSync)
       control.removeEventListener('change', sync)
     }
+    motionObserver?.disconnect()
     map?.remove()
   }
 }
