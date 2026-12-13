@@ -14,7 +14,12 @@ import {escapeHtml, icon, recordHighlights, CHIP_CLASS, ERROR_CLASS, HINT_CLASS}
 import {MAIL_FOLDERS, titleOf, searchText} from '../../components/collab/meta.js'
 import {formatDate, formatTime, relativeDay} from '../../core/collab-dates.js'
 import {holdFocus} from '../../components/collab/panel.js'
+import {createDialogMotion} from '../../components/dialog/motion.js'
 import {bindContextMenu} from '../../components/context-menu/context-menu.js'
+
+let visualMotion
+// Created on first use: this module is also imported where there is no document.
+const motion = () => (visualMotion ??= createDialogMotion(document))
 
 const isSystemUser = name => /^(system|system admin)$/i.test(name || '')
 const avatar = (person, size) =>
@@ -69,8 +74,10 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   function closeFilters() {
     releaseFilterFocus?.()
     releaseFilterFocus = null
-    filterDialog.classList.add('hidden')
-    filterDialog.classList.remove('flex')
+    motion().visualExit(filterDialog, filterForm, {after: () => {
+      filterDialog.classList.add('hidden')
+      filterDialog.classList.remove('flex')
+    }})
     filterButton.focus()
   }
   filterButton.addEventListener('click', () => {
@@ -81,6 +88,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     root.querySelector('[data-mail-filter-error]').textContent = ''
     filterDialog.classList.remove('hidden')
     filterDialog.classList.add('flex')
+    motion().visualEnter(filterDialog, filterForm)
     releaseFilterFocus = holdFocus(filterForm, closeFilters)
     filterForm.querySelector('input').focus()
   })

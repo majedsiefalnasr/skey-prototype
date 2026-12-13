@@ -124,6 +124,141 @@ for (const {device, motion} of MODES) {
   })
 }
 
+// Two dialogs that hold focus themselves instead of joining the shared stack.
+const HELD = {
+  'related item preview': async (page, device, motion) => {
+    await start(page, device, motion, '/help-screens/notes')
+    await page.locator('[data-card-open="note-1"]').click()
+    const opener = page.locator('#collab-panel [data-related-row][data-type="person"] [data-related-open]').first()
+    const scrim = page.locator('#collab-preview')
+    return {opener, scrim, box: scrim.locator('[data-preview-box]'), close: scrim.locator('[data-preview-done]'),
+      focus: scrim.locator('[data-preview-box]'), body: scrim.locator('[data-preview-body]')}
+  },
+  'mail search filters': async (page, device, motion) => {
+    await start(page, device, motion, '/help-screens/email')
+    const scrim = page.locator('[data-mail-filter-dialog]')
+    return {opener: page.locator('[data-mail-filters]'), scrim, box: scrim.locator('form'),
+      close: scrim.locator('[data-mail-filter-cancel]').first(), focus: scrim.locator('form input').first(),
+      body: scrim.locator('.dbody')}
+  },
+}
+
+for (const [name, setup] of Object.entries(HELD)) {
+  for (const {device, motion} of MODES) {
+    const full = motion === 'full'
+
+    test(`${motion}: the ${name} animates for pointer`, async ({page}) => {
+      const activate = test.info().project.use.hasTouch ? 'tap' : 'click'
+      const {opener, scrim, box, close, focus, body} = await setup(page, device, motion)
+      await opener[activate]()
+      await expect(focus).toBeFocused()
+      expect(await running(scrim)).toEqual({opacity: ['0', '1', full ? 250 : 100]})
+      expect(await running(box)).toEqual(full ? {scale: ['0.95', '1', 250]} : {})
+      await box.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await scrim.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+
+      await close[activate]()
+
+      expect(await running(scrim)).toEqual({opacity: ['1', '0', full ? 200 : 100]})
+      expect(await running(box)).toEqual(full ? {scale: ['1', '0.95', 200]} : {})
+      // The closing dialog is only a picture: still seen with its content, takes no input, focus is back.
+      expect(await onScreen(box)).toBe(true)
+      await expect(body).not.toBeEmpty()
+      await expect(scrim).toHaveJSProperty('inert', true)
+      await expect(opener).toBeFocused()
+      await scrim.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await expect(scrim).toBeHidden()
+    })
+
+    test(`${motion}: the ${name} opens and closes by keyboard without motion`, async ({page}) => {
+      const {opener, scrim, box, focus} = await setup(page, device, motion)
+      await opener.press('Enter')
+      await expect(focus).toBeFocused()
+      expect(await running(scrim)).toEqual({})
+      expect(await running(box)).toEqual({})
+      await page.keyboard.press('Escape')
+      expect(await onScreen(box)).toBe(false)
+      expect(await running(scrim)).toEqual({})
+      await expect(opener).toBeFocused()
+    })
+
+    test(`${motion}: the ${name} reopened during its exit stays open`, async ({page}) => {
+      const activate = test.info().project.use.hasTouch ? 'tap' : 'click'
+      const {opener, scrim, box, close, focus, body} = await setup(page, device, motion)
+      await opener[activate]()
+      await close[activate]()
+      // Still inside the exit: the picture is running, so the reopen lands mid-exit.
+      expect(await running(scrim)).toHaveProperty('opacity')
+      await opener[activate]()
+      await expect(focus).toBeFocused()
+      await expect(scrim).toHaveJSProperty('inert', false)
+      await scrim.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await expect(box).toBeVisible()
+      await expect(body).not.toBeEmpty()
+      await page.keyboard.press('Escape')
+      await expect(scrim).toBeHidden()
+    })
+  }
+}
+
+// Menus the panels toggle themselves. `from` is the side they slide in from.
+const PANEL_MENUS = {
+  'record More actions menu': {from: '-8px', setup: async page => {
+    await page.locator('[data-row-open="per-1"]').click()
+    const record = page.locator('.people-record-view')
+    return {trigger: record.locator('[data-panel-menu]'), menu: record.locator('[data-panel-menu-list]')}
+  }, path: '/help-screens/people-data'},
+  'panel More actions menu': {from: '-8px', setup: async page => {
+    await page.locator('[data-card-open="note-1"]').click()
+    const panel = page.locator('#collab-panel')
+    return {trigger: panel.locator('[data-panel-menu]'), menu: panel.locator('[data-panel-menu-list]')}
+  }, path: '/help-screens/notes'},
+  'Create related menu': {from: '8px', setup: async page => {
+    await page.locator('[data-card-open="note-1"]').click()
+    const panel = page.locator('#collab-panel')
+    await panel.locator('[data-panel-edit]').click()
+    const trigger = panel.locator('[data-related-create]')
+    return {trigger, menu: trigger.locator('+ [role="menu"]')}
+  }, path: '/help-screens/notes'},
+}
+
+for (const [name, {from, path, setup}] of Object.entries(PANEL_MENUS)) {
+  for (const {device, motion} of MODES) {
+    const full = motion === 'full'
+
+    test(`${motion}: the ${name} animates for pointer`, async ({page}) => {
+      const activate = test.info().project.use.hasTouch ? 'tap' : 'click'
+      await start(page, device, motion, path)
+      const {trigger, menu} = await setup(page)
+      await trigger[activate]()
+      await expect(menu.locator('[role="menuitem"]').first()).toBeFocused()
+
+      const moved = full ? {transform: [`translateY(${from})`, 'none', 150]} : {}
+      expect(await running(menu)).toEqual({opacity: ['0', '1', full ? 150 : 100], ...moved})
+      await menu.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+
+      await trigger[activate]()
+
+      const left = full ? {transform: ['none', `translateY(${from})`, 100]} : {}
+      expect(await running(menu)).toEqual({opacity: ['1', '0', 100], ...left})
+      await expect(menu).toHaveCSS('pointer-events', 'none')
+      await menu.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await expect(menu).toBeHidden()
+    })
+
+    test(`${motion}: the ${name} opens and closes by keyboard without motion`, async ({page}) => {
+      await start(page, device, motion, path)
+      const {trigger, menu} = await setup(page)
+      await trigger.press('Enter')
+      await expect(menu.locator('[role="menuitem"]').first()).toBeFocused()
+      expect(await running(menu)).toEqual({})
+      await page.keyboard.press('Escape')
+      expect(await onScreen(menu)).toBe(false)
+      await expect(trigger).toBeFocused()
+    })
+  }
+}
+
 // The point of sale builds its dialog on open and removes it on close.
 test('a dialog the screen removes still leaves, and can be opened again at once', async ({page}) => {
   const activate = test.info().project.use.hasTouch ? 'tap' : 'click'
