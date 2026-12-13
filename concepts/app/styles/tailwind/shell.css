@@ -4963,7 +4963,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: color-mix(in srgb, var(--accent) 80%, var(--ink));
-  transition: transform 160ms var(--ai-ease);
+  transition: transform 100ms var(--ai-ease);
 }
 .ai-btn:active {
   transform: scale(0.97);
@@ -4997,7 +4997,7 @@
   filter: blur(9px);
   opacity: 0;
   background: conic-gradient(from var(--ai-ang), var(--ai-glow-1), var(--ai-glow-2), var(--ai-glow-3), var(--ai-glow-1));
-  transition: opacity 260ms ease-out;
+  transition: opacity 150ms ease-out;
 }
 .ai-btn:focus-visible::after,
 .ai-btn[data-mood='thinking']::after {
