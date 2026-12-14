@@ -411,12 +411,22 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
     const place = order.table ? tr('Table {table}', {table: order.table}) : order.typeLabel
     const waiting = order.cancelled || order.status === 'ready' ? '' : waitingText(order.sentAt ?? order.time)
     const priority = {canceled: 0, pending: 1, preparing: 2, ready: 3}[order.status]
+    const cancellation = order.cancelled ? `${order.cancelNote} · ${order.cancelReason}` : ''
+    const items = order.lines.map(line => ({
+      qty: `${line.qty}×`,
+      label: [line.itemName, lineDetails(line), line.note && tr('Kitchen note: {note}', {note: line.note})].filter(Boolean).join(' · '),
+    }))
+    const voids = order.voids.map(voided => [
+      tr('Cancelled: {count}× {item}', {count: voided.qty, item: voided.itemName}),
+      voided.reasonLabel,
+    ])
     return {
       id: String(order.number),
       number: tr('Order #{number}', {number: order.number}),
       typeLabel: order.typeLabel,
       place,
-      itemsLabel: tr(order.lines.length === 1 ? '{count} item' : '{count} items', {count: order.lines.length}),
+      // The list and the board have no card under them, so they name what the cook needs.
+      itemsLabel: [cancellation, ...items.map(item => `${item.qty} ${item.label}`), ...voids.map(voided => voided.join(' · '))].filter(Boolean).join(', '),
       waiting,
       status: order.status,
       statusLabel: order.statusLabel,
@@ -433,8 +443,8 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
       face: {
         title: tr('Order #{number}', {number: order.number}),
         subtitle: `${order.typeLabel} · ${place}`,
-        total: order.cancelled ? order.cancelNote : waiting,
-        facts: order.lines.map(line => [line.itemName, `${line.qty}×`]),
+        total: cancellation || waiting,
+        facts: [...items.map(item => [item.label, item.qty]), ...voids],
         plain: true,
         action: `<div class="flex">${orderAction(order, 'flex-1 justify-center')}</div>`,
       },
