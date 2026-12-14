@@ -103,7 +103,8 @@ test('the list and the board show item options, kitchen notes and cancelled item
   test.skip(info.project.name !== 'desktop', 'moves to the kitchen through the desktop sidebar')
   await openTable(page)
   await page.locator('.pos-view [data-action="item"]', {hasText: 'Kofta'}).click()
-  await page.locator('#pos-item-note').fill('No onions')
+  // One unbroken word wider than the cell: wrapping at spaces alone would cut it.
+  await page.locator('#pos-item-note').fill(`No onions ${'extrasauce'.repeat(6)}`)
   await page.locator('[data-pos-dialog] [data-action="dialog-save"]').click()
   await page.locator('#pos-send-kitchen').click()
   await cancelSentLine(page)
@@ -111,6 +112,10 @@ test('the list and the board show item options, kitchen notes and cancelled item
 
   await chooseView(page, 'list')
   const row = listRow(page, 1041)
+  const background = () => row.evaluate(el => getComputedStyle(el).backgroundColor)
+  const resting = await background()
+  await row.hover()
+  await expect.poll(background).not.toBe(resting)
   await expect(row).toContainText('2× Lemon mint · Large')
   await expect(row).toContainText('1× Kofta · Regular · Kitchen note: No onions')
   await expect(row).toContainText('Cancelled: 2× Kofta · Customer changed their mind')
