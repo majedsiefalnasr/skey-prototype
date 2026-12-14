@@ -329,7 +329,6 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     return Math.max(0, (onHand.get(variantKey(itemId, color, size)) || 0) - held)
   }
   const availableOf = item => posVariants(item).reduce((sum, variant) => sum + available(item.id, variant.color, variant.size), 0)
-  const colorOf = (item, id) => item.options?.colors?.find(color => color.id === id)
   const announce = message => {
     live.textContent = ''
     requestAnimationFrame(() => (live.textContent = message))
@@ -2532,11 +2531,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
 
   // The chosen colour, size and add-ons, each as its own label.
   function lineDetailParts(line) {
-    const item = itemById(line.itemId)
-    const color = colorOf(item, line.color)
-    const size = item.options?.sizes?.find(option => option.id === line.size)
-    const addons = line.addons.map(id => item.options.addons.find(option => option.id === id).label)
-    return [color?.label, size?.label, ...addons].filter(Boolean).map(label => t(label))
+    return optionLabels(t, itemById(line.itemId), line)
   }
 
   const lineDetails = line => lineDetailParts(line).join(' · ')

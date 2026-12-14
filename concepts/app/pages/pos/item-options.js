@@ -1,6 +1,6 @@
 // The item behind an order line, and the line's chosen options as translated
-// labels. POS Invoice, POS Return and the Point of Sale's scanner use it. The
-// kitchen and the cart still keep their own copies of this logic.
+// labels. POS Invoice, POS Return, the cart, the kitchen and the Point of
+// Sale's scanner use it.
 import {POS_ITEMS, POS_RETAIL_ITEMS} from '../../prototype/fixtures/pos.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]

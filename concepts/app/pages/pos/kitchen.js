@@ -27,6 +27,7 @@ import {
 import {intlLocale} from '../../core/locale.js'
 import {pageHead} from '../../components/page-head.js'
 import {coverShell} from './full-screen.js'
+import {optionLabels} from './item-options.js'
 import {readChefFullscreen, readChefSound, saveChefFullscreen, saveChefSound} from './chef-preferences.js'
 
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
@@ -245,11 +246,7 @@ export function createKitchen({t, locale, formatDate = value => value, toast, tr
   }
 
   function lineDetails(line) {
-    const item = itemById(line.itemId)
-    const color = item.options?.colors?.find(c => c.id === line.color)
-    const size = item.options?.sizes?.find(s => s.id === line.size)
-    const addons = line.addons.map(id => item.options?.addons?.find(a => a.id === id)?.label).filter(Boolean)
-    return [color?.label, size?.label, ...addons].filter(Boolean).map(label => t(label)).join(' · ')
+    return optionLabels(t, itemById(line.itemId), line).join(' · ')
   }
 
   function orderMeta(order) {
