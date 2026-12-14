@@ -74,7 +74,9 @@ test('each ready item is told apart by its options in the card, the list and the
   await expect(page.getByRole('menuitem', {name: 'Mark Lemon mint · Large as served'})).toBeVisible()
   await page.keyboard.press('Escape')
   await page.setViewportSize({width: 390, height: 844})
-  await expect.poll(() => isCutOff(row.locator('td[data-col="itemsLabel"]'))).toBe(false)
+  const itemsCell = row.locator('td[data-col="itemsLabel"]')
+  await expect.poll(() => isCutOff(itemsCell)).toBe(false)
+  expect((await itemsCell.boundingBox()).width).toBeGreaterThanOrEqual(200)
 })
 
 test('Arabic reads right to left', async ({page}, info) => {
