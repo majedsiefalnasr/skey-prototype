@@ -42,7 +42,13 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   const pointName = id => t(POS_POINTS.find(point => point.id === id).name)
   const returns = () => getOrders().filter(entry => entry.status === 'return')
   const refundOf = entry => entry.returned.reduce((sum, line) => sum + line.refund, 0)
-  const itemName = itemId => t(ALL_ITEMS.find(item => item.id === itemId)?.name ?? itemId)
+  function returnedLineLabel(line) {
+    const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
+    const color = item?.options?.colors?.find(option => option.id === line.color)
+    const size = item?.options?.sizes?.find(option => option.id === line.size)
+    const options = [color ? t(color.label) : line.color, size ? t(size.label) : line.size].filter(Boolean).join(' · ')
+    return `${line.qty} × ${t(item?.name ?? line.itemId)}${options ? ` (${options})` : ''}`
+  }
 
   function reasonOf(entry) {
     const reason = entry.returnReason
@@ -73,11 +79,9 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   }
 
   function detailsMarkup(entry) {
-    const lines = entry.returned.map(line => {
-      const options = [line.color, line.size].filter(Boolean).join(' · ')
-      const label = `${line.qty} × ${itemName(line.itemId)}${options ? ` (${options})` : ''}`
-      return `<div class="flex items-baseline justify-between gap-3"><dt class="min-w-0 text-body text-muted">${esc(label)}</dt><dd class="m-0 text-body tabular-nums text-ink">${esc(money(line.refund))}</dd></div>`
-    }).join('')
+    const lines = entry.returned.map(line =>
+      `<div class="flex items-baseline justify-between gap-3"><dt class="min-w-0 text-body text-muted">${esc(returnedLineLabel(line))}</dt><dd class="m-0 text-body tabular-nums text-ink">${esc(money(line.refund))}</dd></div>`
+    ).join('')
     return dialogShell({
       title: esc(tr('Return #{number}', {number: entry.number})),
       subtitle: esc(t('POS Return')),
@@ -120,7 +124,7 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   function receiptMarkup(entry) {
     const lines = entry.returned.map(line => `
       <tr>
-        <td>${line.qty} × ${esc(itemName(line.itemId))}${line.color || line.size ? ` (${esc([line.color, line.size].filter(Boolean).join(' · '))})` : ''}</td>
+        <td>${esc(returnedLineLabel(line))}</td>
         <td>${esc(money(line.refund))}</td>
       </tr>`).join('')
     return `

@@ -70,4 +70,15 @@ test('Arabic reads right to left', async ({page}) => {
   })
   await expect(view(page).locator('h1')).toContainText('مرتجع نقاط البيع')
   await expect(view(page).locator('[data-action="print-return"]').first()).toContainText('طباعة المرتجع')
+  await expect(view(page).locator('[data-list-search]')).toHaveAttribute('placeholder', 'بحث المرتجعات')
+  await view(page).locator('article[data-order="1011"] [data-action="details"]').click()
+  const details = view(page).getByRole('dialog')
+  await expect(details).toContainText('أسود · M')
+  await page.evaluate(() => {
+    window.print = () => {
+      window.__sheet = document.querySelector('.pos-print-sheet')?.textContent ?? ''
+    }
+  })
+  await details.locator('[data-action="print-return"]').click()
+  expect(await page.evaluate(() => window.__sheet)).toContain('أسود · M')
 })
