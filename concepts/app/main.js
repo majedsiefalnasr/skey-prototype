@@ -1463,8 +1463,8 @@ const currentPlan = () => {
   const route = url && parseRouteUrl(url.pathname, url.search)
   return route && !route.defaultEntry ? route : {id: view, data: {}}
 }
-// Screens that lock themselves when idle. Chef, waiter and customer displays
-// fill the screen and never do.
+// Screens that lock themselves when idle. Chef, waiter, customer and delivery
+// displays do not.
 const IDLE_LOCK_VIEWS = new Set(['pos', 'reservations', 'pos-clearance', 'pos-invoice', 'pos-return', 'pos-return-payments', 'pos-cash-receipts', 'pos-cash-payments', 'pos-settings'])
 const IDLE_EXEMPT_VIEWS = new Set(['kitchen', 'waiter-display', 'customer-display', 'delivery-orders'])
 const lock = createLock({
