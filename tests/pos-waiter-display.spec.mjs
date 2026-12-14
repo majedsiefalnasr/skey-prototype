@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
-import {pointCard, preparePos, POS_PATH} from './support/pos.mjs'
+import {openShift, pointCard, preparePos, POS_PATH} from './support/pos.mjs'
 
 // The Waiter display lists ready items by table with a Served button. Nothing
 // is ready at the start, so each test marks an order ready on the Chef display
@@ -18,16 +18,12 @@ async function readyOnChefDisplay(page, number, info) {
 const tables = page => page.locator('.waiter-display-view [data-waiter-table]')
 
 test('an open cashier shift does not idle-lock the Waiter display', async ({page}, info) => {
-  test.skip(info.project.name !== 'desktop', 'moves by the sidebar')
+  test.skip(info.project.name === 'mobile-touch' || info.project.name === 'mobile-rtl', 'the mobile sidebar has no Restaurant operations navigation')
   await preparePos(page)
   await page.clock.install()
   await page.goto(POS_PATH)
   await pointCard(page, 'main-hall').click()
-  await page.locator('#pos-end-shift').evaluate(element => element.click())
-  await pointCard(page, 'terrace').click()
-  await page.locator('[data-pos-dialog] [data-shift-amount]').fill('1000')
-  await page.locator('[data-pos-dialog] [data-action="shift-open-confirm"]').click()
-  await expect(page.locator('.pos-view [data-pos-strip]')).toBeVisible()
+  await openShift(page, 'terrace', '1000')
   await restaurantScreen(page, 'Waiter display')
   await page.clock.runFor(6 * 60000)
   await expect(page.locator('[data-lock]')).toHaveCount(0)
@@ -69,4 +65,9 @@ test('Arabic reads right to left', async ({page}, info) => {
   })
   await expect(page.locator('.waiter-display-view h1')).toContainText('شاشة النادل')
   await expect(tables(page).first().locator('button', {hasText: 'تم التقديم'}).first()).toBeVisible()
+  const served = tables(page).first().locator('[data-action="serve"]').first()
+  await served.focus()
+  await expect(served).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(tables(page).first().locator('[data-waiter-item]')).toHaveCount(1)
 })
