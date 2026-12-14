@@ -94,3 +94,20 @@ test('Arabic reads right to left', async ({page}) => {
   await expect(view(page).locator('h1')).toContainText('فاتورة نقاط البيع')
   await expect(view(page).locator('[data-action="print-invoice"]').first()).toContainText('طباعة الفاتورة')
 })
+
+test('Arabic names the chosen colour and size in Details and on the print', async ({page}) => {
+  await openInvoices(page)
+  await page.locator('#rtl').evaluate(control => {
+    control.checked = true
+    control.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await card(page, 1031).locator('[data-action="details"]').click()
+  const dialog = view(page).locator('[role="dialog"]')
+  await expect(dialog).toContainText('1 × قميص أكسفورد (أبيض · M)')
+  await expect(dialog).toContainText('2 × تيشيرت أساسي (أسود · L)')
+  await page.keyboard.press('Escape')
+  await card(page, 1033).locator('[data-action="print-invoice"]').click()
+  const sheet = await page.evaluate(() => window.__sheet)
+  expect(sheet).toContain('1 × جينز سليم (أزرق جينز · 32)')
+  expect(sheet).not.toContain('denim')
+})

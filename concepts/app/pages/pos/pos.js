@@ -89,6 +89,7 @@ import {
   typeAmount,
   unitPrice,
 } from './order-math.js'
+import {optionLabels} from './item-options.js'
 import {tablesMarkup} from './tables.js'
 import {RESERVED_WINDOW_MIN, bookingPhase, minutesUntil} from './table-state.js'
 import {createTableCanvas} from './table-canvas.js'
@@ -547,7 +548,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       return renderWork({focus: searchFocus()})
     }
     const item = itemById(match.itemId)
-    const name = [t(item.name), t(colorOf(item, match.color)?.label || ''), match.size].filter(Boolean).join(' · ')
+    const name = [t(item.name), ...optionLabels(t, item, {color: match.color, size: match.size})].join(' · ')
     if (!available(match.itemId, match.color, match.size)) {
       state.scanError = tr('{item} is out of stock.', {item: name})
       return renderWork({focus: searchFocus()})
