@@ -151,15 +151,15 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
 
   function footerMarkup(shift) {
     const name = tr('{point}, shift closed {time}', {point: pointName(shift), time: moment(shift.closedAt)})
-    const details = `<button type="button" class="lbtn out ${TOUCH}" data-action="details" data-id="${shift.id}" aria-label="${esc(`${t('Details')}: ${name}`)}">${esc(t('Details'))}</button>`
+    const details = `<button type="button" class="lbtn out ${TOUCH}${shift.clearance ? '' : ' max-sm:hidden!'}" data-action="details" data-id="${shift.id}" aria-label="${esc(`${t('Details')}: ${name}`)}">${esc(t('Details'))}</button>`
     if (shift.clearance) return `<p class="m-0 text-small text-muted">${esc(clearedBy(shift))}</p><span class="ms-auto flex">${details}</span>`
     const blocked = shift.pendingSync
     const reasonId = `clearance-sync-${shift.id}`
     const attributes = blocked ? ` disabled aria-describedby="${reasonId}"` : ''
-    return `${blocked ? `<p class="m-0 text-small text-muted" id="${reasonId}">${esc(t('This shift has not synced yet. Clear it after the point is back online.'))}</p>` : ''}
+    return `${blocked ? `<p class="m-0 text-small text-muted max-sm:basis-full" id="${reasonId}">${esc(t('This shift has not synced yet. Clear it after the point is back online.'))}</p>` : ''}
       <span class="ms-auto flex flex-wrap gap-2">
         ${details}
-        <button type="button" class="lbtn out ${TOUCH}" data-action="correct" data-id="${shift.id}" aria-label="${esc(`${t('Correct a count')}: ${name}`)}"${attributes}>${icon('i-edit', 14)}${esc(t('Correct a count'))}</button>
+        <button type="button" class="lbtn out ${TOUCH} max-sm:hidden!" data-action="correct" data-id="${shift.id}" aria-label="${esc(`${t('Correct a count')}: ${name}`)}"${attributes}>${icon('i-edit', 14)}${esc(t('Correct a count'))}</button>
         <button type="button" class="lbtn pri ${TOUCH}" data-action="approve" data-id="${shift.id}" aria-label="${esc(`${t('Approve clearance')}: ${name}`)}"${attributes}>${icon('i-check', 14)}${esc(t('Approve clearance'))}</button>
       </span>`
   }

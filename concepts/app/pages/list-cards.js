@@ -248,8 +248,16 @@ export function createListCards({dataListIcon, getSharedViewDeps, invoiceStatusK
       return renderPosCashCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     if (context === 'posReservations')
       return renderPosReservationCard(row, {dataListIcon, cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
-    if (context === 'posClearance')
-      return renderPosClearanceCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
+    if (context === 'posClearance') {
+      const deps = getSharedViewDeps()
+      const overflow = row.status === 'waiting'
+        ? renderSharedDataListRowActionMenu(config, row.id, deps.rowMenuItems(context, {
+            ...row,
+            menu: row.menu.filter(item => item.command === 'details' || item.command === 'correct'),
+          }, 'cards'), context, deps)
+        : ''
+      return renderPosClearanceCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS, overflow})
+    }
     if (context === 'posInvoices')
       return renderPosInvoiceCard(row, {cardClass: DATA_RECORD_CARD_CLASS, identityClass: DATA_RECORD_CARD_IDENTITY_CLASS})
     return renderInvoiceSnapshotCard(row, config, listState)

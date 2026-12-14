@@ -38,7 +38,7 @@ async function expectReadOnly(page) {
 for (const screen of SCREENS) {
   test(`${screen.route}: the card opens read-only details and Escape returns to it`, async ({page}, info) => {
     const root = await open(page, screen, info)
-    const button = root.locator('article[data-list-row-key] [data-action="details"]').first()
+    const button = root.locator('article[data-list-row-key] [data-action="details"]:visible').first()
     await button.focus()
     await page.keyboard.press('Enter')
     await expectReadOnly(page)
