@@ -246,7 +246,7 @@ export const POS_AR = {
   'All orders': 'كل الطلبات',
   'Items': 'الأصناف',
   'Time': 'الوقت',
-  'Cashier': 'الصندوق',
+  'Cashier': 'الكاشير',
   'Total': 'الإجمالي',
   'Order status': 'حالة الطلب',
   Held: 'معلّق',
