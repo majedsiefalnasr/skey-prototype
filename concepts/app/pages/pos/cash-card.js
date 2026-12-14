@@ -15,5 +15,6 @@ export function renderPosCashCard(row, {cardClass, identityClass}) {
       ${fact('Recorded on', row.recorded, true)}
       ${fact('Note', row.note, true)}
     </dl>
+    <footer class="mt-auto grid border-t border-line pt-2">${row.actionHtml}</footer>
   </article>`
 }

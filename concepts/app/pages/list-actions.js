@@ -172,8 +172,8 @@ export function createPageListActions({getShowContentView, getState, applyState,
     posReservations: posRowActions('posReservations'),
     posClearance: posRowActions('posClearance'),
     posReturns: posDetailsActions('posReturns'),
-    posCashReceipts: posRowActions('posCashReceipts'),
-    posCashPayments: posRowActions('posCashPayments'),
+    posCashReceipts: posDetailsActions('posCashReceipts'),
+    posCashPayments: posDetailsActions('posCashPayments'),
     // A deferred refund is paid only by its explicit card or row action.
     posRefunds: () => ({
       openRecord: () => false,

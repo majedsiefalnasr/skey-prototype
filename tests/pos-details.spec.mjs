@@ -2,6 +2,8 @@ import {test, expect} from '@playwright/test'
 
 // POS records open read-only details from their card, and by a double-click in List view.
 const SCREENS = [
+  {route: 'cash-receipts', view: '.cash-receipts-view'},
+  {route: 'cash-payments', view: '.cash-payments-view'},
   {route: 'pos-return', view: '.pos-return-view'},
 ]
 

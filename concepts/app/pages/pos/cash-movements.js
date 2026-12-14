@@ -3,7 +3,9 @@
 // `type` is 'in' for receipts and 'out' for payments. Cash in / out is
 // recorded on the point of sale (pages/pos/pos.js).
 import {POS_CASH_REASONS, POS_POINTS} from '../../prototype/fixtures/pos.js'
+import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
+import {createDialogShell} from './dialog-shell.js'
 import {pageHead} from '../../components/page-head.js'
 import {getShifts} from './shift-store.js'
 
@@ -12,19 +14,23 @@ const SCREENS = {
   out: {id: 'pos-cash-payments', context: 'posCashPayments', title: 'Cash Payment Pos', note: 'Cash taken out of a drawer outside a sale.'},
 }
 
-export function createCashMovements({type, t, locale, formatCurrency, formatDate = value => value, listInstance}) {
+export function createCashMovements({type, t, locale, formatCurrency, formatDate = value => value, trapFocus, releaseFocus, listInstance}) {
   const screen = SCREENS[type]
+  const dialogShell = createDialogShell(t)
   const root = document.createElement('div')
   root.className = `${screen.id.slice(4)}-view flex min-h-0 flex-1 flex-col gap-3`
   root.innerHTML = `
     <header data-cash-head></header>
     <div class="canvas" id="${screen.id}-canvas"></div>
-    <div class="fnav fnav-list" id="${screen.id}-fnav"></div>`
+    <div class="fnav fnav-list" id="${screen.id}-fnav"></div>
+    <div data-cash-dialog></div>`
   const head = root.querySelector('[data-cash-head]')
   const canvas = root.querySelector('.canvas')
   const footer = root.querySelector('.fnav')
+  const dialogHost = root.querySelector('[data-cash-dialog]')
   let mounted = false
   let unsubscribeLocale = null
+  let dialog = null
 
   const moment = time => {
     const date = new Date(time)
@@ -47,7 +53,38 @@ export function createCashMovements({type, t, locale, formatCurrency, formatDate
         note: entry.note ? t(entry.note) : '',
         amount: formatCurrency(entry.amount),
         amountValue: entry.amount,
+        menu: [{command: 'details', icon: 'i-external', label: t('Details')}],
+        actionHtml: `<button type="button" class="lbtn out justify-center touch:min-h-11" data-action="details" data-record="${id}" aria-label="${escapeHtml(`${t('Details')}: ${reasonOf(entry)}, ${formatCurrency(entry.amount)}, ${moment(entry.time)}`)}">${t('Details')}</button>`,
       }))
+  }
+
+  function detailsMarkup(row) {
+    const pair = (label, value) => `<div class="flex items-baseline justify-between gap-3"><dt class="min-w-0 text-body text-muted">${escapeHtml(t(label))}</dt><dd class="m-0 min-w-0 text-body text-ink [overflow-wrap:anywhere]">${escapeHtml(value || '—')}</dd></div>`
+    return dialogShell({
+      title: escapeHtml(t(screen.title)),
+      subtitle: escapeHtml(row.amount),
+      body: `<dl class="m-0 grid gap-2">${pair('Reason', row.reason)}${pair('POS point', row.point)}${pair('Cashier', row.cashier)}${pair('Recorded on', row.recorded)}${pair('Note', row.note)}</dl>`,
+      footer: `<span class="ms-auto"><button type="button" class="lbtn out touch:min-h-11" data-action="dialog-close">${t('Close')}</button></span>`,
+      size: 'small',
+    })
+  }
+
+  function openDetails(id) {
+    const row = rows().find(entry => entry.id === id)
+    if (!row) return
+    dialog = {opener: document.activeElement}
+    dialogHost.innerHTML = detailsMarkup(row)
+    trapFocus?.(dialogHost.querySelector('.dlg'))
+    dialogHost.querySelector('[data-action="dialog-close"]').focus()
+  }
+
+  function closeDialog() {
+    if (!dialog) return
+    const {opener} = dialog
+    dialog = null
+    dialogHost.innerHTML = ''
+    releaseFocus?.()
+    if (opener?.isConnected) opener.focus()
   }
 
   function render() {
@@ -62,8 +99,22 @@ export function createCashMovements({type, t, locale, formatCurrency, formatDate
     listInstance.activate({root: canvas, footer})
   }
 
+  root.addEventListener('click', event => {
+    if (event.target.closest('[data-action="details"]')) openDetails(event.target.closest('[data-action="details"]').dataset.record)
+  })
+  dialogHost.addEventListener('click', event => {
+    if (event.target.matches('[data-pos-dialog-scrim]') || event.target.closest('[data-action="dialog-close"]')) closeDialog()
+  })
+  dialogHost.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeDialog()
+  })
+  document.addEventListener('pos:row-action', ({detail}) => {
+    if (detail.context === screen.context && detail.command === 'details') openDetails(String(detail.key))
+  })
+
   function deactivate() {
     if (!mounted) return
+    closeDialog()
     unsubscribeLocale?.()
     unsubscribeLocale = null
     listInstance.deactivate()
