@@ -10,7 +10,7 @@ export function renderPosRefundCard(row, {cardClass, identityClass}) {
   const fact = (label, value, wide = false) => posCardFact(label, value, {wide, dash: true})
   const action =
     row.status === 'due'
-      ? `<button type="button" class="lbtn pri w-full justify-center touch:min-h-11" data-list-open-record="${id}" data-pos-pay-refund${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`
+      ? `<button type="button" class="lbtn pri w-full justify-center touch:min-h-11" data-pos-pay-refund data-refund-id="${id}"${row.blocked ? ' disabled aria-describedby="pos-refunds-blocked"' : ''}>${encodeHtml(row.payLabel)}</button>`
       : `<p class="m-0 flex min-h-8 items-center text-small text-muted">${encodeHtml(`${row.statusLabel}: ${row.paidLabel}`)}</p>`
   return `<article class="${cardClass} data-record-card-pos touch:gap-4" role="listitem" data-list-row-key="${id}" data-pos-status="${encodeHtml(row.status)}">
     <header class="data-record-card-header flex min-w-0 items-start gap-2">

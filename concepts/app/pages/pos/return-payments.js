@@ -132,6 +132,9 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
   }
 
   root.addEventListener('click', event => {
+    // The card's own pay button is the explicit way to pay; a double-click never pays.
+    const payButton = event.target.closest('[data-pos-pay-refund]:not(:disabled)')
+    if (payButton) return pay(Number(payButton.dataset.refundId))
     if (event.target.closest('[data-action="points"]')) navigate('pos')
   })
   const onPayRefund = event => mounted && pay(Number(event.detail.id))
