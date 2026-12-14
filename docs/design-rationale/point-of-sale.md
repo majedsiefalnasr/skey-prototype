@@ -251,7 +251,7 @@ A cashier never sees the expected amount in the drawer.
 
 ### Displays
 
-- Waiter display lists ready items grouped by table, with the waiting time and a Served button (built). Served is a separate flag on the item: the kitchen status stays Ready, so the Chef and Customer displays do not change. Only dine-in orders that are open or on hold appear, because takeaway and delivery are not carried to a table. An item cooked again leaves the list until it is ready.
+- Waiter display lists ready items grouped by table, with each item's options, its kitchen note, the waiting time and a Served button (built). The list view and the Served action name the options too, so two sizes of one item do not read the same. Each item shows its chosen size and add-ons in the card, the list and the row action, so two sizes of one item do not read the same. Served is a separate flag on the item: the kitchen status stays Ready, so the Chef and Customer displays do not change. Only dine-in orders that are open or on hold appear, because takeaway and delivery are not carried to a table. An item cooked again leaves the list until it is ready.
 - Customer display shows only the order numbers that are Preparing and Ready (built).
 - Preparation stations are a filter inside the Chef display (built).
 

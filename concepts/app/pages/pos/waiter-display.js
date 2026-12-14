@@ -1,10 +1,11 @@
 // Waiter display for the restaurant POS: items the kitchen marked ready and
 // nobody has taken to the table yet, grouped by table, with how long each has
 // been waiting and a Served button.
-import {POS_POINTS, POS_ITEMS} from '../../prototype/fixtures/pos.js'
+import {POS_POINTS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml, icon} from '../../components/collab/fields.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, lineKey, onOrdersChange, serveLine} from './orders-store.js'
+import {itemOf, optionLabels} from './item-options.js'
 
 const ROOT_CLASS = 'waiter-display-view flex min-h-0 flex-1 flex-col gap-3'
 const TOUCH = 'touch:min-h-11'
@@ -21,7 +22,7 @@ export function waiterDisplayGroups(orders = getOrders()) {
     for (const line of order.lines) {
       if (!(line.sent > 0) || line.kitchenStatus !== 'ready' || line.served) continue
       const entry = tables.get(order.table) ?? {table: order.table, items: []}
-      entry.items.push({orderNumber: order.number, key: lineKey(line), itemId: line.itemId, qty: line.sent, note: line.note, readyAt: line.readyAt ?? Date.now()})
+      entry.items.push({orderNumber: order.number, key: lineKey(line), itemId: line.itemId, color: line.color, size: line.size, addons: line.addons, qty: line.sent, note: line.note, readyAt: line.readyAt ?? Date.now()})
       tables.set(order.table, entry)
     }
   }
@@ -53,7 +54,10 @@ export function createWaiterDisplay({t, locale, listInstance}) {
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
     Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
-  const itemName = itemId => t(POS_ITEMS.find(item => item.id === itemId)?.name || itemId)
+  const itemName = item => t(itemOf(item.itemId)?.name || item.itemId)
+  const itemOptions = item => optionLabels(t, itemOf(item.itemId), item).join(' · ')
+  // Name and options in one line, so two sizes of an item do not read the same.
+  const itemLabel = item => [itemName(item), itemOptions(item)].filter(Boolean).join(' · ')
 
   const waitingText = since => {
     const minutes = Math.max(0, Math.floor((Date.now() - since) / 60000))
@@ -61,15 +65,16 @@ export function createWaiterDisplay({t, locale, listInstance}) {
   }
 
   function itemMarkup(item) {
-    const name = itemName(item.itemId)
+    const options = itemOptions(item)
     return `<li class="flex items-start gap-3 border-b border-line-2 px-3 py-2 last:border-b-0" data-waiter-item data-line-key="${esc(item.key)}">
       <span class="min-w-6 flex-none text-center text-body font-semibold tabular-nums">${item.qty}×</span>
       <div class="min-w-0 flex-1">
-        <p class="m-0 text-body font-semibold text-ink wrap-anywhere">${esc(name)}</p>
+        <p class="m-0 text-body font-semibold text-ink wrap-anywhere">${esc(itemName(item))}</p>
+          ${options ? `<p class="m-0 text-small text-muted wrap-anywhere">${esc(options)}</p>` : ''}
         ${item.note ? `<p class="m-0 text-small text-accent wrap-anywhere">${esc(tr('Kitchen note: {note}', {note: item.note}))}</p>` : ''}
         <p class="m-0 text-small text-muted"><span data-waiting data-since="${item.readyAt}">${esc(waitingText(item.readyAt))}</span></p>
       </div>
-      <button type="button" class="lbtn pri flex-none ${TOUCH}" data-action="serve" data-order="${esc(item.orderNumber)}" data-line="${esc(item.key)}" aria-label="${esc(tr('Mark {item} as served', {item: name}))}">${icon('i-check', 14)}${esc(t('Served'))}</button>
+      <button type="button" class="lbtn pri flex-none ${TOUCH}" data-action="serve" data-order="${esc(item.orderNumber)}" data-line="${esc(item.key)}" aria-label="${esc(tr('Mark {item} as served', {item: itemLabel(item)}))}">${icon('i-check', 14)}${esc(t('Served'))}</button>
     </li>`
   }
 
@@ -89,14 +94,14 @@ export function createWaiterDisplay({t, locale, listInstance}) {
     return {
       id: group.table,
       table: group.table,
-      itemsLabel: group.items.map(item => `${item.qty}× ${itemName(item.itemId)}`).join(', '),
+      itemsLabel: group.items.map(item => `${item.qty}× ${itemLabel(item)}`).join(', '),
       count: group.items.length,
       waitingSince: group.items[0].readyAt,
       waitingLabel: waitingText(group.items[0].readyAt),
       menu: group.items.map(item => ({
         command: `${item.orderNumber}:${encodeURIComponent(item.key)}`,
         icon: 'i-check',
-        label: tr('Mark {item} as served', {item: itemName(item.itemId)}),
+        label: tr('Mark {item} as served', {item: itemLabel(item)}),
       })),
       cardHtml: tableMarkup(group),
     }

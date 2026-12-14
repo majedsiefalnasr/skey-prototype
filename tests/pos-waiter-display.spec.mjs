@@ -57,6 +57,23 @@ test('Served removes only that item, and the table goes when its last item is se
   await expect(page.locator('.waiter-display-view')).toContainText('Nothing is waiting to be served.')
 })
 
+test('each ready item is told apart by its options in the card, the list and the row action', async ({page}, info) => {
+  await readyOnChefDisplay(page, 1041, info)
+  const items = tables(page).first().locator('[data-waiter-item]')
+  await expect(items.filter({hasText: 'Kofta'})).toContainText('Regular · Rice')
+  await expect(items.filter({hasText: 'Lemon mint'})).toContainText('Large')
+  await expect(items.filter({hasText: 'Kofta'}).getByRole('button')).toHaveAccessibleName('Mark Kofta · Regular · Rice as served')
+
+  const view = page.locator('.waiter-display-view')
+  const list = view.locator('[data-list-view="list"]')
+  await list.locator('xpath=ancestor::details/summary').click()
+  await list.click()
+  const row = view.locator('tr[data-list-row-key="A3"]')
+  await expect(row).toContainText('2× Kofta · Regular · Rice, 2× Lemon mint · Large')
+  await row.locator('summary').click()
+  await expect(page.getByRole('menuitem', {name: 'Mark Lemon mint · Large as served'})).toBeVisible()
+})
+
 test('Arabic reads right to left', async ({page}, info) => {
   await readyOnChefDisplay(page, 1041, info)
   await page.locator('#rtl').evaluate(control => {
