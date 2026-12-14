@@ -887,7 +887,7 @@ const clearance = createClearance({t, locale, formatCurrency: formatLocaleCurren
 const posInvoice = createPosInvoice({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posInvoices})
 const posReturn = createPosReturn({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posReturns})
 const [cashReceipts, cashPayments] = [['in', 'posCashReceipts'], ['out', 'posCashPayments']].map(([type, context]) => createCashMovements({type, t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances[context]}))
-const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posRefunds})
+const returnPayments = createReturnPayments({t, locale, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, navigate: (...args) => navigation.navigate(...args), trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.posRefunds})
 const posSettings = createPosSettings({t, locale, formatCurrency: formatLocaleCurrency, inputMode, toast, navigate: (...args) => navigation.navigate(...args)})
 
 /* Sign-in view (Slack-style minimal concept). onSignIn flips the session

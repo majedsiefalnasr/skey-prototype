@@ -24,6 +24,6 @@ export function renderPosRefundCard(row, {cardClass, identityClass}) {
       ${fact('Returned on', row.returned, true)}
       ${fact('POS point', row.point, true)}
     </dl>
-    <footer class="mt-auto border-t border-line pt-2">${action}</footer>
+    <footer class="mt-auto grid gap-2 border-t border-line pt-2">${action}<button type="button" class="lbtn out w-full justify-center touch:min-h-11" data-action="details" data-record="${id}" aria-label="${encodeHtml(row.detailsName)}">${encodeHtml(row.detailsLabel)}</button></footer>
   </article>`
 }

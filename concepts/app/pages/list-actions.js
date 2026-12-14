@@ -176,9 +176,9 @@ export function createPageListActions({getShowContentView, getState, applyState,
     posCashPayments: posDetailsActions('posCashPayments'),
     // A deferred refund is paid only by its explicit card or row action.
     posRefunds: () => ({
-      openRecord: () => false,
-      newRecord: () => {},
+      ...posDetailsActions('posRefunds')(),
       run: (command, [key]) => {
+        if (command !== 'pay') return posRowActions('posRefunds')().run(command, [key])
         document.dispatchEvent(new CustomEvent('pos:pay-refund', {detail: {id: key}}))
         return true
       },

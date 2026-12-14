@@ -4,6 +4,7 @@ import {test, expect} from '@playwright/test'
 const SCREENS = [
   {route: 'cash-receipts', view: '.cash-receipts-view'},
   {route: 'cash-payments', view: '.cash-payments-view'},
+  {route: 'return-payments', view: '.return-payments-view'},
   {route: 'pos-return', view: '.pos-return-view'},
 ]
 
@@ -73,3 +74,15 @@ test('printing from the details prints the receipt alone and leaves the dialog w
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
 })
+
+for (const [route, view, status] of [['return-payments', '.return-payments-view', 'Paid']]) {
+  test(`${route}: the row menu of a ${status.toLowerCase()} record opens its details`, async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'the row menu is the same in every appearance')
+    const root = await open(page, {route, view}, info)
+    await root.locator('details:has([data-list-view]) > summary').click()
+    await root.locator('[data-list-view="list"]').click()
+    await root.locator('tbody tr').filter({hasText: status}).locator('.data-row-menu > summary').first().click()
+    await page.getByRole('menuitem', {name: 'Details'}).click()
+    await expectReadOnly(page)
+  })
+}
