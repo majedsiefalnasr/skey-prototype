@@ -920,6 +920,7 @@ export const POS_AR = {
   'Shift report': 'تقرير الورديات',
   'Delivery order report': 'تقرير طلبات التوصيل',
   'Kitchen order report': 'تقرير طلبات المطبخ',
+  'returns': 'المرتجعات',
   'Manage returns': 'إدارة المرتجعات',
   'Manage refunds': 'إدارة المبالغ المرتجعة',
   'Manage reservations': 'إدارة الحجوزات',
