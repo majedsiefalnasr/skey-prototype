@@ -7,14 +7,14 @@ import {escapeHtml} from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {intlLocale} from '../../core/locale.js'
 import {pageHead} from '../../components/page-head.js'
-import {TOUCH} from './dialog-shell.js'
+import {TOUCH, createDialogShell} from './dialog-shell.js'
 import {getDeferredRefund, getDeferredRefunds, payDeferredRefund} from './refunds-store.js'
 import {openShiftOf} from './shift-store.js'
 import {paidAmount} from './order-math.js'
 
 const ROOT_CLASS = 'return-payments-view flex min-h-0 flex-1 flex-col gap-3'
 
-export function createReturnPayments({t, locale, formatCurrency, formatDate = value => value, toast, navigate, listInstance}) {
+export function createReturnPayments({t, locale, formatCurrency, formatDate = value => value, toast, navigate, trapFocus, releaseFocus, listInstance}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
@@ -23,12 +23,16 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
     <header data-refunds-head></header>
     <div data-refunds-notice></div>
     <div class="canvas" id="pos-refunds-canvas"></div>
-    <div class="fnav fnav-list" id="pos-refunds-fnav"></div>`
+    <div class="fnav fnav-list" id="pos-refunds-fnav"></div>
+    <div data-refunds-dialog></div>`
   const head = root.querySelector('[data-refunds-head]')
   const notice = root.querySelector('[data-refunds-notice]')
   const canvas = root.querySelector('#pos-refunds-canvas')
   const footer = root.querySelector('#pos-refunds-fnav')
   const live = root.querySelector('[data-refunds-live]')
+  const dialogHost = root.querySelector('[data-refunds-dialog]')
+  const dialogShell = createDialogShell(t)
+  let dialogOpen = false
   let mounted = false
   let unsubscribeLocale = null
   let keyAbort = null
@@ -71,7 +75,12 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
       paidLabel: entry.paid ? tr('{time} by {name}', {time: moment(entry.paid.time), name: entry.paid.by}) : '',
       payLabel: tr('Pay {amount}', {amount: money(entry.amount)}),
       blocked,
-      menu: entry.paid ? [] : [{command: 'pay', icon: 'i-cash', label: tr('Pay {amount}', {amount: money(entry.amount)}), disabled: Boolean(blocked), describedBy: blocked ? 'pos-refunds-blocked' : ''}],
+      detailsLabel: t('Details'),
+      detailsName: `${t('Details')}: ${tr('Return #{number}', {number: entry.number})}`,
+      menu: entry.paid ? [{command: 'details', icon: 'i-external', label: t('Details')}] : [
+        {command: 'details', icon: 'i-external', label: t('Details')},
+        {command: 'pay', icon: 'i-cash', label: tr('Pay {amount}', {amount: money(entry.amount)}), disabled: Boolean(blocked), describedBy: blocked ? 'pos-refunds-blocked' : ''},
+      ],
     }
   }
 
@@ -103,6 +112,32 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
     listInstance.activate({root: canvas, footer})
   }
 
+  function detailsMarkup(item) {
+    const pair = (label, value) => `<div class="flex items-baseline justify-between gap-3"><dt class="min-w-0 text-body text-muted">${esc(t(label))}</dt><dd class="m-0 min-w-0 text-body text-ink [overflow-wrap:anywhere]">${esc(value)}</dd></div>`
+    return dialogShell({
+      title: esc(item.number),
+      subtitle: esc(t('Cash payment for returns')),
+      body: `<dl class="m-0 grid gap-2">${pair('Customer', item.customer)}${pair('Amount', item.amount)}${pair('Original order', item.original)}${pair('Why it waits', item.reason)}${pair('Returned on', item.returned)}${pair('POS point', item.point)}${pair('Status', item.paidLabel ? `${item.statusLabel}: ${item.paidLabel}` : item.statusLabel)}</dl>`,
+      footer: `<span class="ms-auto"><button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Close'))}</button></span>`,
+    })
+  }
+
+  function openDetails(number) {
+    const entry = getDeferredRefund(number)
+    if (!entry) return
+    dialogOpen = true
+    dialogHost.innerHTML = detailsMarkup(row(entry, Boolean(blockedText())))
+    trapFocus?.(dialogHost.querySelector('.dlg'))
+    dialogHost.querySelector('.dfoot [data-action="dialog-close"]').focus()
+  }
+
+  function closeDialog() {
+    if (!dialogOpen) return
+    dialogOpen = false
+    dialogHost.innerHTML = ''
+    releaseFocus?.()
+  }
+
   async function pay(number) {
     const entry = getDeferredRefund(number)
     const shift = payingShift()
@@ -132,14 +167,23 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
   }
 
   root.addEventListener('click', event => {
+    // The card's own pay button is the explicit way to pay; a double-click never pays.
+    const payButton = event.target.closest('[data-pos-pay-refund]:not(:disabled)')
+    if (payButton) return pay(Number(payButton.dataset.refundId))
+    if (event.target.matches('[data-pos-dialog-scrim]') || event.target.closest('[data-action="dialog-close"]')) return closeDialog()
+    const details = event.target.closest('[data-action="details"]')
+    if (details) return openDetails(Number(details.dataset.record))
     if (event.target.closest('[data-action="points"]')) navigate('pos')
   })
+  const onRowAction = ({detail}) => mounted && detail.context === 'posRefunds' && detail.command === 'details' && openDetails(Number(detail.key))
+  document.addEventListener('pos:row-action', onRowAction)
   const onPayRefund = event => mounted && pay(Number(event.detail.id))
   document.addEventListener('pos:pay-refund', onPayRefund)
   document.getElementById('pos-offline')?.addEventListener('change', () => mounted && render())
 
   function deactivate() {
     if (!mounted) return
+    closeDialog()
     unsubscribeLocale?.()
     unsubscribeLocale = null
     keyAbort.abort()
@@ -168,6 +212,7 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
     dispose() {
       deactivate()
       document.removeEventListener('pos:pay-refund', onPayRefund)
+      document.removeEventListener('pos:row-action', onRowAction)
     },
   }
 }

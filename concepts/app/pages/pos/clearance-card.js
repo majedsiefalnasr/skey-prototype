@@ -4,7 +4,7 @@
 // prepared by pages/pos/clearance.js; card classes come from pages/list-cards.js.
 import {encodeHtml, uiLocale} from '../../core/locale.js'
 
-export function renderPosClearanceCard(row, {cardClass, identityClass}) {
+export function renderPosClearanceCard(row, {cardClass, identityClass, overflow}) {
   const {t} = uiLocale
   const id = encodeHtml(row.id)
   const snap = (label, value, note = '', tone = 'text-ink') =>
@@ -29,6 +29,9 @@ export function renderPosClearanceCard(row, {cardClass, identityClass}) {
     <dl class="m-0! grid grid-cols-2 gap-x-3 gap-y-2">${row.factsHtml}</dl>
     ${row.methodsHtml}
     ${row.notesHtml}
-    <footer class="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-2 [&>span]:w-full [&_.lbtn]:flex-1 [&_.lbtn]:justify-center">${row.footerHtml}</footer>
+    <footer class="mt-auto flex flex-wrap items-center gap-3 border-t border-line pt-2 [&>span]:w-full [&_.lbtn]:flex-1 [&_.lbtn]:justify-center ${overflow ? 'max-sm:[&>span]:w-auto max-sm:[&>span]:flex-1' : ''}">
+      ${row.footerHtml}
+      ${overflow ? `<div class="hidden flex-none max-sm:block touch:[&_summary]:min-h-11">${overflow}</div>` : ''}
+    </footer>
   </article>`
 }

@@ -2148,7 +2148,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       shiftLabel,
       shiftNote,
       offline,
-      // Right-click: what the card's button and the "Continue at" banner already offer.
+      // The row menu: what the card's button and the "Continue at" banner already offer.
       menu: !blocked && (point.status === 'available' || point.status === 'mine')
         ? [
             {command: 'open', icon: 'i-next', label: t(actionLabel)},
@@ -2410,7 +2410,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       returnState: returned,
       returnStateLabel: returned ? t(POS_RETURN_STATES[returned].label) : '',
       cashier: entry.sale?.by || currentPoint().cashier || POS_CURRENT_CASHIER,
-      // Right-click: the card's own button.
+      // The row menu: the card's own button.
       menu: [{command: 'open', icon: 'i-doc', label: t(entry.status === 'paid' || entry.status === 'return' ? 'View bill' : entry.status === 'canceled' ? 'View order' : 'Open order')}],
     }
   }

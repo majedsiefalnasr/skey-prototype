@@ -47,7 +47,7 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
   const live = root.querySelector('[data-clearance-live]')
   const dialogShell = createDialogShell(t)
 
-  const state = {correcting: null, methodsFor: null}
+  const state = {correcting: null, methodsFor: null, detailsFor: null}
   let unsubscribeLocale = null
   let mounted = false
 
@@ -147,16 +147,19 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     </div>`
   }
 
+  const clearedBy = shift => tr('Cleared by {name} at {time}', {name: shift.clearance.by, time: moment(shift.clearance.time)})
+
   function footerMarkup(shift) {
-    if (shift.clearance)
-      return `<p class="m-0 text-small text-muted">${esc(tr('Cleared by {name} at {time}', {name: shift.clearance.by, time: moment(shift.clearance.time)}))}</p>`
+    const name = tr('{point}, shift closed {time}', {point: pointName(shift), time: moment(shift.closedAt)})
+    const details = `<button type="button" class="lbtn out ${TOUCH}${shift.clearance ? '' : ' max-sm:hidden!'}" data-action="details" data-id="${shift.id}" aria-label="${esc(`${t('Details')}: ${name}`)}">${esc(t('Details'))}</button>`
+    if (shift.clearance) return `<p class="m-0 text-small text-muted">${esc(clearedBy(shift))}</p><span class="ms-auto flex">${details}</span>`
     const blocked = shift.pendingSync
     const reasonId = `clearance-sync-${shift.id}`
     const attributes = blocked ? ` disabled aria-describedby="${reasonId}"` : ''
-    const name = tr('{point}, shift closed {time}', {point: pointName(shift), time: moment(shift.closedAt)})
-    return `${blocked ? `<p class="m-0 text-small text-muted" id="${reasonId}">${esc(t('This shift has not synced yet. Clear it after the point is back online.'))}</p>` : ''}
+    return `${blocked ? `<p class="m-0 text-small text-muted max-sm:basis-full" id="${reasonId}">${esc(t('This shift has not synced yet. Clear it after the point is back online.'))}</p>` : ''}
       <span class="ms-auto flex flex-wrap gap-2">
-        <button type="button" class="lbtn out ${TOUCH}" data-action="correct" data-id="${shift.id}" aria-label="${esc(`${t('Correct a count')}: ${name}`)}"${attributes}>${icon('i-edit', 14)}${esc(t('Correct a count'))}</button>
+        ${details}
+        <button type="button" class="lbtn out ${TOUCH} max-sm:hidden!" data-action="correct" data-id="${shift.id}" aria-label="${esc(`${t('Correct a count')}: ${name}`)}"${attributes}>${icon('i-edit', 14)}${esc(t('Correct a count'))}</button>
         <button type="button" class="lbtn pri ${TOUCH}" data-action="approve" data-id="${shift.id}" aria-label="${esc(`${t('Approve clearance')}: ${name}`)}"${attributes}>${icon('i-check', 14)}${esc(t('Approve clearance'))}</button>
       </span>`
   }
@@ -200,9 +203,10 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       methodsHtml: methodsMarkup(shift),
       notesHtml: notesMarkup(shift),
       footerHtml: footerMarkup(shift),
-      menu: cleared ? [] : [
-        ...(shift.pendingSync ? [{id: `clearance-sync-${shift.id}`, note: t('This shift has not synced yet. Clear it after the point is back online.')}] : []),
-        ...[['correct', 'i-edit', 'Correct a count'], ['approve', 'i-check', 'Approve clearance']].map(([command, icon, label]) => ({
+      menu: [
+        {command: 'details', icon: 'i-external', label: t('Details')},
+        ...(!cleared && shift.pendingSync ? [{id: `clearance-sync-${shift.id}`, note: t('This shift has not synced yet. Clear it after the point is back online.')}] : []),
+        ...(cleared ? [] : [['correct', 'i-edit', 'Correct a count'], ['approve', 'i-check', 'Approve clearance']]).map(([command, icon, label]) => ({
           command, icon, label: t(label), disabled: Boolean(shift.pendingSync), describedBy: shift.pendingSync ? `clearance-sync-${shift.id}` : '',
         })),
       ],
@@ -229,6 +233,30 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     })
   }
 
+  // The same parts as the card, read only: nothing here corrects or approves.
+  function detailsMarkup(shift) {
+    const row = shiftRow(shift)
+    return dialogShell({
+      title: esc(row.name),
+      subtitle: esc(`${t('POS Sales Clearance')} · ${row.statusLabel}`),
+      body: `<p class="m-0 text-body text-muted">${esc(row.branchLabel)} · <bdi>${esc(row.cashier)}</bdi></p>
+        <dl class="m-0! grid grid-cols-2 gap-3">${fact('Opened at', row.openedLabel)}${fact('Closed at', row.closedLabel)}${fact('Expected', row.expected)}${fact('Counted', row.counted, {note: row.countedNote})}${fact('Difference', row.differenceLabel, {tone: row.differenceTone})}${row.factsHtml}</dl>
+        ${row.methodsHtml}${row.notesHtml}
+        ${shift.clearance ? `<p class="m-0 text-small text-muted">${esc(clearedBy(shift))}</p>` : ''}`,
+      footer: `<span class="ms-auto"><button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Close'))}</button></span>`,
+      size: 'medium',
+    })
+  }
+
+  function openDetails(id) {
+    const shift = getShift(id)
+    if (!shift?.closedAt) return
+    state.detailsFor = {id}
+    dialogHost.innerHTML = detailsMarkup(shift)
+    trapFocus?.(dialogHost.querySelector('.dlg'))
+    dialogHost.querySelector('.dfoot [data-action="dialog-close"]').focus()
+  }
+
   function openCorrection(id) {
     state.correcting = {id, count: 'closing'}
     dialogHost.innerHTML = correctionMarkup()
@@ -237,7 +265,8 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
   }
 
   function closeDialog() {
-    if (!state.correcting && !state.methodsFor) return
+    if (!state.correcting && !state.methodsFor && !state.detailsFor) return
+    state.detailsFor = null
     state.correcting = null
     state.methodsFor = null
     dialogHost.innerHTML = ''
@@ -381,12 +410,14 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     if (action === 'dialog-close') return closeDialog()
     if (action === 'save-correction') return saveCorrection()
     if (action === 'save-methods') return saveMethods()
+    if (action === 'details') return openDetails(Number(id))
     if (action === 'correct') return openCorrection(Number(id))
     if (action === 'approve') return approve(Number(id))
   })
   document.addEventListener('pos:row-action', ({detail}) => {
     if (detail.context !== 'posClearance') return
-    if (detail.command === 'correct') openCorrection(Number(detail.key))
+    if (detail.command === 'details') openDetails(Number(detail.key))
+    else if (detail.command === 'correct') openCorrection(Number(detail.key))
     else if (detail.command === 'approve') approve(Number(detail.key))
   })
   root.addEventListener('input', event => {

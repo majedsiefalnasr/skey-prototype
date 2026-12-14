@@ -5,6 +5,7 @@
 import {POS_ITEMS, POS_POINTS, POS_RETAIL_ITEMS, POS_RETURN_REASONS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
+import {TOUCH, createDialogShell} from './dialog-shell.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
 import {printSheet} from './print-sheet.js'
@@ -12,19 +13,23 @@ import {printSheet} from './print-sheet.js'
 const ROOT_CLASS = 'pos-return-view flex min-h-0 flex-1 flex-col gap-3'
 const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 
-export function createPosReturn({t, locale, formatCurrency, formatDate = value => value, listInstance}) {
+export function createPosReturn({t, locale, formatCurrency, formatDate = value => value, trapFocus, releaseFocus, listInstance}) {
+  const dialogShell = createDialogShell(t)
   const root = document.createElement('div')
   root.className = ROOT_CLASS
   root.innerHTML = `
     <header data-returns-head></header>
     <div class="canvas" id="pos-returns-canvas"></div>
-    <div class="fnav fnav-list" id="pos-returns-fnav"></div>`
+    <div class="fnav fnav-list" id="pos-returns-fnav"></div>
+    <div data-returns-dialog></div>`
   const head = root.querySelector('[data-returns-head]')
   const canvas = root.querySelector('#pos-returns-canvas')
   const footer = root.querySelector('#pos-returns-fnav')
+  const dialogHost = root.querySelector('[data-returns-dialog]')
   let mounted = false
   let unsubscribeLocale = null
   let unsubscribeOrders = null
+  let dialog = null
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
@@ -37,7 +42,13 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   const pointName = id => t(POS_POINTS.find(point => point.id === id).name)
   const returns = () => getOrders().filter(entry => entry.status === 'return')
   const refundOf = entry => entry.returned.reduce((sum, line) => sum + line.refund, 0)
-  const itemName = itemId => t(ALL_ITEMS.find(item => item.id === itemId)?.name ?? itemId)
+  function returnedLineLabel(line) {
+    const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
+    const color = item?.options?.colors?.find(option => option.id === line.color)
+    const size = item?.options?.sizes?.find(option => option.id === line.size)
+    const options = [color ? t(color.label) : line.color, size ? t(size.label) : line.size].filter(Boolean).join(' · ')
+    return `${line.qty} × ${t(item?.name ?? line.itemId)}${options ? ` (${options})` : ''}`
+  }
 
   function reasonOf(entry) {
     const reason = entry.returnReason
@@ -58,9 +69,47 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
       reason: reasonOf(entry),
       returned: `${moment(entry.time)} · ${entry.waiter}`,
       point: pointName(entry.pointId),
-      menu: [{command: 'print-return', icon: 'i-print', label: t('Print return')}],
-      printHtml: `<button type="button" class="lbtn out w-full justify-center touch:min-h-11" data-action="print-return" data-return="${entry.number}">${esc(t('Print return'))}</button>`,
+      menu: [
+        {command: 'details', icon: 'i-external', label: t('Details')},
+        {command: 'print-return', icon: 'i-print', label: t('Print return')},
+      ],
+      actionHtml: `<button type="button" class="lbtn out justify-center touch:min-h-11" data-action="details" data-return="${entry.number}" aria-label="${esc(`${t('Details')}: ${tr('Return #{number}', {number: entry.number})}`)}">${esc(t('Details'))}</button>
+        <button type="button" class="lbtn out justify-center touch:min-h-11" data-action="print-return" data-return="${entry.number}" aria-label="${esc(`${t('Print return')}: ${tr('Return #{number}', {number: entry.number})}`)}">${esc(t('Print return'))}</button>`,
     }
+  }
+
+  function detailsMarkup(entry) {
+    const lines = entry.returned.map(line =>
+      `<div class="flex items-baseline justify-between gap-3"><dt class="min-w-0 text-body text-muted">${esc(returnedLineLabel(line))}</dt><dd class="m-0 text-body tabular-nums text-ink">${esc(money(line.refund))}</dd></div>`
+    ).join('')
+    return dialogShell({
+      title: esc(tr('Return #{number}', {number: entry.number})),
+      subtitle: esc(t('POS Return')),
+      body: `<p class="m-0 text-body text-muted">${esc(tr('Order #{number}', {number: entry.returnOf}))} · ${esc(t(entry.customer))} · ${esc(pointName(entry.pointId))} · ${esc(moment(entry.time))} · ${esc(entry.waiter)}</p>
+        <section class="grid gap-2" aria-label="${esc(t('Items'))}"><h4 class="m-0 text-xs font-semibold uppercase tracking-[.04em] text-faint">${esc(t('Items'))}</h4><dl class="m-0 grid gap-1.5">${lines}</dl></section>
+        <p class="m-0 text-body text-muted">${esc(t('Reason'))}: ${esc(reasonOf(entry))}</p>
+        <p class="m-0 flex items-baseline justify-between gap-3 font-semibold text-ink"><span>${esc(t('Refund'))}</span><span class="tabular-nums">${esc(money(refundOf(entry)))}</span></p>`,
+      footer: `<span class="ms-auto flex gap-2"><button type="button" class="lbtn out touch:min-h-11" data-action="dialog-close">${esc(t('Close'))}</button><button type="button" class="lbtn pri touch:min-h-11" data-action="print-return" data-return="${entry.number}">${esc(t('Print return'))}</button></span>`,
+      size: 'medium',
+    })
+  }
+
+  function openDetails(number) {
+    const entry = returns().find(item => item.number === number)
+    if (!entry) return
+    dialog = {opener: document.activeElement}
+    dialogHost.innerHTML = detailsMarkup(entry)
+    trapFocus?.(dialogHost.querySelector('.dlg'))
+    dialogHost.querySelector('[data-action="dialog-close"]').focus()
+  }
+
+  function closeDialog() {
+    if (!dialog) return
+    const {opener} = dialog
+    dialog = null
+    dialogHost.innerHTML = ''
+    releaseFocus?.()
+    if (opener?.isConnected) opener.focus()
   }
 
   function headMarkup() {
@@ -75,7 +124,7 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   function receiptMarkup(entry) {
     const lines = entry.returned.map(line => `
       <tr>
-        <td>${line.qty} × ${esc(itemName(line.itemId))}${line.color || line.size ? ` (${esc([line.color, line.size].filter(Boolean).join(' · '))})` : ''}</td>
+        <td>${esc(returnedLineLabel(line))}</td>
         <td>${esc(money(line.refund))}</td>
       </tr>`).join('')
     return `
@@ -99,13 +148,27 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   }
 
   root.addEventListener('click', event => {
-    const button = event.target.closest('[data-action="print-return"]')
-    if (button) printReceipt(Number(button.dataset.return))
+    const button = event.target.closest('[data-action]')
+    if (!button) return
+    if (button.dataset.action === 'details') openDetails(Number(button.dataset.return))
+    else if (button.dataset.action === 'print-return') printReceipt(Number(button.dataset.return))
   })
-  document.addEventListener('pos:row-action', ({detail}) => detail.context === 'posReturns' && printReceipt(Number(detail.key)))
+  // Print in the dialog footer bubbles to the root listener above.
+  dialogHost.addEventListener('click', event => {
+    if (event.target.matches('[data-pos-dialog-scrim]') || event.target.closest('[data-action="dialog-close"]')) closeDialog()
+  })
+  dialogHost.addEventListener('keydown', event => {
+    if (event.key === 'Escape') closeDialog()
+  })
+  document.addEventListener('pos:row-action', ({detail}) => {
+    if (detail.context !== 'posReturns') return
+    if (detail.command === 'details') openDetails(Number(detail.key))
+    else if (detail.command === 'print-return') printReceipt(Number(detail.key))
+  })
 
   function deactivate() {
     if (!mounted) return
+    closeDialog()
     unsubscribeLocale?.()
     unsubscribeLocale = null
     listInstance.deactivate()

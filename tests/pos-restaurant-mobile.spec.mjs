@@ -110,9 +110,27 @@ test.describe('Sales clearance on a phone', () => {
     expect(await shortTargets(page, `${view} article button`)).toEqual([])
   })
 
+  test('approval and overflow share one line and details open from the menu', async ({page}) => {
+    await open(page)
+    const card = page.locator(`${view} article[data-point="terrace"]`)
+    const approve = card.locator('[data-action="approve"]')
+    const trigger = card.locator('.data-row-menu > summary')
+    await expect(approve).toBeVisible()
+    await expect(card.locator('[data-action="details"]:visible, [data-action="correct"]:visible')).toHaveCount(0)
+    expect(Math.abs((await approve.boundingBox()).y - (await trigger.boundingBox()).y)).toBeLessThan(3)
+    await trigger.tap()
+    await expect(page.locator('.data-menu-popover [data-command]:visible')).toHaveCount(2)
+    await page.locator('[role="menuitem"][data-command="details"]:visible').tap()
+    await expect(page.locator(`${view} [role="dialog"]`)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator(`${view} [role="dialog"]`)).toHaveCount(0)
+    await expect(trigger).toBeFocused()
+  })
+
   test('the correction dialog fits the phone and Escape closes it', async ({page}) => {
     await open(page)
-    await page.locator(`${view} article[data-point="terrace"] [data-action="correct"]`).click()
+    await page.locator(`${view} article[data-point="terrace"] .data-row-menu > summary`).tap()
+    await page.locator('[role="menuitem"][data-command="correct"]:visible').tap()
     const correction = page.locator(`${view} [role="dialog"]`)
     await expect(correction).toBeVisible()
     const box = await correction.boundingBox()

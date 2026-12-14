@@ -28,14 +28,14 @@ async function copyFrom(page, field) {
   await expect(menu(page)).toBeHidden()
 }
 
-test('a record without actions offers its value, on the card and in the table', async ({page}) => {
+test('a record offers its value above its actions, on the card and in the table', async ({page}) => {
   const view = await open(page, 'cash-receipts')
   await copyFrom(page, view.locator('article[data-list-row-key] dd').first())
   expect(await copied(page)).toBe('Clothing store')
   await view.locator('details:has([data-list-view]) > summary').click()
   await view.locator('[data-list-view="list"]').click()
   await view.locator('tbody td[data-col="reason"]').nth(1).click({button: 'right'})
-  await expect(menu(page).getByRole('menuitem')).toHaveCount(1)
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Copy value', 'Details'])
   await menu(page).getByRole('menuitem', {name: 'Copy value'}).click()
   expect(await copied(page)).toBe('Change added to the drawer')
 })
@@ -43,7 +43,7 @@ test('a record without actions offers its value, on the card and in the table', 
 test('a record with actions lists them under Copy value', async ({page}) => {
   const view = await open(page, 'pos-return')
   await view.locator('article[data-order="1011"] dd').first().click({button: 'right'})
-  await expect(menu(page).getByRole('menuitem')).toHaveText(['Copy value', 'Print return'])
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Copy value', 'Details', 'Print return'])
 })
 
 test('an amount copied in Arabic carries no direction marks', async ({page}) => {

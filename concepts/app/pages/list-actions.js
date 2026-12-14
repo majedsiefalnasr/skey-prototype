@@ -13,6 +13,16 @@ const posRowActions = context => () => ({
   },
 })
 
+// Records with read-only details: a double-click opens them, as the row menu's
+// Details does. Paying, correcting and approving stay explicit commands.
+const posDetailsActions = context => () => ({
+  ...posRowActions(context)(),
+  openRecord: key => {
+    document.dispatchEvent(new CustomEvent('pos:row-action', {detail: {context, command: 'details', key}}))
+    return true
+  },
+})
+
 export function createPageListActions({getShowContentView, getState, applyState, applyMode, openGeoRecord, applyDataListToolbarCommand, getCustomers, getPeople, invoiceListStatistics, customerListStatistics, geoListStatistics, dataRecordCardModel, moveInvoiceKanbanCard} = {}) {
   function openNewDataListRecord(context) {
     if (context === 'customer') {
@@ -158,20 +168,17 @@ export function createPageListActions({getShowContentView, getState, applyState,
     kitchen: posRowActions('kitchen'),
     posWaiter: posRowActions('posWaiter'),
     deliveryOrders: posRowActions('deliveryOrders'),
-    posInvoices: posRowActions('posInvoices'),
+    posInvoices: posDetailsActions('posInvoices'),
     posReservations: posRowActions('posReservations'),
-    posClearance: posRowActions('posClearance'),
-    posReturns: posRowActions('posReturns'),
-    posCashReceipts: posRowActions('posCashReceipts'),
-    posCashPayments: posRowActions('posCashPayments'),
-    // A deferred refund is paid from its card or row (pages/pos).
+    posClearance: posDetailsActions('posClearance'),
+    posReturns: posDetailsActions('posReturns'),
+    posCashReceipts: posDetailsActions('posCashReceipts'),
+    posCashPayments: posDetailsActions('posCashPayments'),
+    // A deferred refund is paid only by its explicit card or row action.
     posRefunds: () => ({
-      openRecord: key => {
-        document.dispatchEvent(new CustomEvent('pos:pay-refund', {detail: {id: key}}))
-        return true
-      },
-      newRecord: () => {},
+      ...posDetailsActions('posRefunds')(),
       run: (command, [key]) => {
+        if (command !== 'pay') return posRowActions('posRefunds')().run(command, [key])
         document.dispatchEvent(new CustomEvent('pos:pay-refund', {detail: {id: key}}))
         return true
       },

@@ -235,6 +235,10 @@
     inset-inline-end: 0;
     z-index: 1;
   }
+  /* POS uses the same button-sized List column as the scrolling invoice grid. */
+  .data-list-shell[data-data-list^='pos'] .inv-grid :is(th, td).data-row-actions-cell {
+    width: 0;
+  }
   .data-list-shell .inv-grid th.data-row-actions-cell { background: var(--line-2); }
   .data-list-shell .inv-grid td.data-row-actions-cell { background: var(--surface); box-shadow: -1px 0 0 var(--line-2); }
   .data-row-expand svg { transform: rotate(-90deg); transition: transform 0.15s ease; }

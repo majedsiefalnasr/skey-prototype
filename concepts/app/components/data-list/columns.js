@@ -515,8 +515,8 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true, savedViews: true,
-    // Right-click offers the row's `menu`; no "..." cell, the card's own buttons stay the way in.
-    contextMenu: true,
+    // The table's "..." cell and right-click offer the row's `menu`; cards keep their own buttons.
+    rowMenu: true,
     noStatistics: true,
     scrollOverflow: true,
     defaultView: 'cards',
@@ -560,7 +560,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true, savedViews: true,
-    contextMenu: true,
+    rowMenu: true,
     scrollOverflow: true,
     // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
     toolbarAction: {action: 'new-order', focusKey: 'orders-new', icon: 'i-plus', label: 'New order'},
@@ -792,6 +792,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true, savedViews: true,
+    rowMenu: true,
     scrollOverflow: true,
     defaultView: 'cards',
     defaultSortKey: 'time',
@@ -808,6 +809,7 @@ export const DATA_LIST_CONFIG = {
     key: 'id',
     rows: [],
     noRowActions: true, savedViews: true,
+    rowMenu: true,
     scrollOverflow: true,
     defaultView: 'cards',
     defaultSortKey: 'time',
