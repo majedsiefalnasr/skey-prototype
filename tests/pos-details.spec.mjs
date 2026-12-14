@@ -6,6 +6,7 @@ const SCREENS = [
   {route: 'cash-payments', view: '.cash-payments-view'},
   {route: 'return-payments', view: '.return-payments-view'},
   {route: 'pos-return', view: '.pos-return-view'},
+  {route: 'sales-clearance', view: '.clearance-view'},
 ]
 
 async function open(page, {route, view}, info) {
@@ -75,7 +76,7 @@ test('printing from the details prints the receipt alone and leaves the dialog w
   await expect(dialog(page)).toHaveCount(0)
 })
 
-for (const [route, view, status] of [['return-payments', '.return-payments-view', 'Paid']]) {
+for (const [route, view, status] of [['return-payments', '.return-payments-view', 'Paid'], ['sales-clearance', '.clearance-view', 'Cleared']]) {
   test(`${route}: the row menu of a ${status.toLowerCase()} record opens its details`, async ({page}, info) => {
     test.skip(info.project.name !== 'desktop', 'the row menu is the same in every appearance')
     const root = await open(page, {route, view}, info)
