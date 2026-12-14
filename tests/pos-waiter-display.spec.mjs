@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
-import {openShift, pointCard, preparePos, POS_PATH} from './support/pos.mjs'
+import {isCutOff, openShift, pointCard, preparePos, POS_PATH} from './support/pos.mjs'
 
 // The Waiter display lists ready items by table with a Served button. Nothing
 // is ready at the start, so each test marks an order ready on the Chef display
@@ -72,6 +72,9 @@ test('each ready item is told apart by its options in the card, the list and the
   await expect(row).toContainText('2× Kofta · Regular · Rice, 2× Lemon mint · Large')
   await row.locator('summary').click()
   await expect(page.getByRole('menuitem', {name: 'Mark Lemon mint · Large as served'})).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.setViewportSize({width: 390, height: 844})
+  await expect.poll(() => isCutOff(row.locator('td[data-col="itemsLabel"]'))).toBe(false)
 })
 
 test('Arabic reads right to left', async ({page}, info) => {

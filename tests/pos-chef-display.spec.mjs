@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
-import {preparePos, openTableOrder} from './support/pos.mjs'
+import {preparePos, openTableOrder, isCutOff} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
 
 async function openKitchen(page) {
@@ -114,6 +114,13 @@ test('the list and the board show item options, kitchen notes and cancelled item
   await expect(row).toContainText('2× Lemon mint · Large')
   await expect(row).toContainText('1× Kofta · Regular · Kitchen note: No onions')
   await expect(row).toContainText('Cancelled: 2× Kofta · Customer changed their mind')
+  const itemsCell = row.locator('td[data-col="itemsLabel"]')
+  for (const size of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
+    await page.setViewportSize(size)
+    await expect.poll(() => isCutOff(itemsCell)).toBe(false)
+  }
+  await expect(row.locator('td[data-col="place"]')).toHaveCSS('white-space', 'nowrap')
+  await page.setViewportSize({width: 1440, height: 900})
 
   await chooseView(page, 'kanban')
   const board = boardCard(page, 1041)
