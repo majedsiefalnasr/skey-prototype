@@ -43,7 +43,7 @@ test('a record without actions offers its value, on the card and in the table', 
 test('a record with actions lists them under Copy value', async ({page}) => {
   const view = await open(page, 'pos-return')
   await view.locator('article[data-order="1011"] dd').first().click({button: 'right'})
-  await expect(menu(page).getByRole('menuitem')).toHaveText(['Copy value', 'Print return'])
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Copy value', 'Details', 'Print return'])
 })
 
 test('an amount copied in Arabic carries no direction marks', async ({page}) => {

@@ -1,6 +1,7 @@
 // One POS return as a data-list card: return number, the order it came from,
-// the customer, the refund and why it was returned. Its footer prints the
-// receipt. Card classes are passed in by pages/list-cards.js, as for refunds.
+// the customer, the refund and why it was returned. Its footer opens the
+// details or prints the receipt. Card classes are passed in by
+// pages/list-cards.js, as for refunds.
 import {encodeHtml} from '../../core/locale.js'
 import {posCardFact} from './card-fact.js'
 
@@ -18,6 +19,6 @@ export function renderPosReturnCard(row, {cardClass, identityClass}) {
       ${fact('Returned on', row.returned, true)}
       ${fact('POS point', row.point, true)}
     </dl>
-    <footer class="mt-auto border-t border-line pt-2">${row.printHtml}</footer>
+    <footer class="mt-auto grid grid-cols-2 gap-2 border-t border-line pt-2">${row.actionHtml}</footer>
   </article>`
 }
