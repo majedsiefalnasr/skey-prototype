@@ -123,9 +123,13 @@ test('the list and the board show item options, kitchen notes and cancelled item
   for (const size of [{width: 1440, height: 900}, {width: 390, height: 844}]) {
     await page.setViewportSize(size)
     await expect.poll(() => isCutOff(itemsCell)).toBe(false)
-    // Wrapping must not squeeze the cell to a sliver: on a phone the table
-    // scrolls sideways instead, so the details stay readable per line.
+    await expect(itemsCell).toHaveCSS('white-space', 'normal')
+    // On a phone the table scrolls sideways instead of squeezing these details.
     expect((await itemsCell.boundingBox()).width).toBeGreaterThanOrEqual(200)
+    if (size.width === 390) {
+      const table = itemsCell.locator('xpath=ancestor::table')
+      expect(await table.evaluate(el => el.parentElement.scrollWidth > el.parentElement.clientWidth)).toBe(true)
+    }
   }
   await expect(row.locator('td[data-col="place"]')).toHaveCSS('white-space', 'nowrap')
   await page.setViewportSize({width: 1440, height: 900})

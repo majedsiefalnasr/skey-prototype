@@ -76,7 +76,10 @@ test('each ready item is told apart by its options in the card, the list and the
   await page.setViewportSize({width: 390, height: 844})
   const itemsCell = row.locator('td[data-col="itemsLabel"]')
   await expect.poll(() => isCutOff(itemsCell)).toBe(false)
+  await expect(itemsCell).toHaveCSS('white-space', 'normal')
   expect((await itemsCell.boundingBox()).width).toBeGreaterThanOrEqual(200)
+  const table = itemsCell.locator('xpath=ancestor::table')
+  expect(await table.evaluate(el => el.parentElement.scrollWidth > el.parentElement.clientWidth)).toBe(true)
 })
 
 test('Arabic reads right to left', async ({page}, info) => {
