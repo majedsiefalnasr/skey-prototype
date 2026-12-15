@@ -50,7 +50,7 @@ Which check to run:
 ```sh
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
 npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
-npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, 43–50 minutes in two recent runs)
+npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, 43–54 minutes in recent local runs)
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
@@ -74,10 +74,14 @@ Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
 it targets the dev server on 4173. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
-Two recent full browser runs against static `dist/` took about 43 and 50 minutes
-with five workers. If a test times out under load, rerun that test and project
-with `--workers=1` to see whether the failure reproduces in isolation. Keep the
-full-run result as a JSON report and summarise it:
+Full browser runs against static `dist/` with the default five workers took
+between 43 and 54 minutes (43, 50 and 54 minutes in three recent runs). One of
+them failed on `tests/signin-pages.spec.mjs:189`, which passed when rerun alone;
+that test has failed this way before, on a different project, so it is a known
+intermittent failure. If a test times out or fails under load, rerun that test and
+project with `--workers=1`: if it passes alone, record it as load related, and if
+it fails alone, treat it as a real failure. Keep the full-run result as a JSON
+report and summarise it:
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0.1:4183 \

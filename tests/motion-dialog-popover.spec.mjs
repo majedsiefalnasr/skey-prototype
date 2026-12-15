@@ -35,8 +35,8 @@ const running = locator =>
     return found
   })
 
-/** Lets the running animations on an element finish, so the click that follows does not wait for them at the slowed rate. */
-const settle = locator => locator.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+/** Finishes the running animations on an element. `start()` slows animations to 1%, and a click waits for its target to stop moving, so without this a click on a menu item still sliding in waits about 15s. */
+const finishAnimations = locator => locator.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
 
 const onScreen = locator => locator.evaluate(element => element.getClientRects().length > 0)
 
@@ -59,7 +59,7 @@ for (const {device, motion} of MODES) {
     test.skip(Boolean(test.info().project.use.hasTouch), 'Help is hidden on the phone layout')
     await start(page, device, motion)
     await help(page).click()
-    await settle(helpMenu(page))
+    await finishAnimations(helpMenu(page))
     await shortcutsItem(page).click()
 
     expect(await running(scrim(page))).toEqual({opacity: ['0', '1', full ? 250 : 100]})
@@ -82,7 +82,7 @@ for (const {device, motion} of MODES) {
 
     const moved = full ? {transform: ['translateY(-8px)', 'none', 150]} : {}
     expect(await running(helpMenu(page))).toEqual({opacity: ['0', '1', full ? 150 : 100], ...moved})
-    await settle(helpMenu(page))
+    await finishAnimations(helpMenu(page))
 
     await help(page).click()
 
@@ -117,7 +117,7 @@ for (const {device, motion} of MODES) {
     await expect(help(page)).toBeFocused()
 
     await help(page).click()
-    await settle(helpMenu(page))
+    await finishAnimations(helpMenu(page))
     await shortcutsItem(page).click()
     expect(await running(scrim(page))).toHaveProperty('opacity')
     await page.keyboard.press('Escape')
