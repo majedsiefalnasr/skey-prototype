@@ -6,14 +6,24 @@
 
 import {expect, test} from '@playwright/test';
 
-/** Block a jsDelivr path without changing any other routes on the page. */
-export async function blockJsDelivr(page, path = '**') {
-  await page.route(`https://cdn.jsdelivr.net/${path}`, route => route.abort());
+/** @typedef {import('@playwright/test').Page} Page */
+/** @typedef {import('@playwright/test').Locator} Locator */
+
+/**
+ * Block a jsDelivr request pattern without changing other routes on the page.
+ * @param {Page} page
+ * @param {string} [pathGlob] glob after the host, e.g. `npm/apexcharts**`
+ */
+export async function blockJsDelivr(page, pathGlob = '**') {
+  await page.route(`https://cdn.jsdelivr.net/${pathGlob}`, route => route.abort());
 }
 
-/** @typedef {import('@playwright/test').Page} Page */
-
-/** Wait for finite animations, including transitions on descendants and pseudo-elements. */
+/**
+ * Wait for the finite animations running on an element, its descendants and
+ * their pseudo-elements. Animations that have not started yet are not seen, so
+ * call it after the change that triggers them has been applied.
+ * @param {Locator} locator
+ */
 export async function waitForAnimations(locator) {
   await locator.evaluate(async element => {
     const animations = element.getAnimations({subtree: true})
