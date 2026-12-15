@@ -178,9 +178,15 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     requestAnimationFrame(() => (live.textContent = message))
   }
 
+  function failureNote() {
+    const required = dialog.reason === 'other'
+    return field({id: 'delivery-failure-note', label: 'Note', required, control: textarea({
+      id: 'delivery-failure-note', value: dialog.note, rows: 2, required, placeholder: t(required ? 'Say what happened' : 'Optional'),
+    })})
+  }
+
   // Why it was not delivered: a reason from the list, and a note when it is Other.
   function failureMarkup() {
-    const other = dialog.reason === 'other'
     const radios = POS_DELIVERY_FAILURES.map(
       reason => `<label class="flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-line bg-surface px-3 has-[:checked]:border-[var(--accent-line)] has-[:checked]:bg-[var(--accent-soft)] has-[:focus-visible]:[box-shadow:0_0_0_3px_var(--accent-soft)] ${TOUCH}">
         <input type="radio" name="delivery-failure-reason" value="${esc(reason.id)}"${reason.id === dialog.reason ? ' checked' : ''} class="size-4 accent-[var(--accent)]"><span class="text-body text-ink">${esc(t(reason.label))}</span>
@@ -188,7 +194,7 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     ).join('')
     const body = `<p class="m-0 text-body text-muted">${esc(t('The order goes to Not delivered. It can be sent again from there.'))}</p>
       <fieldset class="m-0 grid gap-2 border-0 p-0"><legend class="mb-2 text-xs font-semibold uppercase tracking-[.04em] text-faint">${esc(t('Reason'))} <span aria-hidden="true" class="text-[color:var(--danger)]">*</span></legend>${radios}</fieldset>
-      ${field({id: 'delivery-failure-note', label: 'Note', required: other, control: textarea({id: 'delivery-failure-note', value: dialog.note, rows: 2, placeholder: t(other ? 'Say what happened' : 'Optional')})})}`
+      ${failureNote()}`
     const footerHtml = `<span class="ms-auto flex gap-2">
       <button type="button" class="lbtn out ${TOUCH}" data-action="dialog-close">${esc(t('Keep out for delivery'))}</button>
       <button type="button" class="lbtn pri ${TOUCH}" id="delivery-failure-confirm" data-action="fail-confirm"${failureReady() ? '' : ' disabled'}>${esc(t('Not delivered'))}</button>
@@ -251,7 +257,7 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     dialogHost.addEventListener('change', event => {
       if (!dialog || !event.target.matches('input[name="delivery-failure-reason"]')) return
       dialog.reason = event.target.value
-      dialogHost.querySelector('#delivery-failure-note').placeholder = t(dialog.reason === 'other' ? 'Say what happened' : 'Optional')
+      dialogHost.querySelector('[data-field="delivery-failure-note"]').outerHTML = failureNote()
       dialogHost.querySelector('#delivery-failure-confirm').disabled = !failureReady()
     })
     dialogHost.addEventListener('input', event => {
@@ -264,15 +270,20 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     })
   }
 
-  // Redrawing removes the focused control; focus returns to the same control of the same order.
+  // Redrawing removes the focused control; return focus to the search or order action.
   function render() {
     const held = canvas.contains(document.activeElement) ? document.activeElement : null
+    const searching = held?.matches('[data-list-search]')
     const keep = held?.closest('[data-action]')?.dataset
     const byKeyboard = held?.matches(':focus-visible')
     strip.innerHTML = stripMarkup()
     listInstance.setRows(getDeliveryOrders().map(orderRow))
     listInstance.activate({root: canvas, footer})
-    if (keep && !held.isConnected) {
+    if (searching && !held.isConnected) {
+      const search = canvas.querySelector('[data-list-search]')
+      search?.focus({preventScroll: true})
+      search?.setSelectionRange(held.selectionStart, held.selectionEnd, held.selectionDirection)
+    } else if (keep && !held.isConnected) {
       const target =
         [...canvas.querySelectorAll('[data-action]')].find(el => el.dataset.action === keep.action && el.dataset.order === keep.order) ??
         canvas.querySelector(`[data-list-row-key="${CSS.escape(keep.order)}"]`)

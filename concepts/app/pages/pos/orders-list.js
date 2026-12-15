@@ -11,7 +11,7 @@ export function posOrderFace(row, t) {
     title: row.numberLabel,
     subtitle: `${row.typeLabel} · ${row.place}`,
     total: row.total,
-    statusBadge: `<span class="badge ${status.tone}" data-state-indicator>${encodeHtml(status.label)}</span>`,
+    statusBadge: `<span class="badge ${status.tone}" data-state-indicator>${encodeHtml(t(status.label))}</span>`,
     facts: [
       [t('Items'), String(row.items)],
       [t('Time'), row.time],
