@@ -72,7 +72,8 @@ test('Reservations statistics cards are whole, translated and readable', async (
   await expect(cards).toHaveCount(3)
   for (const card of await cards.all()) {
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
-    expect(await card.innerText()).not.toMatch(/[A-Za-z]/)
+    await expect(card).toHaveText(/\S/)
+    await expect(card).not.toHaveText(/[A-Za-z]/)
     expect(await contrastOf(card)).toBeGreaterThanOrEqual(contrast(info))
   }
   expect(await noSidewaysPage(page)).toBe(true)
@@ -95,7 +96,8 @@ test('the cart and the scanner name the chosen options in Arabic', async ({page}
   expect(await chips.count()).toBeGreaterThanOrEqual(2)
   // Colours are translated; size codes stay Latin by design.
   for (const text of await chips.allInnerTexts()) expect(text.trim()).toMatch(/^(?:XS|S|M|L|XL|XXL)$|^[^A-Za-z]+$/)
-  expect(await chips.first().innerText()).not.toMatch(/[A-Za-z]/)
+  await expect(chips.first()).toHaveText(/\S/)
+  await expect(chips.first()).not.toHaveText(/[A-Za-z]/)
   expect(await line.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   expect(await contrastOf(chips.first())).toBeGreaterThanOrEqual(contrast(info))
 

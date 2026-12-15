@@ -50,7 +50,7 @@ Which check to run:
 ```sh
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
 npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
-npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 30 minutes)
+npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 50 minutes)
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
@@ -68,11 +68,12 @@ Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
 it targets the dev server on 4173. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
-A full browser run takes about 30 minutes with the default worker count
-(`--workers=2` took about 70). Under that load a few tests outside the screen you
-changed can time out in `page.goto`; rerun the failed ones on their own before
-treating them as real. Keep the result as a JSON report and summarise it, rather
-than redirecting the output:
+A full browser run takes about 50 minutes on the current machine (one run took
+49 minutes with the default worker count; this is a single measurement, not a
+flakiness estimate). Under load a few tests outside the screen you changed can
+time out in `page.goto`; rerun the failed ones on their own before treating them
+as real. Keep the result as a JSON report and summarise it, rather than redirecting
+the output:
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0.1:4183 \

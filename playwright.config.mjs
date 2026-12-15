@@ -11,7 +11,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  reporter: [['list']],
+  // CI also writes a JSON report (per-test durations, used to size timeouts and
+  // spot slow or flaky tests); summarise it with scripts/playwright-summary.mjs.
+  reporter: process.env.CI
+    ? [['list'], ['json', {outputFile: 'test-results/report.json'}]]
+    : [['list']],
   use: {
     baseURL: process.env.PARITY_URL ?? DEFAULT_BASE_URL,
     trace: 'retain-on-failure',
