@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {POS_PATH, pointCard, preparePos} from './support/pos.mjs'
+import {POS_PATH, openShift, pointCard, preparePos} from './support/pos.mjs'
 import {contrastOf} from './support/contrast.mjs'
 
 // The Orders board status badges and the Reservations screen in the
@@ -58,5 +58,58 @@ test('Reservations keeps its cards, statistics and floor filter readable and key
   await floors.nth(1).focus()
   await page.keyboard.press('Enter')
   await expect.poll(() => bookings.count()).toBeLessThan(total)
+  expect(await noSidewaysPage(page)).toBe(true)
+})
+
+test('Reservations statistics cards are whole, translated and readable', async ({page}, info) => {
+  await preparePos(page)
+  await page.goto('/pos-system-management/reservations')
+  await expect(page.locator('.reservations-view article[data-table]').first()).toBeVisible()
+  await rightToLeft(page)
+  const cards = page.locator('.reservations-view .data-stat-card')
+  // On a phone the statistics start collapsed (DESIGN.md): open them from the Manage menu.
+  if (phone(info)) await page.locator('[data-list-manage-action="statistics-status"]').first().evaluate(control => control.click())
+  await expect(cards).toHaveCount(3)
+  for (const card of await cards.all()) {
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true)
+    expect(await card.innerText()).not.toMatch(/[A-Za-z]/)
+    expect(await contrastOf(card)).toBeGreaterThanOrEqual(contrast(info))
+  }
+  expect(await noSidewaysPage(page)).toBe(true)
+})
+
+test('the cart and the scanner name the chosen options in Arabic', async ({page}, info) => {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await openShift(page, 'clothing-store')
+  await rightToLeft(page)
+  const search = page.locator('#pos-item-search')
+  const described = () => search.evaluate(el => el.getAttribute('aria-describedby')?.split(' ').map(id => document.getElementById(id)?.innerText).join(' ') ?? '')
+
+  // White Oxford shirt, first size: in stock, so it joins the cart with its options.
+  await search.fill('6221001001011')
+  await search.press('Enter')
+  const line = page.locator('[data-pos-line]').first()
+  await expect(line).toBeVisible()
+  const chips = line.locator('.badge')
+  expect(await chips.count()).toBeGreaterThanOrEqual(2)
+  // Colours are translated; size codes stay Latin by design.
+  for (const text of await chips.allInnerTexts()) expect(text.trim()).toMatch(/^(?:XS|S|M|L|XL|XXL)$|^[^A-Za-z]+$/)
+  expect(await chips.first().innerText()).not.toMatch(/[A-Za-z]/)
+  expect(await line.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  expect(await contrastOf(chips.first())).toBeGreaterThanOrEqual(contrast(info))
+
+  // The same shirt in a size with no stock names its options in the refusal.
+  await search.fill('6221001001014')
+  await search.press('Enter')
+  await expect.poll(described).toMatch(/[؀-ۿ]/)
+  // Only the size code (XL) stays Latin.
+  expect((await described()).replace(/\bXL\b/, '')).not.toMatch(/[A-Za-z]/)
+  await expect(page.locator('[data-pos-line]')).toHaveCount(1)
+
+  await search.fill('99999999')
+  await search.press('Enter')
+  await expect.poll(described).toContain('99999999')
+  expect(await described()).not.toMatch(/[A-Za-z]/)
   expect(await noSidewaysPage(page)).toBe(true)
 })
