@@ -44,11 +44,9 @@ jobs:
         run: |
           node scripts/serve.mjs --root dist --port 4183 &
           SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4183/ > /dev/null
           npm run test:quick
-          status=$?
-          kill $SERVER_PID
-          exit $status
       - name: Upload Playwright report and traces
         if: always()
         uses: actions/upload-artifact@v4

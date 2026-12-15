@@ -50,14 +50,20 @@ Which check to run:
 ```sh
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
 npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
-npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 50 minutes)
+npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, 43–50 minutes in two recent runs)
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
 served `dist/` on port 4183). Its four files cover routing, the invoice and customer
 journeys and navigation honesty. They do not cover geo, email, messaging, lifecycle,
 components, accessibility, dark, high-contrast or mobile RTL. Locally it took about
-90 seconds with 132 passed and 2 skipped. CI has not run it yet.
+90 seconds with 132 passed and 2 skipped. The job uploads
+`test-results/report.json` in the `quick-browser-results` artifact.
+
+The `Full browser run` workflow is configured to run all seven projects nightly.
+GitHub will not start the schedule until the workflow file reaches the default
+branch (`main`). Each run tests one revision of `develop` across all shards and
+uploads `merged-report.json` in the `full-browser-report` artifact.
 
 Browser projects: `desktop`, `mobile-touch`, `desktop-dark`,
 `desktop-high-contrast-light`, `desktop-high-contrast-dark`, `mobile-rtl`, and
@@ -68,12 +74,10 @@ Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
 it targets the dev server on 4173. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
-A full browser run takes about 50 minutes on the current machine (one run took
-49 minutes with the default worker count; this is a single measurement, not a
-flakiness estimate). Under load a few tests outside the screen you changed can
-time out in `page.goto`; rerun the failed ones on their own before treating them
-as real. Keep the result as a JSON report and summarise it, rather than redirecting
-the output:
+Two recent full browser runs against static `dist/` took about 43 and 50 minutes
+with five workers. If a test times out under load, rerun that test and project
+with `--workers=1` to see whether the failure reproduces in isolation. Keep the
+full-run result as a JSON report and summarise it:
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0.1:4183 \
