@@ -3,6 +3,8 @@
 import {expect, test} from '@playwright/test'
 import {POS_PATH, openTableOrder, pointCard, preparePos} from './support/pos.mjs'
 
+import {waitForAnimations} from './support/browser.mjs'
+
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 
 async function setControl(page, id, value) {
@@ -86,7 +88,7 @@ for (const dialog of DIALOG_FIELDS) {
       const root = await openListDialog(page, testInfo, {open: dialog.open, style})
       await expect(root.locator(dialog.fields).first()).toBeVisible()
       await page.mouse.move(0, 0)
-      await page.waitForTimeout(300)
+      await waitForAnimations(root)
       const readings = await root.locator(dialog.fields).evaluateAll(readFields)
       expect(readings.length).toBeGreaterThan(0)
       for (const reading of readings) {

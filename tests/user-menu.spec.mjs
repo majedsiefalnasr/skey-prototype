@@ -373,7 +373,7 @@ test.describe('user menu', () => {
     // exclusion): the pinned popover must survive past the 140ms
     // hover-close timer.
     await page.locator('.user-pop .help-kbd').hover();
-    await page.waitForTimeout(400);
+    await page.clock.runFor(400);
     await expect(language).toHaveJSProperty('open', true);
     await expect(popover).toBeVisible();
 

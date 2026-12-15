@@ -8,7 +8,7 @@
 // image baselines.
 
 import {test, expect} from '@playwright/test';
-import {boot, openSurface, settle, openRowContextMenu, openListChart, recordAction} from './support/browser.mjs';
+import {boot, openSurface, settle, openRowContextMenu, openListChart, recordAction, waitForAnimations} from './support/browser.mjs';
 
 async function visibleControlState(locator, pseudo = null) {
   await expect(locator).toBeVisible();
@@ -54,13 +54,13 @@ async function captureSharedControls(page) {
     await visibleControlState(switchTrack, '::before'),
   ];
   await switchInput.check();
-  await page.waitForTimeout(150);
+  await waitForAnimations(switchTrack);
   notificationImages.push(
     await visibleControlState(switchTrack),
     await visibleControlState(switchTrack, '::before')
   );
   await switchInput.uncheck();
-  await page.waitForTimeout(150);
+  await waitForAnimations(switchTrack);
   await notifications.getByRole('tab', {name: 'Email'}).click();
   const emailAvatar = notifications.locator('.email-avatar').first();
   await expect(emailAvatar).toBeVisible();

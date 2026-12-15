@@ -13,6 +13,15 @@ export async function blockJsDelivr(page, path = '**') {
 
 /** @typedef {import('@playwright/test').Page} Page */
 
+/** Wait for finite animations, including transitions on descendants and pseudo-elements. */
+export async function waitForAnimations(locator) {
+  await locator.evaluate(async element => {
+    const animations = element.getAnimations({subtree: true})
+      .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(animations.map(animation => animation.finished));
+  });
+}
+
 // Fixed clock so both baseline and current runs render identical relative
 // dates/times. 2026-09-13T09:00:00+02:00 == 2026-09-13T07:00:00.000Z.
 export const FIXTURE_TIME_ISO = '2026-09-13T09:00:00+02:00';
