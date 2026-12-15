@@ -85,6 +85,44 @@ test('the Chef list and board keep kitchen notes and cancellations readable', as
   expect(await noSidewaysPage(page)).toBe(true)
 })
 
+test('a station filter keeps each Chef list row and board card to that station\'s own details', async ({page}, info) => {
+  test.skip(!CHEF.includes(info.project.name), 'the appearances the Chef display specs skip')
+  await sendKoftaWithNote(page)
+  await moveTo(page, info, 'Chef display', '/pos-system-management/kitchen')
+  await expect(page.locator('.kitchen-view article').first()).toBeVisible()
+  if (phone(info)) await rightToLeft(page)
+  const station = id => page.locator(`.kitchen-view [data-kitchen-station] button[data-value="${id}"]`)
+  const row = page.locator('.kitchen-view tr[data-list-row-key="1041"]')
+  const card = page.locator('.kitchen-view .data-kanban-card[data-list-row-key="1041"]')
+
+  for (const view of ['list', 'kanban']) {
+    await chooseView(page, '.kitchen-view', view)
+    const shown = view === 'list' ? row.locator('td[data-col="itemsLabel"]') : card
+
+    // Grill: the Kofta with its note and its cancellation, and nothing of the other stations.
+    await station('grill').click()
+    await expect(shown).toContainText('extrasauce')
+    await expect(shown).toContainText(phone(info) ? 'كفتة' : 'Kofta')
+    await expect(shown).not.toContainText(phone(info) ? 'نعناع' : 'Lemon mint')
+    await expect(shown).not.toContainText(phone(info) ? 'أرز' : 'Rice')
+    if (view === 'list') await expect.poll(() => isCutOff(shown)).toBe(false)
+    expect(await contrastOf(shown)).toBeGreaterThanOrEqual(contrast(info))
+
+    // Drinks: the lemon mint only; the Kofta note and its cancellation stay at the grill.
+    await station('drinks').click()
+    await expect(shown).toContainText(phone(info) ? 'نعناع' : 'Lemon mint')
+    await expect(shown).not.toContainText('extrasauce')
+    await expect(shown).not.toContainText(phone(info) ? 'كفتة' : 'Kofta')
+    expect(await contrastOf(shown)).toBeGreaterThanOrEqual(contrast(info))
+
+    // A station with nothing of this order does not list it.
+    await station('cold').click()
+    await expect(view === 'list' ? row : card).toHaveCount(0)
+    await station('all').click()
+    expect(await noSidewaysPage(page)).toBe(true)
+  }
+})
+
 test('the Waiter card, list and Served action keep their options readable and reachable', async ({page}, info) => {
   test.skip(!WAITER.includes(info.project.name), 'the appearances the Waiter display specs skip')
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
