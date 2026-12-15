@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {chartURL, readChart} from '../scripts/cache-chart.mjs'
-import {openListChart} from './support/browser.mjs'
+import {blockJsDelivr, openListChart} from './support/browser.mjs'
 
 // What moves follows the resolved preference (`<html data-motion>`), not the device query.
 
@@ -107,7 +107,7 @@ test('the tour keeps its popover when motion becomes reduced during a step trans
 
 test('the busy spinner keeps turning in reduced motion', async ({page}) => {
   await page.clock.install()
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**', route => route.abort())
+  await blockJsDelivr(page, 'npm/apexcharts**')
   await choose(page, 'no-preference', 'reduced')
   await page.goto('/sales-systems-management/sales-invoices')
   await page.locator('[data-list-open-record="145"]').first().click()

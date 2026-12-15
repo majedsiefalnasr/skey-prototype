@@ -6,6 +6,11 @@
 
 import {expect, test} from '@playwright/test';
 
+/** Block a jsDelivr path without changing any other routes on the page. */
+export async function blockJsDelivr(page, path = '**') {
+  await page.route(`https://cdn.jsdelivr.net/${path}`, route => route.abort());
+}
+
 /** @typedef {import('@playwright/test').Page} Page */
 
 // Fixed clock so both baseline and current runs render identical relative

@@ -1,12 +1,12 @@
 // The current side navigation item and its keyboard focus follow the ADS side
 // nav item (#97): a bar at the inline start, and a ring on focus.
 import {expect, test} from '@playwright/test'
-import {openSideNavigation, settle} from './support/browser.mjs'
+import {blockJsDelivr, openSideNavigation, settle} from './support/browser.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 
 async function boot(page, testInfo) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(`${BASE_URL}/customers/list`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   await page.locator('#rtl').evaluate((control, checked) => {
