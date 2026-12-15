@@ -614,7 +614,7 @@ export const DATA_LIST_CONFIG = {
       {key: 'number', label: 'Order number'},
       {key: 'typeLabel', label: 'Order type'},
       {key: 'place', label: 'Table or customer'},
-      {key: 'itemsLabel', label: 'Items'},
+      {key: 'itemsLabel', label: 'Items', wrap: true},
       {key: 'waiting', label: 'Waiting'},
       {key: 'statusLabel', label: 'Status'},
     ],
@@ -864,7 +864,7 @@ export const DATA_LIST_CONFIG = {
     defaultSortKey: 'waitingSince',
     columns: [
       {key: 'table', label: 'Table'},
-      {key: 'itemsLabel', label: 'Items'},
+      {key: 'itemsLabel', label: 'Items', wrap: true},
       {key: 'count', label: 'Ready'},
       {key: 'waitingLabel', label: 'Waiting'},
     ],

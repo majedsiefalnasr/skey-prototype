@@ -38,7 +38,7 @@ test('the page reads in English with every icon drawn', async ({page}) => {
   expect(missing).toEqual([])
 })
 
-test('the floor tabs count each floor, pick one, and keep it after returning', async ({page}) => {
+test('the floor filter narrows bookings and keeps the selection after returning', async ({page}) => {
   await openReservations(page)
   await expect(currentFloor(page)).toContainText('All floors')
   await chooseFloor(page, '1st floor')

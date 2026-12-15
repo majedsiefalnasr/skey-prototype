@@ -3,24 +3,22 @@
 // order; a return or an exchange has its own screen (POS Return). The rules
 // are in docs/design-rationale/point-of-sale.md.
 import {
-  POS_ITEMS,
   POS_ORDER_TYPES,
   POS_POINTS,
   POS_PRICES_INCLUDE_VAT,
-  POS_RETAIL_ITEMS,
   POS_RETURN_STATES,
   POS_VAT_RATE,
 } from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {itemOf, optionLabels} from './item-options.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
 import {lineTotal} from './order-math.js'
 import {printSheet} from './print-sheet.js'
 
 const ROOT_CLASS = 'pos-invoice-view flex min-h-0 flex-1 flex-col gap-3'
-const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 const METHOD_LABEL = {cash: 'Cash', card: 'Card', wallet: 'E-wallet', credit: 'Credit receipt'}
 
 export function createPosInvoice({t, locale, formatCurrency, formatDate = value => value, trapFocus, releaseFocus, listInstance}) {
@@ -52,7 +50,6 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
   const pointName = id => t(POS_POINTS.find(point => point.id === id).name)
   const invoices = () => getOrders().filter(entry => entry.status === 'paid' && entry.sale && !entry.returnOf)
   const invoiceNumber = entry => tr('Invoice #{number}', {number: entry.number})
-  const itemOf = itemId => ALL_ITEMS.find(item => item.id === itemId)
 
   // How much of the invoice came back: nothing, some lines, or every line.
   function returnState(entry) {
@@ -66,8 +63,7 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
 
   function lineLabel(line) {
     const item = itemOf(line.itemId)
-    const options = [line.color, line.size, ...line.addons.map(id => item?.options?.addons?.find(option => option.id === id)?.name ?? id)]
-    const extra = options.filter(Boolean).map(option => t(option)).join(' · ')
+    const extra = optionLabels(t, item, line).join(' · ')
     return `${line.qty} × ${t(item?.name ?? line.itemId)}${extra ? ` (${extra})` : ''}`
   }
 

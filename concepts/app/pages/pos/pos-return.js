@@ -2,16 +2,16 @@
 // data-list. Each return prints its receipt. A return is made from its
 // original order in the Point of Sale; the rules are in
 // docs/design-rationale/point-of-sale.md.
-import {POS_ITEMS, POS_POINTS, POS_RETAIL_ITEMS, POS_RETURN_REASONS} from '../../prototype/fixtures/pos.js'
+import {POS_POINTS, POS_RETURN_REASONS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
 import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {itemOf, optionLabels} from './item-options.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
 import {printSheet} from './print-sheet.js'
 
 const ROOT_CLASS = 'pos-return-view flex min-h-0 flex-1 flex-col gap-3'
-const ALL_ITEMS = [...POS_ITEMS, ...POS_RETAIL_ITEMS]
 
 export function createPosReturn({t, locale, formatCurrency, formatDate = value => value, trapFocus, releaseFocus, listInstance}) {
   const dialogShell = createDialogShell(t)
@@ -43,10 +43,8 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   const returns = () => getOrders().filter(entry => entry.status === 'return')
   const refundOf = entry => entry.returned.reduce((sum, line) => sum + line.refund, 0)
   function returnedLineLabel(line) {
-    const item = ALL_ITEMS.find(entry => entry.id === line.itemId)
-    const color = item?.options?.colors?.find(option => option.id === line.color)
-    const size = item?.options?.sizes?.find(option => option.id === line.size)
-    const options = [color ? t(color.label) : line.color, size ? t(size.label) : line.size].filter(Boolean).join(' · ')
+    const item = itemOf(line.itemId)
+    const options = optionLabels(t, item, line).join(' · ')
     return `${line.qty} × ${t(item?.name ?? line.itemId)}${options ? ` (${options})` : ''}`
   }
 

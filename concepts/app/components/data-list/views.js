@@ -163,7 +163,7 @@ export function renderDataListRecordRows(row, tableContext, deps) {
         index === 0 && leadingExpand
           ? `<span class="inline-flex items-center gap-1.5 min-w-0">${leadingExpand}<span class="min-w-0 truncate">${content}</span></span>`
           : content
-      return `<td${column.actionColumn ? ' class="data-row-actions-cell"' : ''} data-col="${encodeHtml(column.key)}"${title}>${cellContent}</td>`
+      return `<td${column.actionColumn ? ' class="data-row-actions-cell"' : ''} data-col="${encodeHtml(column.key)}"${column.wrap ? ' data-wrap' : ''}${title}>${cellContent}</td>`
     })
     .join('')
   // Rows with nothing to act on (config.noRowActions — e.g. Screen

@@ -39,10 +39,21 @@ test('an order out is delivered, or not delivered with a reason and sent again',
 
   await card(page, 1056).locator('[data-action="fail"]').click()
   const confirm = page.locator('#delivery-failure-confirm')
+  const note = page.locator('#delivery-failure-note')
+  const mark = page.locator('label[for="delivery-failure-note"] span[aria-hidden="true"]')
+  await expect(mark).toBeHidden()
   await expect(confirm).toBeDisabled()
-  await page.locator('input[value="other"]').check()
+  const other = page.locator('input[value="other"]')
+  await other.check()
+  await expect(mark).toHaveText('*')
+  await expect(note).toHaveJSProperty('required', true)
   await expect(confirm).toBeDisabled()
-  await page.locator('#delivery-failure-note').fill('Gate was locked')
+  await page.locator('input[name="delivery-failure-reason"]').first().check()
+  await expect(mark).toBeHidden()
+  await expect(note).toHaveJSProperty('required', false)
+  await expect(confirm).toBeEnabled()
+  await other.check()
+  await note.fill('Gate was locked')
   await expect(confirm).toBeEnabled()
   await confirm.click()
   await expect(page.locator('.delivery-orders-view [role="dialog"]')).toHaveCount(0)
@@ -50,6 +61,47 @@ test('an order out is delivered, or not delivered with a reason and sent again',
 
   await card(page, 1056).locator('[data-action="again"]').click()
   await expect(badge(page, 1056)).toHaveText(/ready/i)
+})
+
+test('Cash to collect keeps a delivered order until the cashier has the cash, and drops one not delivered', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the statistics start collapsed on a phone')
+  await openDelivery(page)
+  const cash = view(page).locator('.data-stat-card', {hasText: 'Cash to collect'})
+  const amount = async () => Number(((await cash.innerText()).match(/(\d[\d,]*(?:\.\d+)?)\s*EGP/) || [])[1]?.replace(/,/g, ''))
+  const total = async number => Number(((await card(page, number).innerText()).match(/(\d[\d,]*(?:\.\d+)?)\s*EGP/) || [])[1]?.replace(/,/g, ''))
+  const start = await amount()
+  const cod1055 = await total(1055)
+  expect(start).toBeGreaterThan(cod1055)
+
+  // Order 1055 is cash on delivery and out: delivering it leaves the cash with the driver.
+  await card(page, 1055).locator('[data-action="deliver"]').click()
+  await expect(badge(page, 1055)).toHaveText(/delivered/i)
+  expect(await amount()).toBe(start)
+
+  // Order 1058 was not delivered, so its cash is not expected: the total excludes it.
+  await expect(badge(page, 1058)).toHaveText(/not delivered/i)
+  const cod1058 = await total(1058)
+  expect(cod1058).toBeGreaterThan(0)
+  await card(page, 1058).locator('[data-action="again"]').click()
+  await expect(badge(page, 1058)).toHaveText(/ready/i)
+  expect(await amount()).toBe(start + cod1058)
+})
+
+test('the age refresh keeps the search focused', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the age refresh is shared across projects')
+  await page.clock.install()
+  await openDelivery(page)
+  const search = view(page).locator('[data-list-search]')
+  await search.fill('1055')
+  await expect(search).toBeFocused()
+  const age = card(page, 1055).getByText(/^Out for \d+ min$/)
+  const before = await age.innerText()
+  await search.press('Home')
+  await page.clock.fastForward(61_000)
+  await expect(age).not.toHaveText(before)
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue('1055')
+  await expect(search).toHaveJSProperty('selectionStart', 0)
 })
 
 test('the list and the board show the same orders as the cards', async ({page}, info) => {

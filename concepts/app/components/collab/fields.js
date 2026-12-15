@@ -58,8 +58,8 @@ export const selectInput = ({id, value = '', options, extra = {}}) =>
     .map(([optionValue, label]) => `<option value="${escapeHtml(optionValue)}"${String(optionValue) === String(value) ? ' selected' : ''}>${escapeHtml(t(label))}</option>`)
     .join('')}</select>`
 
-export const textarea = ({id, value = '', rows = 4, placeholder}) =>
-  `<textarea${attrs({id, name: id, rows, placeholder, dir: 'auto'})}>${escapeHtml(value)}</textarea>`
+export const textarea = ({id, value = '', rows = 4, placeholder, required = false}) =>
+  `<textarea${attrs({id, name: id, rows, placeholder, required, dir: 'auto'})}>${escapeHtml(value)}</textarea>`
 
 /** Atlassian-style switch. The real checkbox stays in the DOM — so it can be
  *  checked, labelled and collected by the panel — and the `peer` styling

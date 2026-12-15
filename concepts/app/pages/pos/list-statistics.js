@@ -80,7 +80,7 @@ export function createPosListStatistics({t, dataListPercent, formatCurrency, sou
       inView('deliveryOrders', 'Orders in view', rows),
       share('Out for delivery', rows, where(rows, row => row.status === 'out')),
       share('Late', rows, where(rows, row => row.late), waiting),
-      money('Cash to collect', sum(where(rows, row => row.paymentKey === 'cod' && row.status !== 'delivered'), 'totalValue')),
+      money('Cash to collect', sum(where(rows, row => row.paymentKey === 'cod' && row.status !== 'failed'), 'totalValue')),
     ],
     posWaiter: rows => [
       inView('posWaiter', 'Tables in view', rows),

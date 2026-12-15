@@ -22,6 +22,16 @@ async function openBoard(page) {
   await expect(card(page, 1043)).toBeVisible()
 }
 
+test('order cards translate their status in Arabic', async ({page}) => {
+  await openBoard(page)
+  await expect(card(page, 1042).locator('[data-state-indicator]')).toHaveText('In progress')
+  await page.locator('#rtl').evaluate(control => {
+    control.checked = true
+    control.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await expect(card(page, 1042).locator('[data-state-indicator]')).toHaveText('قيد التنفيذ')
+})
+
 async function drag(page, number, status) {
   await card(page, number).dragTo(page.locator(`.pos-view [data-kanban-drop="${status}"]`))
 }

@@ -44,3 +44,7 @@ export async function startReturn(page, number) {
   if (await reason.count()) await reason.check({force: true})
   await page.locator('#pos-return-confirm').click()
 }
+
+// A cell that cuts its text off still holds all of it, so a text assertion
+// passes. Compare what the box shows with what it needs.
+export const isCutOff = cell => cell.evaluate(el => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)
