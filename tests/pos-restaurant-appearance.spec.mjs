@@ -123,6 +123,61 @@ test('a station filter keeps each Chef list row and board card to that station\'
   }
 })
 
+test('a Chef list row and board card are marked ready by keyboard, for the right order only', async ({page}, info) => {
+  test.skip(!CHEF.includes(info.project.name), 'the appearances the Chef display specs skip')
+  await sendKoftaWithNote(page)
+  await moveTo(page, info, 'Chef display', '/pos-system-management/kitchen')
+  await expect(page.locator('.kitchen-view article').first()).toBeVisible()
+  if (phone(info)) await rightToLeft(page)
+
+  // List: the row menu opens with Enter, its action is reachable and works by keyboard.
+  await chooseView(page, '.kitchen-view', 'list')
+  const rows = page.locator('.kitchen-view tr[data-list-row-key]')
+  const row = page.locator('.kitchen-view tr[data-list-row-key="1041"]')
+  const menuItem = command => page.locator(`[role="menuitem"][data-list-row-action="page"][data-command="${command}"]:visible`)
+  // The one action a row's menu offers, read by opening the menu with the keyboard.
+  const actionOf = async target => {
+    await target.locator('summary').focus()
+    await page.keyboard.press('Enter')
+    const item = page.locator('[role="menuitem"][data-list-row-action="page"]:visible')
+    await expect(item).toHaveCount(1)
+    const command = await item.getAttribute('data-command')
+    await page.keyboard.press('Escape')
+    await expect(item).toHaveCount(0)
+    return command
+  }
+  const keys = await rows.evaluateAll(all => all.map(element => element.dataset.listRowKey))
+  const before = {}
+  for (const key of keys) before[key] = await actionOf(page.locator(`.kitchen-view tr[data-list-row-key="${key}"]`))
+  expect(before['1041']).toBe('ready-order')
+  expect(keys.length).toBeGreaterThan(1)
+
+  await row.locator('summary').focus()
+  await page.keyboard.press('Enter')
+  const mark = menuItem('ready-order')
+  await expect(mark).toBeVisible()
+  await mark.focus()
+  await expect(mark).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  // The order that was chosen turns ready (its action becomes Reset); no other row changes.
+  for (const key of keys) {
+    const after = await actionOf(page.locator(`.kitchen-view tr[data-list-row-key="${key}"]`))
+    expect(after, `order ${key}`).toBe(key === '1041' ? 'reset-order' : before[key])
+  }
+
+  // Board: the card's own button is reached and pressed by keyboard; it names its order.
+  await chooseView(page, '.kitchen-view', 'kanban')
+  const card = page.locator('.kitchen-view .data-kanban-card[data-list-row-key="1041"]')
+  const button = card.locator('[data-action="reset-order"], [data-action="ready-order"]')
+  await expect(button).toHaveAttribute('data-action', 'reset-order')
+  await button.focus()
+  await expect(button).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(card.locator('[data-action="ready-order"]')).toHaveAttribute('data-order', '1041')
+  expect(await noSidewaysPage(page)).toBe(true)
+})
+
 test('the Waiter card, list and Served action keep their options readable and reachable', async ({page}, info) => {
   test.skip(!WAITER.includes(info.project.name), 'the appearances the Waiter display specs skip')
   await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
