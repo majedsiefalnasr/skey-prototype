@@ -69,7 +69,7 @@ Keyboard focus stays on the pressed button. If the button goes away (a ready lin
 
 ### Reservations
 
-One card per table booking, in time order, with table, time, guests, floor, seats, name, phone and note. Statistics cards show the bookings and guests in the current view. The shared list (Cards by default, or a List), with search and a quick-filter menu by floor (All floors, then each floor). A booking has no status of its own: it ends when its guests arrive or it is cancelled, as in `GLOSSARY.md`.
+One card per table booking, in time order, with table, time, guests, floor, seats, name, phone and note. Statistics cards show the bookings and guests in the current view, and how many of those bookings have their table occupied. The shared list (Cards by default, or a List), with search and a quick-filter menu by floor (All floors, then each floor). A booking has no status of its own: it ends when its guests arrive or it is cancelled, as in `GLOSSARY.md`.
 
 - **Guests arrived** opens the Point of Sale and does what the same button does on a reserved table: a new order for that table with the booking's name and guest count, and the booking ends. The order opens at the dine-in point the cashier is selling at, else at their own. An order they had open without a table stays in Orders and is not given to the arriving guests. If a payment was already taken on the order being paid, the cashier stays on it and the booking is kept.
 - A booked table with an open order reads Occupied, and Guests arrived is disabled until the table is free.
