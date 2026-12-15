@@ -63,6 +63,30 @@ test('an order out is delivered, or not delivered with a reason and sent again',
   await expect(badge(page, 1056)).toHaveText(/ready/i)
 })
 
+test('Cash to collect keeps a delivered order until the cashier has the cash, and drops one not delivered', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'the statistics start collapsed on a phone')
+  await openDelivery(page)
+  const cash = view(page).locator('.data-stat-card', {hasText: 'Cash to collect'})
+  const amount = async () => Number(((await cash.innerText()).match(/(\d[\d,]*(?:\.\d+)?)\s*EGP/) || [])[1]?.replace(/,/g, ''))
+  const total = async number => Number(((await card(page, number).innerText()).match(/(\d[\d,]*(?:\.\d+)?)\s*EGP/) || [])[1]?.replace(/,/g, ''))
+  const start = await amount()
+  const cod1055 = await total(1055)
+  expect(start).toBeGreaterThan(cod1055)
+
+  // Order 1055 is cash on delivery and out: delivering it leaves the cash with the driver.
+  await card(page, 1055).locator('[data-action="deliver"]').click()
+  await expect(badge(page, 1055)).toHaveText(/delivered/i)
+  expect(await amount()).toBe(start)
+
+  // Order 1058 was not delivered, so its cash is not expected: the total excludes it.
+  await expect(badge(page, 1058)).toHaveText(/not delivered/i)
+  const cod1058 = await total(1058)
+  expect(cod1058).toBeGreaterThan(0)
+  await card(page, 1058).locator('[data-action="again"]').click()
+  await expect(badge(page, 1058)).toHaveText(/ready/i)
+  expect(await amount()).toBe(start + cod1058)
+})
+
 test('the age refresh keeps the search focused', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'the age refresh is shared across projects')
   await page.clock.install()
