@@ -2,6 +2,7 @@ import {uiLocale} from '../../core/locale.js'
 import {LIST_ROWS, INVOICE_TRANSITIONS, invoiceHeaderFromRow, statusKeyFromLabel} from '../../prototype/fixtures/invoices.js'
 import {createRecordPager} from '../../components/record-pager/pager.js'
 import {fadeStateIndicator} from '../../core/state-fade.js'
+import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 
 /* Edits that never fire a field input/change (rows added or removed, cells pasted or
    duplicated) call this after changing the open document; createInvoiceOperations listens
@@ -117,6 +118,28 @@ const recordPagers = new Map(
             fadeStateIndicator(pill, document.documentElement.dataset.motion === 'reduced')
           }
         }
+        let stopRDlgRedraw = null
+        const dlgDone = kind =>
+          (kind === 'posting' && state.status === 'posted') || (kind === 'cancel' && state.status === 'canceled')
+        const paintRDlgTitle = (dlg, kind) => {
+          const done = dlgDone(kind)
+          const title = dlg.querySelector('.dhd h3')
+          if (kind === 'posting')
+            title.textContent = t(done ? 'Posting details · invoice {no}' : 'Post invoice {no}').replace('{no}', state.docNo)
+          if (kind === 'cancel')
+            title.textContent = t(done ? 'Cancellation details · document {no}' : 'Cancel document {no}').replace('{no}', state.docNo)
+          if (kind === 'delete') title.textContent = t('Delete invoice {no}').replace('{no}', state.docNo)
+        }
+        // Words of the "Change status" step, painted again when the language changes (#190).
+        const paintStatusDialog = status => {
+          const action = STATUS_ACTIONS[status]
+          const dlg = rscrim.querySelector('.dlg[data-dlg="status"]')
+          if (!action || !dlg) return
+          dlg.querySelector('#sf-title').textContent = action.title()
+          dlg.querySelector('#sf-description').textContent = t(action.description)
+          dlg.querySelector('#sf-confirm').textContent = t(action.confirm)
+          dlg.querySelector('.status-reason label').textContent = action.reason ? t(action.reason) : ''
+        }
         const openRDlg = kind => {
           rscrim.querySelectorAll('.dlg').forEach(d => {
             d.hidden = d.dataset.dlg !== kind
@@ -124,8 +147,13 @@ const recordPagers = new Map(
           })
           rscrim.classList.add('open')
           trapFocus(rscrim.querySelector('.dlg:not([hidden])'))
-          const dlg = rscrim.querySelector(`.dlg[data-dlg="${kind}"]`)
+          const dlg = rscrim.querySelector('.dlg[data-dlg="' + kind + '"]')
           if (!dlg) return
+          stopRDlgRedraw?.()
+          stopRDlgRedraw = registerLocaleRedraw(() => {
+            paintRDlgTitle(dlg, kind)
+            if (kind === 'status' && pendingStatusAction) paintStatusDialog(pendingStatusAction)
+          })
           if (kind === 'posting') dlg.dataset.tone = 'success'
           if (kind === 'cancel' || kind === 'delete') dlg.dataset.tone = 'danger'
           if (kind === 'journal') {
@@ -136,18 +164,11 @@ const recordPagers = new Map(
           }
           /* the dialog shows either the operation to perform, or the record of it —
      never a toggle that re-asks for an intent the user already declared */
-          const done =
-            (kind === 'posting' && state.status === 'posted') ||
-            (kind === 'cancel' && state.status === 'canceled')
+          const done = dlgDone(kind)
           dlg
             .querySelectorAll('[data-state]')
             .forEach(el => (el.hidden = (el.dataset.state === 'done') !== done))
-          const title = dlg.querySelector('.dhd h3')
-          if (kind === 'posting')
-            title.textContent = t(done ? 'Posting details · invoice {no}' : 'Post invoice {no}').replace('{no}', state.docNo)
-          if (kind === 'cancel')
-            title.textContent = t(done ? 'Cancellation details · document {no}' : 'Cancel document {no}').replace('{no}', state.docNo)
-          if (kind === 'delete') title.textContent = t('Delete invoice {no}').replace('{no}', state.docNo)
+          paintRDlgTitle(dlg, kind)
           if (kind === 'delete') {
             const warn = document.getElementById('del-unsaved')
             if (warn) warn.hidden = !state.dirty
@@ -174,12 +195,9 @@ const recordPagers = new Map(
           pendingStatusAction = status
           const dlg = rscrim.querySelector('.dlg[data-dlg="status"]')
           dlg.dataset.tone = action.tone
-          dlg.querySelector('#sf-title').textContent = action.title()
-          dlg.querySelector('#sf-description').textContent = t(action.description)
-          dlg.querySelector('#sf-confirm').textContent = t(action.confirm)
+          paintStatusDialog(status)
           const reason = dlg.querySelector('.status-reason')
           reason.hidden = !action.reason
-          reason.querySelector('label').textContent = action.reason ? t(action.reason) : ''
           const field = reason.querySelector('textarea')
           field.value = ''
           field.required = Boolean(action.reason)
@@ -188,6 +206,8 @@ const recordPagers = new Map(
         }
         const closeRDlg = () => {
           if (rscrim.classList.contains('open')) {
+            stopRDlgRedraw?.()
+            stopRDlgRedraw = null
             rscrim.classList.remove('open')
             releaseFocus()
           }

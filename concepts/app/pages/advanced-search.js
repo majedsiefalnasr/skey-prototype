@@ -1,5 +1,6 @@
 import {encodeHtml, uiLocale} from '../core/locale.js'
 import {CUSTOMER_ROWS} from '../prototype/fixtures/customers.js'
+import {registerLocaleRedraw} from '../components/dialog/locale-redraw.js'
 
 /** Owns advanced search state and its DOM bindings. */
 export function createAdvancedSearch({trapFocus, releaseFocus, openGeoRecord, renderCustomerList, openCustomerRecord} = {}) {
@@ -83,9 +84,27 @@ export function createAdvancedSearch({trapFocus, releaseFocus, openGeoRecord, re
 
   const advSearchScrim = document.getElementById('adv-search-scrim')
 
+  let stopRedraw = null
+
+  // The fields are built once per open, so a language change rebuilds them and puts back what
+  // was typed or picked (a select by its position, because its option words change) (#190).
+  function redrawAdvancedSearch(context) {
+    const fields = [...advSearchScrim.querySelectorAll('.as-fields [id]')]
+    const kept = fields.map(el => [el.id, el.tagName === 'SELECT' ? el.selectedIndex : el.value])
+    renderAdvancedSearchFields(context)
+    for (const [id, value] of kept) {
+      const el = advSearchScrim.querySelector(`#${CSS.escape(id)}`)
+      if (!el) continue
+      if (el.tagName === 'SELECT') el.selectedIndex = value
+      else el.value = value
+    }
+  }
+
   function openAdvancedSearch(context = 'invoice') {
     advSearchScrim.dataset.context = context
     renderAdvancedSearchFields(context)
+    stopRedraw?.()
+    stopRedraw = registerLocaleRedraw(() => redrawAdvancedSearch(context))
     advSearchScrim.classList.add('open')
     trapFocus(advSearchScrim.querySelector('.box'))
   }
@@ -95,6 +114,8 @@ export function createAdvancedSearch({trapFocus, releaseFocus, openGeoRecord, re
   }
 
   function closeAdvancedSearch() {
+    stopRedraw?.()
+    stopRedraw = null
     advSearchScrim.classList.remove('open')
     releaseFocus()
   }

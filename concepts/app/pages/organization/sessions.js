@@ -161,5 +161,17 @@ export function createOrganizationSessionActions({root, role, data, storage, toa
     document.removeEventListener('keydown', keydown)
   }
 
-  return {bind, open, dispose, refreshLocale}
+  // The page rebuilds these actions when the language changes (organization.js), so an
+  // open dialog hands its state to the new instance, which repaints it in place (#190).
+  function snapshot() {
+    return dialog.classList.contains('open') ? pending : null
+  }
+
+  function restore(state) {
+    if (!state) return
+    pending = state
+    refreshLocale()
+  }
+
+  return {bind, open, dispose, refreshLocale, snapshot, restore}
 }
