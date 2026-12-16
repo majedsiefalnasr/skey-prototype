@@ -41,6 +41,8 @@ const colourOf = (locator, token) => locator.evaluate((element, name) => {
 
 /**
  * Holds a press on `target` with a finger on a touch screen, else the mouse.
+ * On Linux headless Chromium no touch input sets :active (tried the tap gesture, raw
+ * touch events and mouse-to-touch emulation), so the phone projects press with the mouse there.
  * Resolves once the button is pressed, with the function that lets go.
  */
 async function hold(page, target) {
@@ -48,7 +50,7 @@ async function hold(page, target) {
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
   let release
-  if (test.info().project.use.hasTouch) {
+  if (test.info().project.use.hasTouch && process.platform !== 'linux') {
     // A long tap through the gesture recogniser; raw touch events set no :active.
     const touch = await page.context().newCDPSession(page)
     const tap = touch.send('Input.synthesizeTapGesture', {x, y, duration: 2000, gestureSourceType: 'touch'})
