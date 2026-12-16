@@ -49,12 +49,12 @@ Which check to run:
 
 ```sh
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
-npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
+npm run test:quick     # Playwright — tests tagged @quick (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
 npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 37 minutes with 5 workers)
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
-served `dist/` on port 4183). Its four files cover routing, the invoice and customer
+served `dist/` on port 4183). The tests tagged `@quick` (in four spec files; add the tag to a test to put it in this check) cover routing, the invoice and customer
 journeys and navigation honesty. They do not cover geo, email, messaging, lifecycle,
 components, accessibility, dark, high-contrast or mobile RTL. Locally it took about
 90 seconds with 132 passed and 2 skipped. The job uploads
@@ -71,7 +71,7 @@ Browser projects: `desktop`, `mobile-touch`, `desktop-dark`,
 own `#theme`, `#high-contrast`, and `#rtl` controls, never by setting attributes).
 
 Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
-it targets the dev server on 4173. Finish `test:unit` first — the build tests
+it targets the dev server on 4173, which Playwright starts with `npm run dev` or reuses if it is already running. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
 Full browser runs against static `dist/` take about 37 minutes with five workers,

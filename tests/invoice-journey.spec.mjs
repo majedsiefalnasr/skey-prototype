@@ -48,7 +48,7 @@ const collectPageErrors = page => {
 const headerBadge = page => page.locator('.stpill:visible .nm').first();
 
 test.describe('INV-02 every status value round-trips list and record', () => {
-  test('status table is the spec lifecycle and every key has one label', async () => {
+  test('status table is the spec lifecycle and every key has one label', {tag: '@quick'}, async () => {
     const {INVOICE_TRANSITIONS, statusKeyFromLabel} = await import('../concepts/app/prototype/fixtures/invoices.js');
     expect(INVOICE_TRANSITIONS).toEqual(LIFECYCLE);
     for (const key of KEYS) expect(statusKeyFromLabel(label(key))).toBe(key);
@@ -59,7 +59,7 @@ test.describe('INV-02 every status value round-trips list and record', () => {
   });
 
   for (const key of KEYS) {
-    test(`every #st value round-trips through list and record: ${key}`, async ({page}, info) => {
+    test(`every #st value round-trips through list and record: ${key}`, {tag: '@quick'}, async ({page}, info) => {
       const errors = collectPageErrors(page);
       await boot(page, info);
       await open(page, '145');
@@ -80,7 +80,7 @@ test.describe('INV-02 every status value round-trips list and record', () => {
     });
   }
 
-  test('a reopened Deactivated record is locked and can still be switched to another row', async ({page}, info) => {
+  test('a reopened Deactivated record is locked and can still be switched to another row', {tag: '@quick'}, async ({page}, info) => {
     const errors = collectPageErrors(page);
     await boot(page, info);
     await open(page, '145');
@@ -106,7 +106,7 @@ test.describe('INV-05 list row menu follows the one status table', () => {
   };
 
   for (const key of KEYS) {
-    test(`row menu offers exactly the lifecycle targets: ${key}`, async ({page}, info) => {
+    test(`row menu offers exactly the lifecycle targets: ${key}`, {tag: '@quick'}, async ({page}, info) => {
       await boot(page, info);
       await open(page, '145');
       await setKitStatus(page, key);
@@ -115,7 +115,7 @@ test.describe('INV-05 list row menu follows the one status table', () => {
     });
   }
 
-  test('Posted and Canceled row targets open the record action that collects their fields', async ({page}, info) => {
+  test('Posted and Canceled row targets open the record action that collects their fields', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     for (const [target, dialogTitle] of [['Posted', '#pf-title'], ['Canceled', '#cf-title']]) {
       const key = target === 'Posted' ? 'pending' : 'open';
@@ -133,7 +133,7 @@ test.describe('INV-05 list row menu follows the one status table', () => {
     }
   });
 
-  test('Open and Pending row targets still use the list status dialog', async ({page}, info) => {
+  test('Open and Pending row targets still use the list status dialog', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     await page.locator('details.data-row-menu > summary[aria-label$=" 145"]:visible').click();
     await page.locator('.data-manage-submenu >> visible=true >> summary').first().click();
@@ -146,7 +146,7 @@ test.describe('INV-05 list row menu follows the one status table', () => {
 });
 
 test.describe('INV-05 kanban documents the Deactivated exclusion', () => {
-  test('board has a column for every status except Deactivated and says so', async ({page}, info) => {
+  test('board has a column for every status except Deactivated and says so', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     await open(page, '145');
     await setKitStatus(page, 'inactive');
@@ -181,7 +181,7 @@ test.describe('SHL-04 typing in an invoice field arms the unsaved-changes state'
     await expect(statement(page)).toBeVisible();
   };
 
-  test('opening a row and entering Modify do not mark the invoice dirty', async ({page}, info) => {
+  test('opening a row and entering Modify do not mark the invoice dirty', {tag: '@quick'}, async ({page}, info) => {
     await openRow(page, info, 'Open');
     await expect(page.locator('#dirty')).not.toBeChecked();
     await page.locator('[data-act="Modify"]:visible').first().click();
@@ -191,7 +191,7 @@ test.describe('SHL-04 typing in an invoice field arms the unsaved-changes state'
     await expect(page.locator('#dirty')).not.toBeChecked();
   });
 
-  test('typing in an editable field marks the invoice dirty', async ({page}, info) => {
+  test('typing in an editable field marks the invoice dirty', {tag: '@quick'}, async ({page}, info) => {
     await openRow(page, info, 'Open');
     await page.locator('[data-act="Modify"]:visible').first().click();
     await openStatement(page);
@@ -206,7 +206,7 @@ test.describe('SHL-04 typing in an invoice field arms the unsaved-changes state'
     await expect(saveButton(page)).toBeDisabled();
   });
 
-  test('a header select edit also marks the invoice dirty', async ({page}, info) => {
+  test('a header select edit also marks the invoice dirty', {tag: '@quick'}, async ({page}, info) => {
     await openRow(page, info, 'Open');
     await page.locator('[data-act="Modify"]:visible').first().click();
     await expect(page.locator('#dirty')).not.toBeChecked();
@@ -228,7 +228,7 @@ test.describe('SHL-04 structural line edits arm the unsaved-changes state', () =
   };
   const saveButton = page => page.locator('[data-act="Save"]:visible').first();
 
-  test('adding an item row marks dirty', async ({page}, info) => {
+  test('adding an item row marks dirty', {tag: '@quick'}, async ({page}, info) => {
     await modify(page, info);
     const rows = page.locator('#items-body tr');
     const before = await rows.count();
@@ -238,7 +238,7 @@ test.describe('SHL-04 structural line edits arm the unsaved-changes state', () =
     await expect(saveButton(page)).toBeEnabled();
   });
 
-  test('removing a payment row marks dirty', async ({page}, info) => {
+  test('removing a payment row marks dirty', {tag: '@quick'}, async ({page}, info) => {
     await modify(page, info);
     await page.locator('#rec-tab-payment:visible').first().click();
     const rows = page.locator('#payment-rows [data-payment-row]');
@@ -251,7 +251,7 @@ test.describe('SHL-04 structural line edits arm the unsaved-changes state', () =
     await expect(rows).toHaveCount(before);
   });
 
-  test('pasting cells marks dirty', async ({page}, info) => {
+  test('pasting cells marks dirty', {tag: '@quick'}, async ({page}, info) => {
     await modify(page, info);
     const first = page.locator('#items-body tr').first().locator('.items-code');
     await first.focus();
@@ -266,7 +266,7 @@ test.describe('SHL-04 structural line edits arm the unsaved-changes state', () =
     await expect(page.locator('#dirty')).toBeChecked();
   });
 
-  test('duplicating a row and removing an item or a charge mark dirty', async ({page}, info) => {
+  test('duplicating a row and removing an item or a charge mark dirty', {tag: '@quick'}, async ({page}, info) => {
     await modify(page, info);
     const first = page.locator('#items-body tr').first().locator('.items-code');
     await first.focus();
@@ -288,7 +288,7 @@ test.describe('SHL-04 structural line edits arm the unsaved-changes state', () =
     await expect(page.locator('#invoice-adjustment-list [data-adjustment-kind]')).toHaveCount(0);
   });
 
-  test('structural edits in the read-only record do not mark dirty', async ({page}, info) => {
+  test('structural edits in the read-only record do not mark dirty', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     await open(page, '145');
     await expect(page.locator('#dirty')).not.toBeChecked();
@@ -299,7 +299,7 @@ test.describe('SHL-04 structural line edits arm the unsaved-changes state', () =
 });
 
 test.describe('INV-07 Create starts from the template payment type', () => {
-  test('opening a Cash row then pressing New shows the template default', async ({page}, info) => {
+  test('opening a Cash row then pressing New shows the template default', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     await open(page, '143');
     await expect(page.locator('#pay')).toHaveValue('cash');
@@ -316,7 +316,7 @@ test.describe('INV-11 the record pager shows the real position among list rows',
   const pos = page => page.locator('.page-footer [data-page-footer="record"] .pos:visible').first();
   const pager = page => page.locator('.page-footer [data-page-footer="record"] .pager:visible').first();
 
-  test('opening row 142 shows its position out of the 8 list rows', async ({page}, info) => {
+  test('opening row 142 shows its position out of the 8 list rows', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     await open(page, '142');
     await expect(pager(page).locator('.pg-i')).toHaveValue('2');
@@ -328,7 +328,7 @@ test.describe('INV-11 the record pager shows the real position among list rows',
     await expect(pos(page)).not.toContainText('125');
   });
 
-  test('the arrows stop at the first and last of the 8 rows', async ({page}, info) => {
+  test('the arrows stop at the first and last of the 8 rows', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     await open(page, '143');
     await expect(pager(page).locator('.pg-p')).toBeDisabled();
@@ -349,7 +349,7 @@ test.describe('INV-03/04 in-memory invoice persistence', () => {
     await page.locator('[data-act="Save"]:visible').first().click();
     await expect(page.locator('#mode')).toHaveValue('record');
   }
-  test('create then save adds 149 to the list and reopens', async ({page}, info) => {
+  test('create then save adds 149 to the list and reopens', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info); await open(page, '145'); await create(page);
     await expect(page.locator('.design.active .tline h1')).toContainText('149');
     await back(page);
@@ -357,7 +357,7 @@ test.describe('INV-03/04 in-memory invoice persistence', () => {
     await open(page, '149');
     await expect(headerBadge(page)).toHaveText(info.project.use.rtl ? 'مفتوح' : 'Open');
   });
-  test('two creates then record delete keeps the first created invoice', async ({page}, info) => {
+  test('two creates then record delete keeps the first created invoice', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info); await open(page, '145'); await create(page); await create(page);
     await expect(page.locator('.design.active .tline h1')).toContainText('150');
     await page.locator('.menu:has([data-act="Delete"]) > button[data-act="More"]:visible').first().click();
@@ -371,13 +371,13 @@ test.describe('INV-03/04 in-memory invoice persistence', () => {
     await create(page);
     await expect(page.locator('.design.active .tline h1')).toContainText('151');
   });
-  test('posted row cannot be deleted from the list', async ({page}, info) => {
+  test('posted row cannot be deleted from the list', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info);
     const row = page.locator('[data-list-row-key="143"]').first();
     await row.locator('details.data-row-menu > summary').click();
     await expect(page.locator('[data-list-row-action="delete"]:visible')).toBeDisabled();
   });
-  test('a created invoice copies the displayed net amount into its list row', async ({page}, info) => {
+  test('a created invoice copies the displayed net amount into its list row', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info); await open(page, '145');
     await page.locator('#mode').selectOption('create', {force: true});
     await page.locator('#items-body .items-code').first().fill('Demo item');
@@ -389,7 +389,7 @@ test.describe('INV-03/04 in-memory invoice persistence', () => {
     await back(page);
     await expect(page.locator('[data-list-row-key="149"]').first()).toContainText('210.00');
   });
-  test('saved header edits reopen and Undo restores saved dates and payment type', async ({page}, info) => {
+  test('saved header edits reopen and Undo restores saved dates and payment type', {tag: '@quick'}, async ({page}, info) => {
     await boot(page, info); await open(page, '145');
     const date = page.locator('#canvas-root [data-invoice-field="date"]');
     const pay = page.locator('#canvas-root [data-invoice-field="pay"]');

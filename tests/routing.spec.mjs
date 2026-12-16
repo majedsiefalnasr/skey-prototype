@@ -81,7 +81,7 @@ async function clickPinnedForYouRow(page) {
   await row.click({position: {x: rtl ? 8 : box.width - 8, y: box.height / 2}});
 }
 
-test('an app base deep link boots that app’s For You screen', async ({page}) => {
+test('an app base deep link boots that app’s For You screen', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/dashboard');
   await expectForYou(page, 'Dashboard');
   await expect(page.locator('.list-view')).toBeHidden();
@@ -96,7 +96,7 @@ test('an app base deep link boots that app’s For You screen', async ({page}) =
   expect(pathOf(page.url())).toBe('/system-setup');
 });
 
-test('inner screens and shell screens deep-link to their views', async ({page}) => {
+test('inner screens and shell screens deep-link to their views', {tag: '@quick'}, async ({page}) => {
   const cases = [
     ['/sales-systems-management/sales-invoices', '.list-view'],
     ['/customers/list', '.customer-list-view'],
@@ -112,13 +112,13 @@ test('inner screens and shell screens deep-link to their views', async ({page}) 
   }
 });
 
-test("the default entry '/' shows the Launchpad when it is enabled", async ({page}) => {
+test("the default entry '/' shows the Launchpad when it is enabled", {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/');
   await expect(page.locator('.lp-view')).toBeVisible();
   expect(pathOf(page.url())).toBe('/');
 });
 
-test("the default entry '/' shows the Dashboard For You when the Launchpad is disabled", async ({page}) => {
+test("the default entry '/' shows the Dashboard For You when the Launchpad is disabled", {tag: '@quick'}, async ({page}) => {
   await page.addInitScript(() => {
     window.sessionStorage.setItem('skey-proto-state', JSON.stringify({launchpad: false}));
   });
@@ -131,7 +131,7 @@ test("the default entry '/' shows the Dashboard For You when the Launchpad is di
 });
 
 for (const launchpad of [true, false]) {
-  test(`Home breadcrumbs return home without reloading (launchpad ${launchpad})`, async ({page}) => {
+  test(`Home breadcrumbs return home without reloading (launchpad ${launchpad})`, {tag: '@quick'}, async ({page}) => {
     await page.addInitScript(enabled => {
       window.sessionStorage.setItem('skey-proto-state', JSON.stringify({launchpad: enabled}));
     }, launchpad);
@@ -153,7 +153,7 @@ for (const launchpad of [true, false]) {
   });
 }
 
-test('Home breadcrumb respects the unsaved list layout guard', async ({page}, testInfo) => {
+test('Home breadcrumb respects the unsaved list layout guard', {tag: '@quick'}, async ({page}, testInfo) => {
   test.skip(testInfo.project.use.viewport?.width < 900, 'Columns menu needs a desktop viewport.');
   await gotoRoute(page, '/sales-systems-management/sales-invoices');
   const columnsMenu = page.locator('.list-view .data-menu').filter({
@@ -171,7 +171,7 @@ test('Home breadcrumb respects the unsaved list layout guard', async ({page}, te
   expect(pathOf(page.url())).toBe('/sales-systems-management/sales-invoices');
 });
 
-test('the launchpad app tile opens the app’s For You screen', async ({page}) => {
+test('the launchpad app tile opens the app’s For You screen', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/');
   await page.locator('.lp-tile').filter({hasText: 'Sales Systems Management'}).first().click();
   await settle(page);
@@ -192,7 +192,7 @@ test('the launchpad app tile opens the app’s For You screen', async ({page}) =
   await expect.poll(() => pathOf(page.url())).toBe('/sales-systems-management');
 });
 
-test('the app switcher row opens the app’s For You screen', async ({page}) => {
+test('the app switcher row opens the app’s For You screen', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/dashboard');
   await openAppSwitcherRows(page);
   await page.locator('.app-switcher-row[data-label="Finance and Accounting"]').click();
@@ -202,7 +202,7 @@ test('the app switcher row opens the app’s For You screen', async ({page}) => 
   await expect(page.locator('.nc1-item[data-label="For You"].current')).toHaveCount(1);
 });
 
-test('sidebar rail app icons open the app’s For You screen', async ({page}) => {
+test('sidebar rail app icons open the app’s For You screen', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/dashboard');
   await clickRailIcon(page, 'Vendors');
   await settle(page);
@@ -211,7 +211,7 @@ test('sidebar rail app icons open the app’s For You screen', async ({page}) =>
   await expect(page.locator('.nc1-item[data-label="For You"].current')).toHaveCount(1);
 });
 
-test('the panel’s pinned For You row lands on the current app’s landing', async ({page}) => {
+test('the panel’s pinned For You row lands on the current app’s landing', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/system-setup/geographical-structure');
   await clickRailIcon(page, 'System Setup');
   await clickPinnedForYouRow(page);
@@ -221,7 +221,7 @@ test('the panel’s pinned For You row lands on the current app’s landing', as
   await expect(page.locator('.nc1-item[data-label="For You"].current')).toHaveCount(1);
 });
 
-test('in-app navigation keeps the URL in step and Back/Forward restores screens', async ({page}) => {
+test('in-app navigation keeps the URL in step and Back/Forward restores screens', {tag: '@quick'}, async ({page}) => {
   // Rail clicks do not involve the overlay: /dashboard -> /vendors.
   await gotoRoute(page, '/dashboard');
   await clickRailIcon(page, 'Vendors');
@@ -259,7 +259,7 @@ test('in-app navigation keeps the URL in step and Back/Forward restores screens'
   await expectForYou(page, 'Customers');
 });
 
-test('profile sections are addressable and selectable via ?section=', async ({page}) => {
+test('profile sections are addressable and selectable via ?section=', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/system/profile?section=appearance');
   await expect(page.locator('.profile-view')).toBeVisible();
   await expect(page.locator('[data-profile-scroll-section="appearance"]')).toHaveAttribute(
@@ -278,7 +278,7 @@ test('profile sections are addressable and selectable via ?section=', async ({pa
   );
 });
 
-test('Back respects the list layout leave guard and restores the URL', async ({page}, testInfo) => {
+test('Back respects the list layout leave guard and restores the URL', {tag: '@quick'}, async ({page}, testInfo) => {
   // The Columns menu collapses into the responsive/mobile toolbar layout
   // below the desktop breakpoint (same reason the data-list saved-layout
   // test skips there).

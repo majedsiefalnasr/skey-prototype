@@ -1,11 +1,14 @@
 import {defineConfig, devices} from '@playwright/test';
 
-// The dev server (port 4173) is started separately with `npm run dev`;
-// Playwright connects to whichever server is already running. Tests pick
-// their target via PARITY_URL.
+// Tests pick their target via PARITY_URL (CI and full runs pass the static
+// server). Without it they use the dev server on port 4173, which Playwright
+// starts itself, or reuses if `npm run dev` is already running.
 const DEFAULT_BASE_URL = 'http://127.0.0.1:4173';
 
 export default defineConfig({
+  webServer: process.env.PARITY_URL
+    ? undefined
+    : {command: 'npm run dev', url: DEFAULT_BASE_URL, reuseExistingServer: true, timeout: 120_000},
   testDir: './tests',
   testMatch: '**/*.spec.mjs',
   fullyParallel: true,
