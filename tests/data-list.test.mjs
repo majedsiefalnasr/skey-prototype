@@ -280,3 +280,31 @@ test('every statistics card style compacts long quantitative values', () => {
   assert.equal(compactStatisticValue('1,250,000'), '1.25M');
   assert.equal(compactStatisticValue('37%'), '37%');
 });
+
+// Cmd/Ctrl + double-click and the quick-view menu command call openQuickView.
+// Only lists that declare the Adaptive view may enter it (#179).
+test('openQuickView enters Adaptive only on lists that allow it', async () => {
+  const {createListViews} = await import('../concepts/app/components/data-list/renderers.js');
+  const state = {};
+  let refreshed = 0;
+  const views = createListViews({
+    t: s => s,
+    computeDataListLayoutDirty: () => {},
+    getDataListState: () => state,
+    dataListRows: context => [{[DATA_LIST_CONFIG[context].key]: 'k1'}],
+    refreshDataListForContext: () => { refreshed += 1 },
+  });
+  const keyOf = context => String(DATA_LIST_CONFIG[context].key);
+  for (const context of ['notifications', 'posReturn']) {
+    if (!DATA_LIST_CONFIG[context]) continue;
+    state[context] = {view: 'list', page: 1};
+    views.openQuickView(context, 'k1');
+    assert.equal(state[context].view, 'list', `${context} keeps its view`);
+  }
+  assert.equal(refreshed, 0);
+  state.invoice = {view: 'list', page: 1};
+  views.openQuickView('invoice', 'k1');
+  assert.equal(state.invoice.view, 'adaptive');
+  assert.equal(refreshed, 1);
+  assert.ok(keyOf('invoice'));
+});
