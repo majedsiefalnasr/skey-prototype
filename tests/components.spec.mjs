@@ -1,7 +1,8 @@
 // Browser behavior checks for the shared shell facilities extracted in
 // Task 4 (locale, appearance, dialog focus, toast, work, loading). These
 // exercise the facilities only through existing UI/DOM affordances already
-// present in the baseline (no new testing hooks).
+// present in the baseline (the 2026-09 parity rule: no new testing hooks;
+// new tests follow README.md, Tests > Locators).
 //
 // Scope: prove the extraction changed no observable behavior for the one
 // thing each facility does. The broader screenshot check was removed with the

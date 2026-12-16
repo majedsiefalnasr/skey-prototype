@@ -2,7 +2,8 @@
 // These wrap only EXISTING DOM controls/selectors already present in the
 // baseline (launchpad exact-name buttons, [data-list-open-record],
 // Notifications -> Email, #simulate-loading, #rtl, .skeleton-overlay) — no
-// new testing hooks are added to the application markup.
+// new testing hooks were added to the application markup (a rule of the
+// 2026-09 parity baseline; new tests follow README.md, Tests > Locators).
 
 import {expect, test} from '@playwright/test';
 

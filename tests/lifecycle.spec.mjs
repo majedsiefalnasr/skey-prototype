@@ -28,7 +28,8 @@ import {boot, openSurface, settle} from './support/browser.mjs';
 // (existing <select> elements, same family as the invoice record's `#mode`
 // used by tests/support/browser.mjs) — the
 // established way these scenarios drive the customer record's mode/layout,
-// not new testing hooks.
+// not new testing hooks (a 2026-09 parity rule; new tests follow README.md,
+// Tests > Locators).
 async function openCustomerRecordInMode(page, mode) {
   await openSurface(page, 'customer-record');
   await settle(page);
