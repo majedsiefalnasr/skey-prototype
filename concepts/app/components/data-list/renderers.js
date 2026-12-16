@@ -1,5 +1,6 @@
 import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
+import {DATA_LIST_VALID_VIEWS} from './model.js'
 import {POS_ORDER_STATUSES, POS_POINT_STATUSES, POS_RETURN_STATES} from '../../prototype/fixtures/pos.js'
 import {notificationActionButtons} from '../notifications/actions.js'
 import {renderDataListRowActions as renderSharedDataListRowActions, renderDataListAdaptiveFooterActions as renderSharedDataListAdaptiveFooterActions, renderDataListHeader as renderSharedDataListHeader, renderDataListRecordRows as renderSharedDataListRecordRows, renderDataListBody as renderSharedDataListBody, renderDataListCards as renderSharedDataListCards, renderDataListAdaptiveRecord as renderSharedDataListAdaptiveRecord, dataListDetailsId as sharedDataListDetailsId} from './views.js'
@@ -296,6 +297,7 @@ export function createListViews({t, computeDataListLayoutDirty, getDataListState
   }
 
   function openQuickView(context, key) {
+    if (!(DATA_LIST_VALID_VIEWS[context] || ['list']).includes('adaptive')) return
     const listState = getDataListState()[context]
     const filteredRows = dataListRows(context)
     const config = DATA_LIST_CONFIG[context]
