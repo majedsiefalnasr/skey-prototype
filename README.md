@@ -92,6 +92,23 @@ PLAYWRIGHT_JSON_OUTPUT_NAME=/absolute/path/report.json PARITY_URL=http://127.0.0
 node scripts/playwright-summary.mjs /absolute/path/report.json --names
 ```
 
+### Locators
+
+Decision in [#183](https://github.com/majedsiefalnasr/skey-prototype/issues/183),
+for new tests; existing tests are not rewritten for style.
+
+1. Prefer `getByRole` with a name, then `getByLabel` or `getByText`.
+2. When there is no clear role or stable text, use `getByTestId` and add a
+   `data-testid` to the markup. Do not use a class or an id that exists for
+   styling.
+3. A test may move to these rules when it is edited for another reason, or when
+   a class rename breaks it. Do not migrate in bulk.
+4. Check the markup change against [DESIGN.md](DESIGN.md): `data-testid` must
+   not change what is shown.
+
+The older "no new testing hooks" comments applied to the app-shell parity
+baseline of 2026-09, when the markup had to stay identical to what was compared.
+
 There are no pixel screenshot baselines. Visual changes are checked by reviewing
 the running prototype against the agreed screens. Pre-existing failures are
 ledgered in [`tests/support/known-defects.md`](tests/support/known-defects.md).
