@@ -12,6 +12,7 @@ const {t} = uiLocale
 import {escapeHtml, icon} from './fields.js'
 import {returnFocus} from '../dialog/dialog.js'
 import {createDialogMotion} from '../dialog/motion.js'
+import {registerLocaleRedraw} from '../dialog/locale-redraw.js'
 
 let visualMotion
 // Created on first use: this module is also imported where there is no document.
@@ -55,10 +56,13 @@ export function createConfirm() {
     const box = dialog.querySelector('[data-confirm-box]')
     const ok = dialog.querySelector('[data-confirm-ok]')
     const cancel = dialog.querySelector('[data-confirm-cancel]')
-    dialog.querySelector('#collab-confirm-title').textContent = t(title)
-    dialog.querySelector('#collab-confirm-body').textContent = t(body)
-    ok.textContent = t(confirmLabel)
-    cancel.textContent = t(cancelLabel)
+    const fillWords = () => {
+      dialog.querySelector('#collab-confirm-title').textContent = t(title)
+      dialog.querySelector('#collab-confirm-body').textContent = t(body)
+      ok.textContent = t(confirmLabel)
+      cancel.textContent = t(cancelLabel)
+    }
+    fillWords()
     cancel.dataset.i18n = cancelLabel
     /* The shared popup shell tones itself from the .dlg's data-tone: a
        danger confirm repaints its border and the primary button. */
@@ -68,7 +72,9 @@ export function createConfirm() {
     motion().visualEnter(dialog, box)
     ok.focus()
     return new Promise(resolve => {
+      const unregister = registerLocaleRedraw(fillWords)
       const finish = result => {
+        unregister()
         release()
         ok.removeEventListener('click', onOk)
         cancel.removeEventListener('click', onCancel)

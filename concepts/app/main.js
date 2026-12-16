@@ -98,6 +98,7 @@ import {createLocale} from './core/locale.js'
 import {createAppearance} from './core/appearance.js'
 import {createWork} from './core/work.js'
 import {createDialogFocus} from './components/dialog/dialog.js'
+import {redrawOpenDialogs} from './components/dialog/locale-redraw.js'
 import {createToast} from './components/toast/toast.js'
 import {createLoading} from './components/loading/loading.js'
 import {createSpotlight} from './components/spotlight/spotlight.js'
@@ -324,6 +325,7 @@ const localeControls = createLocaleControls({
     const page = {notes: notesPage, activities: activitiesPage, events: eventsPage, people: peoplePage, 'people-record': peoplePage, email, notifications: notificationsPage}[current]
     page?.refreshLocale?.()
     if (current === 'organization') organization.refreshLocale()
+    redrawOpenDialogs()
   },
   t,
   formatLocaleCurrency,
