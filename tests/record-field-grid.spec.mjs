@@ -1,6 +1,7 @@
 // Record field grids shrink to their card on phone widths, and below 390px
 // inline labels sit above their values (#58).
 import {expect, test} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 const WIDTHS = [320, 360, 375, 389, 390]
@@ -67,7 +68,7 @@ for (const screen of SCREENS) {
   for (const labels of ['default', 'inline']) {
     test(`${screen.name} record fields stay inside their cards with ${labels} labels`, async ({page}, testInfo) => {
       test.skip(!['mobile-touch', 'mobile-rtl'].includes(testInfo.project.name), 'Phone widths run once per direction.')
-      await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+      await blockJsDelivr(page)
       await page.goto(`${BASE_URL}${screen.path}`)
       await expect(page.locator('.skeleton-overlay')).toBeHidden()
       await page.locator('#rtl').evaluate((control, checked) => {

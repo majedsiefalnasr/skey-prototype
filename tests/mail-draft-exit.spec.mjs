@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {COLLAB_SEED} from '../concepts/app/prototype/fixtures/collaboration.js';
+import {blockJsDelivr} from './support/browser.mjs';
 
 async function boot(page, info) {
   await page.addInitScript(() => {
@@ -7,7 +8,7 @@ async function boot(page, info) {
       sessionStorage.setItem('skey-proto-state', JSON.stringify({'signed-in': true, launchpad: true, 'simulate-loading': false}));
     }
   });
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**', route => route.abort());
+  await blockJsDelivr(page, 'npm/apexcharts**')
   await page.goto('/help-screens/email');
   if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
   await page.locator('#rtl').evaluate((el, rtl) => {

@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // POS records open read-only details from their card, and by a double-click in List view.
 const SCREENS = [
@@ -10,7 +11,7 @@ const SCREENS = [
 ]
 
 async function open(page, {route, view}, info) {
-  await page.route('https://cdn.jsdelivr.net/**', request => request.abort())
+  await blockJsDelivr(page)
   await page.goto(`/pos-system-management/${route}`)
   const root = page.locator(view)
   await expect(root.locator('article[data-list-row-key]').first()).toBeVisible()

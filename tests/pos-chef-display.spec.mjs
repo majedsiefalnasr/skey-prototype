@@ -2,9 +2,10 @@ import {test, expect} from '@playwright/test'
 import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
 import {preparePos, openTableOrder, isCutOff} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 async function openKitchen(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   await expect(page.locator('.kitchen-view article').first()).toBeVisible()
 }

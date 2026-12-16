@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {blockJsDelivr} from './support/browser.mjs';
 
 const manifest = JSON.parse(await readFile(new URL('./support/visual-capture-manifest.json', import.meta.url)));
 
@@ -10,7 +11,7 @@ async function go(page, info, route = '/help-screens/email') {
       sessionStorage.setItem('skey-proto-state', JSON.stringify({'signed-in': true, launchpad: true, 'simulate-loading': false}));
     }
   });
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**', route => route.abort());
+  await blockJsDelivr(page, 'npm/apexcharts**')
   await page.goto(route);
   if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
   await page.locator('#rtl').evaluate((el, rtl) => {

@@ -1,7 +1,8 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 async function boot(page, path = '/pos-system-management/settings') {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(path)
   if (test.info().project.use.rtl)
     await page.locator('#rtl').evaluate(control => {

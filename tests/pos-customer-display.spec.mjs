@@ -1,9 +1,10 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // The customer display shows order numbers only: two columns, view only, and
 // no names, items or amounts.
 async function openCustomerDisplay(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/customer-display')
   await expect(page.locator('.customer-display-view h1')).toBeVisible()
 }

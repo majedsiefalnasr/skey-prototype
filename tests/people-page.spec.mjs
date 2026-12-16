@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {settle} from './support/browser.mjs'
+import {settle, blockJsDelivr} from './support/browser.mjs'
 
 async function control(page, id, value) {
   await page.locator('#' + id).evaluate((el, value) => {
@@ -10,7 +10,7 @@ async function control(page, id, value) {
 }
 
 async function go(page, path, rtl = false) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(path)
   await control(page, 'simulate-loading', false)
   await control(page, 'rtl', rtl)

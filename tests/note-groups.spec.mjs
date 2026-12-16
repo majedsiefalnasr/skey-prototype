@@ -1,7 +1,8 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 async function go(page, rtl) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/help-screens/notes')
   for (const [id, checked] of [['simulate-loading', false], ['rtl', rtl]]) await page.locator(`#${id}`).evaluate((el, value) => {
     el.checked = value; el.dispatchEvent(new Event('change', {bubbles: true}))

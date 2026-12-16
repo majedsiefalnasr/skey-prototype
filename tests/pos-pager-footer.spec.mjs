@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test'
 import {POS_PATH, openShift, preparePos} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // A POS pager sits in the shell's footer slot, as the invoice pager does, and
 // leaves it with its screen.
@@ -24,7 +25,7 @@ test('the pager spans the footer slot and follows the screen', async ({page}) =>
 })
 
 test('full screen keeps the pager with its screen', async ({page}) => {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   await expect(docked(page)).toHaveCount(1)
   const full = page.locator('.kitchen-view [data-action="fullscreen"]')

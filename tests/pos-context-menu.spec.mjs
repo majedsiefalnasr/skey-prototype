@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test'
 import {POS_PATH, openShift, preparePos} from './support/pos.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // Right-click on a POS record: "Copy value" for the clicked field, then the record's own actions.
 test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'right-click needs a pointer'))
@@ -15,7 +16,7 @@ const arabic = page =>
   })
 
 async function open(page, route) {
-  await page.route('https://cdn.jsdelivr.net/**', request => request.abort())
+  await blockJsDelivr(page)
   await page.goto(`/pos-system-management/${route}`)
   const view = page.locator(`.${route}-view`)
   await expect(view.locator('article[data-list-row-key]').first()).toBeVisible()
@@ -63,7 +64,7 @@ test('POS orders offer the value too', async ({page}) => {
 })
 
 test('the Waiter display offers the value of a ready table', async ({page}) => {
-  await page.route('https://cdn.jsdelivr.net/**', request => request.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   await page.locator('.kitchen-view article[data-order="1041"] [data-action="ready-order"]').click()
   await restaurantScreen(page, 'Waiter display')
@@ -72,7 +73,7 @@ test('the Waiter display offers the value of a ready table', async ({page}) => {
 })
 
 test('a Chef display card offers its value and its action', async ({page}) => {
-  await page.route('https://cdn.jsdelivr.net/**', request => request.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   const card = page.locator('.kitchen-view article[data-order="1041"]')
   await card.locator('h3').click({button: 'right'})

@@ -1,9 +1,10 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // Follow delivery orders is the delivery coordinator's screen on the shared list.
 // Each test opens it fresh, so the sample orders are back in their stages.
 async function openDelivery(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/follow-delivery-orders')
   await expect(page.locator('.delivery-orders-view h1')).toContainText('Follow delivery orders')
   await expect(page.locator('.delivery-orders-view article[data-list-row-key]').first()).toBeVisible()

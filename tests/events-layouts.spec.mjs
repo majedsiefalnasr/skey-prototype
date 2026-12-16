@@ -1,8 +1,8 @@
 import {test, expect} from '@playwright/test'
-import {settle} from './support/browser.mjs'
+import {settle, blockJsDelivr} from './support/browser.mjs'
 
 async function go(page, info) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/help-screens/events')
   await page.locator('#simulate-loading').uncheck()
   await page.locator('#rtl').evaluate((el, checked) => {

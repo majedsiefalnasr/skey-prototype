@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {STATUSES} from '../concepts/app/prototype/fixtures/invoices.js';
+import {blockJsDelivr} from './support/browser.mjs';
 
 // Invoice journey regressions, one describe block per requirement.
 // Later tasks append further requirement blocks (for example leave-guard cases).
@@ -21,7 +22,7 @@ const displayLabel = (key, info) => info.project.use.rtl ? arabicStatus[key] : l
 
 async function boot(page, info) {
   await page.addInitScript(() => sessionStorage.setItem('skey-proto-state', JSON.stringify({'signed-in': true, launchpad: true, 'simulate-loading': false})));
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**', route => route.abort());
+  await blockJsDelivr(page, 'npm/apexcharts**')
   await page.goto('/sales-systems-management/sales-invoices');
   if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
   await page.locator('#rtl').evaluate((el, rtl) => {

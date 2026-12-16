@@ -1,11 +1,12 @@
 import {test, expect} from '@playwright/test';
+import {blockJsDelivr} from './support/browser.mjs';
 
 test.use({timezoneId:'Africa/Cairo',locale:'en-US',deviceScaleFactor:1});
 const identity=['admin@lastchance.local','lastchance.skeyerp.com','Cairo HQ'];
 async function boot(page,info){
   await page.clock.setFixedTime(new Date('2026-10-13T10:24:00Z'));
   await page.addInitScript(()=>sessionStorage.setItem('skey-proto-state',JSON.stringify({'signed-in':false,launchpad:true,'simulate-loading':false})));
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**',r=>r.abort());
+  await blockJsDelivr(page, 'npm/apexcharts**')
   await page.goto('/signin');
   if(await page.locator('#kit-hide').isVisible())await page.locator('#kit-hide').click();
   await page.locator('#rtl').evaluate((el,rtl)=>{el.checked=rtl;el.dispatchEvent(new Event('change',{bubbles:true}));},Boolean(info.project.use.rtl));

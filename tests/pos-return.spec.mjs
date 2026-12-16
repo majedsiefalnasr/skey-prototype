@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // POS Return is a read-only list of the returns made at the POS points.
 async function openReturns(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.addInitScript(() => {
     window.__printed = 0
     window.print = () => {
