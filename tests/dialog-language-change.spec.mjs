@@ -176,3 +176,41 @@ test('notes: the shared confirm redraws in Arabic over the panel and keeps it op
   await confirm.locator('[data-confirm-cancel]').click()
   await expect(confirm).not.toHaveClass(OPEN)
 })
+// "Change status" dialogs (invoices, customers, locations): they fill their words when they
+// open. A language change redraws them and keeps the reason that was typed (#190).
+const signedIn = page => page.addInitScript(() => sessionStorage.setItem('skey-proto-state', JSON.stringify({'signed-in': true, launchpad: true, 'simulate-loading': false})))
+for (const {name, route, list, scrim, reason, title, target} of [
+  {name: 'invoices', route: '/sales-systems-management/sales-invoices', list: 'invoice', scrim: '#invoice-status-scrim', reason: '#invoice-status-reason', title: '#invoice-status-title', target: 'Pending'},
+  {name: 'customers', route: '/customers/list', list: 'customer', scrim: '#customer-status-scrim', reason: '#customer-status-reason', title: '#customer-status-title'},
+  {name: 'locations', route: '/system-setup/geographical-structure', list: 'geo', scrim: '#geo-status-scrim', reason: '#geo-status-reason', title: '#geo-status-title'},
+]) {
+  test(`${name}: the open Change status dialog redraws in Arabic and keeps the reason`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-touch' && name !== 'invoices', 'the row menu is a desktop control')
+    await signedIn(page)
+    await blockJsDelivr(page)
+    await page.goto(route)
+    if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+    const row = page.locator(`[data-data-list="${list}"] [data-list-row-key]:visible`).first()
+    await row.locator('details.data-row-menu > summary').click()
+    if (target) await page.locator('.data-manage-submenu >> visible=true >> summary').first().click()
+    const item = target
+      ? page.locator(`[data-list-row-action="change-status"][data-status-target="${target}"]:visible`)
+      : page.locator('[data-list-row-action="change-status"]:visible').first()
+    await item.click()
+    const dialog = page.locator(`${scrim} .dlg`)
+    await expect(page.locator(scrim)).toHaveClass(OPEN)
+    const field = page.locator(reason)
+    // A row that is inactive opens the read-only "Activate" form: nothing to type there.
+    const typed = await field.isVisible()
+    if (typed) await field.fill('Waiting for approval')
+    await expect(page.locator(title)).not.toContainText(ARABIC)
+    await switchToArabic(page)
+    await expect(page.locator(scrim)).toHaveClass(OPEN)
+    await expect(page.locator(title)).toContainText(ARABIC)
+    await expect(dialog.getByRole('button', {name: ARABIC}).first()).toBeVisible()
+    if (typed) await expect(field).toHaveValue('Waiting for approval')
+    // Close still works on the redrawn dialog.
+    await dialog.locator('[class*="status-close"], [data-action="dialog-close"], .dhd button').first().click()
+    await expect(page.locator(scrim)).not.toHaveClass(OPEN)
+  })
+}
