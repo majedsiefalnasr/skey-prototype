@@ -179,14 +179,15 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
   /**
    * `source` may be a function that returns the options, so a language change can
    * build them again in the new language (see `refresh`).
-   * @param {{ref?: {type: string, id: string},
+   * @param {(() => Options) | Options} source
+   * @typedef {{ref?: {type: string, id: string},
    *   status?: {label: string, tone?: 'gray'|'fix'|'ok'|'warn'|'danger'},
    *   title: string, description?: string,
    *   render: (body: HTMLElement) => void,
    *   view?: (body: HTMLElement) => void, edit?: boolean,
    *   save: (body: HTMLElement) => boolean, menu?: {label: string, run: () => void, danger?: boolean, icon?: string}[],
    *   related?: (host: HTMLElement) => void, saveLabel?: string,
-   *   onClose?: () => void, onSaved?: () => void}} options
+   *   onClose?: () => void, onSaved?: () => void}} Options
    */
   function open(source) {
     const wasOpen = Boolean(current)
@@ -211,12 +212,12 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
 
   /**
    * Redraw the open panel in the current language, keeping what was typed, the mode and the
-   * place of focus. A panel opened from a fixed options object, or one that cannot be rebuilt
-   * (`refreshable: false`, a list editor with rows added and removed), closes instead.
+   * place of focus. A panel opened from a fixed options object (a list editor with rows added
+   * and removed) cannot be rebuilt, so it closes instead.
    */
   function refresh() {
     if (!current) return
-    if (typeof current.source !== 'function' || current.refreshable === false) {
+    if (typeof current.source !== 'function') {
       close({force: true})
       return
     }
@@ -229,18 +230,20 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
     current = {menu: [], ...source(), source}
     paintHeader()
     applyMode({focus: false})
-    const again = fields()
-    if (again.length === typed.length) {
-      again.forEach((el, index) => {
-        const value = typed[index]
-        if ((checkable(el) ? el.checked : el.value) === value) return
-        if (checkable(el)) el.checked = value
-        else el.value = value
-        // What depends on this field (an all-day switch, a repeat rule) follows its value.
-        el.dispatchEvent(new Event('input', {bubbles: true}))
-        el.dispatchEvent(new Event('change', {bubbles: true}))
-      })
+    // Fields are looked up again at every step: setting one (an all-day switch, a repeat rule)
+    // can add or remove the fields that depend on it, and they follow its value.
+    for (let index = 0; index < typed.length; index++) {
+      const el = fields()[index]
+      if (!el) break
+      const value = typed[index]
+      if ((checkable(el) ? el.checked : el.value) === value) continue
+      if (checkable(el)) el.checked = value
+      else el.value = value
+      el.dispatchEvent(new Event('input', {bubbles: true}))
+      el.dispatchEvent(new Event('change', {bubbles: true}))
     }
+    const again = fields()
+    // The edit stays an unsaved edit, so Cancel still asks before dropping it.
     snapshot = kept
     renderMenu(current.menu)
     closeMenu()
