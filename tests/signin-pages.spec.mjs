@@ -214,11 +214,14 @@ test('the orb background fills the viewport edge to edge and animates like the l
   // animation:none) — emulate normal motion to assert the launchpad
   // float animation actually runs here too.
   await page.emulateMedia({reducedMotion: 'no-preference'});
-  const animation = await page.evaluate(() => {
+  // The media change reaches the style a moment later, so poll for it
+  // instead of reading once.
+  const orbAnimation = () => page.evaluate(() => {
     const style = getComputedStyle(document.querySelector('.signin-view .lp-orb'));
     return {name: style.animationName, duration: style.animationDuration, state: style.animationPlayState};
   });
-  expect(animation.name).toMatch(/^lp-float-/);
+  await expect.poll(async () => (await orbAnimation()).name).toMatch(/^lp-float-/);
+  const animation = await orbAnimation();
   expect(animation.duration).toMatch(/\d+s/);
   expect(animation.state).toBe('running');
 });
