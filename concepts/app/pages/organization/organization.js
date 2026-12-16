@@ -213,8 +213,10 @@ export function createOrganization({
   }
 
   function refreshLocale() {
+    const openSession = sessionActions?.snapshot()
     if (rendered) render()
     else applyDataI18n()
+    sessionActions?.restore(openSession)
   }
 
   function deactivate() {
