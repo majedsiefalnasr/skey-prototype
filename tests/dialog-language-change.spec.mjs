@@ -388,3 +388,40 @@ test('invoice record: the open Change status dialog redraws in Arabic and keeps 
   await expect(page.locator('#sf-confirm')).toContainText(ARABIC)
   await expect(reason).toHaveValue('Waiting for approval')
 })
+// Posting and Cancel go through the same title code as Delete, which #190 changed.
+for (const [name, dialogKind, title, open] of [
+  ['Posting', 'posting', '#pf-title', async page => {
+    await page.locator('#st').evaluate(control => { control.value = 'pending'; control.dispatchEvent(new Event('change', {bubbles: true})) })
+    await page.locator('.statuswrap [data-act="Change status"]:visible').first().click()
+    await page.locator('[data-status-action="posted"]:visible').first().click()
+  }],
+  ['Cancel document', 'cancel', '#cf-title', async page => {
+    await page.locator('.menu:has([data-act="Cancel Document"]) > button:visible').first().click()
+    await page.locator('[data-act="Cancel Document"]:visible').first().click()
+  }],
+]) {
+  test(`invoice record: the open ${name} dialog redraws its title in Arabic`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-touch', 'the record menu is a desktop control')
+    await openInvoiceRecord(page)
+    await open(page)
+    const dialog = page.locator(`#rscrim .dlg[data-dlg="${dialogKind}"]`)
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator(title)).not.toContainText(ARABIC)
+    await switchToArabic(page)
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator(title)).toContainText(ARABIC)
+  })
+}
+test('pos: the open Set your PIN dialog redraws in Arabic and keeps the typed digits', async ({page}, info) => {
+  test.skip(info.project.name === 'mobile-touch', 'the lock control is a desktop control')
+  await blockJsDelivr(page)
+  await page.goto('/pos-system-management/point-of-sale')
+  await page.locator('.lock-menu').first().evaluate(node => node.click())
+  const pin = page.locator('#lock-new-pin')
+  await pin.fill('12')
+  const dialog = page.locator('.dlg:has(#lock-new-pin)')
+  await expect(dialog).not.toContainText(ARABIC)
+  await switchToArabic(page)
+  await expect(dialog).toContainText(ARABIC)
+  await expect(page.locator('#lock-new-pin')).toHaveValue('12')
+})
