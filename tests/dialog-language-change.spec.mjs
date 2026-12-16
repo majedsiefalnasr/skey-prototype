@@ -214,3 +214,21 @@ for (const {name, route, list, scrim, reason, title, target} of [
     await expect(page.locator(scrim)).not.toHaveClass(OPEN)
   })
 }
+test('notifications: the open detail dialog redraws in Arabic', async ({page}) => {
+  await signedIn(page)
+  await blockJsDelivr(page)
+  await page.goto('/help-screens/notifications')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await page.locator('[data-list-open-record]:visible').first().click()
+  const modal = page.locator('#notification-modal')
+  await expect(modal).toBeVisible()
+  const dialog = modal.locator('#notification-modal-dlg')
+  await expect(dialog.locator('#notification-modal-note')).not.toContainText(ARABIC)
+  await switchToArabic(page)
+  await expect(modal).toBeVisible()
+  await expect(dialog.locator('#notification-modal-note')).toContainText(ARABIC)
+  await expect(page.locator('#notification-modal-actions').getByRole('button', {name: ARABIC}).first()).toBeVisible()
+  // Close still works on the redrawn dialog.
+  await page.locator('#notification-modal-close').click()
+  await expect(modal).toBeHidden()
+})

@@ -141,7 +141,7 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
     document.getElementById('notification-modal-totals').innerHTML = totalsMarkup(detail)
   }
 
-  function openNotification(id) {
+  function openNotification(id, {redraw = false} = {}) {
     const row = rows.find(item => item.id === id)
     if (!row || !modal) return
     activeId = id
@@ -196,7 +196,7 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
     modal.hidden = false
     modal.classList.remove('hidden')
     document.body.style.overflow = 'hidden'
-    dialogs.trapFocus(dlg)
+    if (!redraw) dialogs.trapFocus(dlg)
   }
 
   function closeModal() {
@@ -330,6 +330,8 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
     },
     refreshLocale() {
       syncRows()
+      // An open detail dialog fills its words once, so repaint it in the new language (#190).
+      if (activeId != null) openNotification(activeId, {redraw: true})
     },
     dispose() {
       closeModal()
