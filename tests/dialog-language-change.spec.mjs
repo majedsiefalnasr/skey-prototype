@@ -425,3 +425,20 @@ test('pos: the open Set your PIN dialog redraws in Arabic and keeps the typed di
   await expect(dialog).toContainText(ARABIC)
   await expect(page.locator('#lock-new-pin')).toHaveValue('12')
 })
+test('sidebar customize: the dialog is Arabic when opened in Arabic and when switched while open', async ({page}, info) => {
+  test.skip(info.project.name === 'mobile-touch', 'the user menu is a desktop control')
+  await signedIn(page)
+  await blockJsDelivr(page)
+  await page.goto('/sales-systems-management/sales-invoices')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await page.locator('.avatar-btn').click()
+  await page.locator('.side-customize-menu').click()
+  const dialog = page.locator('#cscrim .dlg')
+  await expect(dialog.locator('.dhd h3')).not.toContainText(ARABIC)
+  await switchToArabic(page)
+  await expect(page.locator('#cscrim')).toHaveClass(OPEN)
+  await expect(dialog.locator('.dhd h3')).toContainText(ARABIC)
+  for (const sel of ['.dhd-subtitle', '.cs-intro', '.cs-col-tree .cs-col-hd', '#cs-add-group', '#cs-save', '.dfoot .c-close']) {
+    await expect(dialog.locator(sel).first()).toContainText(ARABIC)
+  }
+})
