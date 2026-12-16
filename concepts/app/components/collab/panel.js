@@ -154,7 +154,7 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
   /** Paint the body for the current mode: the read-only view when one
    *  exists and the record does, the editor otherwise. The footer only
    *  belongs to the editor; view mode swaps it for the header's Edit. */
-  function applyMode() {
+  function applyMode({focus = true} = {}) {
     const viewing = mode === 'view'
     editButton.hidden = !viewing
     footer.hidden = viewing
@@ -162,10 +162,23 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
     ;(viewing ? current.view : current.render)(body)
     snapshot = formSnapshot(body)
     renderRelated()
-    ;(body.querySelector('[autofocus]') || body.querySelector(FOCUSABLE) || (modal ? panel : titleEl)).focus()
+    if (focus) (body.querySelector('[autofocus]') || body.querySelector(FOCUSABLE) || (modal ? panel : titleEl)).focus()
+  }
+
+  /* The header: status chip, title, note line and the footer's Save label. */
+  function paintHeader() {
+    statusBadge.className = `badge inline-flex items-center rounded-full! px-2! py-1! ${current.status?.tone || 'gray'}`
+    statusBadge.textContent = t(current.status?.label) || ''
+    statusBadge.hidden = !current.status
+    titleEl.textContent = current.ref ? current.title : t(current.title)
+    descriptionEl.textContent = current.ref ? (current.description || '') : t(current.description || '')
+    descriptionEl.hidden = !current.description
+    footer.querySelector('[data-panel-save]').textContent = t(current.saveLabel || 'Save')
   }
 
   /**
+   * `source` may be a function that returns the options, so a language change can
+   * build them again in the new language (see `refresh`).
    * @param {{ref?: {type: string, id: string},
    *   status?: {label: string, tone?: 'gray'|'fix'|'ok'|'warn'|'danger'},
    *   title: string, description?: string,
@@ -175,18 +188,12 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
    *   related?: (host: HTMLElement) => void, saveLabel?: string,
    *   onClose?: () => void, onSaved?: () => void}} options
    */
-  function open(options) {
+  function open(source) {
     const wasOpen = Boolean(current)
-    current = {menu: [], ...options}
+    current = {menu: [], ...(typeof source === 'function' ? source() : source), source}
     /* The header carries a status chip and a note line — no type badge:
        the record's own title already says what kind of thing it is. */
-    statusBadge.className = `badge inline-flex items-center rounded-full! px-2! py-1! ${current.status?.tone || 'gray'}`
-    statusBadge.textContent = t(current.status?.label) || ''
-    statusBadge.hidden = !current.status
-    titleEl.textContent = current.ref ? current.title : t(current.title)
-    descriptionEl.textContent = current.ref ? (current.description || '') : t(current.description || '')
-    descriptionEl.hidden = !current.description
-    footer.querySelector('[data-panel-save]').textContent = t(current.saveLabel || 'Save')
+    paintHeader()
     /* Existing records open read-only when the page supplied a view
        renderer; new records — and freshly created ones the caller opens
        right away with `edit: true` — go straight to the form. */
@@ -200,6 +207,44 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
     renderMenu(current.menu)
     closeMenu()
     if (!wasOpen && modal) trapFocus(panel)
+  }
+
+  /**
+   * Redraw the open panel in the current language, keeping what was typed, the mode and the
+   * place of focus. A panel opened from a fixed options object, or one that cannot be rebuilt
+   * (`refreshable: false`, a list editor with rows added and removed), closes instead.
+   */
+  function refresh() {
+    if (!current) return
+    if (typeof current.source !== 'function' || current.refreshable === false) {
+      close({force: true})
+      return
+    }
+    const fields = () => [...body.querySelectorAll('input, select, textarea')]
+    const checkable = el => el.type === 'checkbox' || el.type === 'radio'
+    const typed = fields().map(el => (checkable(el) ? el.checked : el.value))
+    const kept = snapshot
+    const focused = panel.contains(document.activeElement) ? fields().indexOf(document.activeElement) : -1
+    const source = current.source
+    current = {menu: [], ...source(), source}
+    paintHeader()
+    applyMode({focus: false})
+    const again = fields()
+    if (again.length === typed.length) {
+      again.forEach((el, index) => {
+        const value = typed[index]
+        if ((checkable(el) ? el.checked : el.value) === value) return
+        if (checkable(el)) el.checked = value
+        else el.value = value
+        // What depends on this field (an all-day switch, a repeat rule) follows its value.
+        el.dispatchEvent(new Event('input', {bubbles: true}))
+        el.dispatchEvent(new Event('change', {bubbles: true}))
+      })
+    }
+    snapshot = kept
+    renderMenu(current.menu)
+    closeMenu()
+    if (focused !== -1) again[focused]?.focus()
   }
 
   async function requestLeave() {
@@ -293,6 +338,7 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
   return {
     open,
     close,
+    refresh,
     requestLeave,
     isOpen: () => Boolean(current),
     currentRef: () => current?.ref ?? null,

@@ -5,7 +5,7 @@
 import {POS_POINTS, POS_RETURN_REASONS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
-import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {TOUCH, createDialogShell, redrawDialogIn} from './dialog-shell.js'
 import {itemOf, optionLabels} from './item-options.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
@@ -95,10 +95,18 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
   function openDetails(number) {
     const entry = returns().find(item => item.number === number)
     if (!entry) return
-    dialog = {opener: document.activeElement}
+    dialog = {number, opener: document.activeElement}
     dialogHost.innerHTML = detailsMarkup(entry)
     trapFocus?.(dialogHost.querySelector('.dlg'))
     dialogHost.querySelector('[data-action="dialog-close"]').focus()
+  }
+
+  // A language change redraws the open dialog in the new language.
+  function redrawDialog() {
+    if (!dialog) return
+    const entry = returns().find(item => item.number === dialog.number)
+    if (entry) redrawDialogIn(dialogHost, detailsMarkup(entry), trapFocus)
+    else closeDialog()
   }
 
   function closeDialog() {
@@ -184,8 +192,8 @@ export function createPosReturn({t, locale, formatCurrency, formatDate = value =
       root.hidden = false
       mounted = true
       unsubscribeLocale ??= locale.subscribe(() => {
-        closeDialog()
         render()
+        redrawDialog()
       })
       unsubscribeOrders ??= onOrdersChange(() => mounted && render())
       render()

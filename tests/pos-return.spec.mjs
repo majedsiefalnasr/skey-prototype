@@ -83,15 +83,3 @@ test('Arabic reads right to left', async ({page}) => {
   await details.locator('[data-action="print-return"]').click()
   expect(await page.evaluate(() => window.__sheet)).toContain('أسود · M')
 })
-
-test('an open details dialog closes when the language changes', async ({page}) => {
-  await openReturns(page)
-  await view(page).locator('article[data-order="1011"] [data-action="details"]').click()
-  await expect(view(page).getByRole('dialog')).toBeVisible()
-  await page.locator('#rtl').evaluate(control => {
-    control.checked = true
-    control.dispatchEvent(new Event('change', {bubbles: true}))
-  })
-  await expect(view(page).getByRole('dialog')).toHaveCount(0)
-  await expect(view(page).locator('h1')).toContainText('مرتجع نقاط البيع')
-})

@@ -5,7 +5,7 @@
 import {POS_CASH_REASONS, POS_POINTS} from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
-import {createDialogShell} from './dialog-shell.js'
+import {createDialogShell, redrawDialogIn} from './dialog-shell.js'
 import {pageHead} from '../../components/page-head.js'
 import {getShifts} from './shift-store.js'
 
@@ -72,10 +72,18 @@ export function createCashMovements({type, t, locale, formatCurrency, formatDate
   function openDetails(id) {
     const row = rows().find(entry => entry.id === id)
     if (!row) return
-    dialog = {opener: document.activeElement}
+    dialog = {id, opener: document.activeElement}
     dialogHost.innerHTML = detailsMarkup(row)
     trapFocus?.(dialogHost.querySelector('.dlg'))
     dialogHost.querySelector('[data-action="dialog-close"]').focus()
+  }
+
+  // A language change redraws the open dialog in the new language.
+  function redrawDialog() {
+    if (!dialog) return
+    const row = rows().find(entry => entry.id === dialog.id)
+    if (row) redrawDialogIn(dialogHost, detailsMarkup(row), trapFocus)
+    else closeDialog()
   }
 
   function closeDialog() {
@@ -132,8 +140,8 @@ export function createCashMovements({type, t, locale, formatCurrency, formatDate
       root.hidden = false
       mounted = true
       unsubscribeLocale ??= locale.subscribe(() => {
-        closeDialog()
         render()
+        redrawDialog()
       })
       render()
     },

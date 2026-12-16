@@ -91,7 +91,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
         ${system ? `<small class="text-muted">${t('System group — its name, visibility and position are fixed.')}</small>` : `<label class="flex min-h-8 items-center gap-2 text-xs"><input type="checkbox" class="size-4 shrink-0 accent-[var(--accent)]" data-stage-remove>${t('Remove group on save')}</label><label class="min-w-0 text-xs text-muted">${t('Move its notes to')}<select class="ms-2 max-w-full rounded border border-line bg-surface p-1 text-sm text-ink max-sm:text-base" data-stage-destination>${original.filter(item => item.id !== column.id).map(item => `<option value="${item.id}">${escapeHtml(item.label)}</option>`).join('')}</select></label>`}
       </div>`
     }
-    panel.open({title: 'Manage note groups', description: 'Hidden groups keep their notes. Removing a group moves its notes to your chosen destination.',
+    panel.open({refreshable: false, title: 'Manage note groups', description: 'Hidden groups keep their notes. Removing a group moves its notes to your chosen destination.',
       render: body => {
         body.innerHTML = `<div class="grid gap-3" data-stage-list>${original.map(row).join('')}</div><button type="button" class="lbtn mt-3" data-stage-add>${t('Add group')}</button><p class="mt-2 text-sm text-[var(--danger)]" role="alert" data-stage-error></p>`
         const list = body.querySelector('[data-stage-list]')
@@ -503,7 +503,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
     }
     const note = existing || {title: '', body: '', groupId: 'draft', tags: [], pinned: false}
     const ref = existing ? {type: 'note', id: existing.id} : null
-    panel.open({
+    panel.open(() => ({
       ref,
       edit,
       status: existing
@@ -544,7 +544,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
           ]
         : [],
       related: ref ? (host, options) => related.render(host, ref, options) : null,
-    })
+    }))
   }
 
   async function setGroup(note, groupId, message) {
@@ -579,7 +579,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
 
   return {
     id: 'notes',
-    refreshLocale() { panel.close({force: true}); if (built) { buildToolbar(); renderBody() } },
+    refreshLocale() { panel.refresh(); if (built) { buildToolbar(); renderBody() } },
     get roots() {
       return view() ? [view()] : []
     },

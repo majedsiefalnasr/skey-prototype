@@ -129,8 +129,17 @@ export function createDialogFocus(document) {
     escaping = null
   const motion = createDialogMotion(document)
 
-  const trapFocus = box => {
+  // `replaces`: the dialog this one redraws in place (a language change). It keeps
+  // its place in the stack and the focus is the caller's to keep.
+  const trapFocus = (box, replaces = null) => {
     if (!box) return
+    const entry = replaces && stack.find(item => item.box === replaces)
+    if (entry) {
+      entry.box = box
+      entry.shown = motion.enter(box, true)
+      if (trapped === replaces) trapped = box
+      return
+    }
     const active = document.activeElement === document.body ? lastFocused : document.activeElement
     const existing = stack.findIndex(entry => entry.box === box || (!entry.box.isConnected && entry.box.contains(active)))
     // A dialog redrawn in place does not arrive again.

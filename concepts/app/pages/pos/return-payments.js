@@ -7,7 +7,7 @@ import {escapeHtml} from '../../components/collab/fields.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {intlLocale} from '../../core/locale.js'
 import {pageHead} from '../../components/page-head.js'
-import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {TOUCH, createDialogShell, redrawDialogIn} from './dialog-shell.js'
 import {getDeferredRefund, getDeferredRefunds, payDeferredRefund} from './refunds-store.js'
 import {openShiftOf} from './shift-store.js'
 import {paidAmount} from './order-math.js'
@@ -125,14 +125,22 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
   function openDetails(number) {
     const entry = getDeferredRefund(number)
     if (!entry) return
-    dialogOpen = true
+    dialogOpen = number
     dialogHost.innerHTML = detailsMarkup(row(entry, Boolean(blockedText())))
     trapFocus?.(dialogHost.querySelector('.dlg'))
     dialogHost.querySelector('.dfoot [data-action="dialog-close"]').focus()
   }
 
+  // A language change redraws the open dialog in the new language.
+  function redrawDialog() {
+    if (dialogOpen === false) return
+    const entry = getDeferredRefund(dialogOpen)
+    if (entry) redrawDialogIn(dialogHost, detailsMarkup(row(entry, Boolean(blockedText()))), trapFocus)
+    else closeDialog()
+  }
+
   function closeDialog() {
-    if (!dialogOpen) return
+    if (dialogOpen === false) return
     dialogOpen = false
     dialogHost.innerHTML = ''
     releaseFocus?.()
@@ -202,8 +210,8 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
       root.hidden = false
       mounted = true
       unsubscribeLocale ??= locale.subscribe(() => {
-        closeDialog()
         render()
+        redrawDialog()
       })
       // A held Enter never runs on into the confirmation and pays.
       keyAbort?.abort()

@@ -20,7 +20,7 @@ import {
 import {createConfirm} from '../../components/collab/panel.js'
 import {intlLocale} from '../../core/locale.js'
 import {pageHead} from '../../components/page-head.js'
-import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {TOUCH, createDialogShell, redrawDialogIn} from './dialog-shell.js'
 import {differenceText, waitingLabel} from './shift-views.js'
 import {approveClearance, correctCount, getShift, getShifts, nonCashMethods, standingCount, standingDifference, standingExpected} from './shift-store.js'
 import {round} from './order-math.js'
@@ -264,6 +264,18 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
     dialogHost.querySelector('#clearance-amount').focus()
   }
 
+  // A language change redraws the open dialog in the new language, with what was typed.
+  function redrawDialog() {
+    if (state.detailsFor) {
+      const shift = getShift(state.detailsFor.id)
+      if (shift) redrawDialogIn(dialogHost, detailsMarkup(shift), trapFocus)
+    } else if (state.correcting) redrawDialogIn(dialogHost, correctionMarkup(), trapFocus)
+    else if (state.methodsFor) {
+      redrawDialogIn(dialogHost, methodsDialogMarkup(), trapFocus)
+      syncMethods()
+    }
+  }
+
   function closeDialog() {
     if (!state.correcting && !state.methodsFor && !state.detailsFor) return
     state.detailsFor = null
@@ -456,8 +468,8 @@ export function createClearance({t, locale, formatCurrency, formatDate = value =
       root.hidden = false
       mounted = true
       unsubscribeLocale ??= locale.subscribe(() => {
-        closeDialog()
         render()
+        redrawDialog()
       })
       render()
     },

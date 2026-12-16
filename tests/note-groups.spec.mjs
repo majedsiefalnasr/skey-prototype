@@ -52,15 +52,3 @@ test('removing Active moves its notes to the chosen group and stays removed afte
   expect(saved.noteGroups.map(group => group.id)).toEqual(['draft', 'archived'])
   expect(saved.entities.note.every(note => note.groupId && !('status' in note))).toBe(true)
 })
-
-test('an open New note panel closes when the language changes', async ({page}) => {
-  await go(page, false)
-  await page.locator('[data-collab-new]').first().click()
-  const panel = page.locator('#collab-panel')
-  await expect(panel).toHaveClass(/(^|\s)open(\s|$)/)
-  await page.locator('#rtl').evaluate(el => {
-    el.checked = true
-    el.dispatchEvent(new Event('change', {bubbles: true}))
-  })
-  await expect(panel).not.toHaveClass(/(^|\s)open(\s|$)/)
-})

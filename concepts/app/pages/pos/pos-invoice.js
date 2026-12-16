@@ -11,7 +11,7 @@ import {
 } from '../../prototype/fixtures/pos.js'
 import {escapeHtml} from '../../components/collab/fields.js'
 import {intlLocale} from '../../core/locale.js'
-import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {TOUCH, createDialogShell, redrawDialogIn} from './dialog-shell.js'
 import {itemOf, optionLabels} from './item-options.js'
 import {pageHead} from '../../components/page-head.js'
 import {getOrders, onOrdersChange} from './orders-store.js'
@@ -171,6 +171,14 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
     dialogHost.querySelector('[data-action="dialog-close"]').focus()
   }
 
+  // A language change redraws the open dialog in the new language.
+  function redrawDialog() {
+    if (!dialog) return
+    const entry = find(dialog.number)
+    if (entry) redrawDialogIn(dialogHost, detailsMarkup(entry), trapFocus)
+    else closeDialog()
+  }
+
   function closeDialog() {
     if (!dialog) return
     const {opener} = dialog
@@ -232,8 +240,8 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
       root.hidden = false
       mounted = true
       unsubscribeLocale ??= locale.subscribe(() => {
-        closeDialog()
         render()
+        redrawDialog()
       })
       unsubscribeOrders ??= onOrdersChange(() => mounted && render())
       render()
