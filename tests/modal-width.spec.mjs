@@ -38,7 +38,7 @@ test('every sized modal renders at an ADS width at 1440px, including the wide st
   expect(widths.length).toBeGreaterThan(30)
   expect(widths.filter(([, width]) => !ADS_WIDTHS.includes(width))).toEqual([])
   for (const size of ['small', 'medium', 'large', 'x-large']) {
-    expect(await page.locator(`.dlg-w-${size}`).count()).toBeGreaterThan(0)
+    await expect.poll(() => page.locator(`.dlg-w-${size}`).count()).toBeGreaterThan(0)
   }
 })
 

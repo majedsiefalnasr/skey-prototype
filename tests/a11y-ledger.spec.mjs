@@ -196,7 +196,7 @@ test('coarse list controls >= 44px', async ({page}) => {
   const selectAll = page.locator('[data-data-list="invoice"] [data-list-select-all]');
   const before = await selectAll.isChecked();
   await selectAll.locator('xpath=ancestor::label').click({position: {x: 2, y: 2}});
-  expect(await selectAll.isChecked()).toBe(!before);
+  await expect(selectAll).toBeChecked({checked: !before});
 });
 
 // Ledger items 11 and 12 (spec UX-07, UX-08), task T5.3.

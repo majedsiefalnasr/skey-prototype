@@ -80,9 +80,9 @@ test('form primitives', async ({page}) => {
   if (SHOT) await page.screenshot({path: `${SHOT}/probe-multiselect.png`})
 
   const toggle = page.locator('#probe-toggle')
-  expect(await toggle.isChecked()).toBe(false)
+  await expect(toggle).not.toBeChecked()
   await page.locator('label[for="probe-toggle"]').click()
-  expect(await toggle.isChecked()).toBe(true)
+  await expect(toggle).toBeChecked()
   const switchBox = await page.locator('label[for="probe-toggle"] > span').last().boundingBox()
   const rowBox = await page.locator('label[for="probe-toggle"]').boundingBox()
   expect(Math.round(switchBox.width)).toBe(32)

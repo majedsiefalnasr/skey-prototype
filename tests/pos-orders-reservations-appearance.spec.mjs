@@ -48,7 +48,7 @@ test('Reservations keeps its cards, statistics and floor filter readable and key
   expect(await first.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   expect(await contrastOf(first)).toBeGreaterThanOrEqual(contrast(info))
   expect(await noSidewaysPage(page)).toBe(true)
-  expect(await page.locator('.reservations-view').innerText()).toMatch(/[؀-ۿ]/)
+  await expect(page.locator('.reservations-view')).toHaveText(/[؀-ۿ]/, {useInnerText: true})
 
   const menu = page.locator('.reservations-view .canvas details:has([data-list-filter]) > summary').first()
   await menu.focus()
@@ -93,7 +93,7 @@ test('the cart and the scanner name the chosen options in Arabic', async ({page}
   const line = page.locator('[data-pos-line]').first()
   await expect(line).toBeVisible()
   const chips = line.locator('.badge')
-  expect(await chips.count()).toBeGreaterThanOrEqual(2)
+  await expect.poll(() => chips.count()).toBeGreaterThanOrEqual(2)
   // Colours are translated; size codes stay Latin by design.
   for (const text of await chips.allInnerTexts()) expect(text.trim()).toMatch(/^(?:XS|S|M|L|XL|XXL)$|^[^A-Za-z]+$/)
   await expect(chips.first()).toHaveText(/\S/, {useInnerText: true})
