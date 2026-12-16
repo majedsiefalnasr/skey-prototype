@@ -24,7 +24,7 @@ import {
   sendOut,
 } from './orders-store.js'
 import {escapeHtml, field, icon, selectInput, textarea} from '../../components/collab/fields.js'
-import {TOUCH, createDialogShell} from './dialog-shell.js'
+import {TOUCH, createDialogShell, redrawDialogIn} from './dialog-shell.js'
 import {orderTotals} from './order-math.js'
 import {pageHead} from '../../components/page-head.js'
 
@@ -216,6 +216,9 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     dialogHost.querySelector('input[name="delivery-failure-reason"]').focus()
   }
 
+  // A language change redraws the open dialog in the new language, with what was entered.
+  const redrawDialog = () => dialog && redrawDialogIn(dialogHost, failureMarkup(), trapFocus)
+
   function closeDialog() {
     if (!dialog) return
     const {opener} = dialog
@@ -295,7 +298,10 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     if (mounted) return
     mounted = true
     unsubscribeOrders = onOrdersChange(() => mounted && render())
-    unsubscribeLocale = locale.subscribe(render)
+    unsubscribeLocale = locale.subscribe(() => {
+      render()
+      redrawDialog()
+    })
     // A redraw would close an open driver list, so the clock waits while one is in use.
     ageTimer = setInterval(() => !dialog && document.activeElement?.tagName !== 'SELECT' && render(), AGE_TICK_MS)
     render()

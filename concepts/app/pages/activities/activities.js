@@ -708,7 +708,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     }
     const activity = existing || {kind: 'todo', summary: '', notes: '', assigneeIds: [currentUserId], assigneeId: currentUserId, status: 'planned', priority: 'normal', dueDate: '', scheduledStart: '', durationMin: 30, archived: false, ...prefill}
     const ref = existing ? {type: 'activity', id: existing.id} : null
-    panel.open({
+    panel.open(() => ({
       ref,
       edit,
       onClose: restoreCalendarFocus,
@@ -751,7 +751,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
           ]
         : [],
       related: ref ? (host, options) => related.render(host, ref, options) : null,
-    })
+    }))
   }
 
   async function setArchived(activity, archived) {
@@ -786,7 +786,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
 
   return {
     id: 'activities',
-    refreshLocale() { if (built) { buildToolbar(); renderBody() } },
+    refreshLocale() { panel.refresh(); if (built) { buildToolbar(); renderBody() } },
     get roots() {
       return view() ? [view()] : []
     },

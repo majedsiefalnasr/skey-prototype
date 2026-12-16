@@ -32,6 +32,28 @@ export const createDialogShell = t =>
     </div>`
   }
 
+// Redraw the open dialog in `host` with new markup, in place: it keeps its place in the focus
+// stack, and focus stays where the user had it (a language change is made from the topbar,
+// so focus is usually outside the dialog and must not be pulled in).
+export function redrawDialogIn(host, markup, trapFocus) {
+  const old = host.querySelector('.dlg')
+  const active = document.activeElement
+  const inside = Boolean(old?.contains(active))
+  const entered = [...(old?.querySelectorAll('input[id], textarea[id], select[id]') ?? [])].map(el => [el.id, el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value])
+  const selector = !inside ? null : active.id ? `#${CSS.escape(active.id)}` : active.dataset?.action ? `[data-action="${active.dataset.action}"]` : null
+  host.innerHTML = markup
+  const box = host.querySelector('.dlg')
+  trapFocus?.(box, old)
+  // What the user typed survives: the markup is the same, only its words change.
+  for (const [id, value] of entered) {
+    const el = box.querySelector(`#${CSS.escape(id)}`)
+    if (!el) continue
+    if (typeof value === 'boolean') el.checked = value
+    else el.value = value
+  }
+  if (inside) (box.querySelector(selector || '[data-action="dialog-close"]') || box).focus()
+}
+
 // 1-2-3 stays left to right in Arabic, like a physical keypad.
 export function keypadMarkup(t, action, {decimal = true} = {}) {
   const keys = KEYPAD.map(key =>

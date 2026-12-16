@@ -505,7 +505,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
       ...prefill,
     }
     const ref = existing ? {type: 'event', id: existing.id} : null
-    panel.open({
+    panel.open(() => ({
       ref,
       edit,
       onClose: () => {
@@ -560,7 +560,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
         {label: t('Delete series'), icon: 'i-trash', danger: true, run: () => deleteEvent(existing)},
       ] : [{label: t("Delete"), icon: 'i-trash', danger: true, run: () => deleteEvent(existing)}]) : [],
       related: ref ? (host, options) => related.render(host, ref, options) : null,
-    })
+    }))
   }
 
   async function deleteOccurrence(event, key, future) {
@@ -596,7 +596,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
 
   return {
     id: 'events',
-    refreshLocale() { if (built) { renderAll() } },
+    refreshLocale() { panel.refresh(); if (built) { renderAll() } },
     get roots() {
       return view() ? [view()] : []
     },

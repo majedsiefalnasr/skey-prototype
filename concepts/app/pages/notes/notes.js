@@ -503,7 +503,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
     }
     const note = existing || {title: '', body: '', groupId: 'draft', tags: [], pinned: false}
     const ref = existing ? {type: 'note', id: existing.id} : null
-    panel.open({
+    panel.open(() => ({
       ref,
       edit,
       status: existing
@@ -544,7 +544,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
           ]
         : [],
       related: ref ? (host, options) => related.render(host, ref, options) : null,
-    })
+    }))
   }
 
   async function setGroup(note, groupId, message) {
@@ -579,7 +579,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
 
   return {
     id: 'notes',
-    refreshLocale() { if (built) { buildToolbar(); renderBody() } },
+    refreshLocale() { panel.refresh(); if (built) { buildToolbar(); renderBody() } },
     get roots() {
       return view() ? [view()] : []
     },

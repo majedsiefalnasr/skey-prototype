@@ -1,0 +1,155 @@
+import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
+
+// An open dialog or side panel stays open when the app language changes: it redraws in the
+// new language and keeps what was typed (#180).
+test.beforeEach(({}, info) => test.skip(!['desktop', 'mobile-touch'].includes(info.project.name), 'behaviour is the same in every appearance'))
+
+const ARABIC = /[؀-ۿ]/
+const ENGLISH = /[A-Za-z]{4,}/
+
+async function switchToArabic(page) {
+  await page.locator('#rtl').evaluate(control => {
+    control.checked = true
+    control.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+}
+
+for (const [route, view] of [
+  ['pos-return', 'pos-return-view'],
+  ['cash-receipts', 'cash-receipts-view'],
+  ['cash-payments', 'cash-payments-view'],
+  ['return-payments', 'return-payments-view'],
+  ['pos-invoice', 'pos-invoice-view'],
+  ['sales-clearance', 'clearance-view'],
+]) {
+  test(`${route}: the open details dialog redraws in Arabic`, async ({page}, info) => {
+    test.skip(route === 'sales-clearance' && info.project.name === 'mobile-touch', 'the details button is hidden on a phone')
+    await blockJsDelivr(page)
+    await page.goto(`/pos-system-management/${route}`)
+    const host = page.locator(`.${view}`)
+    await host.locator('[data-action="details"]').first().click()
+    const dialog = host.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator('.dfoot, .dhd').first()).toContainText(ENGLISH)
+    await switchToArabic(page)
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator('.dhd h3')).toContainText(ARABIC)
+    // Not only the heading: the buttons are translated too.
+    await expect(dialog.getByRole('button', {name: ARABIC}).first()).toBeVisible()
+    // Close still works on the redrawn dialog.
+    await dialog.locator('[data-action="dialog-close"]').first().click()
+    await expect(host.getByRole('dialog')).toHaveCount(0)
+  })
+}
+
+test('delivery-orders: the Not delivered dialog redraws in Arabic and keeps the reason and note', async ({page}) => {
+  await blockJsDelivr(page)
+  await page.goto('/pos-system-management/follow-delivery-orders')
+  const view = page.locator('.delivery-orders-view')
+  await view.locator('article[data-order="1056"] [data-action="fail"]').click()
+  const reasons = page.locator('input[name="delivery-failure-reason"]')
+  await reasons.last().check()
+  await page.locator('#delivery-failure-note').fill('Gate was locked')
+  await expect(page.locator('#delivery-failure-confirm')).toBeEnabled()
+  await switchToArabic(page)
+  await expect(view.getByRole('dialog')).toBeVisible()
+  await expect(view.getByRole('dialog').locator('.dhd h3')).toContainText(ARABIC)
+  await expect(reasons.last()).toBeChecked()
+  await expect(page.locator('#delivery-failure-note')).toHaveValue('Gate was locked')
+  await expect(page.locator('#delivery-failure-confirm')).toBeEnabled()
+})
+
+test('sales-clearance: the Correct a count dialog redraws in Arabic and keeps what was typed', async ({page}, info) => {
+  test.skip(info.project.name === 'mobile-touch', 'the Correct a count button is hidden on a phone')
+  await blockJsDelivr(page)
+  await page.goto('/pos-system-management/sales-clearance')
+  const view = page.locator('.clearance-view')
+  await view.locator('[data-action="correct"]:visible').first().click()
+  await page.locator('#clearance-amount').fill('123.45')
+  await page.locator('#clearance-reason').fill('Miscounted coins')
+  await switchToArabic(page)
+  const dialog = view.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('.dhd h3')).toContainText(ARABIC)
+  await expect(page.locator('#clearance-amount')).toHaveValue('123.45')
+  await expect(page.locator('#clearance-reason')).toHaveValue('Miscounted coins')
+})
+
+const OPEN = /(^|\s)open(\s|$)/
+const firstText = panel => panel.locator('[data-panel-body] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([readonly])').first()
+
+for (const [screen, typed] of [
+  ['notes', 'Supplier call'],
+  ['events', 'Quarterly review'],
+  ['activities', 'Call the supplier'],
+]) {
+  test(`${screen}: the open New panel redraws in Arabic and keeps what was typed`, async ({page}) => {
+    await blockJsDelivr(page)
+    await page.goto(`/help-screens/${screen}`)
+    if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+    await page.locator('[data-collab-new]').first().click()
+    const panel = page.locator('#collab-panel')
+    await expect(panel).toHaveClass(OPEN)
+    const title = panel.locator('#collab-panel-title')
+    const before = await title.textContent()
+    await firstText(panel).fill(typed)
+    await switchToArabic(page)
+    await expect(panel).toHaveClass(OPEN)
+    await expect(title).not.toHaveText(before ?? '')
+    await expect(title).toContainText(ARABIC)
+    await expect(firstText(panel)).toHaveValue(typed)
+    // The edit is still an unsaved edit: Cancel asks before throwing it away.
+    await panel.locator('[data-panel-cancel]').click()
+    await expect(page.locator('#collab-confirm')).toHaveClass(OPEN)
+    await expect(page.locator('#collab-confirm-title')).toContainText(ARABIC)
+  })
+}
+
+test('events: a switch that adds or removes fields keeps its value across a language change', async ({page}) => {
+  await blockJsDelivr(page)
+  await page.goto('/help-screens/events')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await page.locator('[data-collab-new]').first().click()
+  const panel = page.locator('#collab-panel')
+  await expect(panel).toHaveClass(OPEN)
+  const allDay = panel.locator('#event-allday')
+  await allDay.setChecked(true)
+  const fields = await panel.locator('[data-panel-body] input, [data-panel-body] select, [data-panel-body] textarea').count()
+  await switchToArabic(page)
+  await expect(panel).toHaveClass(OPEN)
+  await expect(panel.locator('#collab-panel-title')).toContainText(ARABIC)
+  await expect(allDay).toBeChecked()
+  await expect(panel.locator('[data-panel-body] input, [data-panel-body] select, [data-panel-body] textarea')).toHaveCount(fields)
+  // Still an unsaved edit.
+  await panel.locator('[data-panel-cancel]').click()
+  await expect(page.locator('#collab-confirm')).toHaveClass(OPEN)
+})
+
+test('sales-clearance: the Received amounts dialog redraws in Arabic and keeps what was typed', async ({page}) => {
+  await blockJsDelivr(page)
+  await page.goto('/pos-system-management/sales-clearance')
+  const view = page.locator('.clearance-view')
+  const received = page.locator('[id^="clearance-received-"]').first()
+  // Approving a shift that has non-cash methods opens this dialog first.
+  const approve = view.locator('[data-action="approve"]:visible')
+  for (let index = 0; index < await approve.count() && !(await received.isVisible()); index++) await approve.nth(index).click()
+  await expect(received).toBeVisible()
+  await received.fill('12.5')
+  await switchToArabic(page)
+  const dialog = view.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.locator('.dhd h3')).toContainText(ARABIC)
+  await expect(received).toHaveValue('12.5')
+})
+
+test('notes: Manage note groups, a list editor that cannot be redrawn, closes on a language change', async ({page}) => {
+  await blockJsDelivr(page)
+  await page.goto('/help-screens/notes')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await page.locator('[data-manage-columns]').click()
+  const panel = page.locator('#collab-panel')
+  await expect(panel).toHaveClass(OPEN)
+  await switchToArabic(page)
+  await expect(panel).not.toHaveClass(OPEN)
+})
