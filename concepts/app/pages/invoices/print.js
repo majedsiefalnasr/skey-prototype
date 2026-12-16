@@ -1,4 +1,5 @@
 import {uiLocale} from '../../core/locale.js'
+import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 
 export function createInvoicePrint({state, trapFocus, releaseFocus, closeAllMenus, clearInlineError, showInlineError, runWork, toast, applyState}) {
 const pageAbort = new AbortController()
@@ -6,6 +7,7 @@ const pageAbort = new AbortController()
         const pscrim = document.getElementById('pscrim')
         let printSettingsContext = 'Sales Invoice 001000352026126'
         let subjectInvoiceNo = '126'
+        let stopPrintRedraw = null
         const updPrint = () => {
           const dest = document.querySelector('.dcard[aria-pressed=true]').dataset.dest
           document
@@ -44,6 +46,13 @@ const pageAbort = new AbortController()
             subjectInvoiceNo = state.docNo
           }
           pscrim.querySelector('.dhd-subtitle').textContent = printSettingsContext
+          // The page repaints in the new language first, so the heading it reads is already translated (#190).
+          // `printSettingsContext` itself stays as opened: the print step reads it.
+          stopPrintRedraw?.()
+          stopPrintRedraw = registerLocaleRedraw(() => {
+            pscrim.querySelector('.dhd-subtitle').textContent = contextLabel || currentPrintSettingsContext()
+            updPrint()
+          })
           pscrim.classList.add('open')
           updPrint()
           trapFocus(pscrim.querySelector('.dlg'))
@@ -52,6 +61,7 @@ const pageAbort = new AbortController()
           if (e.target.closest('.p-open') && !e.target.closest('.p-open').disabled)
             openPrintSettings()
           if (e.target.closest('.p-close') || e.target === pscrim) {
+            stopPrintRedraw?.()
             pscrim.classList.remove('open')
             releaseFocus()
           }
@@ -81,6 +91,7 @@ const pageAbort = new AbortController()
             })
             return
           }
+          stopPrintRedraw?.()
           pscrim.classList.remove('open')
           releaseFocus()
           const invoicePrint = printSettingsContext.startsWith('Sales Invoice')
