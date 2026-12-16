@@ -596,7 +596,7 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
 
   return {
     id: 'events',
-    refreshLocale() { if (built) { renderAll() } },
+    refreshLocale() { panel.close({force: true}); if (built) { renderAll() } },
     get roots() {
       return view() ? [view()] : []
     },

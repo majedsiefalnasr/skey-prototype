@@ -201,7 +201,10 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
       if (!root.isConnected) document.querySelector('.page-content').append(root)
       root.hidden = false
       mounted = true
-      unsubscribeLocale ??= locale.subscribe(() => render())
+      unsubscribeLocale ??= locale.subscribe(() => {
+        closeDialog()
+        render()
+      })
       // A held Enter never runs on into the confirmation and pays.
       keyAbort?.abort()
       keyAbort = new AbortController()

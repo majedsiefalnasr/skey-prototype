@@ -579,7 +579,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
 
   return {
     id: 'notes',
-    refreshLocale() { if (built) { buildToolbar(); renderBody() } },
+    refreshLocale() { panel.close({force: true}); if (built) { buildToolbar(); renderBody() } },
     get roots() {
       return view() ? [view()] : []
     },

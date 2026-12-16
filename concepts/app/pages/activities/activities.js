@@ -786,7 +786,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
 
   return {
     id: 'activities',
-    refreshLocale() { if (built) { buildToolbar(); renderBody() } },
+    refreshLocale() { panel.close({force: true}); if (built) { buildToolbar(); renderBody() } },
     get roots() {
       return view() ? [view()] : []
     },
