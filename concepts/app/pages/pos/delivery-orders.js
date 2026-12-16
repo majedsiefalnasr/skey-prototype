@@ -295,7 +295,10 @@ export function createDeliveryOrders({t, locale, formatCurrency, toast, trapFocu
     if (mounted) return
     mounted = true
     unsubscribeOrders = onOrdersChange(() => mounted && render())
-    unsubscribeLocale = locale.subscribe(render)
+    unsubscribeLocale = locale.subscribe(() => {
+      closeDialog()
+      render()
+    })
     // A redraw would close an open driver list, so the clock waits while one is in use.
     ageTimer = setInterval(() => !dialog && document.activeElement?.tagName !== 'SELECT' && render(), AGE_TICK_MS)
     render()

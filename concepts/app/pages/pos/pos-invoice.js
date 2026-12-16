@@ -231,7 +231,10 @@ export function createPosInvoice({t, locale, formatCurrency, formatDate = value 
       if (!root.isConnected) document.querySelector('.page-content').append(root)
       root.hidden = false
       mounted = true
-      unsubscribeLocale ??= locale.subscribe(() => render())
+      unsubscribeLocale ??= locale.subscribe(() => {
+        closeDialog()
+        render()
+      })
       unsubscribeOrders ??= onOrdersChange(() => mounted && render())
       render()
     },

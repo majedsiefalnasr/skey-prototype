@@ -30,6 +30,26 @@ for (const [route, heading] of [
   })
 }
 
+test('pos-invoice: the open details dialog closes on a language change', async ({page}) => {
+  await blockJsDelivr(page)
+  await page.goto('/pos-system-management/pos-invoice')
+  const view = page.locator('.pos-invoice-view')
+  await view.locator('[data-action="details"]').first().click()
+  await expect(view.getByRole('dialog')).toBeVisible()
+  await switchToArabic(page)
+  await expect(view.getByRole('dialog')).toHaveCount(0)
+})
+
+test('delivery-orders: the open Not delivered dialog closes on a language change', async ({page}) => {
+  await blockJsDelivr(page)
+  await page.goto('/pos-system-management/follow-delivery-orders')
+  const view = page.locator('.delivery-orders-view')
+  await view.locator('article[data-order="1056"] [data-action="fail"]').click()
+  await expect(page.locator('#delivery-failure-confirm')).toBeVisible()
+  await switchToArabic(page)
+  await expect(page.locator('#delivery-failure-confirm')).toHaveCount(0)
+})
+
 for (const screen of ['events', 'activities']) {
   test(`${screen}: the open New panel closes on a language change`, async ({page}) => {
     await blockJsDelivr(page)
