@@ -50,7 +50,7 @@ Which check to run:
 ```sh
 npm run test:unit      # node:test — *.test.mjs (architecture, Tailwind budget, data, contracts)
 npm run test:quick     # Playwright — 4 spec files (routing, invoice, customer, navigation honesty) on desktop and mobile-touch
-npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, 43–54 minutes in recent local runs)
+npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 37 minutes with 5 workers)
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
@@ -74,11 +74,14 @@ Run against the static server with `PARITY_URL=http://127.0.0.1:4183`, otherwise
 it targets the dev server on 4173. Finish `test:unit` first — the build tests
 regenerate `dist/`.
 
-Full browser runs against static `dist/` with the default five workers took
-between 43 and 54 minutes (43, 50 and 54 minutes in three recent runs). One of
-them failed on `tests/signin-pages.spec.mjs:189`, which passed when rerun alone;
-that test has failed this way before, on a different project, so it is a known
-intermittent failure. If a test times out or fails under load, rerun that test and
+Full browser runs against static `dist/` take about 37 minutes with five workers,
+the default on an 11-core machine (36.6 minutes in two consecutive passing runs on
+the same revision). Three workers took 52 minutes and passed. Eight workers took 41
+minutes and failed nine tests by timeout or load (`profile-photo-layout`,
+`page-heading`), so do not raise the worker count above the default. Earlier
+runs took 43 to 54 minutes, before the fixed waits were removed. A test that has
+failed once under load, `tests/signin-pages.spec.mjs:189`, now polls for its
+animation and passed 20 repeats. If a test times out or fails under load, rerun that test and
 project with `--workers=1`: if it passes alone, record it as load related, and if
 it fails alone, treat it as a real failure. Keep the full-run result as a JSON
 report and summarise it:
