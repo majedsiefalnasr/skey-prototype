@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // Cash Receipt Pos and Cash Payment Pos list the sample cash in / out of the shifts, read only.
 async function open(page, route) {
-  await page.route('https://cdn.jsdelivr.net/**', request => request.abort())
+  await blockJsDelivr(page)
   await page.goto(`/pos-system-management/${route}`)
   await expect(page.locator(`.${route}-view article[data-list-row-key]`).first()).toBeVisible()
   return page.locator(`.${route}-view`)

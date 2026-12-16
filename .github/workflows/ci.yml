@@ -24,9 +24,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quick-browser-dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
       - run: npm run test:unit
 
   quick-browser:
+    needs: build-and-unit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -37,22 +44,24 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run build
+      - uses: actions/download-artifact@v4
+        with:
+          name: quick-browser-dist
+          path: dist/
       - name: Serve dist and run quick browser checks
         env:
           PARITY_URL: http://127.0.0.1:4183
         run: |
           node scripts/serve.mjs --root dist --port 4183 &
           SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4183/ > /dev/null
           npm run test:quick
-          status=$?
-          kill $SERVER_PID
-          exit $status
-      - name: Upload Playwright traces on failure
-        if: failure()
+      - name: Upload Playwright report and traces
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quick-browser-traces
+          name: quick-browser-results
           path: test-results/
+          retention-days: 5
           if-no-files-found: ignore

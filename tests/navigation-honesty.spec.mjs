@@ -103,14 +103,14 @@ const LEAVES = [
   {app: 'System Setup', base: '/system-setup', leaf: 'General Parameters', branch: 'General Configuration'},
 ];
 
-test('the invoice record is detectable by its heading', async ({page}) => {
+test('the invoice record is detectable by its heading', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/sales-systems-management/sales-invoices');
   await page.locator('[data-list-open-record]').first().click();
   await settle(page);
   await expect(invoiceHeading(page)).toBeVisible();
 });
 
-test('unbuilt leaf opens placeholder, not the invoice', async ({page}) => {
+test('unbuilt leaf opens placeholder, not the invoice', {tag: '@quick'}, async ({page}) => {
   for (const {app, base, leaf, branch} of LEAVES) {
     await gotoRoute(page, base);
     await expectForYou(page, app);
@@ -128,7 +128,7 @@ test('unbuilt leaf opens placeholder, not the invoice', async ({page}) => {
   }
 });
 
-test('placeholder button returns to the app For You page', async ({page}) => {
+test('placeholder button returns to the app For You page', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/customers');
   await openRow(page, 'Customers', 'Collectors');
   await expectPlaceholder(page, {title: 'Collectors', app: 'Customers'});
@@ -138,7 +138,7 @@ test('placeholder button returns to the app For You page', async ({page}) => {
   expect(pathOf(page.url())).toBe('/customers');
 });
 
-test('placeholder deep link and reload name the screen', async ({page}) => {
+test('placeholder deep link and reload name the screen', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/vendors/unavailable?screen=Vendor%20Invoice');
   await expectPlaceholder(page, {title: 'Vendor Invoice', app: 'Vendors'});
   await page.reload();
@@ -146,7 +146,7 @@ test('placeholder deep link and reload name the screen', async ({page}) => {
   await expectPlaceholder(page, {title: 'Vendor Invoice', app: 'Vendors'});
 });
 
-test('back and forward between two placeholders show the right screen', async ({page}) => {
+test('back and forward between two placeholders show the right screen', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/customers');
   await openRow(page, 'Customers', 'Sales Representatives');
   await expectPlaceholder(page, {title: 'Sales Representatives', app: 'Customers'});
@@ -160,7 +160,7 @@ test('back and forward between two placeholders show the right screen', async ({
   await expectPlaceholder(page, {title: 'Collectors', app: 'Customers'});
 });
 
-test('a Starred entry without a screen opens the placeholder', async ({page}) => {
+test('a Starred entry without a screen opens the placeholder', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/customers');
   await clickRailIcon(page, 'Starred');
   await settle(page);
@@ -171,7 +171,7 @@ test('a Starred entry without a screen opens the placeholder', async ({page}) =>
   expect(new URL(page.url()).searchParams.get('screen')).toBe('Purchase Invoice');
 });
 
-test('search result to placeholder then Back', async ({page}) => {
+test('search result to placeholder then Back', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/customers');
   await expectForYou(page, 'Customers');
   await search(page, 'Sales Return', 'Sales Systems Management');
@@ -182,7 +182,7 @@ test('search result to placeholder then Back', async ({page}) => {
   await expectNoInvoiceContent(page);
 });
 
-test('search Screen Parameters result opens the dialog, not a placeholder', async ({page}) => {
+test('search Screen Parameters result opens the dialog, not a placeholder', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/customers');
   await expectForYou(page, 'Customers');
   await search(page, 'Screen Parameters', 'Sales Invoice');
@@ -192,14 +192,14 @@ test('search Screen Parameters result opens the dialog, not a placeholder', asyn
   expect(pathOf(page.url())).toBe('/customers');
 });
 
-test('search module result opens that app For You page', async ({page}) => {
+test('search module result opens that app For You page', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, '/customers');
   await search(page, 'Finance and Accounting', 'Module');
   await expectForYou(page, 'Finance and Accounting');
   expect(pathOf(page.url())).toBe('/finance-and-accounting');
 });
 
-test('search records: each invoice opens its own record by number, the customer opens its record, the item opens the placeholder', async ({page}) => {
+test('search records: each invoice opens its own record by number, the customer opens its record, the item opens the placeholder', {tag: '@quick'}, async ({page}) => {
   const records = [
     {query: '001000352026140', text: 'Invoice 140', opens: 'invoice', no: '140'},
     {query: '001000352026145', text: 'Invoice 145', opens: 'invoice', no: '145'},
@@ -228,7 +228,7 @@ test('search records: each invoice opens its own record by number, the customer 
 // every other page. The palette opens screens-only, which hides this context
 // with CSS, so the assertions read the text and the `hidden` state the palette
 // sets rather than CSS visibility.
-test('palette invoice context follows the open record', async ({page}) => {
+test('palette invoice context follows the open record', {tag: '@quick'}, async ({page}) => {
   const openPalette = async () => {
     await page.keyboard.press('Control+k');
     const panel = page.locator('.spanel.open');

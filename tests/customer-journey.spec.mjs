@@ -52,7 +52,7 @@ async function expectGuardThenStay(page, value) {
   await expect(nameField(page)).toHaveValue(value);
 }
 
-test('inactive customer shows reason', async ({page}) => {
+test('inactive customer shows reason', {tag: '@quick'}, async ({page}) => {
   const inactive = CUSTOMER_ROWS.find(row => !row.active);
   expect(inactive.customerNo).toBe('200001');
   expect(inactive.statusReason).toBeTruthy();
@@ -76,7 +76,7 @@ test('inactive customer shows reason', async ({page}) => {
   await expect(page.locator('[data-customer-deactivation-reason]')).toHaveCount(0);
 });
 
-test('dirty customer + app switcher shows guard', async ({page}) => {
+test('dirty customer + app switcher shows guard', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, CUSTOMERS_LIST_PATH);
   const value = 'Switcher guard probe';
   await makeCustomerDirty(page, value);
@@ -104,7 +104,7 @@ test('dirty customer + app switcher shows guard', async ({page}) => {
   await expect.poll(() => pathOf(page.url())).toBe('/dashboard');
 });
 
-test('dirty customer + browser Back keeps edits on Stay', async ({page}) => {
+test('dirty customer + browser Back keeps edits on Stay', {tag: '@quick'}, async ({page}) => {
   // Put an earlier entry in history so Back has somewhere to go.
   await gotoRoute(page, '/dashboard');
   await page.locator('.app-switcher-menu > button').click();
@@ -134,7 +134,7 @@ test('dirty customer + browser Back keeps edits on Stay', async ({page}) => {
   await expect.poll(() => pathOf(page.url())).toBe('/dashboard');
 });
 
-test('new customer + app switcher asks once, then leaves', async ({page}) => {
+test('new customer + app switcher asks once, then leaves', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, CUSTOMERS_LIST_PATH);
   await openCustomer(page, '200002');
   await page.locator('.phead [data-customer-action="new"]:visible').first().click();
@@ -154,7 +154,7 @@ test('new customer + app switcher asks once, then leaves', async ({page}) => {
 
 // INV-11 / DAT-R1: the record footer advertises the opened customer's real
 // place among the rows the list shows, never a made-up total.
-test('customer record position reflects the list', async ({page}) => {
+test('customer record position reflects the list', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, CUSTOMERS_LIST_PATH);
   const keys = await page.locator('[data-list-row-key]').evaluateAll(rows => [
     ...new Set(rows.map(row => row.getAttribute('data-list-row-key'))),
@@ -190,7 +190,7 @@ test('customer record position reflects the list', async ({page}) => {
 });
 
 
-test('edited name appears in list and reopens', async ({page}) => {
+test('edited name appears in list and reopens', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, CUSTOMERS_LIST_PATH);
   await makeCustomerDirty(page, 'Updated demo customer');
   await page.locator('.phead [data-customer-action="save"]:visible').first().click();
@@ -201,7 +201,7 @@ test('edited name appears in list and reopens', async ({page}) => {
   await expect(nameField(page)).toHaveValue('Updated demo customer');
 });
 
-test('added customer appears and reopens with a unique number', async ({page}) => {
+test('added customer appears and reopens with a unique number', {tag: '@quick'}, async ({page}) => {
   await gotoRoute(page, CUSTOMERS_LIST_PATH); await openCustomer(page, '200002');
   await page.locator('.phead [data-customer-action="new"]:visible').first().click();
   await nameField(page).fill('New demo customer');

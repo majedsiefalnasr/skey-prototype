@@ -395,5 +395,5 @@ test('a device change that keeps the motion leaves the typing where it is', asyn
   await expect(label).not.toHaveText(resting)
   // The person chose Full, so the device asking again changes nothing.
   await setDevice(page, 'no-preference')
-  expect(await label.textContent()).not.toBe(resting)
+  await expect(label).not.toHaveText(resting)
 })

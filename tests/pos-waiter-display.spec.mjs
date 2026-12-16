@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
 import {isCutOff, openShift, pointCard, preparePos, POS_PATH} from './support/pos.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // The Waiter display lists ready items by table with a Served button. Nothing
 // is ready at the start, so each test marks an order ready on the Chef display
@@ -8,7 +9,7 @@ import {isCutOff, openShift, pointCard, preparePos, POS_PATH} from './support/po
 // The phone has no sidebar to move by, so the flows that need it run on the desktop.
 async function readyOnChefDisplay(page, number, info) {
   test.skip(info.project.name !== 'desktop', 'moves by the sidebar')
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   await page.locator(`.kitchen-view article[data-order="${number}"] [data-action="ready-order"]`).click()
   await restaurantScreen(page, 'Waiter display')
@@ -31,7 +32,7 @@ test('an open cashier shift does not idle-lock the Waiter display', async ({page
 })
 
 test('the Waiter display starts empty when nothing is ready', async ({page}) => {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/waiter-display')
   await expect(page.locator('.waiter-display-view h1')).toContainText('Waiter display')
   await expect(tables(page)).toHaveCount(0)

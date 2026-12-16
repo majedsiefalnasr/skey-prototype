@@ -90,7 +90,7 @@ test.describe('Chef display on a phone', () => {
     const stations = page.locator(`${view} [data-kitchen-station] button`)
     await stations.nth(1).click()
     await expect(stations.nth(1)).toHaveAttribute('aria-pressed', 'true')
-    expect(await page.locator(`${view} article`).count()).toBeLessThanOrEqual(all)
+    await expect.poll(() => page.locator(`${view} article`).count()).toBeLessThanOrEqual(all)
   })
 })
 

@@ -1,10 +1,11 @@
 import {test, expect} from '@playwright/test'
 import {preparePos, pointCard, POS_PATH} from './support/pos.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // A status indicator fades only when one record changes state. Every fade call is
 // recorded, so "nothing animated" is checked against the real calls.
 test.beforeEach(async ({page}) => {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.addInitScript(() => {
     window.__fades = []
     const animate = Element.prototype.animate

@@ -1,10 +1,10 @@
 import {test, expect} from '@playwright/test';
 import {LIST_ROWS, RULES, statusKeyFromLabel} from '../concepts/app/prototype/fixtures/invoices.js';
-import {recordAction} from './support/browser.mjs';
+import {recordAction, blockJsDelivr} from './support/browser.mjs';
 
 async function boot(page, info) {
   await page.addInitScript(() => sessionStorage.setItem('skey-proto-state', JSON.stringify({'signed-in': true, launchpad: true, 'simulate-loading': false})));
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**', route => route.abort());
+  await blockJsDelivr(page, 'npm/apexcharts**')
   await page.goto('/sales-systems-management/sales-invoices');
   if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
   await page.locator('#rtl').evaluate((el, rtl) => {

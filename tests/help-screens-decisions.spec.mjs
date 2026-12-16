@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
 import {COLLAB_SEED, CURRENT_USER_ID} from '../concepts/app/prototype/fixtures/collaboration.js'
+import {blockJsDelivr} from './support/browser.mjs'
 
 async function go(page, path) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(path)
   await page.locator('#simulate-loading').evaluate(el => { el.checked = false; el.dispatchEvent(new Event('change', {bubbles: true})) })
   await page.locator('#rtl').evaluate((el, checked) => { el.checked = checked; el.dispatchEvent(new Event('change', {bubbles: true})) }, Boolean(test.info().project.use.rtl))

@@ -471,43 +471,70 @@ async function assertContract(page, routeId, m, info, failures) {
   }
 }
 
+/** How long a gesture may take to start moving the scrollport. */
+const SCROLL_START_MS = 1000;
+
+/** Run `gesture`, then report whether the scrollport ended below `from`.
+ *  Waits for the first movement, then for the position to hold still for a few
+ *  frames, so sticky geometry is measured after the scroll ends and not on the
+ *  first frame that moves it. */
+async function scrolledBeyond(scrollport, from, gesture) {
+  await gesture();
+  const started = await scrollport
+    .evaluate((el, [top, timeout]) => new Promise(resolve => {
+      const deadline = performance.now() + timeout;
+      const look = () => {
+        if (el.scrollTop > top) resolve(true);
+        else if (performance.now() > deadline) resolve(false);
+        else requestAnimationFrame(look);
+      };
+      look();
+    }), [from, SCROLL_START_MS]);
+  if (!started) return false;
+  await scrollport.evaluate(el => new Promise(resolve => {
+    let last = el.scrollTop;
+    let still = 0;
+    const look = () => {
+      still = el.scrollTop === last ? still + 1 : 0;
+      last = el.scrollTop;
+      if (still >= 5) resolve();
+      else requestAnimationFrame(look);
+    };
+    look();
+  }));
+  return true;
+}
+
 /** Wheel over the page-header/title region — where a nested scroller used
  *  to swallow the gesture — and confirm the primary scrollport moved. */
 async function scrollPrimary(page, rtl) {
-  const before = await page.evaluate(() => document.querySelector('.page-content').scrollTop);
+  const scrollport = page.locator('.page-content').first();
+  const before = await scrollport.evaluate(el => el.scrollTop);
   const head = page.locator('.page-content > :not([hidden]) .phead, .page-content > .phead').first();
-  const target = (await head.count()) ? head : page.locator('.page-content').first();
+  const target = (await head.count()) ? head : scrollport;
   const box = await target.boundingBox();
   if (box) {
     await page.mouse.move(box.x + box.width / 2, box.y + Math.min(40, box.height / 2));
-    await page.mouse.wheel(0, 420);
-    await page.waitForTimeout(220);
+    if (await scrolledBeyond(scrollport, before, () => page.mouse.wheel(0, 420))) return true;
   }
-  let after = await page.evaluate(() => document.querySelector('.page-content').scrollTop);
-  if (after > before) return true;
 
   // Keyboard: focus inside the content area and page down.
-  await page.evaluate(() => {
-    const view = document.querySelector('.page-content > :not([hidden])');
+  await scrollport.evaluate(el => {
+    const view = el.querySelector(':scope > :not([hidden])');
     const focusable = view?.querySelector(
       'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
     );
     if (focusable) focusable.focus();
-    else document.querySelector('.page-content').focus?.();
+    else el.focus?.();
   });
-  await page.keyboard.press('PageDown');
-  await page.waitForTimeout(220);
-  after = await page.evaluate(() => document.querySelector('.page-content').scrollTop);
-  if (after > before) return true;
+  if (await scrolledBeyond(scrollport, before, () => page.keyboard.press('PageDown'))) return true;
 
   // Direct scroll as the last resort proves the scrollport accepts scrolling.
-  await page.evaluate(() => {
-    const el = document.querySelector('.page-content');
-    el.scrollTop = Math.min(400, el.scrollHeight);
-  });
-  await page.waitForTimeout(160);
-  after = await page.evaluate(() => document.querySelector('.page-content').scrollTop);
-  return after > before;
+  return scrolledBeyond(scrollport, before, () =>
+    scrollport.evaluate((el, from) => {
+      el.scrollTop = Math.min(from + 400, el.scrollHeight);
+    }, before)
+  );
 }
 
 /** Scroll the scrollport that actually owns the sticky element (its nearest

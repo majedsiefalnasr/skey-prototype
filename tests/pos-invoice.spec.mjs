@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // POS Invoice is a read-only list of the paid sales of the POS points.
 async function openInvoices(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.addInitScript(() => {
     window.__printed = 0
     window.__sheet = ''

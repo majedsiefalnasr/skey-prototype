@@ -1,8 +1,8 @@
 import {test, expect} from '@playwright/test'
-import {settle} from './support/browser.mjs'
+import {settle, blockJsDelivr} from './support/browser.mjs'
 
 async function go(page, info) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/help-screens/events')
   await page.locator('#simulate-loading').uncheck()
   await page.locator('#rtl').evaluate((el, checked) => {
@@ -139,7 +139,7 @@ test('upcoming events stay available outside the chosen day and navigate the age
   const sidebar = page.locator('[data-event-sidebar]')
   await expect(sidebar.locator('[data-event-upcoming]')).toHaveCount(3)
   await sidebar.locator('[data-event-view-all]').click()
-  expect(await sidebar.locator('[data-event-upcoming]').count()).toBeGreaterThan(3)
+  await expect.poll(() => sidebar.locator('[data-event-upcoming]').count()).toBeGreaterThan(3)
   await sidebar.locator('[data-event-view-all]').click()
   await expect(sidebar.locator('[data-event-upcoming]')).toHaveCount(3)
   await sidebar.locator('[data-event-upcoming]').first().click()

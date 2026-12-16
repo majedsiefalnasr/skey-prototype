@@ -1,6 +1,7 @@
 // Input styles keep labels clear of their values (#59): floating labels rise
 // above read-only People values, and inline toggles use the whole field width.
 import {expect, test} from '@playwright/test'
+import {blockJsDelivr, waitForAnimations} from './support/browser.mjs'
 import {POS_PATH, openTableOrder, pointCard, preparePos} from './support/pos.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
@@ -15,7 +16,7 @@ async function setControl(page, id, value) {
 
 async function openRecord(page, testInfo, {path, record, width, style}) {
   await page.setViewportSize({width, height: 844})
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(`${BASE_URL}${path}`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   await setControl(page, 'rtl', Boolean(testInfo.project.use.rtl))
@@ -43,7 +44,7 @@ test('floating labels stay clear of read-only People values', async ({page}, tes
 // Dialog fields that are not a wrapping label still follow every input style (#93).
 async function openListDialog(page, testInfo, {open, style}) {
   await page.setViewportSize({width: 1440, height: 844})
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(`${BASE_URL}/sales-systems-management/sales-invoices`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   await setControl(page, 'rtl', Boolean(testInfo.project.use.rtl))
@@ -86,7 +87,7 @@ for (const dialog of DIALOG_FIELDS) {
       const root = await openListDialog(page, testInfo, {open: dialog.open, style})
       await expect(root.locator(dialog.fields).first()).toBeVisible()
       await page.mouse.move(0, 0)
-      await page.waitForTimeout(300)
+      await waitForAnimations(root)
       const readings = await root.locator(dialog.fields).evaluateAll(readFields)
       expect(readings.length).toBeGreaterThan(0)
       for (const reading of readings) {

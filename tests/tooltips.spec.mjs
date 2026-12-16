@@ -1,9 +1,10 @@
 import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // Every control with no visible text shows one styled tooltip with its name,
 // app wide: on hover for a mouse, on keyboard focus, never as a native title.
 async function open(page, path) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(path)
   await expect(page.locator('main, .page').first()).toBeVisible()
 }

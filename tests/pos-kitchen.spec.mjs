@@ -1,8 +1,9 @@
 import {test, expect} from '@playwright/test'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 async function openKitchen(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   await expect(page.locator('.kitchen-view article').first()).toBeVisible()
 }
@@ -49,7 +50,8 @@ test('every icon is drawn, and the page names itself in English', async ({page})
   await openKitchen(page)
   expect(await missingIcons(page)).toEqual([])
   await expect(page.locator('.kitchen-view nav[aria-label="Breadcrumb"] [aria-current="page"]')).toHaveText('Chef display')
-  expect(await page.locator('.kitchen-view').innerText()).not.toMatch(/[\u0600-\u06FF]/)
+  await expect(page.locator('.kitchen-view')).toHaveText(/\S/, {useInnerText: true})
+  await expect(page.locator('.kitchen-view')).not.toHaveText(/[\u0600-\u06FF]/, {useInnerText: true})
   await expect(page.locator('.kitchen-view [data-action="auto-advance"]')).toHaveCount(0)
   await page.locator('.kitchen-view [data-action="sound"]').click()
   expect(await missingIcons(page)).toEqual([])

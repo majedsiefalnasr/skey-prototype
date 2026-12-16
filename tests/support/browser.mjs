@@ -7,6 +7,30 @@
 import {expect, test} from '@playwright/test';
 
 /** @typedef {import('@playwright/test').Page} Page */
+/** @typedef {import('@playwright/test').Locator} Locator */
+
+/**
+ * Block a jsDelivr request pattern without changing other routes on the page.
+ * @param {Page} page
+ * @param {string} [pathGlob] glob after the host, e.g. `npm/apexcharts**`
+ */
+export async function blockJsDelivr(page, pathGlob = '**') {
+  await page.route(`https://cdn.jsdelivr.net/${pathGlob}`, route => route.abort());
+}
+
+/**
+ * Wait for the finite animations running on an element, its descendants and
+ * their pseudo-elements. Animations that have not started yet are not seen, so
+ * call it after the change that triggers them has been applied.
+ * @param {Locator} locator
+ */
+export async function waitForAnimations(locator) {
+  await locator.evaluate(async element => {
+    const animations = element.getAnimations({subtree: true})
+      .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    await Promise.allSettled(animations.map(animation => animation.finished));
+  });
+}
 
 // Fixed clock so both baseline and current runs render identical relative
 // dates/times. 2026-09-13T09:00:00+02:00 == 2026-09-13T07:00:00.000Z.

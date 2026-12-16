@@ -1,8 +1,8 @@
 import {test, expect} from '@playwright/test'
-import {settle} from './support/browser.mjs'
+import {settle, blockJsDelivr} from './support/browser.mjs'
 
 async function boot(page, rtl) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/customers/list')
   for (const [id, value] of [['simulate-loading', false], ['rtl', rtl]]) await page.locator(`#${id}`).evaluate((el, checked) => {
     el.checked = checked

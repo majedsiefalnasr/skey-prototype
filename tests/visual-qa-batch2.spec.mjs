@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {blockJsDelivr} from './support/browser.mjs';
 
 test.beforeEach(async ({page},info)=>{
   test.skip(!info.project.use.isMobile,'Batch 2 mobile layout regressions');
@@ -6,7 +7,7 @@ test.beforeEach(async ({page},info)=>{
   await page.addInitScript(()=>{
     if(!sessionStorage.getItem('skey-proto-state'))sessionStorage.setItem('skey-proto-state',JSON.stringify({'signed-in':true,launchpad:true,'simulate-loading':false}));
   });
-  await page.route('https://cdn.jsdelivr.net/npm/apexcharts**',route=>route.abort());
+  await blockJsDelivr(page, 'npm/apexcharts**')
 });
 async function go(page,info,area){
   await page.goto('/help-screens/'+area);

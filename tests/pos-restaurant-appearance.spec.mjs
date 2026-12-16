@@ -2,6 +2,7 @@ import {test, expect} from '@playwright/test'
 import {isCutOff, openTableOrder, pointCard, preparePos, POS_PATH} from './support/pos.mjs'
 import {contrastOf} from './support/contrast.mjs'
 import {restaurantScreen} from './support/restaurant-screen.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 // The Chef and Waiter details and the delivery failure dialog, in the
 // appearances the other specs of these screens skip: a phone read right to
@@ -180,7 +181,7 @@ test('a Chef list row and board card are marked ready by keyboard, for the right
 
 test('the Waiter card, list and Served action keep their options readable and reachable', async ({page}, info) => {
   test.skip(!WAITER.includes(info.project.name), 'the appearances the Waiter display specs skip')
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/kitchen')
   await page.locator('.kitchen-view article[data-order="1041"] [data-action="ready-order"]').click()
   await moveTo(page, info, 'Waiter display', '/pos-system-management/waiter-display')
@@ -221,7 +222,7 @@ test('the Waiter card, list and Served action keep their options readable and re
 
 test('the delivery failure dialog keeps its note by keyboard and shows a readable required mark', async ({page}, info) => {
   test.skip(!CHEF.includes(info.project.name), 'the appearances the Delivery specs skip')
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto('/pos-system-management/follow-delivery-orders')
   const view = page.locator('.delivery-orders-view')
   await expect(view.locator('article[data-list-row-key]').first()).toBeVisible()

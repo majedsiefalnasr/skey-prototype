@@ -1,11 +1,12 @@
 import {expect, test} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 const ADS_WIDTHS = [400, 600, 800, 968]
 
 test('every sized modal renders at an ADS width at 1440px, including the wide state', async ({page}) => {
   test.skip(page.viewportSize().width !== 1440, 'ADS steps are measured at 1440px; narrower viewports cap at 94-96vw')
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(`${BASE_URL}/concepts/app-shell.html`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   const widths = await page.evaluate(() => {
@@ -37,13 +38,13 @@ test('every sized modal renders at an ADS width at 1440px, including the wide st
   expect(widths.length).toBeGreaterThan(30)
   expect(widths.filter(([, width]) => !ADS_WIDTHS.includes(width))).toEqual([])
   for (const size of ['small', 'medium', 'large', 'x-large']) {
-    expect(await page.locator(`.dlg-w-${size}`).count()).toBeGreaterThan(0)
+    await expect.poll(() => page.locator(`.dlg-w-${size}`).count()).toBeGreaterThan(0)
   }
 })
 
 test('every sized modal fills the screen below 480px', async ({page}) => {
   test.skip(page.viewportSize().width >= 480, 'ADS makes the modal full screen below 30rem only')
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(`${BASE_URL}/concepts/app-shell.html`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   const boxes = await page.evaluate(() => {

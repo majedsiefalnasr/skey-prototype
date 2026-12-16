@@ -1,6 +1,7 @@
 // Below `md` the side navigation is hidden until its top bar button opens it
 // over the page (#60).
 import {expect, test} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
 
 const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 const COMPACT_WIDTHS = [320, 390, 768, 1023]
@@ -9,7 +10,7 @@ const MINIMUM_OUTSIDE = 44
 
 async function boot(page, testInfo, width) {
   await page.setViewportSize({width, height: 844})
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(`${BASE_URL}/customers/list`)
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   await page.locator('#rtl').evaluate((control, checked) => {

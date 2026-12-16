@@ -764,7 +764,7 @@ test.describe('internal mail', () => {
     const before = await page.locator('.email-list-row').count()
     await unread.click()
     await expect(unread).toBeChecked()
-    expect(await page.locator('.email-list-row').count()).toBeLessThan(before)
+    await expect.poll(() => page.locator('.email-list-row').count()).toBeLessThan(before)
     await unread.click()
     await expect(unread).not.toBeChecked()
     await expect(page.locator('.email-list-row')).toHaveCount(before)

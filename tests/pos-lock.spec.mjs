@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test'
 import {CURRENT_USER} from '../concepts/app/prototype/fixtures/profile.js'
 import {openTableOrder} from './support/pos.mjs'
+import {blockJsDelivr} from './support/browser.mjs'
 
 const lockScreen = page => page.locator('[data-lock]')
 const pinDialog = page => page.locator('[data-lock-pin-host] [role="dialog"]')
@@ -14,7 +15,7 @@ const setOffline = (page, on) =>
   }, on)
 
 async function boot(page, path = '/pos-system-management/point-of-sale') {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.goto(path)
   if (test.info().project.use.rtl)
     await page.locator('#rtl').evaluate(control => {

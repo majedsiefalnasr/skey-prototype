@@ -1,4 +1,5 @@
 import {CURRENT_USER} from '../../concepts/app/prototype/fixtures/profile.js'
+import {blockJsDelivr} from './browser.mjs'
 
 // Shared POS steps for specs and for the probes in scripts/. They wait with
 // locators only, so they also run outside the Playwright test runner.
@@ -10,7 +11,7 @@ export const pointCard = (page, id) => page.locator(`.pos-view article[data-list
 // A signed-in user who already has a PIN, so opening a shift does not offer
 // one. The chart library request is aborted.
 export async function preparePos(page) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   await page.addInitScript(email => {
     if (!localStorage.getItem('skey-proto-accounts')) localStorage.setItem('skey-proto-accounts', JSON.stringify([{email, pinHash: 'set'}]))
   }, CURRENT_USER.email)

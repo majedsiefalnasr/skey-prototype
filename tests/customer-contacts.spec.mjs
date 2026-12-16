@@ -1,9 +1,9 @@
 import {test, expect} from '@playwright/test'
-import {settle} from './support/browser.mjs'
+import {blockJsDelivr, settle} from './support/browser.mjs'
 import {leafletBase, readLeaflet} from '../scripts/cache-leaflet.mjs'
 
 async function openCustomer(page, rtl, {offlineMap = false} = {}) {
-  await page.route('https://cdn.jsdelivr.net/**', route => route.abort())
+  await blockJsDelivr(page)
   // Leaflet comes from the cached, hash-checked copy, so the map never waits on unpkg.
   await page.route(`${leafletBase}**`, async route => {
     const name = new URL(route.request().url()).pathname.split('/').at(-1)
