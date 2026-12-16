@@ -91,7 +91,7 @@ test('People table shares Customer selection, avatars, and working record action
   await expect(page.locator('#customer-image-popover')).toBeVisible()
   await page.keyboard.press('Escape')
   await settle(page)
-  await page.screenshot({path: `/private/tmp/people-table-${info.project.name}.png`})
+  await page.screenshot({path: info.outputPath(`people-table-${info.project.name}.png`)})
 })
 
 test('People table deletion confirms and persists for row and selection actions', async ({page}, info) => {
@@ -248,7 +248,7 @@ test('Person sections follow the Customer scroll layout and reopen collapsed con
   await expect(record.locator('[data-person-scroll-section="address"]')).toHaveAttribute('aria-current', 'page')
   await settle(page)
   await page.locator('.page-content').evaluate(el => el.scrollTo({top: 0, behavior: 'instant'}))
-  await page.screenshot({path: `/private/tmp/people-details-${info.project.name}.png`})
+  await page.screenshot({path: info.outputPath(`people-details-${info.project.name}.png`)})
 })
 
 test('Person footer browses records and locks navigation during edits', async ({page}, info) => {

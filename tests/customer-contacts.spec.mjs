@@ -48,7 +48,7 @@ test('contact cards synchronize both directions, change defaults, and survive cu
   await dialog(page).locator('[data-connection-description]').fill('01099999999')
   await editor(page, 'remarks').fill('Billing contact')
   await settle(page)
-  await page.screenshot({path: `/private/tmp/customer-contact-dialog-${info.project.name}.png`})
+  await page.screenshot({path: info.outputPath(`customer-contact-dialog-${info.project.name}.png`)})
   await dialog(page).locator('button[type="submit"]').click()
   await expect(dialog(page)).toBeHidden()
   await expect(cards(page)).toHaveCount(initialCount + 1)
