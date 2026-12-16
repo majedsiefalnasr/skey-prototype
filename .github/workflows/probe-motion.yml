@@ -29,7 +29,7 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" || true' EXIT
           curl -sf --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:4183/ > /dev/null
-          npx playwright test tests/zz-probe-touch.spec.mjs --project=mobile-touch --reporter=list
+          npx playwright test tests/zz-probe-touch.spec.mjs --project=mobile-touch --reporter=list --workers=1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
