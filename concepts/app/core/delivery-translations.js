@@ -340,6 +340,7 @@ export const DELIVERY_AR = {
   "File name": "اسم الملف",
   "Filter name": "اسم عامل التصفية",
   "Filter records": "تصفية السجلات",
+  "Filter {records}": "تصفية {records}",
   "Financial Unit": "الوحدة المالية",
   "Find value": "البحث عن قيمة",
   "Flat": "مسطح",

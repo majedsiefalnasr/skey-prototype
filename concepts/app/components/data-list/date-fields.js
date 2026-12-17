@@ -93,25 +93,25 @@ export function createListDates({t, formatLocaleDate, getAppLocale, dataListIcon
 
   function renderDataFilterModalDateField(field, filter, clearButton = '') {
     const {preset, a, b} = parseDateFilterValue(filter)
-    const presetSelect = `<select class="data-filter-modal-operator" data-list-date-preset-select data-list-date-preset="${encodeHtml(field.key)}" aria-label="${encodeHtml(t(field.label))}">${DATA_DATE_PRESET_LIST.map(
+    const presetSelect = `<select class="data-filter-modal-operator" data-list-date-preset-select data-list-date-preset="${encodeHtml(field.key)}" aria-label="${encodeHtml(t(field.label))}" data-i18n-aria-label="${encodeHtml(field.label)}">${DATA_DATE_PRESET_LIST.map(
       item =>
-        `<option value="${item.key}"${item.key === preset ? ' selected' : ''}>${encodeHtml(t(item.label))}</option>`
+        `<option value="${item.key}" data-i18n="${encodeHtml(item.label)}"${item.key === preset ? ' selected' : ''}>${encodeHtml(t(item.label))}</option>`
     ).join('')}</select>`
     const unitOptions = selectedUnit =>
       DATA_DATE_UNITS.map(
         unit =>
-          `<option value="${unit.key}"${unit.key === selectedUnit ? ' selected' : ''}>${encodeHtml(t(unit.label))}</option>`
+          `<option value="${unit.key}" data-i18n="${encodeHtml(unit.label)}"${unit.key === selectedUnit ? ' selected' : ''}>${encodeHtml(t(unit.label))}</option>`
       ).join('')
     if (preset === 'specific') {
-      const specificInput = `<input type="date" value="${encodeHtml(dataListDateInputValue(a))}" data-list-date-specific="${encodeHtml(field.key)}" aria-label="${t('Choose date', 'Choose date')}">`
+      const specificInput = `<input type="date" value="${encodeHtml(dataListDateInputValue(a))}" data-list-date-specific="${encodeHtml(field.key)}" aria-label="${t('Choose date', 'Choose date')}" data-i18n-aria-label="Choose date">`
       return `<div class="data-filter-modal-row">${presetSelect}${specificInput}${clearButton}</div>`
     }
     if (preset === 'previous' || preset === 'upcoming') {
-      const relativeControls = `<div class="${DATA_FILTER_DATE_RELATIVE_CLASS}"><input type="number" min="1" class="${DATA_FILTER_DATE_CONTROL_CLASS} w-16" value="${encodeHtml(a || '1')}" data-list-date-amount="${encodeHtml(field.key)}" aria-label="${t('Number', 'Number')}"><select class="${DATA_FILTER_DATE_CONTROL_CLASS} flex-1" data-list-date-unit="${encodeHtml(field.key)}" aria-label="${t('Unit', 'Unit')}">${unitOptions(b || 'day')}</select></div>`
+      const relativeControls = `<div class="${DATA_FILTER_DATE_RELATIVE_CLASS}"><input type="number" min="1" class="${DATA_FILTER_DATE_CONTROL_CLASS} w-16" value="${encodeHtml(a || '1')}" data-list-date-amount="${encodeHtml(field.key)}" aria-label="${t('Number', 'Number')}" data-i18n-aria-label="Number"><select class="${DATA_FILTER_DATE_CONTROL_CLASS} flex-1" data-list-date-unit="${encodeHtml(field.key)}" aria-label="${t('Unit', 'Unit')}" data-i18n-aria-label="Unit">${unitOptions(b || 'day')}</select></div>`
       return `<div class="data-filter-modal-row">${presetSelect}${clearButton}</div>${relativeControls}`
     }
     if (preset === 'range') {
-      const rangeControls = `<div class="${DATA_FILTER_DATE_RANGE_CLASS}"><input type="date" class="${DATA_FILTER_DATE_CONTROL_CLASS} flex-1 min-w-0" value="${encodeHtml(dataListDateInputValue(a))}" data-list-date-range-from="${encodeHtml(field.key)}" aria-label="${t('From', 'From')}"><span class="text-xs text-muted">${t('to', 'to')}</span><input type="date" class="${DATA_FILTER_DATE_CONTROL_CLASS} flex-1 min-w-0" value="${encodeHtml(dataListDateInputValue(b))}" data-list-date-range-to="${encodeHtml(field.key)}" aria-label="${t('To', 'To')}"></div>`
+      const rangeControls = `<div class="${DATA_FILTER_DATE_RANGE_CLASS}"><input type="date" class="${DATA_FILTER_DATE_CONTROL_CLASS} flex-1 min-w-0" value="${encodeHtml(dataListDateInputValue(a))}" data-list-date-range-from="${encodeHtml(field.key)}" aria-label="${t('From', 'From')}" data-i18n-aria-label="From"><span class="text-xs text-muted" data-i18n="to">${t('to', 'to')}</span><input type="date" class="${DATA_FILTER_DATE_CONTROL_CLASS} flex-1 min-w-0" value="${encodeHtml(dataListDateInputValue(b))}" data-list-date-range-to="${encodeHtml(field.key)}" aria-label="${t('To', 'To')}" data-i18n-aria-label="To"></div>`
       return `<div class="data-filter-modal-row">${presetSelect}${clearButton}</div>${rangeControls}`
     }
     return `<div class="data-filter-modal-row">${presetSelect}${clearButton}</div>`

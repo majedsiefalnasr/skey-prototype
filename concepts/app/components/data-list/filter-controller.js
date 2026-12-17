@@ -3,6 +3,7 @@ import {encodeHtml} from '../../core/locale.js'
 import {DATA_FILTER_OPERATORS, dataFilterOptionValue, dataFilterOptionLabel, parseDateFilterValue, dataListNextDatePresetValue} from './filters.js'
 import {DATA_LIST_CONFIG} from './columns.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './list.js'
+import {registerLocaleRedraw} from '../dialog/locale-redraw.js'
 
 /** Owns list filters state and its DOM bindings. */
 export function createListFilters({t, trapFocus, releaseFocus, toast, getDataListStorage, saveDataListLayout, getDataListState, renderDataList, dataListIcon, dateFilterLabel, refreshDataListForContext, renderDataFilterModalDateField} = {}) {
@@ -139,17 +140,29 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
   }
 
   let activeFilterModalContext = null
+  let stopFilterRedraw = () => {}
+
+  function filterModalTitle(context) {
+    return uiLocale.tr('Filter {records}', {records: t(DATA_LIST_CONFIG[context].label)})
+  }
+
+  function filterFieldPrompt(field) {
+    return `${t('Enter')} ${t(field.label).toLowerCase()}`
+  }
 
   function renderDataFilterModal(context) {
     const config = DATA_LIST_CONFIG[context]
     const listState = getDataListState()[context]
-    document.getElementById('geo-filter-title').textContent = `Filter ${config.label}`
+    const title = document.getElementById('geo-filter-title')
+    // The contextual title is translated by the dialog, not the static locale pass.
+    title.removeAttribute('data-i18n')
+    title.textContent = filterModalTitle(context)
     const quick = document.querySelector('#geo-filter-scrim .geo-filter-quick')
     const fields = document.querySelector('#geo-filter-scrim .geo-filter-fields')
     quick.innerHTML = config.filters
       .map(
         filter =>
-          `<button type="button" role="radio" data-geo-filter-quick="${encodeHtml(filter.key)}" aria-checked="${filter.key === listState.filter}">${dataListIcon(filter.icon)}<span>${encodeHtml(filter.label)}</span></button>`
+          `<button type="button" role="radio" data-geo-filter-quick="${encodeHtml(filter.key)}" aria-checked="${filter.key === listState.filter}">${dataListIcon(filter.icon)}<span data-i18n="${encodeHtml(filter.label)}">${encodeHtml(t(filter.label))}</span></button>`
       )
       .join('')
     fields.innerHTML = config.filterFields
@@ -165,26 +178,26 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
           const clearButton = existing
             ? `<button type="button" class="data-filter-modal-clear" data-geo-filter-clear-field="${encodeHtml(field.key)}" aria-label="${t('Clear', 'Clear')} ${encodeHtml(t(field.label))}" title="${t('Clear', 'Clear')}">${dataListIcon('i-x', 13)}</button>`
             : ''
-          return `<div class="rec-field data-filter-modal-date"><span>${encodeHtml(t(field.label))}</span>${renderDataFilterModalDateField(field, activeFilter, clearButton)}</div>`
+          return `<div class="rec-field data-filter-modal-date"><span data-i18n="${encodeHtml(field.label)}">${encodeHtml(t(field.label))}</span>${renderDataFilterModalDateField(field, activeFilter, clearButton)}</div>`
         }
         if (field.type === 'select') {
-          const input = `<select data-geo-filter-field="${encodeHtml(field.key)}"><option value="">${t('Any', 'Any')}</option>${field.options
+          const input = `<select data-geo-filter-field="${encodeHtml(field.key)}"><option value="" data-i18n="Any">${t('Any', 'Any')}</option>${field.options
             .map(
               option =>
-                `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(t(String(dataFilterOptionLabel(option))))}</option>`
+                `<option value="${encodeHtml(String(dataFilterOptionValue(option)))}" data-i18n="${encodeHtml(String(dataFilterOptionLabel(option)))}"${String(dataFilterOptionValue(option)) === value ? ' selected' : ''}>${encodeHtml(t(String(dataFilterOptionLabel(option))))}</option>`
             )
             .join('')}</select>`
-          return `<label class="rec-field"><span>${encodeHtml(t(field.label))}</span>${input}</label>`
+          return `<label class="rec-field"><span data-i18n="${encodeHtml(field.label)}">${encodeHtml(t(field.label))}</span>${input}</label>`
         }
         const operator =
           DATA_FILTER_OPERATORS.find(item => item.key === existing?.operator) ||
           DATA_FILTER_OPERATORS[0]
         const operatorSelect = `<select class="data-filter-modal-operator" data-geo-filter-operator-select data-geo-filter-operator-key="${encodeHtml(field.key)}">${DATA_FILTER_OPERATORS.map(
           item =>
-            `<option value="${encodeHtml(item.key)}"${item.key === operator.key ? ' selected' : ''}>${encodeHtml(t(item.label))}</option>`
+            `<option value="${encodeHtml(item.key)}" data-i18n="${encodeHtml(item.label)}"${item.key === operator.key ? ' selected' : ''}>${encodeHtml(t(item.label))}</option>`
         ).join('')}</select>`
-        const input = `<input type="text" data-geo-filter-field="${encodeHtml(field.key)}" value="${encodeHtml(value)}" placeholder="${t('Enter', 'Enter')} ${encodeHtml(t(field.label).toLowerCase())}" />`
-        return `<label class="rec-field"><span>${encodeHtml(t(field.label))}</span><div class="data-filter-modal-row">${operatorSelect}${input}</div></label>`
+        const input = `<input type="text" data-geo-filter-field="${encodeHtml(field.key)}" value="${encodeHtml(value)}" placeholder="${encodeHtml(filterFieldPrompt(field))}" />`
+        return `<label class="rec-field"><span data-i18n="${encodeHtml(field.label)}">${encodeHtml(t(field.label))}</span><div class="data-filter-modal-row">${operatorSelect}${input}</div></label>`
       })
       .join('')
   }
@@ -192,11 +205,26 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
   function openDataFilterModal(context) {
     activeFilterModalContext = context
     renderDataFilterModal(context)
+    stopFilterRedraw()
+    stopFilterRedraw = registerLocaleRedraw(() => {
+      document.getElementById('geo-filter-title').textContent = filterModalTitle(context)
+      const config = DATA_LIST_CONFIG[context]
+      for (const field of config.filterFields) {
+        const input = geoFilterScrim.querySelector(`input[data-geo-filter-field="${CSS.escape(field.key)}"]`)
+        if (input) input.placeholder = filterFieldPrompt(field)
+        const clear = geoFilterScrim.querySelector(`[data-geo-filter-clear-field="${CSS.escape(field.key)}"]`)
+        if (clear) {
+          clear.setAttribute('aria-label', `${t('Clear')} ${t(field.label)}`)
+          clear.title = t('Clear')
+        }
+      }
+    })
     geoFilterScrim.classList.add('open')
     trapFocus(geoFilterScrim.querySelector('.dlg'))
   }
 
   function closeDataFilterModal() {
+    stopFilterRedraw()
     geoFilterScrim.classList.remove('open')
     releaseFocus()
     activeFilterModalContext = null
