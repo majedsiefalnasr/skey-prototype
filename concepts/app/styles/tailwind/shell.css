@@ -2664,7 +2664,7 @@
       z-index: 5;
       max-height: 60%;
       background: var(--surface);
-      border-radius: 14px 14px 0 0;
+      border-radius: var(--ds-radius-xlarge) var(--ds-radius-xlarge) 0 0;
       box-shadow: var(--shadow-1);
     }
     .cs-tree-row {

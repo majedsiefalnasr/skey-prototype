@@ -260,7 +260,10 @@ test.describe('organization center', () => {
     await page.locator('#organization-users-canvas .data-menu summary').first().click()
     await page.locator('#organization-users-canvas [data-list-add-filter="status"]').click()
     await expect(rows).not.toHaveCount(total)
-    await page.locator('#organization-users-canvas [data-list-clear-filter]').click()
+    // On a phone Clear filter sits in the toolbar's "…" menu (#198).
+    const clear = page.locator('#organization-users-canvas [data-list-clear-filter]')
+    if (!(await clear.isVisible())) await page.locator('#organization-users-canvas .data-toolbar-overflow > summary').click()
+    await clear.click()
 
     await expect(rows).toHaveCount(total)
   })
