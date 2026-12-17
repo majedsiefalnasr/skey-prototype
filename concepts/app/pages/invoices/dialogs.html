@@ -25,10 +25,19 @@
         <div class="lst [margin-top:var(--ds-space-150)]! [font-size:12.5px] text-muted" id="g-what"></div>
       </div>
       <div class="dfoot flex flex-wrap items-center gap-2">
-        <button class="lbtn out" id="g-discard">Leave without saving</button>
+        <button class="lbtn out max-sm:hidden!" id="g-discard">Leave without saving</button>
+        <details class="data-menu guard-more relative hidden max-sm:inline-flex">
+          <summary class="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-transparent px-2 py-1 font-semibold text-dense text-ink whitespace-nowrap cursor-pointer list-none touch:min-h-11 touch:min-w-11 touch:justify-center [&::-webkit-details-marker]:hidden hover:bg-[var(--line-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]" aria-label="More actions" data-i18n-aria-label="More actions" title="More actions" data-i18n-title="More actions">
+            <svg width="15" height="15" aria-hidden="true"><use href="#i-dots" /></svg>
+          </summary>
+          <div class="data-menu-popover fixed z-[140] grid min-w-[140px] max-w-[min(420px,calc(100vw-16px))] max-h-[min(420px,calc(100vh-16px))] gap-0.5 overflow-auto rounded-lg border border-line bg-surface p-1.5 [box-shadow:var(--shadow-1)] [&:has([data-list-custom-filter-apply])]:min-w-[220px] [&>button]:flex [&>button]:w-full [&>button]:min-h-8 [&>button]:cursor-pointer [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-md [&>button]:border-0! [&>button]:bg-transparent! [&>button]:px-2 [&>button]:py-1.5 [&>button]:text-start [&>button]:font-[inherit]! [&>button]:text-subtitle! [&>button]:text-ink! [&>button:hover]:bg-[var(--line-2)]! [&>button[aria-checked=true]]:bg-[var(--line-2)]! [&>button:focus-visible]:outline-2 [&>button:focus-visible]:outline-offset-1 [&>button:focus-visible]:outline-accent [&>label]:flex [&>label]:w-full [&>label]:min-h-8 [&>label]:cursor-pointer [&>label]:items-center [&>label]:gap-2 [&>label]:rounded-md [&>label]:px-2 [&>label]:py-1.5 [&>label]:text-start [&>label]:font-[inherit]! [&>label]:text-subtitle! [&>label]:text-ink! [&>label:hover]:bg-[var(--line-2)]! [&>label:has(input:focus-visible)]:outline-2 [&>label:has(input:focus-visible)]:outline-offset-1 [&>label:has(input:focus-visible)]:outline-accent [&_input[type=checkbox]]:m-0! [&_input[type=checkbox]]:size-[15px] [&_input[type=checkbox]]:accent-accent" role="menu">
+            <button type="button" data-guard-proxy="g-discard"><span data-i18n="Leave without saving">Leave without saving</span></button>
+            <button type="button" data-guard-proxy="g-newtab"><svg width="14" height="14" aria-hidden="true"><use href="#i-next" /></svg><span data-i18n="Open in new tab">Open in new tab</span></button>
+          </div>
+        </details>
         <span
           class="end [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2">
-          <button class="lbtn out" id="g-newtab">
+          <button class="lbtn out max-sm:hidden!" id="g-newtab">
             <svg width="14" height="14" aria-hidden="true"><use href="#i-next" /></svg> Open in new
             tab
           </button>

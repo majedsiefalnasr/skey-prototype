@@ -309,3 +309,15 @@ export async function recordAction(page, selector) {
   await item.waitFor({state: 'visible'});
   return {item, trigger};
 }
+
+/**
+ * Press a guard dialog action that a phone moves into its "…" menu (Leave without
+ * saving, Open in new tab): click the button where it shows, else open the menu first.
+ */
+export async function clickGuardAction(page, id) {
+  const button = page.locator(`#${id}`)
+  if (await button.isVisible()) return button.click()
+  const scrim = page.locator('.dscrim.open')
+  await scrim.locator('.guard-more > summary').click()
+  await scrim.locator(`[data-guard-proxy="${id}"]`).click()
+}

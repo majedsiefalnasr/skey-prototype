@@ -1564,4 +1564,9 @@ export const DELIVERY_AR = {
   "Event report": "تقرير الأحداث",
   "Manage staff": "إدارة الموظفين",
   "Staff member report": "تقرير الموظفين",
+  // #199
+  "Add screens": "إضافة شاشات",
+  "Delete group": "حذف المجموعة",
+  "Add to {group}": "إضافة إلى {group}",
+  "Already in a group": "موجودة بالفعل في مجموعة",
 }

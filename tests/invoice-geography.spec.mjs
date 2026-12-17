@@ -163,7 +163,7 @@ test('geography record status toggle activates with the stored reason and deacti
 
   await expect(page.locator('.geo-record-view .badge.danger')).toHaveText(inactive);
 
-  await page.locator(`.geo-record-view [aria-label="${moreActions}"]`).last().click();
+  await page.locator(`.geo-record-view [aria-label="${moreActions}"]:visible`).last().click();
   const activateItem = page.locator('.geo-record-view [data-geo-record-action="change-status"]');
   await expect(activateItem).not.toHaveClass(/dan/);
   await activateItem.click();
@@ -176,7 +176,7 @@ test('geography record status toggle activates with the stored reason and deacti
   await expect(page.locator('.toast').last()).toContainText(info.project.use.rtl ? 'تم التفعيل' : 'activated');
   await expect(page.locator('.geo-record-view .badge.danger')).toHaveCount(0);
 
-  await page.locator(`.geo-record-view [aria-label="${moreActions}"]`).last().click();
+  await page.locator(`.geo-record-view [aria-label="${moreActions}"]:visible`).last().click();
   const deactivateItem = page.locator('.geo-record-view [data-geo-record-action="change-status"]');
   await expect(deactivateItem).toHaveClass(/dan/);
   await deactivateItem.click();

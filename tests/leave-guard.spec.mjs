@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {openSideNavigation, settle} from './support/browser.mjs';
+import {clickGuardAction, openSideNavigation, settle} from './support/browser.mjs';
 
 // SHL-04 / contract C1: leaving a record page that reports unsaved work goes
 // through the same guard whatever the route (rail leaf, app switcher, browser
@@ -99,7 +99,7 @@ test('dirty invoice + rail leaf shows guard', async ({page}) => {
 
     await clickPanelRow(page, 'Customers');
     await expect(guard(page)).toBeVisible();
-    await page.locator('#g-discard').click();
+    await clickGuardAction(page, 'g-discard');
     await settle(page);
     await expect(page.locator('.customer-list-view')).toBeVisible();
     await expect.poll(() => pathOf(page.url())).toBe('/customers/list');
@@ -109,7 +109,7 @@ test('dirty invoice + rail leaf shows guard', async ({page}) => {
     await expect(page.locator('.side')).toBeVisible();
     await clickRailIcon(page, 'Customers');
     await expect(guard(page)).toBeVisible();
-    await page.locator('#g-discard').click();
+    await clickGuardAction(page, 'g-discard');
     await settle(page);
     await expect(page.locator('.foryou-view')).toBeVisible();
     await expect(page.locator('[data-foryou-app]')).toHaveText('Customers');
@@ -132,7 +132,7 @@ test('dirty invoice + app switcher shows guard', async ({page}) => {
   await expect(page.locator('.mlist.app-switcher-list')).toBeVisible();
   await page.locator('.app-switcher-row[data-label="Dashboard"]').click();
   await expect(guard(page)).toBeVisible();
-  await page.locator('#g-discard').click();
+  await clickGuardAction(page, 'g-discard');
   await settle(page);
   await expect(page.locator('.foryou-view')).toBeVisible();
   await expect(page.locator('[data-foryou-app]')).toHaveText('Dashboard');
@@ -162,7 +162,7 @@ test('dirty invoice + browser Back keeps URL and edits on Stay', async ({page}) 
   // The restored entry is the live one: Back still asks, and Leave goes back.
   await page.goBack();
   await expect(guard(page)).toBeVisible();
-  await page.locator('#g-discard').click();
+  await clickGuardAction(page, 'g-discard');
   await settle(page);
   await expect(page.locator('.foryou-view')).toBeVisible();
   await expect.poll(() => pathOf(page.url())).toBe('/dashboard');

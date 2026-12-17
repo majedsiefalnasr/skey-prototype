@@ -2644,6 +2644,40 @@
     color: var(--danger);
   }
 
+  /* Customize sidebar on a phone (#199): groups use the full width and the screens
+     tree is a bottom sheet opened from a group's "Add screens". */
+  @media (width < theme(--breakpoint-sm)) {
+    .cs-cols {
+      grid-template-columns: 1fr;
+    }
+    .cs-intro {
+      display: none;
+    }
+    .cs-col-tree {
+      display: none;
+    }
+    .cs-dlg.cs-picking .cs-col-tree {
+      display: flex;
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 5;
+      max-height: 60%;
+      background: var(--surface);
+      border-radius: var(--ds-radius-xlarge) var(--ds-radius-xlarge) 0 0;
+      box-shadow: var(--shadow-1);
+    }
+    .cs-tree-row {
+      min-height: var(--touch-min, 44px);
+    }
+    .cs-group-expand {
+      min-width: var(--touch-min, 44px);
+    }
+    .cs-add-screens {
+      margin: var(--ds-space-050);
+    }
+  }
+
   /* ---- prototype density mode (concepts/app/styles/overrides.css) ----
      The prototype's own #density control toggles this class on <body>, tightening
      spacing across page content (cards, fields, buttons, grid rows, payment rows) and

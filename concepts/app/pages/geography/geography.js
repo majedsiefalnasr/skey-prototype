@@ -316,12 +316,21 @@ export function createGeography({
         setGeoFlowScale(geoState.flowScale + (zoom.dataset.geoFlowZoom === 'in' ? 0.1 : -0.1))
         return
       }
+      // Fit and Center sit in the "…" menu on a phone: close it and give focus back to its button.
+      const closeFlowMenu = () => {
+        const menu = event.target.closest('.geo-flow-more')
+        if (!menu) return
+        menu.removeAttribute('open')
+        menu.querySelector('summary')?.focus()
+      }
       if (event.target.closest('[data-geo-flow-fit]')) {
         fitGeoFlow()
+        closeFlowMenu()
         return
       }
       if (event.target.closest('[data-geo-flow-center]')) {
         centerGeoFlow()
+        closeFlowMenu()
         return
       }
       if (event.target.closest('[data-geo-flow-fullscreen]')) {

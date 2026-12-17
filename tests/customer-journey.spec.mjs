@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {settle} from './support/browser.mjs';
+import {clickGuardAction, settle} from './support/browser.mjs';
 import {CUSTOMER_ROWS} from '../concepts/app/prototype/fixtures/customers.js';
 import {PROTOTYPE_NOW} from '../concepts/app/prototype/fixtures/collaboration.js';
 
@@ -96,7 +96,7 @@ test('dirty customer + app switcher shows guard', {tag: '@quick'}, async ({page}
   // Leave asks once, then goes: a second prompt would leave the guard open.
   await pickDashboard();
   await expect(guard(page)).toBeVisible();
-  await page.locator('#customer-g-discard').click();
+  await clickGuardAction(page, 'customer-g-discard');
   await settle(page);
   await expect(guard(page)).toHaveCount(0);
   await expect(page.locator('.foryou-view')).toBeVisible();
@@ -127,7 +127,7 @@ test('dirty customer + browser Back keeps edits on Stay', {tag: '@quick'}, async
   // The restored entry is the live one: Back still asks, and Leave goes back.
   await page.goBack();
   await expect(guard(page)).toBeVisible();
-  await page.locator('#customer-g-discard').click();
+  await clickGuardAction(page, 'customer-g-discard');
   await settle(page);
   await expect(guard(page)).toHaveCount(0);
   await expect(page.locator('.foryou-view')).toBeVisible();
@@ -146,7 +146,7 @@ test('new customer + app switcher asks once, then leaves', {tag: '@quick'}, asyn
   await expect(page.locator('.mlist.app-switcher-list')).toBeVisible();
   await page.locator('.app-switcher-row[data-label="Dashboard"]').click();
   await expect(guard(page)).toBeVisible();
-  await page.locator('#customer-g-discard').click();
+  await clickGuardAction(page, 'customer-g-discard');
   await settle(page);
   await expect(guard(page)).toHaveCount(0);
   await expect.poll(() => pathOf(page.url())).toBe('/dashboard');
