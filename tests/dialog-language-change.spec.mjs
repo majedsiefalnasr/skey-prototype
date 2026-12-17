@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {blockJsDelivr} from './support/browser.mjs'
-import {POS_PATH, pointCard, preparePos, openTableOrder} from './support/pos.mjs'
+import {POS_PATH, pointCard, preparePos, openShift, openTableOrder} from './support/pos.mjs'
 
 // An open dialog or side panel stays open when the app language changes: it redraws in the
 // new language and keeps what was typed (#180).
@@ -477,4 +477,143 @@ test('pos: the open item dialog redraws in Arabic and stays open', async ({page}
   await switchToArabic(page)
   await expect(posDialog(page)).toBeVisible()
   await expect(posDialog(page).locator('h3')).toContainText(ARABIC)
+})
+
+// The rest of the POS terminal dialogs, one per kind (#188).
+async function openPosTables(page) {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await openShift(page, 'main-hall', '1500')
+  await page.keyboard.press('Escape')
+  await expect(posDialog(page)).toHaveCount(0)
+}
+async function openPosPoints(page) {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await expect(pointCard(page, 'main-hall')).toBeVisible()
+}
+async function addFirstItem(page) {
+  await page.locator('.pos-view [data-action="item"]:not([disabled])').first().click()
+  const save = page.locator('[data-pos-dialog] [data-action="dialog-save"]')
+  if (await save.isVisible()) await save.click()
+}
+async function redrawnInArabic(page) {
+  await expect(posDialog(page)).not.toContainText(ARABIC)
+  await switchToArabic(page)
+  await expect(posDialog(page)).toBeVisible()
+  await expect(posDialog(page)).toContainText(ARABIC)
+}
+
+test('pos: the open opening-count dialog redraws in Arabic and keeps the typed count', async ({page}, info) => {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await page.locator('#pos-end-shift').evaluate(element => element.click())
+  await pointCard(page, 'clothing-store').click()
+  await expect(page.locator('[data-shift-amount]')).toBeFocused()
+  await page.keyboard.type('12')
+  await redrawnInArabic(page)
+  // A phone shows the count on the keypad display; a desktop keeps it in the field.
+  if (info.project.name === 'mobile-touch') await expect(posDialog(page).locator('[data-shift-amount]')).toContainText('12')
+  else await expect(page.locator('#pos-shift-amount')).toHaveValue('12')
+})
+
+test('pos: the open closing-count dialog redraws in Arabic and keeps the note', async ({page}) => {
+  await openPosPoints(page)
+  await page.locator('[data-fk="close-mine"]').click()
+  await page.locator('[data-pos-dialog] [data-action="shift-transfer"]').click()
+  await page.keyboard.type('1480')
+  await page.keyboard.press('Enter')
+  await page.locator('[data-pos-dialog] [data-action="shift-confirm-count"]').click()
+  await page.locator('#pos-shift-note').fill('Wrong change')
+  await redrawnInArabic(page)
+  await expect(page.locator('#pos-shift-note')).toHaveValue('Wrong change')
+})
+
+test('pos: the open handover dialog redraws in Arabic and stays open', async ({page}) => {
+  await openPosPoints(page)
+  await page.locator('[data-fk="close-mine"]').click()
+  await page.locator('[data-pos-dialog] [data-action="shift-transfer"]').click()
+  await page.keyboard.type('1500')
+  await page.keyboard.press('Enter')
+  await page.locator('[data-pos-dialog] [data-action="shift-confirm-count"]').click()
+  await page.locator('[data-pos-dialog] [data-action="shift-close"]').click()
+  await pointCard(page, 'main-hall').click()
+  await page.locator('[data-shift-amount]').waitFor()
+  await page.keyboard.type('1500')
+  await page.locator('[data-pos-dialog] [data-action="shift-open-confirm"]').click()
+  await expect(posDialog(page)).toBeVisible()
+  await redrawnInArabic(page)
+})
+
+test('pos: the open table dialog redraws in Arabic and stays open', async ({page}) => {
+  await openPosTables(page)
+  await page.locator('.pos-view [data-action="table"][data-id="A3"]').evaluate(element => element.click())
+  await expect(posDialog(page)).toBeVisible()
+  await redrawnInArabic(page)
+})
+
+test('pos: the open reservation dialog redraws in Arabic and stays open', async ({page}) => {
+  await openPosTables(page)
+  await page.locator('.pos-view [data-action="table"][data-id="A9"]').evaluate(element => element.click())
+  await expect(posDialog(page)).toBeVisible()
+  await redrawnInArabic(page)
+})
+
+test('pos: the open New reservation dialog redraws in Arabic and keeps what was typed', async ({page}) => {
+  await openPosTables(page)
+  await page.locator('.pos-view [data-action="reserve-new"]').click()
+  await page.locator('#pos-res-name').fill('Nour Adel')
+  await redrawnInArabic(page)
+  await expect(page.locator('#pos-res-name')).toHaveValue('Nour Adel')
+})
+
+test('pos: the open New customer dialog redraws in Arabic and keeps what was typed', async ({page}) => {
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-action="customer-new"]:visible').click()
+  await page.locator('#pos-customer-name').fill('Sara Adel')
+  await redrawnInArabic(page)
+  await expect(page.locator('#pos-customer-name')).toHaveValue('Sara Adel')
+})
+
+test('pos: the open Cancel order dialog redraws in Arabic and keeps the reason and note', async ({page}) => {
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-fk="cancel-order"]').click()
+  await page.locator('input[name="pos-cancel-reason"]').first().check({force: true})
+  await page.locator('#pos-cancel-note').fill('No show')
+  await redrawnInArabic(page)
+  await expect(page.locator('#pos-cancel-note')).toHaveValue('No show')
+  await expect(page.locator('input[name="pos-cancel-reason"]').first()).toBeChecked()
+})
+
+test('pos: the open Cancel item dialog redraws in Arabic and keeps the reason and note', async ({page}) => {
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-pos-line]').first().locator('[data-action="remove"]').click()
+  await page.locator('input[name="pos-void-reason"][value="other"]').check({force: true})
+  await page.locator('#pos-void-note').fill('Out of rice')
+  await redrawnInArabic(page)
+  await expect(page.locator('#pos-void-note')).toHaveValue('Out of rice')
+  await expect(page.locator('input[name="pos-void-reason"][value="other"]')).toBeChecked()
+})
+
+test('pos: the open Held orders dialog redraws in Arabic and stays open', async ({page}) => {
+  await openPosOrder(page)
+  await addFirstItem(page)
+  await page.locator('.pos-view [data-fk="hold"]').click()
+  await page.locator('.pos-view [data-fk="held"]').click()
+  await expect(posDialog(page)).toBeVisible()
+  await redrawnInArabic(page)
+})
+
+test('pos: the open Return items dialog redraws in Arabic and keeps the chosen quantity', async ({page}) => {
+  await preparePos(page)
+  await page.goto(POS_PATH)
+  await openShift(page, 'clothing-store')
+  await page.keyboard.press('Escape')
+  await page.locator('[data-pos-sections] [data-value="orders"]').click()
+  await page.locator('.pos-view [data-list-row-key="1033"] [data-list-open-record]').first().click()
+  await page.locator('.pos-view [data-action="return-start"]').click()
+  await posDialog(page).locator('[data-action="return-qty"][data-delta="1"]:not([disabled])').first().click()
+  await expect(posDialog(page).locator('[data-pos-stepper-value]').first()).toHaveText('1')
+  await redrawnInArabic(page)
+  await expect(posDialog(page).locator('[data-pos-stepper-value]').first()).toHaveText('1')
 })
