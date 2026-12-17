@@ -259,6 +259,9 @@ test('a custom filter can be saved and re-applied', async ({page}) => {
   await addFilterButton.click();
 
   // Save it as a named custom filter via the existing "Save filter" button.
+  // On a phone the button sits in the toolbar's "…" menu (#198).
+  const toolbarMore = canvas.locator('.data-toolbar-overflow > summary');
+  if (await toolbarMore.isVisible()) await toolbarMore.click();
   const saveFilterButton = canvas.locator('[data-list-save-view]');
   await expect(saveFilterButton).toBeVisible();
   await saveFilterButton.click();

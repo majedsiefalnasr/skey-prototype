@@ -82,6 +82,20 @@ test.describe('phone', () => {
     await expect(pager.locator('[data-list-page-size]')).toHaveValue('10')
   })
 
+  test('browse toolbar: filter actions move into the menu and the bar stays on one row', async ({page}) => {
+    await openList(page, 'customers-list')
+    const toolbar = page.locator('.data-browse-toolbar:visible').first()
+    const before = (await toolbar.boundingBox()).height
+    await toolbar.locator('.data-menu > summary').first().click()
+    await page.locator('.data-menu-popover:visible button').nth(1).click()
+    await expect(toolbar.locator('[data-list-clear-filter]')).toBeHidden()
+    expect((await toolbar.boundingBox()).height).toBeLessThanOrEqual(before + 1)
+    await toolbar.locator('.data-toolbar-overflow > summary').click()
+    await expect(toolbar.locator('.data-toolbar-overflow [data-list-clear-filter]')).toBeVisible()
+    await toolbar.locator('.data-toolbar-overflow [data-list-clear-filter]').click()
+    await expect(toolbar.locator('[data-list-clear-filter]')).toHaveCount(0)
+  })
+
   test('widening the window puts every button back inline', async ({page}) => {
     await openList(page, 'customers-list')
     await rowSelect(page, 'customer', '200001').check()
