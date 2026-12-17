@@ -16,6 +16,7 @@ import {formatDate, formatTime, relativeDay} from '../../core/collab-dates.js'
 import {holdFocus} from '../../components/collab/panel.js'
 import {createDialogMotion} from '../../components/dialog/motion.js'
 import {bindContextMenu} from '../../components/context-menu/context-menu.js'
+import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from '../../components/data-list/menu-classes.js'
 
 let visualMotion
 // Created on first use: this module is also imported where there is no document.
@@ -181,7 +182,10 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     pane.hidden = narrow() && state.pane === 'list' && !selecting
     list.classList.toggle('w-full', narrow())
   }
-  matchMedia(belowQuery('sm')).addEventListener('change', applyLayout, {signal})
+  matchMedia(belowQuery('sm')).addEventListener('change', () => {
+    if (state.mode !== 'compose' && isBulkSelection()) refreshToolbar()
+    else applyLayout()
+  }, {signal})
   matchMedia(belowQuery('md')).addEventListener('change', applyLayout, {signal})
 
   /* ---------- folders ---------- */
@@ -700,22 +704,26 @@ export function createEmail({root, store, toast, related, confirm, users, curren
    *  the commands that act on the whole selection. */
   function bulkToolbarMarkup() {
     const count = state.selectedIds.size
-    const moveTargets = allFolders()
+    const folders = allFolders()
+      .map(folder => `<button role="menuitem" type="button" data-bulk-move-to="${escapeHtml(folder.id)}">${icon(folder.iconName)} ${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}</button>`)
+      .join('')
+    const archive = `<button type="button" class="${TOOL_CLASS}" data-bulk="archive">${icon('i-archive')}<span>${t("Archive")}</span></button>`
+    const trash = `<button type="button" class="${TOOL_DANGER_CLASS}" data-bulk="trash">${icon('i-trash')}<span>${t("Delete")}</span></button>`
+    const secondary = narrow()
+      ? `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${escapeHtml(t('More actions'))}" title="${escapeHtml(t('More actions'))}">${icon('i-dots')}</summary>
+          <div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${archive}
+            <details class="data-menu data-manage-submenu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" data-bulk="move">${icon('i-folder')}<span>${t('Move to')}</span>${icon('i-next', 10)}</summary>
+              <div class="${DATA_MENU_POPOVER_CLASS}" role="menu" aria-label="${escapeHtml(t('Move selection to folder'))}">${folders}</div>
+            </details>${trash}</div></details>`
+      : `${archive}<span class="menu relative inline-flex">
+          <button type="button" class="${TOOL_CLASS}" data-bulk="move" aria-haspopup="menu" aria-expanded="false">${icon('i-folder')}<span>${t("Move to")}</span>${icon('i-caret', 12)}</button>
+          <div class="mlist mend" role="menu" aria-label="${escapeHtml(t("Move selection to folder"))}"><div class="glbl">${t("Move to")}</div>${folders}</div>
+        </span>${trash}`
     return `<div class="flex flex-wrap items-center gap-0.5 border-b border-line px-4 py-2" role="toolbar" aria-label="${escapeHtml(t("Selection actions"))}">
       <span class="me-1.5 text-body font-semibold text-ink">${count} ${t('selected')}</span>
-      <span class="mx-1.5 h-5 w-px flex-none bg-line" aria-hidden="true"></span>
+      <span class="mx-1.5 h-5 w-px flex-none bg-line max-sm:hidden" aria-hidden="true"></span>
       <button type="button" class="${TOOL_CLASS}" data-bulk="read">${icon('i-mail')}<span>${t("Mark read")}</span></button>
-      <button type="button" class="${TOOL_CLASS}" data-bulk="archive">${icon('i-archive')}<span>${t("Archive")}</span></button>
-      <span class="menu relative inline-flex">
-        <button type="button" class="${TOOL_CLASS}" data-bulk="move" aria-haspopup="menu" aria-expanded="false">${icon('i-folder')}<span>${t("Move to")}</span>${icon('i-caret', 12)}</button>
-        <div class="mlist mend" role="menu" aria-label="${escapeHtml(t("Move selection to folder"))}">
-          <div class="glbl">${t("Move to")}</div>
-          ${moveTargets
-            .map(folder => `<button role="menuitem" type="button" data-bulk-move-to="${escapeHtml(folder.id)}">${icon(folder.iconName)} ${escapeHtml(folder.custom ? folder.label : t(folder.key, folder.label))}</button>`)
-            .join('')}
-        </div>
-      </span>
-      <button type="button" class="${TOOL_DANGER_CLASS}" data-bulk="trash">${icon('i-trash')}<span>${t("Delete")}</span></button>
+      ${secondary}
       <button type="button" class="ibtn ms-auto" data-bulk="clear" aria-label="${escapeHtml(t("Clear selection"))}" title="${escapeHtml(t("Clear selection"))}">${icon('i-x')}</button>
     </div>`
   }
