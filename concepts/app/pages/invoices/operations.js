@@ -1024,6 +1024,14 @@ const recordPagers = new Map(
         gscrim.addEventListener('click', e => {
           if (e.target === gscrim) document.getElementById('g-stay').click()
         }, {signal: pageAbort.signal})
+        /* On a phone Leave without saving and Open in new tab sit in the "…" menu;
+           its items hand the click to the real button so each action has one handler. */
+        document.addEventListener('click', e => {
+          const proxy = e.target.closest('[data-guard-proxy^="g-"]')
+          if (!proxy) return
+          proxy.closest('.guard-more')?.removeAttribute('open')
+          document.getElementById(proxy.dataset.guardProxy).click()
+        }, {signal: pageAbort.signal})
 
         /* anything that would walk away from unsaved work asks first */
         document.addEventListener(

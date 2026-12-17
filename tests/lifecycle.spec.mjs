@@ -22,7 +22,7 @@
 // customers/record.js for the full mechanism. This test's `test.fail()`
 // marking is removed below: it now passes for real.
 import {test, expect} from '@playwright/test';
-import {boot, openSurface, settle} from './support/browser.mjs';
+import {boot, clickGuardAction, openSurface, settle} from './support/browser.mjs';
 
 // `#customer-mode`/`#customer-layout` are the demo-bar prototype controls
 // (existing <select> elements, same family as the invoice record's `#mode`
@@ -234,7 +234,7 @@ test.describe('customer record lifecycle', () => {
     await expect(nameField).toHaveValue(`${original} Dirty`);
     // Choosing "Leave without saving" discards the change and completes
     // the navigation the guard had blocked.
-    await page.locator('#customer-g-discard').click();
+    await clickGuardAction(page, 'customer-g-discard');
     await settle(page);
     await expect(guardScrim).not.toHaveClass(/open/);
     await expect(page.locator('.customer-list-view')).toBeVisible();

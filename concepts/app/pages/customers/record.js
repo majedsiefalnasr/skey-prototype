@@ -985,6 +985,17 @@ export function createCustomerRecord({root, deps}) {
         },
         {signal}
       )
+      /* On a phone Leave without saving sits in the "…" menu; its item hands the click to the real button. */
+      document.addEventListener(
+        'click',
+        event => {
+          const proxy = event.target.closest('[data-guard-proxy="customer-g-discard"]')
+          if (!proxy) return
+          proxy.closest('.guard-more')?.removeAttribute('open')
+          document.getElementById('customer-g-discard')?.click()
+        },
+        {signal}
+      )
     }
     document.addEventListener(
       'keydown',
