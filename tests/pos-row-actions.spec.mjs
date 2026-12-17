@@ -2,7 +2,12 @@ import {test, expect} from '@playwright/test'
 import {POS_PATH, preparePos} from './support/pos.mjs'
 
 async function tableView(page, context) {
-  await page.locator('details:has([data-list-view]) > summary:visible').first().click()
+  const switcher = page.locator('[data-list-view-switcher] > summary:visible')
+  const more = page.locator('.data-toolbar-overflow > summary:visible')
+  await switcher.or(more).first().waitFor()
+  // On a phone the Orders view menu sits behind the "…" menu (#201).
+  if (!(await switcher.count())) await more.first().click()
+  await switcher.first().click()
   await page.locator('[data-list-view="list"]:visible').first().click()
   return page.locator(`[data-data-list="${context}"] table`)
 }

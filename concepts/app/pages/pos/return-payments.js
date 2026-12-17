@@ -76,6 +76,7 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
       payLabel: tr('Pay {amount}', {amount: money(entry.amount)}),
       blocked,
       detailsLabel: t('Details'),
+      moreLabel: t('More actions'),
       detailsName: `${t('Details')}: ${tr('Return #{number}', {number: entry.number})}`,
       menu: entry.paid ? [{command: 'details', icon: 'i-external', label: t('Details')}] : [
         {command: 'details', icon: 'i-external', label: t('Details')},
@@ -180,7 +181,12 @@ export function createReturnPayments({t, locale, formatCurrency, formatDate = va
     if (payButton) return pay(Number(payButton.dataset.refundId))
     if (event.target.matches('[data-pos-dialog-scrim]') || event.target.closest('[data-action="dialog-close"]')) return closeDialog()
     const details = event.target.closest('[data-action="details"]')
-    if (details) return openDetails(Number(details.dataset.record))
+    if (details) {
+      const menu = details.closest('details.data-menu[open]')
+      menu?.removeAttribute('open')
+      menu?.querySelector(':scope > summary')?.focus()
+      return openDetails(Number(details.dataset.record))
+    }
     if (event.target.closest('[data-action="points"]')) navigate('pos')
   })
   const onRowAction = ({detail}) => mounted && detail.context === 'posRefunds' && detail.command === 'details' && openDetails(Number(detail.key))

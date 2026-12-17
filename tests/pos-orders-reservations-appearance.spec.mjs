@@ -23,7 +23,12 @@ test('every Orders board status badge is translated and readable', async ({page}
   await expect(page.locator('[data-pos-strip]')).toBeVisible()
   await page.locator('[data-pos-sections] [data-value="orders"]').click()
   const view = page.locator('.pos-view [data-list-view="kanban"]:visible')
-  await page.locator('.pos-view details:has([data-list-view]) > summary:visible').click()
+  const switcher = page.locator('.pos-view [data-list-view-switcher] > summary:visible')
+  const more = page.locator('.pos-view .data-toolbar-overflow > summary:visible')
+  await switcher.or(more).first().waitFor()
+  // On a phone the view menu sits behind the "…" menu (#201).
+  if (!(await switcher.count())) await more.first().click()
+  await switcher.first().click()
   await view.click()
   const badges = page.locator('.pos-view .data-kanban-card [data-state-indicator]')
   await expect(badges.first()).toBeVisible()

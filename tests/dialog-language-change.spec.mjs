@@ -9,6 +9,13 @@ test.beforeEach(({}, info) => test.skip(!['desktop', 'mobile-touch'].includes(in
 const ARABIC = /[؀-ۿ]/
 const ENGLISH = /[A-Za-z]{4,}/
 
+// On a phone a secondary action sits in its group's More actions menu (#201): open it first.
+async function openFromMenu(scope, selector) {
+  const visible = scope.locator(`${selector}:visible`).first()
+  if (!(await visible.count())) await scope.locator('.tables-more > summary, .refund-more > summary').first().click()
+  await visible.click()
+}
+
 async function switchToArabic(page) {
   await page.locator('#rtl').evaluate(control => {
     control.checked = true
@@ -29,7 +36,7 @@ for (const [route, view] of [
     await blockJsDelivr(page)
     await page.goto(`/pos-system-management/${route}`)
     const host = page.locator(`.${view}`)
-    await host.locator('[data-action="details"]').first().click()
+    await openFromMenu(host, '[data-action="details"]')
     const dialog = host.getByRole('dialog')
     await expect(dialog).toBeVisible()
     await expect(dialog.locator('.dfoot, .dhd').first()).toContainText(ENGLISH)
@@ -672,7 +679,7 @@ test('pos: the open reservation dialog redraws in Arabic and stays open', async 
 
 test('pos: the open New reservation dialog redraws in Arabic and keeps what was typed', async ({page}) => {
   await openPosTables(page)
-  await page.locator('.pos-view [data-action="reserve-new"]').click()
+  await openFromMenu(page.locator('.pos-view'), '[data-action="reserve-new"]')
   await page.locator('#pos-res-name').fill('Nour Adel')
   await redrawnInArabic(page)
   await expect(page.locator('#pos-res-name')).toHaveValue('Nour Adel')
@@ -731,7 +738,7 @@ test('pos: the open Return items dialog redraws in Arabic and keeps the chosen q
 
 test('pos: an error shown in the New reservation dialog is shown again in Arabic', async ({page}) => {
   await openPosTables(page)
-  await page.locator('.pos-view [data-action="reserve-new"]').click()
+  await openFromMenu(page.locator('.pos-view'), '[data-action="reserve-new"]')
   await page.locator('[data-action="reserve-save"]').click()
   const error = page.locator('#pos-res-table-error')
   await expect(error).toBeVisible()

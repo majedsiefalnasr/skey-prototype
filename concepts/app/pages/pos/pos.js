@@ -67,6 +67,7 @@ import {bindContextMenu} from '../../components/context-menu/context-menu.js'
 import {manageMenu, pageHead} from '../../components/page-head.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
+import {DATA_MENU_POPOVER_CLASS, DATA_MENU_SUMMARY_CLASS} from '../../components/data-list/menu-classes.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {intlLocale} from '../../core/locale.js'
 import {syncScrollFade} from '../../core/scroll.js'
@@ -267,6 +268,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
   }
   const endBarSize = new ResizeObserver(syncEndBar)
   const narrow = window.matchMedia(belowQuery('sm'))
+  const POS_DIALOG_POPOVER_CLASS = DATA_MENU_POPOVER_CLASS.replace('z-[120]', 'z-[140]')
+  const onPhoneLayoutChange = () => {
+    if (state.screen === 'tables') renderWork()
+    if (state.dialog?.kind === 'table' || state.dialog?.kind === 'reservation') renderDialog({preserveFocus: true})
+  }
+  const dialogMore = (actions, className) =>
+    narrow.matches
+      ? `<details class="data-menu pos-dialog-more ${className} relative inline-flex"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${esc(t('More actions'))}" title="${esc(t('More actions'))}">${icon('i-dots')}</summary><div class="${POS_DIALOG_POPOVER_CLASS}" role="group">${actions}</div></details>`
+      : actions
   // The hover zoom of the customers' photos, for the menu's item photos. One
   // preview at a time, made while this page is active (the popover is shared).
   let imagePreview = null
@@ -930,7 +940,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (state.dialog?.kind !== 'table') return state.screen === 'tables' ? renderWork({focus: `table-${current.table}`}) : render({focus: 'print-bill'})
     renderWork()
     renderDialog()
-    dialogHost.querySelector('[data-action="table-print"]')?.focus()
+    dialogHost.querySelector(narrow.matches ? '.pos-dialog-more > summary' : '[data-action="table-print"]')?.focus()
   }
 
   function holdOrder() {
@@ -1774,17 +1784,26 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     )
   }
 
-  function renderDialog() {
+  function renderDialog({preserveFocus = false} = {}) {
     closeImagePreview()
     if (!state.dialog) return
+    const old = preserveFocus ? dialogHost.querySelector('.dlg') : null
+    const active = old?.contains(document.activeElement) ? document.activeElement : null
+    const activeAction = active?.dataset.action
+    const activeSummary = active?.matches('summary')
     const markup = dialogMarkupFor()
     dialogHost.innerHTML = markup()
-    trapFocus?.(dialogHost.querySelector('.dlg'))
+    trapFocus?.(dialogHost.querySelector('.dlg'), old)
     if (state.dialog.kind === 'cash') syncCashSave()
     // A count takes the physical keyboard at once; the review step lands on
     // Count again, so a second Enter never locks a count by accident.
     const start = {count: '[data-shift-amount]', review: '[data-action="shift-recount"]', result: '#pos-shift-note, [data-action="shift-close"]'}[state.dialog.step]
     if (start) dialogHost.querySelector(start)?.focus()
+    else if (active) {
+      const action = activeSummary ? (state.dialog.kind === 'table' ? 'table-print' : 'reservation-seat') : activeAction
+      const target = [...dialogHost.querySelectorAll('[data-action]')].find(node => node.dataset.action === action && !node.closest('details:not([open])') && node.getClientRects().length)
+      ;(target || dialogHost.querySelector('.pos-dialog-more > summary') || dialogHost.querySelector('[data-action="dialog-close"]'))?.focus()
+    }
   }
 
   // A language change redraws the open dialog in place: it stays open and
@@ -1968,13 +1987,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       ${marks.length ? `<p class="m-0 flex flex-wrap gap-x-4 gap-y-1 text-small text-muted">${marks.map(([iconName, text]) => `<span class="inline-flex items-center gap-1.5">${icon(iconName, 14)}${esc(text)}</span>`).join('')}</p>` : ''}
       ${current.lines.length ? `<ul class="m-0 grid list-none gap-2 p-0" aria-label="${esc(t('Order items'))}">${lines}</ul>` : `<p class="m-0 text-body text-muted">${esc(t('No items yet'))}</p>`}
       <div class="border-t border-line pt-3 [--tw-border-style:dashed]">${totalsMarkup(totalsOf(current), {size: 'medium', vatIncluded: vatIncludedFor(current)})}</div>`
+    const moveAction = current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-move">${icon('i-location', 14)}${esc(t('Move to another table'))}</button>` : ''
+    const printAction = current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-print">${icon('i-print', 14)}${esc(t('Print bill'))}</button>` : ''
+    const openAction = `<button type="button" class="lbtn pri ${TOUCH}" data-action="table-open">${esc(t('Open order'))}</button>`
     const footer = elsewhere
       ? `<button type="button" class="lbtn out ms-auto ${TOUCH}" data-action="dialog-close">${esc(t('Close'))}</button>`
-      : `${current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-move">${icon('i-location', 14)}${esc(t('Move to another table'))}</button>` : ''}
-        <span class="ms-auto flex flex-wrap gap-2">
-          ${current.lines.length ? `<button type="button" class="lbtn out ${TOUCH}" data-action="table-print">${icon('i-print', 14)}${esc(t('Print bill'))}</button>` : ''}
-          <button type="button" class="lbtn pri ${TOUCH}" data-action="table-open">${esc(t('Open order'))}</button>
-        </span>`
+      : narrow.matches
+        ? `${current.lines.length ? dialogMore(`${moveAction}${printAction}`, 'table-more') : ''}<span class="ms-auto">${openAction}</span>`
+        : `${moveAction}<span class="ms-auto flex flex-wrap gap-2">${printAction}${openAction}</span>`
     return dialogShell({title, subtitle: esc(`${tr('Order #{number}', {number: current.number})} · ${tile.statusLabel}`), body, footer, size: 'medium'})
   }
 
@@ -2003,11 +2023,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const body = `<dl class="m-0 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-[var(--line-2)] p-3">${facts
       .map(([label, value]) => `<div class="min-w-0${label === 'Note' ? ' col-span-2' : ''}"><dt class="text-small text-muted">${esc(t(label))}</dt><dd class="m-0 text-body font-semibold text-ink [overflow-wrap:anywhere]">${label === 'Phone' ? `<span dir="ltr">${esc(value)}</span>` : esc(value)}</dd></div>`)
       .join('')}</dl>`
-    const footer = `<button type="button" class="lbtn out danger ${TOUCH}" data-action="reservation-cancel">${icon('i-x', 14)}${esc(t('Cancel reservation'))}</button>
-      <span class="ms-auto flex flex-wrap gap-2">
-        <button type="button" class="lbtn out ${TOUCH}" data-action="reservation-seat">${esc(t('Seat other guests'))}</button>
-        <button type="button" class="lbtn pri ${TOUCH}" data-action="reservation-arrived">${esc(t('Guests arrived'))}</button>
-      </span>`
+    const cancelAction = `<button type="button" class="lbtn out danger ${TOUCH}" data-action="reservation-cancel">${icon('i-x', 14)}${esc(t('Cancel reservation'))}</button>`
+    const seatAction = `<button type="button" class="lbtn out ${TOUCH}" data-action="reservation-seat">${esc(t('Seat other guests'))}</button>`
+    const arrivedAction = `<button type="button" class="lbtn pri ${TOUCH}" data-action="reservation-arrived">${esc(t('Guests arrived'))}</button>`
+    const footer = narrow.matches
+      ? `${dialogMore(`${cancelAction}${seatAction}`, 'reservation-more')}<span class="ms-auto">${arrivedAction}</span>`
+      : `${cancelAction}<span class="ms-auto flex flex-wrap gap-2">${seatAction}${arrivedAction}</span>`
     return dialogShell({
       title: esc(tr('Table {table}', {table: table.id})),
       subtitle: esc(tr('Reserved at {time}', {time: booking.time})),
@@ -2339,13 +2360,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     const notice = moving
       ? sectionMessage({body: tr('Choose a free table for order #{number}. It is at {table} now.', {number: moving.number, table: moving.table}), iconName: 'i-location'})
       : ''
+    const groupReserve = narrow.matches && otherTypes.length > 0
+    const reserveAction = `<button type="button" class="lbtn out ${TOUCH}" data-action="reserve-new"${groupReserve ? '' : ' data-fk="reserve-new"'}${reservableTables().length ? '' : ' disabled'}>${icon('i-cal', 14)}${esc(t('New reservation'))}</button>`
     const action = moving
       ? `<button type="button" class="lbtn out ${TOUCH}" data-action="move-cancel" data-fk="move-cancel">${icon('i-x', 14)}${esc(t('Cancel move'))}</button>`
       : `${
           otherTypes.length
             ? `<button type="button" class="lbtn out ${TOUCH}" data-action="no-table" data-type="${otherTypes[0]}" data-fk="no-table">${icon(ORDER_TYPE_ICON[otherTypes[0]], 14)}${esc(t(POS_ORDER_TYPES.find(type => type.id === otherTypes[0]).label))}</button>`
             : ''
-        }<button type="button" class="lbtn out ${TOUCH}" data-action="reserve-new" data-fk="reserve-new"${reservableTables().length ? '' : ' disabled'}>${icon('i-cal', 14)}${esc(t('New reservation'))}</button>`
+        }${groupReserve ? `<details class="data-menu tables-more relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" data-fk="reserve-new" aria-label="${esc(t('More actions'))}" title="${esc(t('More actions'))}">${icon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="group">${reserveAction}</div></details>` : reserveAction}`
     return tablesMarkup({
       view: state.tablesView,
       floors: POS_FLOORS.map(entry => [entry.id, `${t(entry.label)} (${tablePlan.filter(table => table.floor === entry.id).length})`]),
@@ -3386,6 +3409,11 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       trigger.setAttribute('aria-expanded', 'false')
       trigger.focus()
     }
+    const dialogMenu = control.closest('.pos-dialog-more[open], .tables-more[open]')
+    if (dialogMenu) {
+      dialogMenu.open = false
+      dialogMenu.querySelector(':scope > summary').focus()
+    }
     const manage = control.closest('.data-page-manage')
     if (manage) {
       manage.open = false
@@ -4136,6 +4164,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       mounted = true
       keyAbort = new AbortController()
       document.addEventListener('keydown', onKeydown, {signal: keyAbort.signal})
+      narrow.addEventListener('change', onPhoneLayoutChange, {signal: keyAbort.signal})
       window.addEventListener('resize', syncPinned, {signal: keyAbort.signal})
       window.addEventListener('resize', () => state.screen === 'tables' && tableCanvas.sync(), {signal: keyAbort.signal})
       stripSize.observe(strip)
