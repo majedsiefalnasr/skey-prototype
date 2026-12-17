@@ -498,7 +498,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
         if (!scheduled) hint = `<p class="${HINT_CLASS} w-full" id="activity-event-hint">${t("Schedule a time and save to create an event from this meeting.")}</p>`
       }
     }
-    const secondary = primary && buttons.length && phoneQuery.matches
+    const secondary = primary && buttons.length
       ? `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${escapeHtml(t('More actions'))}" title="${escapeHtml(t('More actions'))}">${icon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${buttons.join('')}</div></details>`
       : buttons.join('')
     return `<div class="mb-4 flex flex-wrap items-center gap-2" data-activity-actions>${primary}${secondary}${hint}</div>`
@@ -580,7 +580,9 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
      exist in each, the field shortcuts only in the editor — hence the
      optional queries, so view mode can reuse this binding. */
   function bindEditor(body, activity) {
-    const menu = body.querySelector('[data-activity-actions] .data-menu')
+    const bar = body.querySelector('[data-activity-actions]')
+    const menu = bar?.querySelector('.data-menu')
+    layoutActivityActions(bar)
     menu?.addEventListener('click', event => {
       if (!event.target.closest('button:not(:disabled)')) return
       menu.open = false
@@ -788,9 +790,23 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
   }
 
   const phoneQuery = matchMedia(belowQuery('sm'))
-  const refreshActionLayout = () => {
-    if (document.querySelector('#collab-panel.open [data-activity-actions]')) panel.refresh()
+  function layoutActivityActions(bar) {
+    const menu = bar?.querySelector('.data-menu')
+    if (!menu) return
+    const popover = menu.querySelector('.data-menu-popover')
+    const focused = document.activeElement
+    const wasInMenu = menu.contains(focused)
+    const secondary = bar.querySelectorAll('button:not([data-action="done"]):not([data-action="follow-up"])')
+    menu.open = false
+    menu.hidden = !phoneQuery.matches
+    for (const button of secondary) {
+      if (phoneQuery.matches) popover.append(button)
+      else bar.insertBefore(button, menu)
+    }
+    if (phoneQuery.matches && [...secondary].includes(focused)) menu.querySelector('summary').focus()
+    else if (!phoneQuery.matches && wasInMenu) ([...secondary].includes(focused) ? focused : secondary[0])?.focus()
   }
+  const refreshActionLayout = () => layoutActivityActions(document.querySelector('#collab-panel.open [data-activity-actions]'))
 
   function build() {
     phoneQuery.addEventListener('change', refreshActionLayout)

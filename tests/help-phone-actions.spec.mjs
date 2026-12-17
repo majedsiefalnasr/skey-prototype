@@ -11,10 +11,11 @@ async function go(page, info, path) {
 }
 
 async function fits(page, group, controls) {
-  const boxes = await Promise.all(controls.map(async control => {
-    await expect(control).toBeVisible()
-    return control.boundingBox()
-  }))
+  let boxes
+  await expect.poll(async () => {
+    boxes = await Promise.all(controls.map(control => control.boundingBox()))
+    return boxes.every(Boolean)
+  }).toBe(true)
   const viewport = page.viewportSize().width
   for (const box of boxes) {
     expect(box.x).toBeGreaterThanOrEqual(0)
@@ -33,6 +34,29 @@ test('People selection retains Modify as the primary action', async ({page}, inf
   const bar = root.locator('.data-selection-toolbar')
   await fits(page, bar, [bar.locator('[data-list-action="modify"]'), bar.locator('.data-selection-more summary'), bar.locator('[data-list-clear-selection]')])
   await expect(bar.locator('[data-list-action="display"]')).toBeHidden()
+})
+
+test('resizing an edited activity keeps its text, disclosure and focus', async ({page}, info) => {
+  await go(page, info, 'activities')
+  await page.locator('[data-card-open="act-3"]').click()
+  const panel = page.locator('#collab-panel')
+  await panel.locator('[data-panel-edit]').click()
+  const summary = panel.locator('#activity-summary')
+  const schedule = panel.locator('details').filter({has: page.locator('#activity-start')})
+  const more = panel.locator('[data-activity-actions] .data-menu > summary')
+  await expect(more).toBeVisible()
+  await schedule.locator(':scope > summary').click()
+  await expect(schedule).not.toHaveAttribute('open', '')
+  await summary.fill('Unsaved activity summary')
+  const phone = page.viewportSize()
+  for (const width of [1000, phone.width]) {
+    await page.setViewportSize({...phone, width})
+    if (width === phone.width) await expect(more).toBeVisible()
+    else await expect(more).toBeHidden()
+    await expect(summary).toHaveValue('Unsaved activity summary')
+    await expect(summary).toBeFocused()
+    await expect(schedule).not.toHaveAttribute('open', '')
+  }
 })
 
 for (const appearance of ['light', 'dark', 'high-contrast-dark']) test.describe(appearance, () => {
@@ -57,8 +81,20 @@ for (const appearance of ['light', 'dark', 'high-contrast-dark']) test.describe(
     await page.keyboard.press('Escape')
     await expect(more).toBeFocused()
     await more.click()
-    await bar.locator('[data-bulk="move"]:visible').click()
-    await bar.locator('[data-bulk-move-to="archive"]:visible').click()
+    const move = bar.locator('[data-bulk="move"]:visible')
+    await move.focus()
+    await page.keyboard.press('Enter')
+    const archive = bar.locator('[data-bulk-move-to="archive"]:visible')
+    await archive.focus()
+    await page.keyboard.press('Escape')
+    await expect(move).toBeFocused()
+    await expect(archive).toBeHidden()
+    await page.keyboard.press('Escape')
+    await expect(more).toBeFocused()
+    await expect(move).toBeHidden()
+    await more.click()
+    await move.click()
+    await archive.click()
     await expect(bar).toBeHidden()
     for (const name of selected) await expect(page.getByRole('checkbox', {name, exact: true})).toHaveCount(0)
     await page.locator('[data-folder-select]').selectOption('archive')
