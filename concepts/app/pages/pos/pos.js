@@ -1749,7 +1749,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     })
   }
 
-  function dialogMarkupFor(dialog) {
+  function dialogMarkupFor() {
     return (
       {
         held: heldDialogMarkup,
@@ -1770,14 +1770,14 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         handover: () => shiftViews.handoverMarkup(state.dialog.numbers.map(number => unpaidRow(getOrderByNumber(number)))),
         cash: () => moneyViews.cashDialogMarkup(state.dialog, {name: t(pointById(state.dialog.pointId).name), offline: state.offline}),
         customer: () => moneyViews.customerDialogMarkup(state.dialog, {match: findByMobile(state.dialog.mobile), offline: state.offline}),
-      }[dialog.kind] || itemDialogMarkup
+      }[state.dialog.kind] || itemDialogMarkup
     )
   }
 
   function renderDialog() {
     closeImagePreview()
     if (!state.dialog) return
-    const markup = dialogMarkupFor(state.dialog)
+    const markup = dialogMarkupFor()
     dialogHost.innerHTML = markup()
     trapFocus?.(dialogHost.querySelector('.dlg'))
     if (state.dialog.kind === 'cash') syncCashSave()
@@ -1787,12 +1787,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     if (start) dialogHost.querySelector(start)?.focus()
   }
 
-  // A language change redraws the open dialog in place: it stays open, keeps
-  // its state and the values typed in it, and keeps focus where it was.
+  // A language change redraws the open dialog in place: it stays open and
+  // keeps its state and the values typed in it.
   function redrawDialog() {
     if (!state.dialog || !dialogHost.querySelector('.dlg')) return
     closeImagePreview()
-    redrawDialogIn(dialogHost, dialogMarkupFor(state.dialog)(), trapFocus)
+    redrawDialogIn(dialogHost, dialogMarkupFor()(), trapFocus)
     if (state.dialog.kind === 'cash') syncCashSave()
   }
 

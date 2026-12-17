@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {blockJsDelivr} from './support/browser.mjs'
-import {preparePos, openTableOrder} from './support/pos.mjs'
+import {POS_PATH, pointCard, preparePos, openTableOrder} from './support/pos.mjs'
 
 // An open dialog or side panel stays open when the app language changes: it redraws in the
 // new language and keeps what was typed (#180).
@@ -447,8 +447,8 @@ test('sidebar customize: the dialog is Arabic when opened in Arabic and when swi
 // The POS terminal keeps one dialog host; an order in progress sits behind it (#188).
 async function openPosOrder(page) {
   await preparePos(page)
-  await page.goto('/pos-system-management/point-of-sale')
-  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
+  await page.goto(POS_PATH)
+  await pointCard(page, 'main-hall').click()
   await openTableOrder(page, 'A3')
 }
 const posDialog = page => page.locator('[data-pos-dialog] [role="dialog"]')
