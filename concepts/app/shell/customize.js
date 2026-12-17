@@ -1,4 +1,6 @@
 import {NAV_TREE, NAV_ICONS} from '../prototype/fixtures/navigation.js'
+import {uiLocale} from '../core/locale.js'
+import {registerLocaleRedraw} from '../components/dialog/locale-redraw.js'
 
 /** Owns customize state and its DOM bindings. */
 export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, leavesOf, getForYouGroups, setForYouGroups, renderSide} = {}) {
@@ -16,7 +18,9 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
 
   const csSyncCount = () => {
     const n = csDraft.reduce((sum, g) => sum + g.items.length, 0)
-    csCount.textContent = `${csDraft.length} group${csDraft.length === 1 ? '' : 's'}, ${n} screen${n === 1 ? '' : 's'}`
+    const groups = uiLocale.tr(csDraft.length === 1 ? '{n} group' : '{n} groups', {n: csDraft.length})
+    const screens = uiLocale.tr(n === 1 ? '{n} screen' : '{n} screens', {n})
+    csCount.textContent = `${groups}${uiLocale.t(', ')}${screens}`
   }
 
   let csTreeRows = []
@@ -30,7 +34,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       (depth === 0
         ? `<span class="cs-icn"><svg width="14" height="14" aria-hidden="true"><use href="#${icon}"/></svg></span>`
         : '<span class="cs-expand-spacer"></span>') + '<span class="cs-lbl"></span>'
-    li.querySelector('.cs-lbl').textContent = label
+    li.querySelector('.cs-lbl').textContent = uiLocale.t(label)
     li.addEventListener('dragstart', e => {
       if (li.classList.contains('disabled')) {
         e.preventDefault()
@@ -41,7 +45,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       requestAnimationFrame(() => li.classList.add('dragging'))
     })
     li.addEventListener('dragend', () => li.classList.remove('dragging'))
-    csTreeRows.push({el: li, screens: dragPayload.screens})
+    csTreeRows.push({el: li, screens: dragPayload.screens, label})
     return li
   }
 
@@ -115,8 +119,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     li.className = 'cs-group-item'
     li.draggable = true
     li.innerHTML = `<span class="cs-grip">⋮⋮</span><span class="cs-item-lbl"></span><span class="cs-item-app"></span><button type="button" class="cs-item-del" aria-label="Remove"><svg width="11" height="11" aria-hidden="true"><use href="#i-x"/></svg></button>`
-    li.querySelector('.cs-item-lbl').textContent = item.label
-    li.querySelector('.cs-item-app').textContent = item.appLabel
+    li.querySelector('.cs-item-lbl').textContent = uiLocale.t(item.label)
+    li.querySelector('.cs-item-app').textContent = uiLocale.t(item.appLabel)
     li.querySelector('.cs-item-del').addEventListener('click', () => {
       group.items.splice(index, 1)
       csRenderGroups()
@@ -281,6 +285,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     csGroupsEl.querySelector('.cs-group:last-child .cs-group-name')?.select()
   })
 
+  let stopRedraw = null
+
   const openCustomize = () => {
     csGroupSeq = 0
     csCollapsedGroups = new Set()
@@ -290,6 +296,12 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     })
     csRenderTree()
     csRenderGroups()
+    stopRedraw?.()
+    stopRedraw = registerLocaleRedraw(() => {
+      // Tree, group items and footer count are built in JS, so repaint their words (#193).
+      csTreeRows.forEach(({el, label}) => (el.querySelector('.cs-lbl').textContent = uiLocale.t(label)))
+      csRenderGroups()
+    })
     cscrim.classList.add('open')
     trapFocus(cscrim.querySelector('.dlg'))
   }
@@ -312,6 +324,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
   const closeCustomize = () => {
     if (cscrim.classList.contains('open')) {
       const changed = draftSignature() !== savedSignature()
+      stopRedraw?.()
+      stopRedraw = null
       cscrim.classList.remove('open')
       releaseFocus()
       if (changed)

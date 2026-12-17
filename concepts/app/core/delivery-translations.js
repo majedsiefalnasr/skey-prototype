@@ -863,6 +863,17 @@ export const DELIVERY_AR = {
   "Close customer image preview": "إغلاق معاينة صورة العميل",
   "Document status": "حالة المستند",
   "Customize your sidebar": "خصص الشريط الجانبي",
+  // #193
+  "Changes apply only to you, not anyone else in this branch": "التغييرات تنطبق عليك أنت فقط، وليس على أي شخص آخر في هذا الفرع",
+  "Drag a screen — or a whole app for all its screens — from the left into a group on the right to build your": "اسحب شاشة، أو تطبيقًا كاملًا لكل شاشاته، من اليسار إلى مجموعة على اليمين لبناء اختصار",
+  "shortcut.": "الخاص بك.",
+  "{n} group": "{n} مجموعة",
+  "{n} groups": "{n} مجموعات",
+  "{n} screen": "{n} شاشة",
+  "{n} screens": "{n} شاشات",
+  ", ": "، ",
+  "All apps & screens": "كل التطبيقات والشاشات",
+  "+ Add group": "+ إضافة مجموعة",
   // #108 phase (b)
   "Actions for {noun} {id}": "إجراءات {noun} {id}",
   "Select {noun} {id}": "تحديد {noun} {id}",
