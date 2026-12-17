@@ -88,3 +88,52 @@ test.describe('desktop', () => {
   })
 })
 
+
+test.describe('phone sidebar customize', () => {
+  test.beforeEach(({}, info) => test.skip(!PHONE_PROJECTS.includes(info.project.name), 'phone layout only'))
+
+  test('groups use the full width; Add screens opens a sheet; row actions sit in the menu', async ({page}) => {
+    await boot(page, BASE)
+    await settle(page)
+    await page.locator('.side-customize-menu').first().dispatchEvent('click')
+    const dialog = page.locator('#cscrim.open .dlg')
+    await expect(dialog).toBeVisible()
+    const viewport = page.viewportSize().width
+    const group = dialog.locator('.cs-group').first()
+    await expect(group).toBeVisible()
+    await expect(dialog.locator('.cs-col-tree')).toBeHidden()
+    const box = await group.boundingBox()
+    expect(box.width).toBeGreaterThan(viewport * 0.8)
+    // every control in the header and the first item is touch size and inside the screen
+    for (const selector of ['.cs-group-expand', '.cs-group-hd .cs-more > summary', '.cs-group-item .cs-more > summary', '.cs-add-screens']) {
+      const b = await group.locator(selector).first().boundingBox()
+      expect(b.width, selector).toBeGreaterThanOrEqual(44)
+      expect(b.height, selector).toBeGreaterThanOrEqual(44)
+      expect(b.x, selector).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width, selector).toBeLessThanOrEqual(viewport + 1)
+    }
+    expect((await group.locator('.cs-group-name').boundingBox()).width).toBeGreaterThan(100)
+    await expect(group.locator('.cs-group-del')).toBeHidden()
+    await expect(group.locator('.cs-item-del').first()).toBeHidden()
+    // add a screen through the sheet
+    const before = await group.locator('.cs-group-item').count()
+    await group.locator('.cs-add-screens').click()
+    const sheet = dialog.locator('.cs-col-tree')
+    await expect(sheet).toBeVisible()
+    await expect(page.locator('#cs-picker-close')).toBeFocused()
+    const sheetBox = await sheet.boundingBox()
+    expect(sheetBox.x).toBeGreaterThanOrEqual(0)
+    expect(sheetBox.x + sheetBox.width).toBeLessThanOrEqual(viewport + 1)
+    await sheet.locator('.cs-expand').first().click()
+    await sheet.locator('.cs-tree-sub .cs-tree-row:not(.disabled)').first().click()
+    await page.locator('#cs-picker-close').click()
+    await expect(sheet).toBeHidden()
+    await expect(group.locator('.cs-add-screens')).toBeFocused()
+    await expect(group.locator('.cs-group-item')).toHaveCount(before + 1)
+    // remove it through the item menu; focus stays in the group
+    await group.locator('.cs-group-item .cs-more > summary').last().click()
+    await page.locator('[data-cs-remove]:visible').click()
+    await expect(group.locator('.cs-group-item')).toHaveCount(before)
+    await expect(group.locator('.cs-more > summary').first()).toBeFocused()
+  })
+})

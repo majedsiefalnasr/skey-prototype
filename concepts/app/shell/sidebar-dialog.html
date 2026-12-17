@@ -29,7 +29,11 @@
         </p>
         <div class="cs-cols">
           <div class="cs-col cs-col-tree">
-            <div class="cs-col-hd" data-i18n="All apps & screens">All apps &amp; screens</div>
+            <div class="cs-col-hd">
+              <span data-i18n="All apps & screens">All apps &amp; screens</span>
+              <span class="cs-picker-target hidden max-sm:inline" id="cs-picker-target"></span>
+              <button type="button" class="lbtn out sm hidden max-sm:inline-flex" id="cs-picker-close" data-i18n="Close">Close</button>
+            </div>
             <ul class="cs-tree" id="cs-tree"></ul>
           </div>
           <div class="cs-col cs-col-groups">

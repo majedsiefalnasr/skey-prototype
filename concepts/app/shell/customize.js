@@ -1,6 +1,14 @@
 import {NAV_TREE, NAV_ICONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
 import {registerLocaleRedraw} from '../components/dialog/locale-redraw.js'
+import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from '../components/data-list/menu-classes.js'
+
+/* Phone only: the "…" menus replace the small inline buttons (#199). The popover sits above the dialog scrim (z-130). */
+const CS_POPOVER_CLASS = DATA_MENU_POPOVER_CLASS.replace('z-[120]', 'z-[140]')
+const csMenu = items =>
+  `<details class="data-menu cs-more relative hidden max-sm:inline-flex [flex:none]">` +
+  `<summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${uiLocale.t('More actions')}" title="${uiLocale.t('More actions')}"><svg width="15" height="15" aria-hidden="true"><use href="#i-dots"/></svg></summary>` +
+  `<div class="${CS_POPOVER_CLASS}" role="menu">${items}</div></details>`
 
 /** Owns customize state and its DOM bindings. */
 export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, leavesOf, getForYouGroups, setForYouGroups, renderSide} = {}) {
@@ -25,6 +33,26 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
 
   let csTreeRows = []
 
+  /* Phone: the screens tree is a bottom sheet, opened from a group's "Add screens"; this is the group it adds to. */
+  let csPickTarget = null
+  const csDlg = cscrim.querySelector('.dlg')
+  const csPickerTarget = document.getElementById('cs-picker-target')
+  const csOpenPicker = group => {
+    csPickTarget = group.id
+    csPickerTarget.textContent = uiLocale.tr('Add to {group}', {group: group.name})
+    csDlg.classList.add('cs-picking')
+    document.getElementById('cs-picker-close').focus()
+  }
+  const csClosePicker = () => {
+    if (!csPickTarget) return false
+    const id = csPickTarget
+    csPickTarget = null
+    csDlg.classList.remove('cs-picking')
+    csGroupsEl.querySelector(`.cs-group[data-gid="${id}"] .cs-add-screens`)?.focus()
+    return true
+  }
+  document.getElementById('cs-picker-close').addEventListener('click', csClosePicker)
+
   const csTreeRow = (label, depth, icon, dragPayload) => {
     const li = document.createElement('li')
     li.className = 'cs-tree-row'
@@ -45,6 +73,16 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       requestAnimationFrame(() => li.classList.add('dragging'))
     })
     li.addEventListener('dragend', () => li.classList.remove('dragging'))
+    li.addEventListener('click', e => {
+      if (!csPickTarget || e.target.closest('.cs-expand') || li.classList.contains('disabled')) return
+      const group = csDraft.find(g => g.id === csPickTarget)
+      if (!group) return
+      const existing = new Set(group.items.map(it => it.label))
+      dragPayload.screens
+        .filter(label => !existing.has(label))
+        .forEach(label => group.items.push({label, appLabel: dragPayload.appLabel}))
+      csRenderGroups()
+    })
     csTreeRows.push({el: li, screens: dragPayload.screens, label})
     return li
   }
@@ -118,13 +156,17 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     const li = document.createElement('li')
     li.className = 'cs-group-item'
     li.draggable = true
-    li.innerHTML = `<span class="cs-grip">⋮⋮</span><span class="cs-item-lbl"></span><span class="cs-item-app"></span><button type="button" class="cs-item-del" aria-label="Remove"><svg width="11" height="11" aria-hidden="true"><use href="#i-x"/></svg></button>`
+    li.innerHTML = `<span class="cs-grip">⋮⋮</span><span class="cs-item-lbl"></span><span class="cs-item-app"></span><button type="button" class="cs-item-del max-sm:hidden!" aria-label="Remove"><svg width="11" height="11" aria-hidden="true"><use href="#i-x"/></svg></button>` +
+      csMenu(`<button type="button" role="menuitem" data-cs-remove>${uiLocale.t('Remove')}</button>`)
     li.querySelector('.cs-item-lbl').textContent = uiLocale.t(item.label)
     li.querySelector('.cs-item-app').textContent = uiLocale.t(item.appLabel)
-    li.querySelector('.cs-item-del').addEventListener('click', () => {
+    const removeItem = () => {
       group.items.splice(index, 1)
       csRenderGroups()
-    })
+      csGroupsEl.querySelector(`.cs-group[data-gid="${group.id}"] .cs-more > summary`)?.focus()
+    }
+    li.querySelector('.cs-item-del').addEventListener('click', removeItem)
+    li.querySelector('[data-cs-remove]').addEventListener('click', removeItem)
     li.addEventListener('dragstart', e => {
       e.stopPropagation()
       csItemDragSrc = {group, index}
@@ -186,14 +228,28 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
         `<button type="button" class="cs-group-expand" aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Expand' : 'Collapse'} group"><svg width="11" height="11" aria-hidden="true"><use href="#i-caret"/></svg></button>` +
         `<input class="cs-group-name" type="text" aria-label="Group name">` +
         `<span class="cs-group-tally"></span>` +
-        `<button type="button" class="cs-group-del" aria-label="Delete group"><svg width="12" height="12" aria-hidden="true"><use href="#i-x"/></svg></button>`
+        `<button type="button" class="cs-group-del max-sm:hidden!" aria-label="Delete group"><svg width="12" height="12" aria-hidden="true"><use href="#i-x"/></svg></button>` +
+        csMenu(`<button type="button" role="menuitem" data-cs-add-screens>${uiLocale.t('Add screens')}</button><button type="button" role="menuitem" data-cs-delete-group>${uiLocale.t('Delete group')}</button>`)
       const nameInput = hd.querySelector('.cs-group-name')
       nameInput.value = group.name
       nameInput.addEventListener('input', () => (group.name = nameInput.value))
       hd.querySelector('.cs-group-tally').textContent = group.items.length
-      hd.querySelector('.cs-group-del').addEventListener('click', () => {
+      const deleteGroup = () => {
         csDraft = csDraft.filter(g => g.id !== group.id)
         csRenderGroups()
+        document.getElementById('cs-add-group').focus()
+      }
+      hd.querySelector('.cs-group-del').addEventListener('click', deleteGroup)
+      hd.querySelector('[data-cs-delete-group]').addEventListener('click', deleteGroup)
+      const addScreens = document.createElement('button')
+      addScreens.type = 'button'
+      addScreens.className = 'cs-add-screens lbtn out hidden max-sm:flex'
+      addScreens.hidden = collapsed
+      addScreens.textContent = uiLocale.t('Add screens')
+      addScreens.addEventListener('click', () => csOpenPicker(group))
+      hd.querySelector('[data-cs-add-screens]').addEventListener('click', () => {
+        hd.querySelector('.cs-more').removeAttribute('open')
+        csOpenPicker(group)
       })
       hd.querySelector('.cs-grip').draggable = true
       hd.querySelector('.cs-grip').addEventListener('dragstart', e => {
@@ -228,6 +284,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
           'aria-label',
           (nowCollapsed ? 'Expand' : 'Collapse') + ' group'
         )
+        addScreens.hidden = nowCollapsed
         if (nowCollapsed) csCollapsedGroups.add(group.id)
         else csCollapsedGroups.delete(group.id)
       })
@@ -260,7 +317,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
         csRenderGroups()
       })
 
-      li.append(hd, itemsList)
+      li.append(hd, itemsList, addScreens)
       csGroupsEl.appendChild(li)
     })
     csSyncCount()
@@ -294,6 +351,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       csGroupSeq += 1
       return {id: 'g' + csGroupSeq, name: g.name, items: g.items.map(it => ({...it}))}
     })
+    csClosePicker()
     csRenderTree()
     csRenderGroups()
     stopRedraw?.()
@@ -323,6 +381,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
 
   const closeCustomize = () => {
     if (cscrim.classList.contains('open')) {
+      if (csClosePicker()) return
       const changed = draftSignature() !== savedSignature()
       stopRedraw?.()
       stopRedraw = null
