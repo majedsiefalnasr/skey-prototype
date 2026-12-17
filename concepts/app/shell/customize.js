@@ -1,4 +1,6 @@
 import {NAV_TREE, NAV_ICONS} from '../prototype/fixtures/navigation.js'
+import {uiLocale} from '../core/locale.js'
+import {registerLocaleRedraw} from '../components/dialog/locale-redraw.js'
 
 /** Owns customize state and its DOM bindings. */
 export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, leavesOf, getForYouGroups, setForYouGroups, renderSide} = {}) {
@@ -16,7 +18,9 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
 
   const csSyncCount = () => {
     const n = csDraft.reduce((sum, g) => sum + g.items.length, 0)
-    csCount.textContent = `${csDraft.length} group${csDraft.length === 1 ? '' : 's'}, ${n} screen${n === 1 ? '' : 's'}`
+    const groups = uiLocale.tr(csDraft.length === 1 ? '{n} group' : '{n} groups', {n: csDraft.length})
+    const screens = uiLocale.tr(n === 1 ? '{n} screen' : '{n} screens', {n})
+    csCount.textContent = `${groups}${uiLocale.t(', ')}${screens}`
   }
 
   let csTreeRows = []
@@ -281,6 +285,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     csGroupsEl.querySelector('.cs-group:last-child .cs-group-name')?.select()
   })
 
+  let stopRedraw = null
+
   const openCustomize = () => {
     csGroupSeq = 0
     csCollapsedGroups = new Set()
@@ -290,6 +296,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     })
     csRenderTree()
     csRenderGroups()
+    stopRedraw?.()
+    stopRedraw = registerLocaleRedraw(csSyncCount) // the footer count is built in JS (#193)
     cscrim.classList.add('open')
     trapFocus(cscrim.querySelector('.dlg'))
   }
@@ -312,6 +320,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
   const closeCustomize = () => {
     if (cscrim.classList.contains('open')) {
       const changed = draftSignature() !== savedSignature()
+      stopRedraw?.()
+      stopRedraw = null
       cscrim.classList.remove('open')
       releaseFocus()
       if (changed)
