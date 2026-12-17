@@ -212,7 +212,7 @@ export function dataListViewPresentation(view) {
  * @param {object} config
  * @param {object} listState
  */
-export function renderDataListViewMenu(context, config, listState, deps) {
+export function renderDataListViewMenu(context, config, listState, deps, {nested = false} = {}) {
   const {t, dataListIcon} = deps
   const validViews = DATA_LIST_VALID_VIEWS[context] || ['list']
   const current = dataListViewPresentation(listState.view)
@@ -220,7 +220,7 @@ export function renderDataListViewMenu(context, config, listState, deps) {
     validViews.includes(view)
       ? `<button type="button" role="menuitemradio" data-list-view="${view}" aria-checked="${listState.view === view}"${view === 'kanban' && !config.supportsKanban ? ' hidden' : ''}>${dataListIcon(icon)} ${t(label)}${listState.view === view ? dataListIcon('i-check', 13) : ''}</button>`
       : ''
-  return `<details class="data-menu end relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(current.icon)}<span class="data-toolbar-label-text max-legacy-620:sr-only">${t(current.label)}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${option('list', 'i-grid', 'List view')}${option('responsive', 'i-panel', 'Compact view')}${option('adaptive', 'i-panel', 'Adaptive view')}${option('cards', 'i-panel', 'Cards view')}${config.supportsKanban ? option('kanban', 'i-flow', 'Kanban view') : ''}</div></details>`
+  return `<details class="${nested ? 'data-menu relative' : 'data-menu end relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5'}" data-list-view-switcher><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(current.icon)}<span class="data-toolbar-label-text max-legacy-620:sr-only">${t(current.label)}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${option('list', 'i-grid', 'List view')}${option('responsive', 'i-panel', 'Compact view')}${option('adaptive', 'i-panel', 'Adaptive view')}${option('cards', 'i-panel', 'Cards view')}${config.supportsKanban ? option('kanban', 'i-flow', 'Kanban view') : ''}</div></details>`
 }
 
 export function renderDataListToolbar(context, config, listState, deps) {
@@ -241,6 +241,10 @@ export function renderDataListToolbar(context, config, listState, deps) {
     .join('')
   const selectedCount = listState.selected.size
   const phone = isDataListPhone()
+  // A list that sets `phoneToolbarMenu` keeps only the status menu, search and its primary action in
+  // the bar on a phone; Filter, Columns, Group by and the view menu join the one "…" menu (#201).
+  // Modal filtering keeps its Filters button, which is the only way to reach the status there.
+  const phoneMenu = phone && Boolean(config.phoneToolbarMenu)
   const selectionActions = renderDataListSelectionActions(config, listState, deps, {phone})
   const filterCount = dataListFilterCount(listState)
   const clearFilterButton = filterCount
@@ -278,6 +282,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
     ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} is-active text-accent-selected-ink bg-[var(--accent-soft)]" type="button" data-list-save-layout>${dataListIcon('i-save')} ${t('Save layout', 'Save layout')}</button>`
     : ''
   const phoneOverflow = phone ? `${saveFilterButton}${clearFilterButton}${deleteFilterButton}${saveLayoutButton}` : ''
+  const addFilterMenu = `<details class="data-menu relative" data-list-filter-menu><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-plus')}<span>${t('Filter', 'Filter')}</span></summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${renderDataListFieldChoices(config, listState, deps)}</div></details>`
   const plainFilters = config.noRowActions && !config.savedViews
   const filterCluster = plainFilters
     ? `${quickFilterMenu}<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-plus')}<span>${t('Filter', 'Filter')}</span></summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${renderDataListFieldChoices(config, listState, deps)}</div></details>
@@ -290,7 +295,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
       : `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(activeCustomFilter ? activeCustomFilter.icon || 'i-eye' : isUnsaved ? 'i-doc' : activeFilter.icon)}<span>${activeCustomFilter ? encodeHtml(activeCustomFilter.name) : isUnsaved ? t('Unsaved view', 'Unsaved view') : encodeHtml(t(activeFilter.label))}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${filterButtons}</div></details>
       ${filterEditors}
       ${listState.advanced ? `<span class="${DATA_FILTER_CHIP_CLASS}">${t('Advanced filters', 'Advanced filters')}<button type="button" class="grid size-[18px] place-items-center rounded p-0 border-0 bg-transparent text-inherit cursor-pointer" data-list-clear-advanced aria-label="${t('Clear advanced filters', 'Clear advanced filters')}">${dataListIcon('i-x', 12)}</button></span>` : ''}
-      <details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-plus')}<span>${t('Filter', 'Filter')}</span></summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${renderDataListFieldChoices(config, listState, deps)}</div></details>
+      ${phoneMenu ? '' : addFilterMenu}
       ${phone ? '' : clearFilterButton}
       ${phone ? '' : deleteFilterButton}
       ${phone ? '' : saveFilterButton}`
@@ -304,7 +309,12 @@ export function renderDataListToolbar(context, config, listState, deps) {
     tableView && !isAdaptive && !plainFilters
       ? deps.renderDataListGroupTrigger(config, listState)
       : ''
-  const overflowMenu = `<details class="data-menu end data-toolbar-overflow relative hidden max-md:inline-flex [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${phoneOverflow}${printButton}${chartButton}${groupTrigger}</div></details>`
+  const columnsMenu = (nested = false) => listState.view === 'list' && !isAdaptive ? `<details class="${nested ? 'data-menu relative' : 'data-menu end relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5'}" data-list-columns-menu><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-sliders')}<span class="data-toolbar-label-text max-legacy-620:sr-only">${t('Columns', 'Columns')}</span>${dataListIcon('i-caret', 10)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="group" aria-label="${t('Visible columns', 'Visible columns')}">${columnControls}</div></details>` : ''
+  const viewMenu = (nested = false) => (DATA_LIST_VALID_VIEWS[context] || ['list']).length > 1
+    ? renderDataListViewMenu(context, config, listState, deps, {nested})
+    : ''
+  const phoneBarItems = phoneMenu ? `${addFilterMenu}${groupTrigger}${columnsMenu(true)}${viewMenu(true)}` : ''
+  const overflowMenu = `<details class="data-menu end data-toolbar-overflow relative hidden max-md:inline-flex [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${phoneBarItems}${phoneOverflow}${printButton}${chartButton}${phoneMenu ? '' : groupTrigger}</div></details>`
   return `<div class="data-list-toolbar data-browse-toolbar flex min-h-[46px] flex-wrap items-center gap-2 py-1.5 max-md:items-stretch" role="toolbar" aria-label="${encodeHtml(uiLocale.tr('{noun} table controls', {noun: uiLocale.t(config.label)}))}">
     <div class="data-toolbar-cluster data-list-view-controls flex min-w-0 [flex:1_1_auto] flex-wrap items-center gap-1.5">
       ${filterCluster}
@@ -313,12 +323,10 @@ export function renderDataListToolbar(context, config, listState, deps) {
     <div class="data-toolbar-cluster end flex min-w-0 grow flex-wrap items-center justify-end gap-1.5 ms-auto [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5">
       <label class="data-search relative flex max-w-[260px] flex-1 items-center [&>svg:first-child]:absolute [&>svg:first-child]:start-[var(--ds-space-100)] [&>svg:first-child]:text-muted [&>svg:first-child]:pointer-events-none">${dataListIcon('i-search')}<input type="search" class="w-[clamp(160px,18vw,260px)] grow min-h-[32px] touch:min-h-11 rounded-md border border-line bg-surface py-1 ps-8 pe-8 font-[inherit] text-dense text-ink focus:border-[var(--focus)] focus:outline-none focus:[box-shadow:inset_0_0_0_1px_var(--focus)]" data-list-search value="${encodeHtml(listState.search)}" placeholder="${t('Search', 'Search')} ${encodeHtml(t(config.label))}" aria-label="${t('Search', 'Search')} ${encodeHtml(t(config.label))}"><button class="data-search-clear absolute end-1 grid size-6 place-items-center rounded p-0 border-0 bg-transparent text-muted cursor-pointer" type="button" data-list-search-clear aria-label="${t('Clear search', 'Clear search')}"${listState.search ? '' : ' hidden'}>${dataListIcon('i-x', 12)}</button></label>
       <span class="data-toolbar-separator data-toolbar-optional w-px h-6 mx-0.5 bg-line max-md:hidden" aria-hidden="true"></span>
-      <span class="data-toolbar-cluster data-toolbar-inline flex min-w-0 flex-wrap items-center gap-1.5 max-md:hidden">${printButton}${chartButton}${groupTrigger}</span>
+      <span class="data-toolbar-cluster data-toolbar-inline flex min-w-0 flex-wrap items-center gap-1.5 max-md:hidden">${printButton}${chartButton}${phoneMenu ? '' : groupTrigger}</span>
       ${overflowMenu}
-      ${listState.view === 'list' && !isAdaptive ? `<details class="data-menu end relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-sliders')}<span class="data-toolbar-label-text max-legacy-620:sr-only">${t('Columns', 'Columns')}</span>${dataListIcon('i-caret', 10)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="group" aria-label="${t('Visible columns', 'Visible columns')}">${columnControls}</div></details>` : ''}
-      ${(DATA_LIST_VALID_VIEWS[context] || ['list']).length > 1
-        ? renderDataListViewMenu(context, config, listState, deps)
-        : ''}
+      ${phoneMenu ? '' : columnsMenu()}
+      ${phoneMenu ? '' : viewMenu()}
       ${config.toolbarAction ? `<button type="button" class="lbtn pri touch:min-h-11" data-action="${encodeHtml(config.toolbarAction.action)}" data-fk="${encodeHtml(config.toolbarAction.focusKey)}">${dataListIcon(config.toolbarAction.icon, 14)}<span>${encodeHtml(t(config.toolbarAction.label))}</span></button>` : ''}
     </div>
   </div>`
@@ -328,6 +336,41 @@ export function restoreDataListSearchFocus(canvas) {
   const search = canvas.querySelector('[data-list-search]')
   search?.focus({preventScroll: true})
   search?.setSelectionRange(search.value.length, search.value.length)
+}
+
+// Where the keyboard is in the toolbar, so crossing the phone width (#201) can put it on the
+// matching control: a control that moves into or out of the "…" menu is found by its mark.
+const TOOLBAR_FOCUS_MARKS = [
+  {name: 'filter', selector: '[data-list-filter-menu]'},
+  {name: 'group', selector: '[data-list-group-menu]'},
+  {name: 'columns', selector: '[data-list-columns-menu]'},
+  {name: 'view', selector: '[data-list-view-switcher]'},
+]
+
+function toolbarFocusPlace(canvas, active = document.activeElement) {
+  const toolbar = canvas.querySelector('.data-list-toolbar')
+  if (!active || !toolbar?.contains(active)) return ''
+  if (active.matches('[data-list-search]')) return 'search'
+  if (active.dataset.fk) return `fk:${active.dataset.fk}`
+  const mark = TOOLBAR_FOCUS_MARKS.find(item => active.closest(item.selector))
+  if (mark) return mark.name
+  if (active.closest('.data-toolbar-overflow')) return 'overflow'
+  return active.closest('.data-list-view-controls') ? 'status' : ''
+}
+
+function restoreToolbarFocusPlace(canvas, place) {
+  if (place === 'search') return restoreDataListSearchFocus(canvas)
+  const toolbar = canvas.querySelector('.data-list-toolbar')
+  const visible = selector => [...(toolbar?.querySelectorAll(selector) || [])].find(element => element.checkVisibility())
+  if (place.startsWith('fk:')) return visible(`[data-fk="${CSS.escape(place.slice(3))}"]`)?.focus({preventScroll: true})
+  if (place === 'status') return visible('.data-list-view-controls summary')?.focus({preventScroll: true})
+  const mark = TOOLBAR_FOCUS_MARKS.find(item => item.name === place)
+  // On a phone every moved control sits behind "…"; wider, it is back in the bar, else the view menu.
+  const target =
+    (mark && visible(`${mark.selector} > summary`)) ||
+    visible('.data-toolbar-overflow > summary') ||
+    visible('[data-list-view-switcher] > summary')
+  target?.focus({preventScroll: true})
 }
 
 export function restoreDataListFilterFocus(canvas, filterKey, deps) {
@@ -585,14 +628,32 @@ export function wireDataList(canvas, context, listState, config, deps) {
   listState.abortController = new AbortController()
   const {signal} = listState.abortController
   // Crossing the phone width redraws the selection bar and the pager (#198).
-  globalThis.matchMedia?.(DATA_LIST_PHONE_QUERY).addEventListener('change', () => deps.rerender(), {signal})
+  // The browser drops focus from a control the new width hides (the "…" button) before the
+  // media query reports the change, so the last focused control is kept to find its place.
+  let lastFocused = null
+  if (config.phoneToolbarMenu) canvas.addEventListener('focusin', event => (lastFocused = event.target), {signal})
+  globalThis.matchMedia?.(DATA_LIST_PHONE_QUERY).addEventListener(
+    'change',
+    () => {
+      const hidden = lastFocused?.isConnected && !lastFocused.checkVisibility() && document.activeElement === document.body
+      const place = config.phoneToolbarMenu ? toolbarFocusPlace(canvas, hidden ? lastFocused : document.activeElement) : ''
+      deps.rerender()
+      if (place) restoreToolbarFocusPlace(canvas, place)
+    },
+    {signal}
+  )
   canvas.addEventListener(
     'click',
     event => {
-      if (deps.applyDataListFilterClick(event, context)) return
-      if (deps.applyDataListToolbarClick(event, context)) return
-      if (deps.applyDataListSortClick(event, context)) return
-      deps.applyDataListCommandClick(event, context)
+      const fromMenu = config.phoneToolbarMenu && isDataListPhone() && event.target.closest('.data-toolbar-overflow')
+      const handled =
+        deps.applyDataListFilterClick(event, context) ||
+        deps.applyDataListToolbarClick(event, context) ||
+        deps.applyDataListSortClick(event, context) ||
+        deps.applyDataListCommandClick(event, context)
+      // A choice in the "…" menu redraws the bar; the keyboard goes back to the menu button.
+      if (handled && fromMenu && (!document.activeElement || document.activeElement === document.body))
+        canvas.querySelector('.data-toolbar-overflow > summary')?.focus({preventScroll: true})
     },
     {signal}
   )

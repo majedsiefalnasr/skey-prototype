@@ -564,6 +564,9 @@ export const DATA_LIST_CONFIG = {
     scrollOverflow: true,
     // The screen's own primary action sits at the end of the toolbar, beside search and the view menu.
     toolbarAction: {action: 'new-order', focusKey: 'orders-new', icon: 'i-plus', label: 'New order'},
+    // On a phone the status menu, search and New order stay in the bar; Filter, Columns, Group by
+    // and the view menu join the one "…" menu (#201).
+    phoneToolbarMenu: true,
     // A card drags between statuses; pages/pos/pos.js decides each move.
     kanbanMoves: true,
     // Kanban: a column per status filter but "All" (pages/invoices/kanban.js).
