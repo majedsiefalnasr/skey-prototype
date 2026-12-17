@@ -29,8 +29,10 @@
 import {uiLocale} from '../../core/locale.js'
 import {changedStateKeys, fadeStateIndicators} from '../../core/state-fade.js'
 import {dockPager, undockPager} from './footer.js'
-import {createListModel, DATA_LIST_VALID_VIEWS} from './model.js'
+import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE_QUERY} from './model.js'
 import {createListChart} from './charts.js'
+import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
+export {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS}
 
 /* Shared literal utility strings for data-list toolbar/menu markup repeated
    across this file, menu-controller.js, menus.js, statistics.js, and
@@ -45,10 +47,6 @@ export const DATA_TOOLBAR_BUTTON_CLASS =
    (see tailwind/components.css) -- not expressible as a literal utility on
    the summary itself, since the [open] attribute lives on the ancestor
    <details>, not on this element. */
-export const DATA_MENU_SUMMARY_CLASS =
-  'inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-transparent px-2 py-1 font-semibold text-dense text-ink whitespace-nowrap cursor-pointer list-none touch:min-h-11 touch:min-w-11 touch:justify-center [&::-webkit-details-marker]:hidden hover:bg-[var(--line-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]'
-export const DATA_MENU_POPOVER_CLASS =
-  'data-menu-popover fixed z-[120] grid min-w-[140px] max-w-[min(420px,calc(100vw-16px))] max-h-[min(420px,calc(100vh-16px))] gap-0.5 overflow-auto rounded-lg border border-line bg-surface p-1.5 [box-shadow:var(--shadow-1)] [&:has([data-list-custom-filter-apply])]:min-w-[220px] [&>button]:flex [&>button]:w-full [&>button]:min-h-8 [&>button]:cursor-pointer [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-md [&>button]:border-0! [&>button]:bg-transparent! [&>button]:px-2 [&>button]:py-1.5 [&>button]:text-start [&>button]:font-[inherit]! [&>button]:text-subtitle! [&>button]:text-ink! [&>button:hover]:bg-[var(--line-2)]! [&>button[aria-checked=true]]:bg-[var(--line-2)]! [&>button:focus-visible]:outline-2 [&>button:focus-visible]:outline-offset-1 [&>button:focus-visible]:outline-accent [&>label]:flex [&>label]:w-full [&>label]:min-h-8 [&>label]:cursor-pointer [&>label]:items-center [&>label]:gap-2 [&>label]:rounded-md [&>label]:px-2 [&>label]:py-1.5 [&>label]:text-start [&>label]:font-[inherit]! [&>label]:text-subtitle! [&>label]:text-ink! [&>label:hover]:bg-[var(--line-2)]! [&>label:has(input:focus-visible)]:outline-2 [&>label:has(input:focus-visible)]:outline-offset-1 [&>label:has(input:focus-visible)]:outline-accent [&_input[type=checkbox]]:m-0! [&_input[type=checkbox]]:size-[15px] [&_input[type=checkbox]]:accent-accent'
 export const DATA_FILTER_CHIP_CLASS =
   'data-filter-chip inline-flex min-h-[28px] items-center gap-1.5 rounded-md bg-[var(--line-2)] px-2 py-1 text-xs font-semibold text-ink'
 export const DATA_FILTER_OPTION_CLASS =
@@ -157,7 +155,7 @@ export function renderDataListFilterEditor(config, filter, deps) {
   return `<span class="${filterChipClass}"><details class="data-menu data-filter-editor data-list-filter-editor relative min-w-0" data-filter-editor-key="${encodeHtml(field.key)}"><summary class="flex min-w-0 items-center gap-1.5 whitespace-nowrap min-h-0! rounded-none! border-0! bg-transparent! p-0! text-[inherit]! hover:bg-transparent! [&::-webkit-details-marker]:hidden">${dataListIcon(field.icon)}<strong>${encodeHtml(t(field.label))}:</strong><span class="data-filter-value overflow-hidden text-ellipsis text-accent">${encodeHtml(`${t(operator.label)} ${valueLabel || '…'}`)}</span></summary><div class="${DATA_MENU_POPOVER_CLASS} data-filter-editor-popover min-w-[min(260px,calc(100vw-16px))] p-2">${operators}${input}</div></details>${removeButton}</span>`
 }
 
-export function renderDataListSelectionActions(config, listState, deps) {
+export function renderDataListSelectionActions(config, listState, deps, {phone = false} = {}) {
   const {t, dataListIcon, encodeHtml: encode = value => value} = deps
   const selectedCount = listState.selected.size
   if (!selectedCount) return ''
@@ -172,7 +170,19 @@ export function renderDataListSelectionActions(config, listState, deps) {
     ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="activate">${dataListIcon('i-check')} ${t('Activate')}</button><button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="deactivate">${dataListIcon('i-archive')} ${t('Deactivate')}</button>`
     : ''
   const chartAction = `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="chart" aria-pressed="${listState.chartVisible}" hidden>${dataListIcon('i-chart')} ${t('Chart', 'Chart')}</button>`
-  return `${singleRecordActions}${statusActions}${chartAction}<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} danger text-[var(--danger)]" type="button" data-list-action="delete">${dataListIcon('i-trash')} ${t('Delete', 'Delete')}</button>`
+  const deleteAction = `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} danger text-[var(--danger)]" type="button" data-list-action="delete">${dataListIcon('i-trash')} ${t('Delete', 'Delete')}</button>`
+  if (!phone) return `${singleRecordActions}${statusActions}${chartAction}${deleteAction}`
+  // On a phone the one primary action (Modify, for a single record) stays in the bar and the
+  // rest move into a "…" menu. Delete is never promoted out of the menu.
+  const modifyAction =
+    selectedCount === 1
+      ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button>`
+      : ''
+  const displayAction =
+    selectedCount === 1
+      ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="display">${dataListIcon('i-eye')} ${t('Display', 'Display')}</button>`
+      : ''
+  return `${modifyAction}<details class="data-menu data-selection-more relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${displayAction}${statusActions}${chartAction}${deleteAction}</div></details>`
 }
 
 export function dataListFilterCount(listState) {
@@ -230,7 +240,8 @@ export function renderDataListToolbar(context, config, listState, deps) {
     .map(filter => renderDataListFilterEditor(config, filter, deps))
     .join('')
   const selectedCount = listState.selected.size
-  const selectionActions = renderDataListSelectionActions(config, listState, deps)
+  const phone = isDataListPhone()
+  const selectionActions = renderDataListSelectionActions(config, listState, deps, {phone})
   const filterCount = dataListFilterCount(listState)
   const clearFilterButton = filterCount
     ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-clear-filter aria-label="${t('Clear all filters', 'Clear all filters')}">${dataListIcon('i-x')} ${t('Clear filter', 'Clear filter')}</button>`
@@ -241,7 +252,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
         <span class="data-selection-count inline-flex min-h-[30px] items-center gap-1.5 rounded-md bg-[var(--accent-soft)] px-2 py-1 text-dense font-bold" aria-live="polite"><b class="grid min-w-5 h-5 place-items-center rounded-full bg-[var(--line-2)] text-xs">${selectedCount}</b> ${t('selected', 'selected')}</span>
         ${selectionActions}
       </div>
-      <button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} data-clear-selection ms-auto" type="button" data-list-clear-selection>${dataListIcon('i-x')} ${t('Clear selection', 'Clear selection')}</button>
+      <button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} data-clear-selection ms-auto${phone ? ' min-w-11 min-h-11 justify-center' : ''}" type="button" data-list-clear-selection${phone ? ` aria-label="${t('Clear selection', 'Clear selection')}" title="${t('Clear selection', 'Clear selection')}"` : ''}>${dataListIcon('i-x')}${phone ? '' : ` ${t('Clear selection', 'Clear selection')}`}</button>
     </div>
     `
   // config.noRowActions tables keep the field-based "+ Filter" and skip
@@ -256,26 +267,33 @@ export function renderDataListToolbar(context, config, listState, deps) {
     context === 'notifications'
       ? `<span class="data-toolbar-separator w-px h-6 mx-0.5 bg-line" aria-hidden="true"></span><label class="inline-flex items-center gap-1.5 min-h-8" for="notifications-page-unread-only"><span class="switch relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none"><input class="peer absolute inset-0 m-0 cursor-pointer opacity-0" id="notifications-page-unread-only" type="checkbox"${listState.unreadOnly ? ' checked' : ''} aria-label="${encodeHtml(t('Only show unread', 'Only show unread'))}" /><span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-[background] duration-[150ms] before:absolute before:start-0.5 before:top-0.5 before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-[translate] before:duration-[150ms] [:where(html[data-motion=reduced])_&]:before:duration-0 before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span></span><span class="text-xs text-muted">${encodeHtml(t('Only show unread', 'Only show unread'))}</span></label>`
       : ''
+  // On a phone these four stay out of the bar and join the "…" menu (#198).
+  const deleteFilterButton = activeCustomFilter
+    ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-custom-filter-delete="${encodeHtml(activeCustomFilter.id)}">${dataListIcon('i-trash')} ${t('Delete filter', 'Delete filter')}</button>`
+    : ''
+  const saveFilterButton = isUnsaved
+    ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-save-view>${dataListIcon('i-save')} ${t('Save filter', 'Save filter')}</button>`
+    : ''
+  const saveLayoutButton = listState.layoutDirty
+    ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} is-active text-accent-selected-ink bg-[var(--accent-soft)]" type="button" data-list-save-layout>${dataListIcon('i-save')} ${t('Save layout', 'Save layout')}</button>`
+    : ''
+  const phoneOverflow = phone ? `${saveFilterButton}${clearFilterButton}${deleteFilterButton}${saveLayoutButton}` : ''
   const plainFilters = config.noRowActions && !config.savedViews
   const filterCluster = plainFilters
     ? `${quickFilterMenu}<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-plus')}<span>${t('Filter', 'Filter')}</span></summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${renderDataListFieldChoices(config, listState, deps)}</div></details>
       ${filterEditors}
-      ${clearFilterButton}
+      ${phone ? '' : clearFilterButton}
       ${unreadToggle}`
     : listState.filterMode === 'modal'
       ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-open-filters aria-haspopup="dialog">${dataListIcon('i-filter')}<span>${filterCount ? `${t('Filters', 'Filters')} (${filterCount})` : t('Filters', 'Filters')}</span></button>
-      ${clearFilterButton}`
+      ${phone ? '' : clearFilterButton}`
       : `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(activeCustomFilter ? activeCustomFilter.icon || 'i-eye' : isUnsaved ? 'i-doc' : activeFilter.icon)}<span>${activeCustomFilter ? encodeHtml(activeCustomFilter.name) : isUnsaved ? t('Unsaved view', 'Unsaved view') : encodeHtml(t(activeFilter.label))}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${filterButtons}</div></details>
       ${filterEditors}
       ${listState.advanced ? `<span class="${DATA_FILTER_CHIP_CLASS}">${t('Advanced filters', 'Advanced filters')}<button type="button" class="grid size-[18px] place-items-center rounded p-0 border-0 bg-transparent text-inherit cursor-pointer" data-list-clear-advanced aria-label="${t('Clear advanced filters', 'Clear advanced filters')}">${dataListIcon('i-x', 12)}</button></span>` : ''}
       <details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon('i-plus')}<span>${t('Filter', 'Filter')}</span></summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${renderDataListFieldChoices(config, listState, deps)}</div></details>
-      ${clearFilterButton}
-      ${
-        activeCustomFilter
-          ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-custom-filter-delete="${encodeHtml(activeCustomFilter.id)}">${dataListIcon('i-trash')} ${t('Delete filter', 'Delete filter')}</button>`
-          : ''
-      }
-      ${isUnsaved ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-save-view>${dataListIcon('i-save')} ${t('Save filter', 'Save filter')}</button>` : ''}`
+      ${phone ? '' : clearFilterButton}
+      ${phone ? '' : deleteFilterButton}
+      ${phone ? '' : saveFilterButton}`
   const printButton = `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="print" hidden>${dataListIcon('i-print')}<span>${isAdaptive ? t('Print record', 'Print record') : t('Print list', 'Print list')}</span></button>`
   const chartButton = isAdaptive
     ? ''
@@ -286,11 +304,11 @@ export function renderDataListToolbar(context, config, listState, deps) {
     tableView && !isAdaptive && !plainFilters
       ? deps.renderDataListGroupTrigger(config, listState)
       : ''
-  const overflowMenu = `<details class="data-menu end data-toolbar-overflow relative hidden max-md:inline-flex [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${printButton}${chartButton}${groupTrigger}</div></details>`
+  const overflowMenu = `<details class="data-menu end data-toolbar-overflow relative hidden max-md:inline-flex [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${phoneOverflow}${printButton}${chartButton}${groupTrigger}</div></details>`
   return `<div class="data-list-toolbar data-browse-toolbar flex min-h-[46px] flex-wrap items-center gap-2 py-1.5 max-md:items-stretch" role="toolbar" aria-label="${encodeHtml(uiLocale.tr('{noun} table controls', {noun: uiLocale.t(config.label)}))}">
     <div class="data-toolbar-cluster data-list-view-controls flex min-w-0 [flex:1_1_auto] flex-wrap items-center gap-1.5">
       ${filterCluster}
-      ${listState.layoutDirty ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} is-active text-accent-selected-ink bg-[var(--accent-soft)]" type="button" data-list-save-layout>${dataListIcon('i-save')} ${t('Save layout', 'Save layout')}</button>` : ''}
+      ${phone ? '' : saveLayoutButton}
     </div>
     <div class="data-toolbar-cluster end flex min-w-0 grow flex-wrap items-center justify-end gap-1.5 ms-auto [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5">
       <label class="data-search relative flex max-w-[260px] flex-1 items-center [&>svg:first-child]:absolute [&>svg:first-child]:start-[var(--ds-space-100)] [&>svg:first-child]:text-muted [&>svg:first-child]:pointer-events-none">${dataListIcon('i-search')}<input type="search" class="w-[clamp(160px,18vw,260px)] grow min-h-[32px] touch:min-h-11 rounded-md border border-line bg-surface py-1 ps-8 pe-8 font-[inherit] text-dense text-ink focus:border-[var(--focus)] focus:outline-none focus:[box-shadow:inset_0_0_0_1px_var(--focus)]" data-list-search value="${encodeHtml(listState.search)}" placeholder="${t('Search', 'Search')} ${encodeHtml(t(config.label))}" aria-label="${t('Search', 'Search')} ${encodeHtml(t(config.label))}"><button class="data-search-clear absolute end-1 grid size-6 place-items-center rounded p-0 border-0 bg-transparent text-muted cursor-pointer" type="button" data-list-search-clear aria-label="${t('Clear search', 'Clear search')}"${listState.search ? '' : ' hidden'}>${dataListIcon('i-x', 12)}</button></label>
@@ -566,6 +584,8 @@ export function wireDataList(canvas, context, listState, config, deps) {
   if (listState.abortController) return
   listState.abortController = new AbortController()
   const {signal} = listState.abortController
+  // Crossing the phone width redraws the selection bar and the pager (#198).
+  globalThis.matchMedia?.(DATA_LIST_PHONE_QUERY).addEventListener('change', () => deps.rerender(), {signal})
   canvas.addEventListener(
     'click',
     event => {

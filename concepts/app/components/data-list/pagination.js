@@ -22,7 +22,8 @@
 
 import {uiLocale} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
-import {DATA_LIST_PAGE_SIZE_OPTIONS} from './model.js'
+import {DATA_LIST_PAGE_SIZE_OPTIONS, isDataListPhone} from './model.js'
+import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
 
 const DATA_PAGE_BUTTON_CLASS =
   'inline-flex min-w-[30px] min-h-[30px] items-center justify-center gap-1 rounded-md border border-line bg-surface px-2 py-1 text-dense font-semibold text-ink cursor-pointer aria-[current=page]:border-[var(--accent)] aria-[current=page]:bg-[var(--accent-soft)] aria-[current=page]:text-accent [html[data-theme=light]_&]:aria-[current=page]:text-[var(--accent-hover)] hover:not-aria-[current=page]:bg-[var(--line-2)] disabled:text-muted disabled:cursor-not-allowed disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]'
@@ -71,6 +72,11 @@ export function renderShellPager(context, filteredCount, listState, deps) {
       `<option value="${size}"${size === pageSize ? ' selected' : ''}>${size}</option>`
   ).join('')
   const edgeButtonClass = DATA_PAGER_EDGE_BUTTON_CLASS
+  const phone = isDataListPhone()
+  const sizeControl = `<label class="data-pagination-size inline-flex items-center gap-1.5 ${phone ? '' : 'ms-auto '}text-dense whitespace-nowrap text-muted">${t('Rows per page', 'Rows per page')}<span class="relative inline-flex"><select class="w-[64px] min-h-[30px] focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)] touch:min-h-11 cursor-pointer appearance-none rounded-md border border-line bg-surface ps-2 pe-6 py-0.5 font-[inherit] text-dense font-semibold text-ink [-webkit-appearance:none] hover:border-[var(--accent-line)]" data-list-page-size aria-label="${t('Rows per page', 'Rows per page')}">${sizeOptions}</select><svg class="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-muted" width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5z" fill="currentColor"/></svg></span></label>`
+  const sizeSlot = phone
+    ? `<details class="data-menu data-pagination-more end relative ms-auto"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}">${sizeControl}</div></details>`
+    : sizeControl
   return `<div class="data-list-pagination flex flex-1 flex-wrap items-center gap-x-4 gap-y-2" role="navigation" aria-label="${encodeHtml(uiLocale.tr('{noun} page navigation', {noun: uiLocale.t(config.label)}))}">
     <div class="data-pagination-controls flex flex-wrap items-center gap-1">
       <button type="button" class="data-pagination-edge ${edgeButtonClass}" data-list-page="1"${page <= 1 ? ' disabled' : ''} aria-label="${t('First page', 'First page')}">${dataListIcon('i-first', 13)}</button>
@@ -80,8 +86,8 @@ export function renderShellPager(context, filteredCount, listState, deps) {
       <button type="button" class="data-pagination-edge ${edgeButtonClass}" data-list-page="${totalPages}"${page >= totalPages ? ' disabled' : ''} aria-label="${t('Last page', 'Last page')}">${dataListIcon('i-last', 13)}</button>
       <label class="data-pagination-jump inline-flex items-center gap-1.5 ms-1.5 ps-2 border-s border-line text-dense whitespace-nowrap text-muted${totalPages <= 3 ? ' max-sm:hidden' : ''}"><span>${t('Go to page', 'Go to page')}</span><input class="data-pagination-jump-input w-[64px] focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)] min-h-[30px] touch:min-h-11 rounded-md border border-line bg-surface ps-2 font-[inherit] text-dense font-semibold text-ink text-start" type="number" min="1" max="${totalPages}" value="${page}" aria-label="${t('Go to page', 'Go to page')}"></label>
     </div>
-    <span class="data-pagination-summary whitespace-nowrap text-dense text-muted" aria-live="polite">${t('Showing', 'Showing')} ${rangeStart}–${rangeEnd} ${t('of', 'of')} ${filteredCount}</span>
-    <label class="data-pagination-size inline-flex items-center gap-1.5 ms-auto text-dense whitespace-nowrap text-muted">${t('Rows per page', 'Rows per page')}<span class="relative inline-flex"><select class="w-[64px] min-h-[30px] focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)] touch:min-h-11 cursor-pointer appearance-none rounded-md border border-line bg-surface ps-2 pe-6 py-0.5 font-[inherit] text-dense font-semibold text-ink [-webkit-appearance:none] hover:border-[var(--accent-line)]" data-list-page-size aria-label="${t('Rows per page', 'Rows per page')}">${sizeOptions}</select><svg class="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-muted" width="10" height="10" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5z" fill="currentColor"/></svg></span></label>
+    ${phone ? '<div class="flex w-full items-center justify-between gap-2">' : ''}<span class="data-pagination-summary whitespace-nowrap text-dense text-muted" aria-live="polite">${t('Showing', 'Showing')} ${rangeStart}–${rangeEnd} ${t('of', 'of')} ${filteredCount}</span>
+    ${sizeSlot}${phone ? '</div>' : ''}
   </div>`
 }
 

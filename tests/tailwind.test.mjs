@@ -9,6 +9,7 @@ const task4DynamicClassFiles = [
   'concepts/app/components/data-list/date-fields.js',
   'concepts/app/components/data-list/footer.js',
   'concepts/app/components/data-list/list.js',
+  'concepts/app/components/data-list/menu-classes.js',
   'concepts/app/components/data-list/menu-controller.js',
   'concepts/app/components/data-list/pagination.js',
   'concepts/app/components/data-list/views.js',

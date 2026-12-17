@@ -124,6 +124,9 @@ test('selecting a row surfaces bulk actions and delete removes it', async ({page
   const checkbox = firstRow.locator('[data-list-row-select]');
   await checkbox.check();
 
+  // On a phone the secondary actions sit in the selection bar's "…" menu (#198).
+  const selectionMore = page.locator('.data-selection-more > summary');
+  if (await selectionMore.isVisible()) await selectionMore.click();
   const deleteButton = page.locator('[data-list-action="delete"]');
   await expect(deleteButton).toBeVisible();
   await deleteButton.click();
@@ -256,6 +259,9 @@ test('a custom filter can be saved and re-applied', async ({page}) => {
   await addFilterButton.click();
 
   // Save it as a named custom filter via the existing "Save filter" button.
+  // On a phone the button sits in the toolbar's "…" menu (#198).
+  const toolbarMore = canvas.locator('.data-toolbar-overflow > summary');
+  if (await toolbarMore.isVisible()) await toolbarMore.click();
   const saveFilterButton = canvas.locator('[data-list-save-view]');
   await expect(saveFilterButton).toBeVisible();
   await saveFilterButton.click();
@@ -527,6 +533,8 @@ test('opening a record and returning to the invoice list does not duplicate row-
   const before = await page.locator('[data-data-list="invoice"] [data-list-row-key]').count();
   const firstRow = page.locator('[data-data-list="invoice"] [data-list-row-key="145"]');
   await firstRow.locator('[data-list-row-select]').check();
+  const selectionMore = page.locator('.data-selection-more > summary');
+  if (await selectionMore.isVisible()) await selectionMore.click();
   await page.locator('[data-list-action="delete"]').click();
   const toasts = page.locator('.toast.ok');
   await expect(toasts).toHaveCount(1);

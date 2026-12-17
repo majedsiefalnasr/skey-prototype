@@ -40,7 +40,7 @@
 // test double.
 
 import {DATA_LIST_STATISTICS_CONCEPT_OPTIONS} from './columns.js'
-import {maxWidthQuery} from '../../core/breakpoints.js'
+import {belowQuery, maxWidthQuery} from '../../core/breakpoints.js'
 import {rowMatchesFieldFilter} from './filters.js'
 
 /**
@@ -123,6 +123,13 @@ export const DATA_LIST_VALID_VIEWS = {
    rows cannot fill. */
 export const DATA_LIST_DEFAULT_PAGE_SIZE = 25
 export const DATA_LIST_PAGE_SIZE_OPTIONS = [10, 25, 50, 100]
+
+/** The viewport query for a phone: the selection bar and the pager keep their primary controls
+ *  and move the rest into a "…" menu below it (#198). The same boundary as Tailwind's `max-sm:`. */
+export const DATA_LIST_PHONE_QUERY = belowQuery('sm')
+export function isDataListPhone() {
+  return Boolean(globalThis.matchMedia?.(DATA_LIST_PHONE_QUERY).matches)
+}
 
 /* UX-07: at phone widths the statistics cards would push the list below the
    first screen, so they start collapsed (still expandable from the overflow
