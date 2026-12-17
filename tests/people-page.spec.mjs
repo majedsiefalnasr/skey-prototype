@@ -109,6 +109,8 @@ test('People table deletion confirms and persists for row and selection actions'
   await expect(rows).toHaveCount(count - 1)
   await rows.nth(0).locator('[data-list-row-select]').check()
   await rows.nth(1).locator('[data-list-row-select]').check()
+  const selectionMore = root.locator('.data-selection-more > summary')
+  if (await selectionMore.isVisible()) await selectionMore.click()
   await root.locator('[data-list-action="delete"]').click()
   await page.locator('#collab-confirm [data-confirm-ok]').click()
   await expect(rows).toHaveCount(count - 3)

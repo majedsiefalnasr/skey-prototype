@@ -29,8 +29,10 @@
 import {uiLocale} from '../../core/locale.js'
 import {changedStateKeys, fadeStateIndicators} from '../../core/state-fade.js'
 import {dockPager, undockPager} from './footer.js'
-import {createListModel, DATA_LIST_VALID_VIEWS} from './model.js'
+import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE_QUERY} from './model.js'
 import {createListChart} from './charts.js'
+import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
+export {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS}
 
 /* Shared literal utility strings for data-list toolbar/menu markup repeated
    across this file, menu-controller.js, menus.js, statistics.js, and
@@ -45,10 +47,6 @@ export const DATA_TOOLBAR_BUTTON_CLASS =
    (see tailwind/components.css) -- not expressible as a literal utility on
    the summary itself, since the [open] attribute lives on the ancestor
    <details>, not on this element. */
-export const DATA_MENU_SUMMARY_CLASS =
-  'inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-transparent px-2 py-1 font-semibold text-dense text-ink whitespace-nowrap cursor-pointer list-none touch:min-h-11 touch:min-w-11 touch:justify-center [&::-webkit-details-marker]:hidden hover:bg-[var(--line-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]'
-export const DATA_MENU_POPOVER_CLASS =
-  'data-menu-popover fixed z-[120] grid min-w-[140px] max-w-[min(420px,calc(100vw-16px))] max-h-[min(420px,calc(100vh-16px))] gap-0.5 overflow-auto rounded-lg border border-line bg-surface p-1.5 [box-shadow:var(--shadow-1)] [&:has([data-list-custom-filter-apply])]:min-w-[220px] [&>button]:flex [&>button]:w-full [&>button]:min-h-8 [&>button]:cursor-pointer [&>button]:items-center [&>button]:gap-2 [&>button]:rounded-md [&>button]:border-0! [&>button]:bg-transparent! [&>button]:px-2 [&>button]:py-1.5 [&>button]:text-start [&>button]:font-[inherit]! [&>button]:text-subtitle! [&>button]:text-ink! [&>button:hover]:bg-[var(--line-2)]! [&>button[aria-checked=true]]:bg-[var(--line-2)]! [&>button:focus-visible]:outline-2 [&>button:focus-visible]:outline-offset-1 [&>button:focus-visible]:outline-accent [&>label]:flex [&>label]:w-full [&>label]:min-h-8 [&>label]:cursor-pointer [&>label]:items-center [&>label]:gap-2 [&>label]:rounded-md [&>label]:px-2 [&>label]:py-1.5 [&>label]:text-start [&>label]:font-[inherit]! [&>label]:text-subtitle! [&>label]:text-ink! [&>label:hover]:bg-[var(--line-2)]! [&>label:has(input:focus-visible)]:outline-2 [&>label:has(input:focus-visible)]:outline-offset-1 [&>label:has(input:focus-visible)]:outline-accent [&_input[type=checkbox]]:m-0! [&_input[type=checkbox]]:size-[15px] [&_input[type=checkbox]]:accent-accent'
 export const DATA_FILTER_CHIP_CLASS =
   'data-filter-chip inline-flex min-h-[28px] items-center gap-1.5 rounded-md bg-[var(--line-2)] px-2 py-1 text-xs font-semibold text-ink'
 export const DATA_FILTER_OPTION_CLASS =
@@ -157,7 +155,7 @@ export function renderDataListFilterEditor(config, filter, deps) {
   return `<span class="${filterChipClass}"><details class="data-menu data-filter-editor data-list-filter-editor relative min-w-0" data-filter-editor-key="${encodeHtml(field.key)}"><summary class="flex min-w-0 items-center gap-1.5 whitespace-nowrap min-h-0! rounded-none! border-0! bg-transparent! p-0! text-[inherit]! hover:bg-transparent! [&::-webkit-details-marker]:hidden">${dataListIcon(field.icon)}<strong>${encodeHtml(t(field.label))}:</strong><span class="data-filter-value overflow-hidden text-ellipsis text-accent">${encodeHtml(`${t(operator.label)} ${valueLabel || '…'}`)}</span></summary><div class="${DATA_MENU_POPOVER_CLASS} data-filter-editor-popover min-w-[min(260px,calc(100vw-16px))] p-2">${operators}${input}</div></details>${removeButton}</span>`
 }
 
-export function renderDataListSelectionActions(config, listState, deps) {
+export function renderDataListSelectionActions(config, listState, deps, {phone = false} = {}) {
   const {t, dataListIcon, encodeHtml: encode = value => value} = deps
   const selectedCount = listState.selected.size
   if (!selectedCount) return ''
@@ -172,7 +170,19 @@ export function renderDataListSelectionActions(config, listState, deps) {
     ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="activate">${dataListIcon('i-check')} ${t('Activate')}</button><button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="deactivate">${dataListIcon('i-archive')} ${t('Deactivate')}</button>`
     : ''
   const chartAction = `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="chart" aria-pressed="${listState.chartVisible}" hidden>${dataListIcon('i-chart')} ${t('Chart', 'Chart')}</button>`
-  return `${singleRecordActions}${statusActions}${chartAction}<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} danger text-[var(--danger)]" type="button" data-list-action="delete">${dataListIcon('i-trash')} ${t('Delete', 'Delete')}</button>`
+  const deleteAction = `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} danger text-[var(--danger)]" type="button" data-list-action="delete">${dataListIcon('i-trash')} ${t('Delete', 'Delete')}</button>`
+  if (!phone) return `${singleRecordActions}${statusActions}${chartAction}${deleteAction}`
+  // On a phone the one primary action (Modify, for a single record) stays in the bar and the
+  // rest move into a "…" menu. Delete is never promoted out of the menu.
+  const modifyAction =
+    selectedCount === 1
+      ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button>`
+      : ''
+  const displayAction =
+    selectedCount === 1
+      ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="display">${dataListIcon('i-eye')} ${t('Display', 'Display')}</button>`
+      : ''
+  return `${modifyAction}<details class="data-menu data-selection-more relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${t('More actions', 'More actions')}" title="${t('More actions', 'More actions')}">${dataListIcon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${displayAction}${statusActions}${chartAction}${deleteAction}</div></details>`
 }
 
 export function dataListFilterCount(listState) {
@@ -230,7 +240,8 @@ export function renderDataListToolbar(context, config, listState, deps) {
     .map(filter => renderDataListFilterEditor(config, filter, deps))
     .join('')
   const selectedCount = listState.selected.size
-  const selectionActions = renderDataListSelectionActions(config, listState, deps)
+  const phone = isDataListPhone()
+  const selectionActions = renderDataListSelectionActions(config, listState, deps, {phone})
   const filterCount = dataListFilterCount(listState)
   const clearFilterButton = filterCount
     ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-clear-filter aria-label="${t('Clear all filters', 'Clear all filters')}">${dataListIcon('i-x')} ${t('Clear filter', 'Clear filter')}</button>`
@@ -241,7 +252,7 @@ export function renderDataListToolbar(context, config, listState, deps) {
         <span class="data-selection-count inline-flex min-h-[30px] items-center gap-1.5 rounded-md bg-[var(--accent-soft)] px-2 py-1 text-dense font-bold" aria-live="polite"><b class="grid min-w-5 h-5 place-items-center rounded-full bg-[var(--line-2)] text-xs">${selectedCount}</b> ${t('selected', 'selected')}</span>
         ${selectionActions}
       </div>
-      <button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} data-clear-selection ms-auto" type="button" data-list-clear-selection>${dataListIcon('i-x')} ${t('Clear selection', 'Clear selection')}</button>
+      <button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS} data-clear-selection ms-auto${phone ? ' min-w-11 min-h-11 justify-center' : ''}" type="button" data-list-clear-selection${phone ? ` aria-label="${t('Clear selection', 'Clear selection')}" title="${t('Clear selection', 'Clear selection')}"` : ''}>${dataListIcon('i-x')}${phone ? '' : ` ${t('Clear selection', 'Clear selection')}`}</button>
     </div>
     `
   // config.noRowActions tables keep the field-based "+ Filter" and skip
@@ -566,6 +577,8 @@ export function wireDataList(canvas, context, listState, config, deps) {
   if (listState.abortController) return
   listState.abortController = new AbortController()
   const {signal} = listState.abortController
+  // Crossing the phone width redraws the selection bar and the pager (#198).
+  globalThis.matchMedia?.(DATA_LIST_PHONE_QUERY).addEventListener('change', () => deps.rerender(), {signal})
   canvas.addEventListener(
     'click',
     event => {
