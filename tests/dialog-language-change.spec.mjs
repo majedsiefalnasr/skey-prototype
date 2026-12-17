@@ -438,7 +438,7 @@ test('sidebar customize: the dialog is Arabic when opened in Arabic and when swi
   await switchToArabic(page)
   await expect(page.locator('#cscrim')).toHaveClass(OPEN)
   await expect(dialog.locator('.dhd h3')).toContainText(ARABIC)
-  for (const sel of ['.dhd-subtitle', '.cs-intro', '.cs-col-tree .cs-col-hd', '#cs-add-group', '#cs-save', '.dfoot .c-close', '#cs-count']) {
+  for (const sel of ['.dhd-subtitle', '.cs-intro', '.cs-col-tree .cs-col-hd', '#cs-add-group', '#cs-save', '.dfoot .c-close', '#cs-count', '.cs-tree .cs-lbl']) {
     await expect(dialog.locator(sel).first()).toContainText(ARABIC)
   }
 })

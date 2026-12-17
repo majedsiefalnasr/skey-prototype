@@ -34,7 +34,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       (depth === 0
         ? `<span class="cs-icn"><svg width="14" height="14" aria-hidden="true"><use href="#${icon}"/></svg></span>`
         : '<span class="cs-expand-spacer"></span>') + '<span class="cs-lbl"></span>'
-    li.querySelector('.cs-lbl').textContent = label
+    li.querySelector('.cs-lbl').textContent = uiLocale.t(label)
     li.addEventListener('dragstart', e => {
       if (li.classList.contains('disabled')) {
         e.preventDefault()
@@ -45,7 +45,7 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       requestAnimationFrame(() => li.classList.add('dragging'))
     })
     li.addEventListener('dragend', () => li.classList.remove('dragging'))
-    csTreeRows.push({el: li, screens: dragPayload.screens})
+    csTreeRows.push({el: li, screens: dragPayload.screens, label})
     return li
   }
 
@@ -119,8 +119,8 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     li.className = 'cs-group-item'
     li.draggable = true
     li.innerHTML = `<span class="cs-grip">⋮⋮</span><span class="cs-item-lbl"></span><span class="cs-item-app"></span><button type="button" class="cs-item-del" aria-label="Remove"><svg width="11" height="11" aria-hidden="true"><use href="#i-x"/></svg></button>`
-    li.querySelector('.cs-item-lbl').textContent = item.label
-    li.querySelector('.cs-item-app').textContent = item.appLabel
+    li.querySelector('.cs-item-lbl').textContent = uiLocale.t(item.label)
+    li.querySelector('.cs-item-app').textContent = uiLocale.t(item.appLabel)
     li.querySelector('.cs-item-del').addEventListener('click', () => {
       group.items.splice(index, 1)
       csRenderGroups()
@@ -297,7 +297,11 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     csRenderTree()
     csRenderGroups()
     stopRedraw?.()
-    stopRedraw = registerLocaleRedraw(csSyncCount) // the footer count is built in JS (#193)
+    stopRedraw = registerLocaleRedraw(() => {
+      // Tree, group items and footer count are built in JS, so repaint their words (#193).
+      csTreeRows.forEach(({el, label}) => (el.querySelector('.cs-lbl').textContent = uiLocale.t(label)))
+      csRenderGroups()
+    })
     cscrim.classList.add('open')
     trapFocus(cscrim.querySelector('.dlg'))
   }
