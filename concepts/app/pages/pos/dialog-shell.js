@@ -4,7 +4,7 @@
 // --ds-space-300 padding, `.dlg` capped at 90vh. The shared focus facility
 // (components/dialog/dialog.js) traps focus, closes with Escape and returns
 // focus for it, through the trapFocus and releaseFocus the callers pass in.
-import {escapeHtml, icon} from '../../components/collab/fields.js'
+import {escapeHtml, icon, setFieldError} from '../../components/collab/fields.js'
 
 export const TOUCH = 'touch:min-h-11'
 export const TOUCH_ICON = 'touch:min-h-11 touch:min-w-11'
@@ -40,7 +40,17 @@ export function redrawDialogIn(host, markup, trapFocus) {
   const active = document.activeElement
   const inside = Boolean(old?.contains(active))
   const entered = [...(old?.querySelectorAll('input[id], textarea[id], select[id]') ?? [])].map(el => [el.id, el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value])
-  const selector = !inside ? null : active.id ? `#${CSS.escape(active.id)}` : active.dataset?.action ? `[data-action="${active.dataset.action}"]` : null
+  const errors = [...(old?.querySelectorAll('[id$="-error"][data-message]') ?? [])].map(el => [el.id.slice(0, -'-error'.length), el.dataset.message])
+  // The same control again: by id, by name and value (a radio or checkbox), or by action and key (a keypad key).
+  const selector = !inside
+    ? null
+    : active.id
+      ? `#${CSS.escape(active.id)}`
+      : active.name && active.value
+        ? `[name="${CSS.escape(active.name)}"][value="${CSS.escape(active.value)}"]`
+        : active.dataset?.action
+          ? `[data-action="${active.dataset.action}"]${active.dataset.key ? `[data-key="${CSS.escape(active.dataset.key)}"]` : ''}`
+          : null
   host.innerHTML = markup
   const box = host.querySelector('.dlg')
   trapFocus?.(box, old)
@@ -51,6 +61,8 @@ export function redrawDialogIn(host, markup, trapFocus) {
     if (typeof value === 'boolean') el.checked = value
     else el.value = value
   }
+  // A message shown before the change shows again, in the new language.
+  for (const [id, message] of errors) setFieldError(box, id, message)
   if (inside) (box.querySelector(selector || '[data-action="dialog-close"]') || box).focus()
 }
 

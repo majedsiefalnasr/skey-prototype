@@ -617,3 +617,37 @@ test('pos: the open Return items dialog redraws in Arabic and keeps the chosen q
   await redrawnInArabic(page)
   await expect(posDialog(page).locator('[data-pos-stepper-value]').first()).toHaveText('1')
 })
+
+test('pos: an error shown in the New reservation dialog is shown again in Arabic', async ({page}) => {
+  await openPosTables(page)
+  await page.locator('.pos-view [data-action="reserve-new"]').click()
+  await page.locator('[data-action="reserve-save"]').click()
+  const error = page.locator('#pos-res-table-error')
+  await expect(error).toBeVisible()
+  await expect(error).not.toContainText(ARABIC)
+  await switchToArabic(page)
+  await expect(error).toBeVisible()
+  await expect(error).toContainText(ARABIC)
+  await expect(page.locator('#pos-res-table')).toHaveAttribute('aria-invalid', 'true')
+})
+
+test('pos: focus stays on the same option when the Cancel item dialog is redrawn', async ({page}) => {
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-pos-line]').first().locator('[data-action="remove"]').click()
+  const other = page.locator('input[name="pos-void-reason"][value="other"]')
+  await other.focus()
+  await switchToArabic(page)
+  await expect(posDialog(page)).toContainText(ARABIC)
+  await expect(page.locator('input[name="pos-void-reason"][value="other"]')).toBeFocused()
+})
+
+test('pos: focus stays on the same keypad key when the Cash in / out dialog is redrawn', async ({page}, info) => {
+  test.skip(info.project.name !== 'mobile-touch', 'the keypad is the phone entry')
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-fk="more"]').click()
+  await page.getByRole('menuitem', {name: 'Cash in / out'}).click()
+  await posDialog(page).locator('[data-action="cash-key"][data-key="5"]').focus()
+  await switchToArabic(page)
+  await expect(posDialog(page)).toContainText(ARABIC)
+  await expect(posDialog(page).locator('[data-action="cash-key"][data-key="5"]')).toBeFocused()
+})

@@ -89,6 +89,9 @@ export function setFieldError(root, id, message) {
   if (!control || !error) return
   error.textContent = t(message) || ''
   error.hidden = !message
+  // The message is kept untranslated so a redraw in another language can show it again.
+  if (message) error.dataset.message = message
+  else delete error.dataset.message
   if (message) {
     control.setAttribute('aria-invalid', 'true')
     control.setAttribute('aria-describedby', `${id}-error`)
