@@ -137,3 +137,59 @@ test.describe('phone sidebar customize', () => {
     await expect(group.locator('.cs-more > summary').first()).toBeFocused()
   })
 })
+
+test.describe('phone sidebar customize keyboard', () => {
+  test.beforeEach(({}, info) => test.skip(!PHONE_PROJECTS.includes(info.project.name), 'phone layout only'))
+
+  test('the screens sheet works from the keyboard and Escape closes only the sheet', async ({page}) => {
+    await boot(page, BASE)
+    await settle(page)
+    await page.locator('.side-customize-menu').first().dispatchEvent('click')
+    const dialog = page.locator('#cscrim.open .dlg')
+    const group = dialog.locator('.cs-group').first()
+    const opener = group.locator('.cs-add-screens')
+    await opener.focus()
+    await page.keyboard.press('Enter')
+    const sheet = dialog.locator('.cs-col-tree')
+    await expect(sheet).toBeVisible()
+    await expect(page.locator('#cs-picker-close')).toBeFocused()
+    await sheet.locator('.cs-expand').first().click()
+    const row = sheet.locator('.cs-tree-sub .cs-tree-row:not(.disabled)').first()
+    await expect(row).toHaveAttribute('role', 'button')
+    const before = await group.locator('.cs-group-item').count()
+    await row.focus()
+    await page.keyboard.press('Space')
+    await expect(group.locator('.cs-group-item')).toHaveCount(before + 1)
+    // a row whose screens are all in a group is disabled and says why
+    const used = sheet.locator('.cs-tree-row.disabled').first()
+    await expect(used).toHaveAttribute('aria-disabled', 'true')
+    await expect(used).toHaveAttribute('title', /\S/)
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+    await expect(dialog).toBeVisible()
+    await expect(opener).toBeFocused()
+  })
+})
+
+test.describe('phone geography flow focused', () => {
+  test.beforeEach(({}, info) => test.skip(!PHONE_PROJECTS.includes(info.project.name), 'phone layout only'))
+
+  test('focusing a node keeps the toolbar inside the screen with Clear focus reachable', async ({page}) => {
+    await boot(page, BASE)
+    await openSurface(page, 'geo-record')
+    await settle(page)
+    await visible(page, '[data-geo-tree-collapse]').click()
+    await visible(page, '#geo-hierarchy-panel [data-geo-view="flow"]').click()
+    await page.locator('#geo-flow-pane [data-geo-flow-node-action="focus"]').first().dispatchEvent('click')
+    const clear = visible(page, '#geo-flow-clear-focus')
+    await expect(clear).toBeVisible()
+    const tools = visible(page, '.geo-flow-tools')
+    const viewport = page.viewportSize().width
+    expect(await tools.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    for (const selector of ['#geo-flow-clear-focus', '[data-geo-flow-fullscreen]', '.geo-flow-more > summary']) {
+      const b = await visible(page, selector).boundingBox()
+      expect(b.x, selector).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width, selector).toBeLessThanOrEqual(viewport + 1)
+    }
+  })
+})

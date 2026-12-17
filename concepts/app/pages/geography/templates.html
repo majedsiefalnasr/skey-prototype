@@ -120,16 +120,17 @@
                 role="toolbar"
                 aria-label="Flow canvas controls" data-i18n-aria-label="Flow canvas controls">
                 <button
-                  class="lbtn out"
+                  class="lbtn out max-sm:min-w-11 max-sm:justify-center"
                   type="button"
                   data-geo-flow-unfocus
                   hidden
-                  id="geo-flow-clear-focus">
+                  id="geo-flow-clear-focus"
+                  title="Clear focus" data-i18n-title="Clear focus">
                   <svg width="15" height="15" aria-hidden="true"><use href="#i-x" /></svg>
-                  <span data-i18n="Clear focus">Clear focus</span>
+                  <span class="max-sm:sr-only" data-i18n="Clear focus">Clear focus</span>
                 </button>
                 <span
-                  class="geo-flow-tools-sep"
+                  class="geo-flow-tools-sep max-sm:hidden"
                   id="geo-flow-clear-focus-sep"
                   aria-hidden="true"
                   hidden></span>
@@ -146,7 +147,7 @@
                     −
                   </button>
                   <span
-                    class="geo-flow-zoom-value min-w-[42px] text-muted text-xs text-center"
+                    class="geo-flow-zoom-value min-w-[42px] max-sm:min-w-[34px] text-muted text-xs text-center"
                     id="geo-flow-zoom-value"
                     >100%</span
                   >
@@ -158,7 +159,7 @@
                     title="Zoom in" data-i18n-title="Zoom in">
                     +
                   </button>
-                  <span class="geo-flow-tools-sep" aria-hidden="true"></span>
+                  <span class="geo-flow-tools-sep max-sm:hidden" aria-hidden="true"></span>
                   <button class="lbtn out max-sm:hidden!" type="button" data-geo-flow-fit>
                     <svg width="15" height="15" aria-hidden="true"><use href="#i-panel" /></svg>
                     <span data-i18n="Fit">Fit</span>
@@ -184,7 +185,7 @@
                       </button>
                     </div>
                   </details>
-                  <span class="geo-flow-tools-sep" aria-hidden="true"></span>
+                  <span class="geo-flow-tools-sep max-sm:hidden" aria-hidden="true"></span>
                   <button
                     class="lbtn out"
                     type="button"

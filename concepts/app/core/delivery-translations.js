@@ -1568,4 +1568,5 @@ export const DELIVERY_AR = {
   "Add screens": "إضافة شاشات",
   "Delete group": "حذف المجموعة",
   "Add to {group}": "إضافة إلى {group}",
+  "Already in a group": "موجودة بالفعل في مجموعة",
 }

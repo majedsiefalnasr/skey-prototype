@@ -41,14 +41,24 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
     csPickTarget = group.id
     csPickerTarget.textContent = uiLocale.tr('Add to {group}', {group: group.name})
     csDlg.classList.add('cs-picking')
+    csSyncTreeDisabled()
     document.getElementById('cs-picker-close').focus()
   }
+  /* One Escape reaches closeCustomize twice (the dialog's own close button and the global key handler):
+     the sheet's close must not carry on to close the dialog in the same keypress. */
+  let csPickerJustClosed = false
   const csClosePicker = () => {
+    if (csPickerJustClosed) return true
     if (!csPickTarget) return false
+    csPickerJustClosed = true
+    setTimeout(() => (csPickerJustClosed = false), 0)
     const id = csPickTarget
     csPickTarget = null
     csDlg.classList.remove('cs-picking')
-    csGroupsEl.querySelector(`.cs-group[data-gid="${id}"] .cs-add-screens`)?.focus()
+    csSyncTreeDisabled()
+    const group = csGroupsEl.querySelector(`.cs-group[data-gid="${id}"]`)
+    const opener = group?.querySelector('.cs-add-screens:not([hidden])') || group?.querySelector('.cs-group-hd .cs-more > summary')
+    opener?.focus()
     return true
   }
   document.getElementById('cs-picker-close').addEventListener('click', csClosePicker)
@@ -73,6 +83,11 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       requestAnimationFrame(() => li.classList.add('dragging'))
     })
     li.addEventListener('dragend', () => li.classList.remove('dragging'))
+    li.addEventListener('keydown', e => {
+      if (e.target !== li || (e.key !== 'Enter' && e.key !== ' ')) return
+      e.preventDefault()
+      li.click()
+    })
     li.addEventListener('click', e => {
       if (!csPickTarget || e.target.closest('.cs-expand') || li.classList.contains('disabled')) return
       const group = csDraft.find(g => g.id === csPickTarget)
@@ -93,6 +108,18 @@ export function createCustomize({trapFocus, releaseFocus, toast, childrenOf, lea
       const allUsed = screens.every(s => used.has(s))
       el.classList.toggle('disabled', allUsed)
       el.draggable = !allUsed
+      /* While the phone sheet is open each row is a keyboard button; a used-up row says why. */
+      if (csPickTarget) {
+        el.setAttribute('role', 'button')
+        el.tabIndex = allUsed ? -1 : 0
+        el.setAttribute('aria-disabled', String(allUsed))
+        el.title = allUsed ? uiLocale.t('Already in a group') : ''
+      } else {
+        el.removeAttribute('role')
+        el.removeAttribute('aria-disabled')
+        el.removeAttribute('tabindex')
+        el.removeAttribute('title')
+      }
     })
   }
 
