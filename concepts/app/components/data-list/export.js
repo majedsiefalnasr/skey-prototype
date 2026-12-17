@@ -1,10 +1,12 @@
 import {uiLocale} from '../../core/locale.js'
 import {encodeHtml} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
+import {registerLocaleRedraw} from '../dialog/locale-redraw.js'
 
 /** Owns list export state and its DOM bindings. */
 export function createListExport({t, trapFocus, releaseFocus, toast, getDataListState, dataListRows} = {}) {
   let dataExportContext = ''
+  let stopRedraw = () => {}
 
   function renderDataExportColumns(config, listState) {
     const columns = listState.columnOrder
@@ -13,7 +15,7 @@ export function createListExport({t, trapFocus, releaseFocus, toast, getDataList
     return columns
       .map(
         column =>
-          `<label class="flex items-center gap-1.5 px-0.5 py-1 text-dense text-ink"><input type="checkbox" data-export-column="${encodeHtml(column.key)}"${listState.hiddenColumns.has(column.key) ? '' : ' checked'}><span>${encodeHtml(t(column.label))}</span></label>`
+          `<label class="flex items-center gap-1.5 px-0.5 py-1 text-dense text-ink"><input type="checkbox" data-export-column="${encodeHtml(column.key)}"${listState.hiddenColumns.has(column.key) ? '' : ' checked'}><span data-i18n="${encodeHtml(column.label)}">${encodeHtml(t(column.label))}</span></label>`
       )
       .join('')
   }
@@ -28,17 +30,30 @@ export function createListExport({t, trapFocus, releaseFocus, toast, getDataList
         button.setAttribute('aria-checked', String(button.dataset.exportFormat === 'xlsx'))
       )
     document.getElementById('data-export-scope').value = 'visible'
-    document.getElementById('data-export-filename').value =
-      `${config.label[0].toUpperCase() + config.label.slice(1)} - ${new Date().toISOString().slice(0, 10)}`
+    const name = document.getElementById('data-export-filename')
+    const date = new Date().toISOString().slice(0, 10)
+    const defaultName = () => {
+      const label = t(config.label)
+      return `${label[0].toUpperCase() + label.slice(1)} - ${date}`
+    }
+    let previousDefault = defaultName()
+    name.value = previousDefault
     document.getElementById('data-export-columns').innerHTML = renderDataExportColumns(
       config,
       listState
     )
+    stopRedraw()
+    stopRedraw = registerLocaleRedraw(() => {
+      const nextDefault = defaultName()
+      if (name.value === previousDefault) name.value = nextDefault
+      previousDefault = nextDefault
+    })
     dataExportScrim.classList.add('open')
     trapFocus(dataExportScrim.querySelector('.dlg'))
   }
 
   function closeDataExport() {
+    stopRedraw()
     dataExportScrim.classList.remove('open')
     releaseFocus()
   }
