@@ -183,8 +183,22 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     list.classList.toggle('w-full', narrow())
   }
   matchMedia(belowQuery('sm')).addEventListener('change', () => {
-    if (state.mode !== 'compose' && isBulkSelection()) refreshToolbar()
-    else applyLayout()
+    if (state.mode !== 'compose' && isBulkSelection()) {
+      const host = root.querySelector('[data-mail-toolbar]')
+      if (host) {
+        const focused = document.activeElement
+        const owned = host.contains(focused)
+        const action = focused.dataset.bulk
+        host.innerHTML = bulkToolbarMarkup()
+        bindBulkToolbar(host)
+        if (owned) {
+          const next = action && host.querySelector(`[data-bulk="${CSS.escape(action)}"]`)
+          if (next?.checkVisibility()) next.focus()
+          else (host.querySelector('.data-menu > summary') || host.querySelector('[data-bulk="read"]'))?.focus()
+        }
+      }
+    }
+    applyLayout()
   }, {signal})
   matchMedia(belowQuery('md')).addEventListener('change', applyLayout, {signal})
 
@@ -753,6 +767,10 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   }
 
   function bindBulkToolbar(host) {
+    const menu = host.querySelector('.data-menu')
+    menu?.addEventListener('toggle', () => {
+      if (!menu.open) menu.querySelector('.data-manage-submenu').open = false
+    })
     host.querySelectorAll('[data-bulk]').forEach(button =>
       button.addEventListener('click', () => {
         /* "Move to" is the menu's own trigger; the submenu does the work. */

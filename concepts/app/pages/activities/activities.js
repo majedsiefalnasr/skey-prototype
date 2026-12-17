@@ -804,7 +804,10 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
       else bar.insertBefore(button, menu)
     }
     if (phoneQuery.matches && [...secondary].includes(focused)) menu.querySelector('summary').focus()
-    else if (!phoneQuery.matches && wasInMenu) ([...secondary].includes(focused) ? focused : secondary[0])?.focus()
+    else if (!phoneQuery.matches && wasInMenu) {
+      const target = [...secondary].includes(focused) ? focused : [...secondary].find(button => !button.disabled)
+      ;(target || bar.querySelector('[data-action="done"], [data-action="follow-up"]'))?.focus()
+    }
   }
   const refreshActionLayout = () => layoutActivityActions(document.querySelector('#collab-panel.open [data-activity-actions]'))
 
