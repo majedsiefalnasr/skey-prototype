@@ -340,6 +340,8 @@ test('checked messages always expose the selection bar, including on phones', as
   await expect(bar).toBeVisible()
   await expect(bar).toContainText(isRtl(info) ? '2 محدد' : '2 selected')
   await expect(page.locator('.email-view .email-list')).toBeVisible()
+  const more = bar.getByLabel(isRtl(info) ? 'إجراءات أخرى' : 'More actions', {exact: true})
+  if (await more.isVisible()) await more.click()
   await bar.locator('[data-bulk="archive"]').click()
   await expect.poll(() => page.evaluate(ids => {
     const saved = JSON.parse(sessionStorage.getItem('skey-proto-collab') || 'null')
