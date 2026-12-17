@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {blockJsDelivr} from './support/browser.mjs'
+import {preparePos, openTableOrder} from './support/pos.mjs'
 
 // An open dialog or side panel stays open when the app language changes: it redraws in the
 // new language and keeps what was typed (#180).
@@ -441,4 +442,39 @@ test('sidebar customize: the dialog is Arabic when opened in Arabic and when swi
   for (const sel of ['.dhd-subtitle', '.cs-intro', '.cs-col-tree .cs-col-hd', '#cs-add-group', '#cs-save', '.dfoot .c-close', '#cs-count', '.cs-tree .cs-lbl']) {
     await expect(dialog.locator(sel).first()).toContainText(ARABIC)
   }
+})
+
+// The POS terminal keeps one dialog host; an order in progress sits behind it (#188).
+async function openPosOrder(page) {
+  await preparePos(page)
+  await page.goto('/pos-system-management/point-of-sale')
+  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
+  await openTableOrder(page, 'A3')
+}
+const posDialog = page => page.locator('[data-pos-dialog] [role="dialog"]')
+
+test('pos: the open Cash in / out dialog redraws in Arabic and keeps the typed amount', async ({page}, info) => {
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-fk="more"]').click()
+  await page.getByRole('menuitem', {name: 'Cash in / out'}).click()
+  await expect(posDialog(page)).toBeVisible()
+  // A phone enters the amount on the keypad; a desktop types it.
+  const touch = info.project.name === 'mobile-touch'
+  if (touch) for (const key of ['2', '5']) await posDialog(page).locator(`[data-action="cash-key"][data-key="${key}"]`).click()
+  else await posDialog(page).locator('#pos-cash-amount').fill('25')
+  const amount = () => (touch ? posDialog(page).locator('[data-cash-amount]') : posDialog(page).locator('#pos-cash-amount'))
+  const check = touch ? e => expect(e).toContainText('25') : e => expect(e).toHaveValue('25')
+  await expect(posDialog(page)).not.toContainText(ARABIC)
+  await switchToArabic(page)
+  await expect(posDialog(page)).toContainText(ARABIC)
+  await check(amount())
+})
+
+test('pos: the open item dialog redraws in Arabic and stays open', async ({page}) => {
+  await openPosOrder(page)
+  await page.locator('.pos-view [data-action="item"]', {hasText: 'Kofta'}).first().click()
+  await expect(posDialog(page)).toBeVisible()
+  await switchToArabic(page)
+  await expect(posDialog(page)).toBeVisible()
+  await expect(posDialog(page).locator('h3')).toContainText(ARABIC)
 })
