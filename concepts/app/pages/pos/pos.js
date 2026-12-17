@@ -95,7 +95,7 @@ import {RESERVED_WINDOW_MIN, bookingPhase, minutesUntil} from './table-state.js'
 import {createTableCanvas} from './table-canvas.js'
 import {createImagePreview, dataRecordInitials} from '../customers/images.js'
 import {readItemDetailImages, readItemImages} from './menu-preferences.js'
-import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup} from './dialog-shell.js'
+import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup, redrawDialogIn} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
 import {coverShell} from './full-screen.js'
@@ -1749,10 +1749,8 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     })
   }
 
-  function renderDialog() {
-    closeImagePreview()
-    if (!state.dialog) return
-    const markup =
+  function dialogMarkupFor() {
+    return (
       {
         held: heldDialogMarkup,
         cancel: cancelDialogMarkup,
@@ -1773,6 +1771,13 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
         cash: () => moneyViews.cashDialogMarkup(state.dialog, {name: t(pointById(state.dialog.pointId).name), offline: state.offline}),
         customer: () => moneyViews.customerDialogMarkup(state.dialog, {match: findByMobile(state.dialog.mobile), offline: state.offline}),
       }[state.dialog.kind] || itemDialogMarkup
+    )
+  }
+
+  function renderDialog() {
+    closeImagePreview()
+    if (!state.dialog) return
+    const markup = dialogMarkupFor()
     dialogHost.innerHTML = markup()
     trapFocus?.(dialogHost.querySelector('.dlg'))
     if (state.dialog.kind === 'cash') syncCashSave()
@@ -1780,6 +1785,15 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     // Count again, so a second Enter never locks a count by accident.
     const start = {count: '[data-shift-amount]', review: '[data-action="shift-recount"]', result: '#pos-shift-note, [data-action="shift-close"]'}[state.dialog.step]
     if (start) dialogHost.querySelector(start)?.focus()
+  }
+
+  // A language change redraws the open dialog in place: it stays open and
+  // keeps its state and the values typed in it.
+  function redrawDialog() {
+    if (!state.dialog || !dialogHost.querySelector('.dlg')) return
+    closeImagePreview()
+    redrawDialogIn(dialogHost, dialogMarkupFor()(), trapFocus)
+    if (state.dialog.kind === 'cash') syncCashSave()
   }
 
   // What comes back: each line that still has units to return, with a
@@ -4130,7 +4144,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       if (data?.seatTable) seatArrivingGuests(data.seatTable)
       else if (data?.showTables) showTables()
       else render()
-      unsubscribeLocale ??= locale.subscribe(() => render())
+      unsubscribeLocale ??= locale.subscribe(() => {
+        render()
+        redrawDialog()
+      })
     },
     deactivate() {
       unsubscribeLocale?.()
