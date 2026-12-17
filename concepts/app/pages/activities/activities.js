@@ -1,4 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
+import {belowQuery} from '../../core/breakpoints.js'
+import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from '../../components/data-list/menu-classes.js'
 const {t} = uiLocale
 // Activities — assignable work, in Kanban (by status) and Calendar views.
 // Due date and scheduled time are separate: only a scheduled start puts an
@@ -479,22 +481,27 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
   /* ---------- editor ---------- */
   function actionsMarkup(activity) {
     if (!activity.id) return ''
+    let primary = ''
+    let hint = ''
     const buttons = []
-    if (isOpenActivity(activity)) buttons.push(`<button type="button" class="lbtn out" data-action="done">${icon('i-check')} Mark done</button>`)
-    else if (activity.status === 'done') buttons.push(`<button type="button" class="lbtn out" data-action="follow-up">${icon('i-plus')} Schedule follow-up</button>`)
-    if (activity.kind === 'email') buttons.push(`<button type="button" class="lbtn out" data-action="compose">${icon('i-mail')} Compose email</button>`)
+    if (isOpenActivity(activity)) primary = `<button type="button" class="lbtn out" data-action="done">${icon('i-check')} ${t('Mark done')}</button>`
+    else if (activity.status === 'done') primary = `<button type="button" class="lbtn out" data-action="follow-up">${icon('i-plus')} ${t('Schedule follow-up')}</button>`
+    if (activity.kind === 'email') buttons.push(`<button type="button" class="lbtn out" data-action="compose">${icon('i-mail')} ${t('Compose email')}</button>`)
     if (activity.kind === 'meeting') {
-      if (linkedEvent(activity)) buttons.push(`<button type="button" class="lbtn out" data-action="open-event">${icon('i-clock')} Open linked event</button>`)
+      if (linkedEvent(activity)) buttons.push(`<button type="button" class="lbtn out" data-action="open-event">${icon('i-clock')} ${t('Open linked event')}</button>`)
       else {
         const scheduled = isValidDateTime(activity.scheduledStart)
         buttons.push(
-          `<button type="button" class="lbtn out" data-action="create-event"${scheduled ? '' : ' disabled aria-describedby="activity-event-hint"'}>${icon('i-plus')} Create event</button>`,
-          `<button type="button" class="lbtn out" data-action="link-event">${icon('i-flow')} Link existing event…</button>`
+          `<button type="button" class="lbtn out" data-action="create-event"${scheduled ? '' : ' disabled aria-describedby="activity-event-hint"'}>${icon('i-plus')} ${t('Create event')}</button>`,
+          `<button type="button" class="lbtn out" data-action="link-event">${icon('i-flow')} ${t('Link existing event…')}</button>`
         )
-        if (!scheduled) buttons.push(`<p class="${HINT_CLASS} w-full" id="activity-event-hint">${t("Schedule a time and save to create an event from this meeting.")}</p>`)
+        if (!scheduled) hint = `<p class="${HINT_CLASS} w-full" id="activity-event-hint">${t("Schedule a time and save to create an event from this meeting.")}</p>`
       }
     }
-    return `<div class="mb-4 flex flex-wrap gap-2" data-activity-actions>${buttons.join('')}</div>`
+    const secondary = primary && buttons.length
+      ? `<details class="data-menu relative"><summary class="${DATA_MENU_SUMMARY_CLASS}" aria-label="${escapeHtml(t('More actions'))}" title="${escapeHtml(t('More actions'))}">${icon('i-dots')}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${buttons.join('')}</div></details>`
+      : buttons.join('')
+    return `<div class="mb-4 flex flex-wrap items-center gap-2" data-activity-actions>${primary}${secondary}${hint}</div>`
   }
 
   function activityHighlights(activity) {
@@ -573,6 +580,14 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
      exist in each, the field shortcuts only in the editor — hence the
      optional queries, so view mode can reuse this binding. */
   function bindEditor(body, activity) {
+    const bar = body.querySelector('[data-activity-actions]')
+    const menu = bar?.querySelector('.data-menu')
+    layoutActivityActions(bar)
+    menu?.addEventListener('click', event => {
+      if (!event.target.closest('button:not(:disabled)')) return
+      menu.open = false
+      menu.querySelector('summary').focus()
+    }, true)
     const updateSignals = () => {
       const due = body.querySelector('#activity-due')
       if (!due) return
@@ -774,7 +789,30 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     toast({tone: 'info', title: 'Activity deleted', body: titleOf(activity)})
   }
 
+  const phoneQuery = matchMedia(belowQuery('sm'))
+  function layoutActivityActions(bar) {
+    const menu = bar?.querySelector('.data-menu')
+    if (!menu) return
+    const popover = menu.querySelector('.data-menu-popover')
+    const focused = document.activeElement
+    const wasInMenu = menu.contains(focused)
+    const secondary = bar.querySelectorAll('button:not([data-action="done"]):not([data-action="follow-up"])')
+    menu.open = false
+    menu.hidden = !phoneQuery.matches
+    for (const button of secondary) {
+      if (phoneQuery.matches) popover.append(button)
+      else bar.insertBefore(button, menu)
+    }
+    if (phoneQuery.matches && [...secondary].includes(focused)) menu.querySelector('summary').focus()
+    else if (!phoneQuery.matches && wasInMenu) {
+      const target = [...secondary].includes(focused) ? focused : [...secondary].find(button => !button.disabled)
+      ;(target || bar.querySelector('[data-action="done"], [data-action="follow-up"]'))?.focus()
+    }
+  }
+  const refreshActionLayout = () => layoutActivityActions(document.querySelector('#collab-panel.open [data-activity-actions]'))
+
   function build() {
+    phoneQuery.addEventListener('change', refreshActionLayout)
     const root = view()
     root.querySelector('[data-collab-new]').addEventListener('click', () => openActivity(null))
     root.querySelector('[data-collab-home]').addEventListener('click', event => {
@@ -808,6 +846,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     },
     dispose() {
       unsubscribe?.()
+      phoneQuery.removeEventListener('change', refreshActionLayout)
     },
     openActivity,
   }
