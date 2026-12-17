@@ -30,14 +30,14 @@ export function createListExport({t, trapFocus, releaseFocus, toast, getDataList
         button.setAttribute('aria-checked', String(button.dataset.exportFormat === 'xlsx'))
       )
     document.getElementById('data-export-scope').value = 'visible'
-    const name = document.getElementById('data-export-filename')
+    const nameInput = document.getElementById('data-export-filename')
     const date = new Date().toISOString().slice(0, 10)
     const defaultName = () => {
       const label = t(config.label)
       return `${label[0].toUpperCase() + label.slice(1)} - ${date}`
     }
     let previousDefault = defaultName()
-    name.value = previousDefault
+    nameInput.value = previousDefault
     document.getElementById('data-export-columns').innerHTML = renderDataExportColumns(
       config,
       listState
@@ -45,7 +45,7 @@ export function createListExport({t, trapFocus, releaseFocus, toast, getDataList
     stopRedraw()
     stopRedraw = registerLocaleRedraw(() => {
       const nextDefault = defaultName()
-      if (name.value === previousDefault) name.value = nextDefault
+      if (nameInput.value === previousDefault) nameInput.value = nextDefault
       previousDefault = nextDefault
     })
     dataExportScrim.classList.add('open')
