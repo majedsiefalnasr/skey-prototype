@@ -60,7 +60,7 @@
         min-height: 0;
       }
       .content,
-      .main {
+      .main:not(.lbtn) {
         min-height: 0;
       }
       /* `.canvas` is page content, not a scrollport: `.page-content` owns
