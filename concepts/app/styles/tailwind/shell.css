@@ -19,18 +19,6 @@
     35% { transform: translateX(-2px); }
     70% { transform: translateX(2px); }
   }
-  :where(html[data-motion-level='expressive']) .toast-check-bounce {
-    animation: toast-check-bounce 720ms ease-out both;
-  }
-  :where(html[data-motion-level='expressive']) .toast-info-highlight {
-    animation: toast-info-highlight 250ms ease-out both;
-  }
-  :where(html[data-motion-level='expressive']) .toast-warning-pulse {
-    animation: toast-warning-pulse 400ms ease-out both;
-  }
-  :where(html[data-motion-level='expressive']) .toast-error-cue {
-    animation: toast-error-cue 400ms ease-out both;
-  }
 
   @keyframes lp-float-1 {
     to {
