@@ -220,6 +220,9 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     document.querySelectorAll('[data-automatic-motion]').forEach(note => {
       note.hidden = note.dataset.automaticMotion !== motion.automatic
     })
+    document.querySelectorAll('[data-motion-fallback]').forEach(note => {
+      note.hidden = !motion.fallback
+    })
   }
   motion?.subscribe(() => syncMotionControl())
 

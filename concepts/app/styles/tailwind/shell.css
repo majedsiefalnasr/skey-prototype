@@ -1302,7 +1302,8 @@
     color: var(--muted);
     font-size: 11px;
   }
-  .appearance-layout-grid {
+  .appearance-layout-grid,
+  .appearance-motion-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .appearance-density-grid,
@@ -1310,8 +1311,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .appearance-input-style-grid,
-  .appearance-input-mode-grid,
-  .appearance-motion-grid {
+  .appearance-input-mode-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .appearance-scale-control {

@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import {readdirSync, readFileSync} from 'node:fs'
 import {createMotion} from '../concepts/app/core/motion.js'
 
-function device({reduce = false, saved, blocked = false} = {}) {
+function device({reduce = false, saved, blocked = false, frames} = {}) {
   const store = new Map(saved ? [['skey-motion', saved]] : [])
   const root = {dataset: {}}
   const changes = []
   const query = {matches: reduce, addEventListener: (type, listener) => changes.push(listener)}
   const motion = createMotion({
     root,
+    frames,
     media: text => {
       assert.equal(text, '(prefers-reduced-motion: reduce)')
       return query
@@ -44,6 +45,72 @@ test('a choice overrides the device in both directions and is kept on it', () =>
   motion.setPreference('auto')
   assert.equal(root.dataset.motion, 'reduced')
   assert.equal(store.get('skey-motion'), 'auto')
+})
+
+test('Expressive is saved independently of the ordinary motion contract', () => {
+  const {motion, root, store, setDevice} = device({reduce: true})
+  motion.setPreference('expressive')
+  assert.equal(store.get('skey-motion'), 'expressive')
+  assert.equal(motion.mode, 'full')
+  assert.equal(root.dataset.motion, 'full')
+  assert.equal(root.dataset.motionLevel, 'expressive')
+  setDevice(false)
+  assert.equal(root.dataset.motionLevel, 'expressive')
+  assert.equal(device({saved: 'expressive', reduce: true}).root.dataset.motionLevel, 'expressive')
+  motion.setPreference('full')
+  assert.equal(root.dataset.motionLevel, undefined)
+})
+
+function frameClock() {
+  let next, visibility
+  return {
+    hidden: false,
+    request(callback) { next = callback; return 1 },
+    cancel() { next = undefined },
+    onVisibility(callback) { visibility = callback; return () => { visibility = undefined } },
+    tick(time) { const callback = next; next = undefined; callback?.(time) },
+    hide(hidden) { this.hidden = hidden; visibility?.() },
+  }
+}
+
+test('advanced motion falls back on three visible gaps over 50ms within a second', () => {
+  const frames = frameClock()
+  const {motion, root, store, setDevice} = device({saved: 'expressive', frames})
+  const stop = motion.watchAdvancedMotion()
+  for (const time of [0, 50, 110, 170]) frames.tick(time)
+  assert.equal(root.dataset.motionLevel, 'expressive')
+  frames.tick(230)
+  assert.equal(root.dataset.motionLevel, undefined)
+  assert.equal(motion.mode, 'full')
+  assert.equal(motion.preference, 'expressive')
+  assert.equal(store.get('skey-motion'), 'expressive')
+  setDevice(true)
+  assert.equal(root.dataset.motionLevel, undefined)
+  stop()
+  motion.setPreference('expressive')
+  assert.equal(root.dataset.motionLevel, 'expressive')
+})
+
+test('only active visible effects count recent gaps', () => {
+  const frames = frameClock()
+  const {motion, root} = device({saved: 'expressive', frames})
+  const stop = motion.watchAdvancedMotion()
+  frames.tick(0)
+  frames.tick(60)
+  for (let time = 100; time <= 1200; time += 50) frames.tick(time)
+  frames.tick(1260)
+  frames.tick(1320)
+  assert.equal(root.dataset.motionLevel, 'expressive')
+  frames.hide(true)
+  frames.tick(2000)
+  frames.hide(false)
+  frames.tick(3000)
+  frames.tick(3060)
+  assert.equal(root.dataset.motionLevel, 'expressive')
+  stop()
+  frames.tick(3120)
+  frames.tick(3180)
+  assert.equal(root.dataset.motionLevel, 'expressive')
 })
 
 test('an unknown value or blocked storage falls back to Automatic', () => {

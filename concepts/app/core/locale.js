@@ -51,6 +51,8 @@ export function createLocale() {
           Motion: 'الحركة',
           'Reduced motion': 'حركة أقل',
           'Full motion': 'حركة كاملة',
+          'Expressive motion': 'حركة تعبيرية',
+          'Using Full motion for performance.': 'تُستخدم الحركة الكاملة للحفاظ على الأداء.',
           'Follows this device. Now: reduced motion.': 'يتبع هذا الجهاز. الحالي: حركة أقل.',
           'Follows this device. Now: full motion.': 'يتبع هذا الجهاز. الحالي: حركة كاملة.',
           // Customer record
