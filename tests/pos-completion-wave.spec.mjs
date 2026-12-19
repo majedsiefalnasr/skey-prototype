@@ -18,10 +18,32 @@ async function openPayment(page, preference, rtl = false) {
           window.completedWaves++
           const panel = node.parentElement
           const mark = panel.querySelector('#pos-done-title').previousElementSibling
-          const targets = [panel, mark, node.firstElementChild]
+          const lens = node.querySelector('.completion-wave-lens')
+          const rim = node.querySelector('.completion-wave-rim')
+          const targets = [panel, mark, node.firstElementChild, lens, rim]
           window.waveDurations = panel.getAnimations({subtree: true})
             .filter(animation => targets.includes(animation.effect.target))
             .map(animation => animation.effect.getTiming().duration).sort((a, b) => a - b)
+          window.waveShape = {
+            layers: node.children.length,
+            origin: (() => {
+              const wave = node.firstElementChild.getBoundingClientRect()
+              const viewport = node.getBoundingClientRect()
+              return [wave.left + wave.width / 2 - viewport.left, wave.top + wave.height / 2 - viewport.top]
+            })(),
+            waveSize: (() => { const bounds = node.getBoundingClientRect(); return [bounds.width, bounds.height] })(),
+            waveRotation: node.firstElementChild.getAnimations().find(a => a.effect.target === node.firstElementChild)?.effect.getKeyframes().at(-1).transform,
+            panelOrigin: (() => { const [x, y] = getComputedStyle(panel).transformOrigin.split(' '); return [parseFloat(x), parseFloat(y)] })(),
+            panelSize: (() => { const bounds = panel.getBoundingClientRect(); return [bounds.width, bounds.height] })(),
+            rimBox: node.lastElementChild.getBoundingClientRect().toJSON(),
+            waveBox: node.firstElementChild.getBoundingClientRect().toJSON(),
+            mask: getComputedStyle(node.firstElementChild).maskImage,
+            gradient: getComputedStyle(node.firstElementChild).backgroundImage,
+          }
+          window.waveFrames = {
+            panel: panel.getAnimations().find(a => a.effect.target === panel)?.effect.getKeyframes().map(k => k.offset),
+            mark: panel.getAnimations({subtree: true}).find(a => a.effect.target === mark)?.effect.getKeyframes().map(k => k.offset),
+          }
         }
       }
     }).observe(document.body, {childList: true, subtree: true})
@@ -56,8 +78,27 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
     else await page.locator('#pos-pay-take').press('Enter')
     await expect(page.locator('#pos-done-title')).toBeVisible()
     await expect(page.locator('#pos-done-title + p')).toContainText('638.40')
+    await expect(page.locator('#pos-new-order')).toBeEnabled()
     await expect.poll(waves).toBe(expressive ? 1 : 0)
-    if (expressive) expect(await page.evaluate(() => window.waveDurations)).toEqual([720, 980, 980])
+    if (expressive) {
+      await expect(page.locator('#pos-done-title + p')).toBeVisible()
+      await expect(page.locator('#pos-new-order')).toBeEnabled()
+      expect(await page.evaluate(() => window.waveDurations)).toEqual([720, 980, 980, 980, 980])
+      const shape = await page.evaluate(() => window.waveShape)
+      expect(shape.layers).toBe(3)
+      expect(shape.origin[0]).toBeCloseTo(shape.waveSize[0] / 2, 0)
+      expect(shape.origin[1]).toBeCloseTo(shape.waveSize[1] * .93, 0)
+      expect(shape.panelOrigin[0]).toBeCloseTo(shape.panelSize[0] / 2, 0)
+      expect(shape.panelOrigin[1]).toBeCloseTo(shape.panelSize[1] * .93, 0)
+      expect(shape.rimBox.width).toBeGreaterThan(0)
+      expect(shape.rimBox.height).toBeGreaterThan(0)
+      expect(shape.mask).toContain('radial-gradient')
+      expect(shape.gradient).toContain('conic-gradient')
+      expect(shape.waveRotation).toContain(info.project.use.rtl ? 'rotate(-22deg)' : 'rotate(22deg)')
+      expect(await page.evaluate(() => window.waveFrames)).toMatchObject({
+        panel: [0, .34, .66, .86, 1], mark: [0, .38, .54, .74, .89, 1],
+      })
+    }
     if (mode === 'fallback') await expect(page.locator('html')).not.toHaveAttribute('data-motion-level', 'expressive')
     await expect(page.locator('.completion-wave')).toHaveCount(0)
     await expect(page.locator('.completion-wave-panel')).toHaveCount(0)
