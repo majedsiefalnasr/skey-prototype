@@ -90,7 +90,7 @@ const PART = 'transition-[opacity,visibility] duration-[400ms] [:where(html[data
 /**
  * @param {HTMLElement} host
  */
-export function createToast(host) {
+export function createToast(host, {motion} = {}) {
   /** toast → the control it must not cover (`avoid` option). */
   const avoids = new WeakMap()
   /** toast → its natural height, before the stack clamps it. */
@@ -270,6 +270,22 @@ export function createToast(host) {
     const text = body ? `<p class="m-0 text-subtitle leading-5">${body}</p>` : ''
     const link = action ? `<button class="act ${body ? 'mt-1.5 ' : ''}inline-block border-0 bg-none p-0 text-subtitle font-medium underline ${kind.ink}">${action}</button>` : ''
     t.innerHTML = `<div class="hd flex items-start gap-2 py-2 ps-2 pe-1.5 ${kind.ink} ${PART}"><span class="ic mt-0.5 flex shrink-0${effect ? ` ${effect.name}` : ''}"><svg width="16" height="16" aria-hidden="true"><use href="#${kind.icon}"/></svg></span><h2 class="m-0 min-w-0 flex-1 text-subtitle font-semibold leading-5">${title}</h2>${closeButton}</div>${text || link ? `<div class="bd rounded-lg bg-surface px-3 py-3 text-ink ${PART}">${text}${link}</div>` : ''}`
+    if (effect && motion) {
+      const icon = t.querySelector('.ic')
+      icon.style.animationDuration = effect.duration
+      const stopWatching = motion.watchAdvancedMotion()
+      const unsubscribe = motion.subscribe(() => {
+        if (motion.fallback) {
+          icon.classList.remove(effect.name)
+          stopWatching()
+          unsubscribe()
+        }
+      })
+      icon.addEventListener('animationend', () => {
+        stopWatching()
+        unsubscribe()
+      }, {once: true})
+    }
 
     if (kind.dismissible) t.querySelector('.x').onclick = () => dismiss(t)
     if (action)

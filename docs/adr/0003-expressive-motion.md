@@ -16,7 +16,7 @@ Keep the existing per-device `skey-motion` preference and add `expressive`. Auto
 
 Use animation-frame gaps rather than device specifications or long tasks. While an advanced effect is active, three visible gaps greater than 50ms within a rolling 1000ms window activate a session-local fallback to Full. Ignore hidden-tab intervals and reset sampling on visibility changes. Reload or explicit reselection retries Expressive. The stored preference does not change.
 
-The effect owner starts sampling with `watchAdvancedMotion()` and invokes its returned cleanup when the effect finishes or is interrupted. Starting another watch replaces the previous one. Effects must also honor changes to the effective level; no advanced effect is introduced by #209.
+The effect owner starts sampling with `watchAdvancedMotion()` and invokes its returned cleanup when the effect finishes or is interrupted. Toast icon cues follow this contract and stop sampling on `animationend` or fallback. Starting another watch replaces the previous one. Effects must also honor changes to the effective level; no advanced effect is introduced by #209.
 
 Use the ADS duration scale and preserve existing component easings. Preserve approved Reduced fades, spinner exception and the existing ordinary Full behavior; New Full motion stays within 600ms. The pre-existing 1100ms customer display Ready pulse (`customer-display-fresh`) predates this ceiling and is unchanged; the owner decides whether to list it as an exception or fix it in a separate ticket. The approved 980ms glass wave and 720ms success bounce are Expressive duration exceptions, applied to the confirmed POS payment panel (#213).
 
