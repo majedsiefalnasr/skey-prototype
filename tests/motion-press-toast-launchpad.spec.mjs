@@ -4,6 +4,8 @@ import {preparePos, openTableOrder} from './support/pos.mjs'
 // Primary button press, Toasts and the launchpad in Full and Reduced motion (#170).
 
 const PRESSED = '--ds-background-brand-bold-pressed'
+const OK_CUE = '[:where(html[data-motion-level=expressive])_&]:animate-[toast-check-bounce_720ms_ease-out_both]'
+const INFO_CUE = '[:where(html[data-motion-level=expressive])_&]:animate-[toast-info-highlight_250ms_ease-out_both]'
 
 /**
  * Saves `motion` through the appearance settings on a device that asks for the
@@ -208,7 +210,7 @@ test('Expressive motion: rapid concurrent Toasts cue all four tones', async ({pa
 test('Expressive motion: concurrent cues share one sampler until the last cue ends', async ({page}) => {
   await page.clock.install()
   await open(page, 'expressive', '/system/profile')
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async ({OK_CUE, INFO_CUE}) => {
     const {createToast} = await import('/concepts/app/components/toast/toast.js')
     const host = document.getElementById('toasts')
     let watches = 0
@@ -231,11 +233,11 @@ test('Expressive motion: concurrent cues share one sampler until the last cue en
     const okIcon = [...host.querySelectorAll('.toast.ok')].at(-1).querySelector('.ic')
     const infoIcon = [...host.querySelectorAll('.toast.info')].at(-1).querySelector('.ic')
     infoIcon.dispatchEvent(new Event('animationend'))
-    const afterShort = {watches, stops, infoCue: infoIcon.classList.contains('toast-info-highlight'), okCue: okIcon.classList.contains('toast-check-bounce')}
+    const afterShort = {watches, stops, infoCue: infoIcon.classList.contains(INFO_CUE), okCue: okIcon.classList.contains(OK_CUE)}
     okIcon.dispatchEvent(new Event('animationend'))
-    const afterBoth = {watches, stops, okCue: okIcon.classList.contains('toast-check-bounce')}
+    const afterBoth = {watches, stops, okCue: okIcon.classList.contains(OK_CUE)}
     return {afterShort, afterBoth}
-  })
+  }, {OK_CUE, INFO_CUE})
   expect(result.afterShort).toEqual({watches: 1, stops: 0, infoCue: false, okCue: true})
   expect(result.afterBoth).toEqual({watches: 1, stops: 1, okCue: false})
 })
@@ -243,7 +245,7 @@ test('Expressive motion: concurrent cues share one sampler until the last cue en
 test('Expressive motion: an early dismissal cleans up its shared cue', async ({page}) => {
   await page.clock.install()
   await open(page, 'expressive', '/system/profile')
-  const result = await page.evaluate(async () => {
+  const result = await page.evaluate(async INFO_CUE => {
     const {createToast} = await import('/concepts/app/components/toast/toast.js')
     const host = document.getElementById('toasts')
     let watches = 0
@@ -259,10 +261,12 @@ test('Expressive motion: an early dismissal cleans up its shared cue', async ({p
     const toast = createToast(host, {motion})
     toast({tone: 'info', title: 'Dismiss cue', ms: null})
     const el = [...host.querySelectorAll('.toast.info')].at(-1)
+    const icon = el.querySelector('.ic')
+    const hadCue = icon.classList.contains(INFO_CUE)
     el.querySelector('.x').click()
-    return {watches, stops, cue: el.querySelector('.ic').classList.contains('toast-info-highlight')}
-  })
-  expect(result).toEqual({watches: 1, stops: 1, cue: false})
+    return {watches, stops, hadCue, cue: icon.classList.contains(INFO_CUE)}
+  }, INFO_CUE)
+  expect(result).toEqual({watches: 1, stops: 1, hadCue: true, cue: false})
 })
 
 test('Expressive motion: an unmanaged createToast call never starts a cue', async ({page}) => {
