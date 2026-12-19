@@ -144,18 +144,206 @@ async function swipeDown(page, toast) {
 test('Expressive motion: a success Toast cues its icon once', async ({page}) => {
   await page.clock.install()
   await open(page, 'expressive', '/system/profile')
+  await page.addStyleTag({content: '.toast .ic { animation-play-state: paused !important }'})
   const toast = await saveProfile(page)
   const icon = toast.locator('.ic')
-  await expect(icon).toHaveClass(/toast-check-bounce/)
   await expect(icon).toHaveCSS('animation-name', 'toast-check-bounce')
+  expect(await icon.getAttribute('class')).toContain('toast-check-bounce')
   await expect(icon).toHaveCSS('animation-duration', '0.72s')
-  await expect(toast.locator('h2')).toHaveText('Profile saved')
+  await expect(toast.locator('h2')).toHaveText(test.info().project.use.rtl ? 'تم حفظ الملف الشخصي' : 'Profile saved')
+})
+
+test('Expressive Toast cue stops when the effective motion level changes', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  const stopped = await page.evaluate(async () => {
+    const {createToast} = await import('/concepts/app/components/toast/toast.js')
+    let notify
+    let stops = 0
+    const motion = {
+      fallback: false,
+      watchAdvancedMotion: () => () => { stops++ },
+      subscribe: listener => { notify = listener; return () => {} },
+    }
+    const toast = createToast(document.getElementById('toasts'), {motion})
+    toast({tone: 'ok', title: 'Lifecycle check', ms: null})
+    document.documentElement.dataset.motion = 'full'
+    delete document.documentElement.dataset.motionLevel
+    notify({mode: 'full'})
+    return {className: document.querySelector('.toast .ic').className, stops}
+  })
+  expect(stopped.className).not.toContain('toast-check-bounce')
+  expect(stopped.stops).toBe(1)
+})
+
+test('Expressive motion: rapid concurrent Toasts cue all four tones', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  const lifecycle = await page.evaluate(async () => {
+    const {createToast} = await import('/concepts/app/components/toast/toast.js')
+    const host = document.getElementById('toasts')
+    let watches = 0
+    let stops = 0
+    const motion = {
+      fallback: false,
+      watchAdvancedMotion: () => {
+        watches++
+        return () => { stops++ }
+      },
+      subscribe: () => () => {},
+    }
+    const toast = createToast(host, {motion})
+    for (const tone of ['ok', 'info', 'warn', 'bad']) toast({tone, title: `${tone} cue`, ms: 8000})
+    return {watches, stops}
+  })
+  expect(lifecycle.watches).toBe(1)
+  for (const [tone, cue, duration] of [['ok', 'toast-check-bounce', '0.72s'], ['info', 'toast-info-highlight', '0.25s'], ['warn', 'toast-warning-pulse', '0.4s'], ['bad', 'toast-error-cue', '0.4s']]) {
+    const toast = page.locator(`.toast.${tone}`).filter({hasText: `${tone} cue`})
+    await expect(toast.locator('.ic')).toHaveClass(new RegExp(cue))
+    await expect(toast.locator('.ic')).toHaveCSS('animation-duration', duration)
+    await expect(toast.locator('.ic')).toHaveCSS('animation-iteration-count', '1')
+  }
+})
+
+test('Expressive motion: concurrent cues share one sampler until the last cue ends', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  const result = await page.evaluate(async () => {
+    const {createToast} = await import('/concepts/app/components/toast/toast.js')
+    const host = document.getElementById('toasts')
+    let watches = 0
+    let stops = 0
+    let notify
+    const motion = {
+      fallback: false,
+      watchAdvancedMotion: () => {
+        watches++
+        return () => { stops++ }
+      },
+      subscribe: listener => {
+        notify = listener
+        return () => {}
+      },
+    }
+    const toast = createToast(host, {motion})
+    toast({tone: 'ok', title: 'Shared watcher ok', ms: null})
+    toast({tone: 'info', title: 'Shared watcher info', ms: null})
+    const okIcon = [...host.querySelectorAll('.toast.ok')].at(-1).querySelector('.ic')
+    const infoIcon = [...host.querySelectorAll('.toast.info')].at(-1).querySelector('.ic')
+    infoIcon.dispatchEvent(new Event('animationend'))
+    const afterShort = {watches, stops, infoCue: infoIcon.classList.contains('toast-info-highlight'), okCue: okIcon.classList.contains('toast-check-bounce')}
+    okIcon.dispatchEvent(new Event('animationend'))
+    const afterBoth = {watches, stops, okCue: okIcon.classList.contains('toast-check-bounce')}
+    return {afterShort, afterBoth}
+  })
+  expect(result.afterShort).toEqual({watches: 1, stops: 0, infoCue: false, okCue: true})
+  expect(result.afterBoth).toEqual({watches: 1, stops: 1, okCue: false})
+})
+
+test('Expressive motion: an early dismissal cleans up its shared cue', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  const result = await page.evaluate(async () => {
+    const {createToast} = await import('/concepts/app/components/toast/toast.js')
+    const host = document.getElementById('toasts')
+    let watches = 0
+    let stops = 0
+    const motion = {
+      fallback: false,
+      watchAdvancedMotion: () => {
+        watches++
+        return () => { stops++ }
+      },
+      subscribe: () => () => {},
+    }
+    const toast = createToast(host, {motion})
+    toast({tone: 'info', title: 'Dismiss cue', ms: null})
+    const el = [...host.querySelectorAll('.toast.info')].at(-1)
+    el.querySelector('.x').click()
+    return {watches, stops, cue: el.querySelector('.ic').classList.contains('toast-info-highlight')}
+  })
+  expect(result).toEqual({watches: 1, stops: 1, cue: false})
+})
+
+test('Expressive motion: an unmanaged createToast call never starts a cue', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  const className = await page.evaluate(async () => {
+    const {createToast} = await import('/concepts/app/components/toast/toast.js')
+    const host = document.getElementById('toasts')
+    const toast = createToast(host)
+    toast({tone: 'ok', title: 'Unmanaged cue', ms: null})
+    return [...host.querySelectorAll('.toast.ok')].at(-1).querySelector('.ic').className
+  })
+  expect(className).not.toContain('toast-check-bounce')
+})
+
+test('Expressive motion: Escape dismisses a dismissible Toast after its cue', async ({page}) => {
+  test.skip(test.info().project.use.hasTouch, 'keyboard behaviour is checked on desktop')
+  await page.clock.install()
+  const errors = []
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
+  await open(page, 'expressive', '/system/profile')
+  await page.keyboard.press('Control+s')
+  const toast = page.locator('.toast.info')
+  await expect(toast).toBeVisible()
+  await toast.locator('.x').focus()
+  await page.keyboard.press('Escape')
+  await expect(toast).toHaveAttribute('data-exit')
+  await page.clock.runFor(400)
+  await expect(toast).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('Expressive motion: an explicit Expressive choice cues even when the device asks for reduced motion', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.addStyleTag({content: '.toast .ic { animation-play-state: paused !important }'})
+  const toast = await saveProfile(page)
+  await expect(toast.locator('.ic')).toHaveClass(/toast-check-bounce/)
+  await expect(page.locator('html')).toHaveAttribute('data-motion-level', 'expressive')
+})
+
+test('Toast live region stays status/polite and does not announce atomically', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  await expect(page.locator('#toasts')).toHaveAttribute('role', 'status')
+  await expect(page.locator('#toasts')).toHaveAttribute('aria-live', 'polite')
+  await expect(page.locator('#toasts')).toHaveAttribute('aria-atomic', 'false')
+})
+
+test('Expressive motion: a failed invoice save cues the error icon', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/sales-systems-management/sales-invoices')
+  await page.locator('[data-list-open-record="145"]').first().click()
+  await page.locator('#mode').evaluate(element => {
+    element.value = 'edit'
+    element.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await page.locator('#dirty').evaluate(element => {
+    element.checked = true
+    element.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await page.locator('#items-body .items-code').first().fill('Demo item')
+  await page.locator('#items-body .items-qty').first().fill('1')
+  await page.locator('#failsim').evaluate(element => {
+    element.checked = true
+    element.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  await page.addStyleTag({content: '.toast .ic { animation-play-state: paused !important }'})
+  await page.locator('.content .lbtn[data-act="Save"]').click()
+  const toast = page.locator('.toast.bad')
+  await expect(toast).toBeVisible()
+  await expect(toast).toHaveAttribute('role', 'alert')
+  await expect(toast.locator('.ic')).toHaveClass(/toast-error-cue/)
 })
 
 test('reduced motion: a toast fades in and out over 100ms without moving', async ({page}) => {
   await page.clock.install()
   await open(page, 'reduced', '/system/profile')
   const toast = await saveProfile(page)
+  await expect(toast.locator('.ic')).not.toHaveClass(/toast-/)
   await expect(toast).toHaveCSS('transition-property', 'opacity, visibility')
   await expect(toast).toHaveCSS('transition-duration', '0.1s')
   expect(await properties(page)).toEqual(['opacity'])
@@ -177,6 +365,7 @@ test('full motion: a toast keeps its 400ms rise and exit', async ({page}) => {
   await page.clock.install()
   await open(page, 'full', '/system/profile')
   const toast = await saveProfile(page)
+  await expect(toast.locator('.ic')).not.toHaveClass(/toast-/)
   await expect(toast).toHaveCSS('transition-property', 'transform, opacity, height, visibility, translate')
   await expect(toast).toHaveCSS('transition-duration', '0.4s')
   expect(await properties(page)).toEqual(expect.arrayContaining(['opacity', 'transform']))

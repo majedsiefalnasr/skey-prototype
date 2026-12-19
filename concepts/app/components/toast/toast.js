@@ -14,10 +14,11 @@
 // timer. A toast can be swiped down or towards the inline-start to
 // dismiss it. In reduced motion a toast only fades in and out, over 100ms.
 //
-//   createToast(host) returns toast({tone, title, body, action,
-//   onAction, ms, avoid}). `avoid` is a control the toast must not
-//   cover, or a function that returns it when the toast is placed; the
-//   group lifts above it while that toast is in front.
+//   createToast(host, {motion}) returns toast({tone, title, body, action,
+//   onAction, ms, avoid}). `motion` is required for Expressive icon cues so
+//   every active cue is tracked by `motion.watchAdvancedMotion()`. `avoid` is
+//   a control the toast must not cover, or a function that returns it when the
+//   toast is placed; the group lifts above it while that toast is in front.
 //
 // Tones:
 //   ok    success  auto-dismiss (8s), no close button
@@ -89,6 +90,7 @@ const PART = 'transition-[opacity,visibility] duration-[400ms] [:where(html[data
 
 /**
  * @param {HTMLElement} host
+ * @param {{motion?: {fallback: boolean, watchAdvancedMotion: () => () => void, subscribe: (listener: () => void) => () => void}}} [options]
  */
 export function createToast(host, {motion} = {}) {
   /** toast → the control it must not cover (`avoid` option). */
@@ -97,6 +99,10 @@ export function createToast(host, {motion} = {}) {
   const heights = new WeakMap()
   /** toast → {left, start, id} of its auto-dismiss timer. */
   const timers = new WeakMap()
+  /** Active Expressive icon cues → idempotent cleanup callback. */
+  const activeCues = new Map()
+  let stopWatching = () => {}
+  let unsubscribe = () => {}
   let expanded = false
   /** How far the group is lifted off a control, in px. */
   let lifted = 0
@@ -174,12 +180,34 @@ export function createToast(host, {motion} = {}) {
     timer.left -= Date.now() - timer.start
   }
 
+  // One shared frame sampler for all concurrent cues because a new
+  // watchAdvancedMotion() replaces the previous one.
+  const releaseCue = el => {
+    activeCues.delete(el)
+    if (activeCues.size) return
+    stopWatching()
+    unsubscribe()
+    stopWatching = () => {}
+    unsubscribe = () => {}
+  }
+
+  const acquireCue = () => {
+    if (!activeCues.size) {
+      stopWatching = motion.watchAdvancedMotion()
+      unsubscribe = motion.subscribe(() => {
+        if (motion.fallback || document.documentElement.dataset.motionLevel !== 'expressive')
+          for (const finish of [...activeCues.values()]) finish(true)
+      })
+    }
+  }
+
   // Dismissing keeps the toast mounted through its exit, and leaves it out
   // of restack() so the toasts behind it move into place around it.
   const dismiss = (el, swiped = false) => {
     if (el.hasAttribute('data-exit')) return
     const wasFront = live().at(-1) === el
     hold(el)
+    activeCues.get(el)?.(true)
     el.style.pointerEvents = 'none'
     el.setAttribute('data-exit', '')
     if (wasFront && !swiped && !reducedMotion()) el.style.transform += ' translateY(100%)'
@@ -255,7 +283,7 @@ export function createToast(host, {motion} = {}) {
     if (action) action = uiLocale.t(action)
     if (!TONES[tone]) tone = 'ok'
     const kind = TONES[tone]
-    const effect = toastEffect(tone, document.documentElement.dataset.motionLevel)
+    const effect = motion ? toastEffect(tone, document.documentElement.dataset.motionLevel) : null
     const t = document.createElement('div')
     t.className = [
       `toast ${tone} pointer-events-auto absolute bottom-0 start-0 flex w-full touch-none flex-col rounded-xl border-4 shadow-shell`,
@@ -270,21 +298,20 @@ export function createToast(host, {motion} = {}) {
     const text = body ? `<p class="m-0 text-subtitle leading-5">${body}</p>` : ''
     const link = action ? `<button class="act ${body ? 'mt-1.5 ' : ''}inline-block border-0 bg-none p-0 text-subtitle font-medium underline ${kind.ink}">${action}</button>` : ''
     t.innerHTML = `<div class="hd flex items-start gap-2 py-2 ps-2 pe-1.5 ${kind.ink} ${PART}"><span class="ic mt-0.5 flex shrink-0${effect ? ` ${effect.name}` : ''}"><svg width="16" height="16" aria-hidden="true"><use href="#${kind.icon}"/></svg></span><h2 class="m-0 min-w-0 flex-1 text-subtitle font-semibold leading-5">${title}</h2>${closeButton}</div>${text || link ? `<div class="bd rounded-lg bg-surface px-3 py-3 text-ink ${PART}">${text}${link}</div>` : ''}`
-    if (effect && motion) {
+    if (effect) {
       const icon = t.querySelector('.ic')
       icon.style.animationDuration = effect.duration
-      const stopWatching = motion.watchAdvancedMotion()
-      const unsubscribe = motion.subscribe(() => {
-        if (motion.fallback) {
-          icon.classList.remove(effect.name)
-          stopWatching()
-          unsubscribe()
-        }
-      })
-      icon.addEventListener('animationend', () => {
-        stopWatching()
-        unsubscribe()
-      }, {once: true})
+      let finished = false
+      const finish = removeCue => {
+        if (finished) return
+        finished = true
+        if (removeCue) icon.classList.remove(effect.name)
+        releaseCue(t)
+      }
+      acquireCue()
+      activeCues.set(t, finish)
+      icon.addEventListener('animationend', () => finish(true), {once: true})
+      icon.addEventListener('animationcancel', () => finish(true), {once: true})
     }
 
     if (kind.dismissible) t.querySelector('.x').onclick = () => dismiss(t)
