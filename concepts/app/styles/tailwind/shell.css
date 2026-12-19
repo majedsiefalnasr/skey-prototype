@@ -5230,3 +5230,47 @@
     color: CanvasText;
   }
 }
+
+/* Expressive payment confirmation (#213): a glass-like ripple stays inside the panel. */
+.completion-wave-panel { position: relative; isolation: isolate; transform-origin: var(--wave-x, 50%) var(--wave-y, 50%); }
+.completion-wave {
+  position: absolute; inset: 0; z-index: -1; overflow: hidden;
+  border-radius: inherit; pointer-events: none;
+}
+.completion-wave > .completion-wave-light,
+.completion-wave > .completion-wave-lens {
+  position: absolute; left: var(--wave-x, 50%); top: var(--wave-y, 50%); width: 205%; aspect-ratio: 1;
+  border-radius: 50%; transform: translate(-50%, -50%) scale(.05);
+}
+.completion-wave-light {
+  background: conic-gradient(from 198deg,
+    color-mix(in srgb, var(--ds-chart-categorical-6) 34%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-4) 34%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-3) 34%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-2) 50%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-1) 60%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-5) 34%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-6) 60%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-6) 34%, transparent));
+  -webkit-mask-image: radial-gradient(closest-side, transparent 44%, rgb(0 0 0 / 40%) 62%, rgb(0 0 0 / 85%) 73%, transparent 93%);
+  mask-image: radial-gradient(closest-side, transparent 44%, rgb(0 0 0 / 40%) 62%, rgb(0 0 0 / 85%) 73%, transparent 93%);
+}
+.completion-wave-lens {
+  background: radial-gradient(closest-side at 50% 46%,
+    color-mix(in srgb, var(--ds-text-inverse) 14%, transparent),
+    color-mix(in srgb, var(--ds-chart-categorical-1) 7%, transparent) 48%,
+    color-mix(in srgb, var(--ds-chart-categorical-3) 7%, transparent) 70%, transparent 84%);
+}
+.completion-wave > .completion-wave-rim {
+  position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-chart-categorical-6) 45%, transparent),
+    inset 20px 0 24px -16px color-mix(in srgb, var(--ds-chart-categorical-4) 60%, transparent),
+    inset -20px 0 24px -16px color-mix(in srgb, var(--ds-chart-categorical-3) 60%, transparent),
+    inset 0 20px 24px -16px color-mix(in srgb, var(--ds-chart-categorical-1) 34%, transparent),
+    inset 0 -16px 22px -16px color-mix(in srgb, var(--ds-chart-categorical-6) 50%, transparent);
+}
+@media (forced-colors: active) {
+  .completion-wave-light { background: CanvasText; }
+  .completion-wave-lens { background: none; }
+  .completion-wave > .completion-wave-rim { outline: 2px solid CanvasText; outline-offset: -2px; box-shadow: none; }
+}
