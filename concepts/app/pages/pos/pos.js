@@ -23,6 +23,7 @@
 // the category column sticks to the top and the order total and Pay
 // stick to the bottom. On a phone only the pay bar sticks, and it holds
 // the one Pay.
+import {paymentWave} from './payment-wave.js'
 import {
   POS_BRANCHES,
   POS_CANCEL_REASONS,
@@ -182,7 +183,7 @@ const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3 md:pt-0 md:[&.pos-fullscreen]:pt-0'
 
-export function createPos({t, locale, inputMode, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked}) {
+export function createPos({t, locale, inputMode, completionWave, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
@@ -254,6 +255,7 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     moving: null,
     notice: null,
   }
+  let pendingCompletion = null
   let mounted = false
   let unsubscribeLocale = null
   let keyAbort = null
@@ -1471,7 +1473,10 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
       })
     state.screen = 'done'
     // The done screen says a payment completed; only screen readers need more.
-    if (!current.returnOf) announce(t('Payment complete'))
+    if (!current.returnOf) {
+      pendingCompletion = state.sale
+      announce(t('Payment complete'))
+    }
     else toast({tone: 'ok', title: returnDoneTitle(current, refunds)})
   }
 
@@ -3286,6 +3291,12 @@ export function createPos({t, locale, inputMode, formatCurrency, formatDate = va
     restoreFocus(previous, state.screen === 'done' ? 'pos-new-order' : focus)
     revealAddedLine()
     syncPinned()
+    if (pendingCompletion) {
+      const event = pendingCompletion
+      pendingCompletion = null
+      const panel = work.querySelector('section[aria-labelledby="pos-done-title"]')
+      if (panel) completionWave.play(event, panel, () => paymentWave(panel))
+    }
     fadeSize.disconnect()
     work.querySelectorAll('[data-pos-fade]').forEach(nav => {
       fadeSize.observe(nav)

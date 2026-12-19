@@ -5230,3 +5230,12 @@
     color: CanvasText;
   }
 }
+
+/* Expressive payment confirmation (#213): the layer never obscures content. */
+.completion-wave-panel { position: relative; isolation: isolate; }
+.completion-wave { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.completion-wave > span {
+  position: absolute; inset: 0;
+  background: linear-gradient(var(--completion-wave-angle, 112deg), transparent 21%, color-mix(in srgb, var(--st-post-bg) 75%, transparent) 42%, color-mix(in srgb, var(--success) 26%, transparent) 51%, color-mix(in srgb, var(--st-post-bg) 65%, transparent) 60%, transparent 78%);
+}
+[dir="rtl"] .completion-wave > span { --completion-wave-angle: 248deg; }

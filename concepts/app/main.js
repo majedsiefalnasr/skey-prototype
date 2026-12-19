@@ -35,6 +35,7 @@ import {createPos} from './pages/pos/pos.js'
 import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createMotion} from './core/motion.js'
+import {createCompletionWave} from './core/completion-wave.js'
 import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
 import {getShifts} from './pages/pos/shift-store.js'
@@ -164,6 +165,7 @@ function explainNoTour() {
 const savedPrototypeState = readPrototypeState(sessionStorage)
 const inputMode = createInputMode()
 const motion = createMotion()
+const completionWave = createCompletionWave({motion})
 const pinStore = createPinStore({email: CURRENT_USER.email})
 // Wired before createPrototypeControls() restores the harness, so a saved
 // simulated device is replayed onto this listener.
@@ -881,7 +883,7 @@ const forYou = createForYou({t})
 const customerDisplay = createCustomerDisplay({t, locale})
 const waiterDisplay = createWaiterDisplay({t, locale, listInstance: listRuntime.dataListInstances.posWaiter})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
+const pos = createPos({t, locale, inputMode, completionWave, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
 const deliveryOrders = createDeliveryOrders({t, locale, formatCurrency: formatLocaleCurrency, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.deliveryOrders})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posReservations})
