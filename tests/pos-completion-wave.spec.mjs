@@ -41,6 +41,7 @@ async function openPayment(page, preference, rtl = false) {
             rimBox: node.lastElementChild.getBoundingClientRect().toJSON(),
             mask: getComputedStyle(node.firstElementChild).maskImage,
             gradient: getComputedStyle(node.firstElementChild).backgroundImage,
+            lens: getComputedStyle(lens).backgroundImage,
           }
           // Sample the panel width to prove the card itself squeezes and settles.
           window.panelWidths = []
@@ -105,6 +106,19 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
       expect(shape.rimBox.height).toBeGreaterThan(0)
       expect(shape.mask).toContain('radial-gradient')
       expect(shape.gradient).toContain('conic-gradient')
+      expect(shape.gradient).not.toContain('255 110 175')
+      expect(shape.lens).toContain('radial-gradient')
+      expect(shape.lens).not.toContain('255 170 220')
+      if (info.project.name === 'desktop' && mode === 'expressive') {
+        await page.emulateMedia({forcedColors: 'active'})
+        const forced = await page.locator('.completion-wave-light').evaluate(element => ({
+          image: getComputedStyle(element).backgroundImage,
+          rim: getComputedStyle(element.parentElement.querySelector('.completion-wave-rim')).outline,
+        }))
+        expect(forced.image).toBe('none')
+        expect(forced.rim).toContain('2px')
+        await page.emulateMedia({forcedColors: 'none'})
+      }
       expect(shape.waveRotation).toContain(info.project.use.rtl ? 'rotate(-22deg)' : 'rotate(22deg)')
       expect(await page.evaluate(() => window.waveFrames)).toMatchObject({
         panel: [0, .34, .66, .86, 1], mark: [0, .38, .54, .74, .89, 1],
@@ -127,6 +141,17 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
     expect(await waves()).toBe(expressive ? 1 : 0)
   })
 }
+
+test('leaving the success panel cancels its active wave and restores the panel', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'focuses the active animation cleanup path')
+  await openPayment(page, 'expressive')
+  await page.locator('#pos-pay-take').press('Enter')
+  await expect(page.locator('.completion-wave')).toHaveCount(1)
+  await page.locator('#pos-new-order').click()
+  await expect(page.locator('.completion-wave')).toHaveCount(0)
+  await expect(page.locator('.completion-wave-panel')).toHaveCount(0)
+  await expect(page.locator('#pos-done-title')).toHaveCount(0)
+})
 
 test('canceling a payment and taking only part of the amount do not start a wave', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'payment amount keyboard path')
