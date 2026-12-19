@@ -1,5 +1,37 @@
 @layer components {
   /* State, pseudo-element, and named-animation compatibility only. */
+  @keyframes toast-check-bounce {
+    0%, 100% { transform: scale(1); }
+    34% { transform: scale(0.94); }
+    66% { transform: scale(1.08); }
+    86% { transform: scale(0.99); }
+  }
+  @keyframes toast-info-highlight {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.58; }
+  }
+  @keyframes toast-warning-pulse {
+    0%, 100% { transform: scale(1); }
+    45% { transform: scale(1.16); }
+  }
+  @keyframes toast-error-cue {
+    0%, 100% { transform: translateX(0); }
+    35% { transform: translateX(-2px); }
+    70% { transform: translateX(2px); }
+  }
+  :where(html[data-motion-level='expressive']) .toast-check-bounce {
+    animation: toast-check-bounce 720ms ease-out both;
+  }
+  :where(html[data-motion-level='expressive']) .toast-info-highlight {
+    animation: toast-info-highlight 250ms ease-out both;
+  }
+  :where(html[data-motion-level='expressive']) .toast-warning-pulse {
+    animation: toast-warning-pulse 400ms ease-out both;
+  }
+  :where(html[data-motion-level='expressive']) .toast-error-cue {
+    animation: toast-error-cue 400ms ease-out both;
+  }
+
   @keyframes lp-float-1 {
     to {
       transform: translate(6vmin, -8vmin) scale(1.08);

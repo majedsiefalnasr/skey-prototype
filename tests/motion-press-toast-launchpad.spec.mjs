@@ -14,7 +14,7 @@ async function open(page, motion, path) {
   await page.goto('/system/profile?section=appearance')
   if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
   await page.locator(`[data-appearance-motion="${motion}"]`).click()
-  await expect(page.locator('html')).toHaveAttribute('data-motion', motion)
+  await expect(page.locator('html')).toHaveAttribute('data-motion', motion === 'expressive' ? 'full' : motion)
   await go(page, path)
 }
 
@@ -140,6 +140,17 @@ async function swipeDown(page, toast) {
   await page.mouse.move(box.x + 40, box.y + 72, {steps: 4})
   await page.mouse.up()
 }
+
+test('Expressive motion: a success Toast cues its icon once', async ({page}) => {
+  await page.clock.install()
+  await open(page, 'expressive', '/system/profile')
+  const toast = await saveProfile(page)
+  const icon = toast.locator('.ic')
+  await expect(icon).toHaveClass(/toast-check-bounce/)
+  await expect(icon).toHaveCSS('animation-name', 'toast-check-bounce')
+  await expect(icon).toHaveCSS('animation-duration', '0.72s')
+  await expect(toast.locator('h2')).toHaveText('Profile saved')
+})
 
 test('reduced motion: a toast fades in and out over 100ms without moving', async ({page}) => {
   await page.clock.install()
