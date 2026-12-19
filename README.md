@@ -144,6 +144,7 @@ ticket by hand after merging into `develop`.
 - [`DESIGN.md`](DESIGN.md) — design tokens and Atlassian Design System deviations
 - [`docs/adr/0001-prototype-as-design-reference.md`](docs/adr/0001-prototype-as-design-reference.md) — why the prototype, not ADS, is the reference
 - [`docs/adr/0002-blind-close-separate-from-clearance.md`](docs/adr/0002-blind-close-separate-from-clearance.md) — why closing a POS shift is blind and separate from clearance
+- [`docs/adr/0003-expressive-motion.md`](docs/adr/0003-expressive-motion.md) — opt-in Expressive motion and its frame-gap fallback
 - [`docs/tailwind-migration-report.md`](docs/tailwind-migration-report.md) — utility migration and byte budget
 - [`tests/support/known-defects.md`](tests/support/known-defects.md) — baseline defect ledger
 

@@ -12,7 +12,7 @@ async function openAppearance(page, reducedMotion) {
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion === 'reduce')
 }
 
-test('Full motion wins on a device that asks for reduced motion, and survives a reload', async ({page}) => {
+test('an explicit motion choice wins on a device that asks for reduced motion, and survives a reload', async ({page}) => {
   await openAppearance(page, 'reduce')
   await expect(choice(page, 'auto')).toHaveAttribute('aria-checked', 'true')
   await expect(resolved(page)).toHaveAttribute('data-motion', 'reduced')
@@ -31,8 +31,10 @@ test('Full motion wins on a device that asks for reduced motion, and survives a 
     if (value === 'expressive') {
       await page.emulateMedia({reducedMotion: 'no-preference'})
       await expect(resolved(page)).toHaveAttribute('data-motion-level', 'expressive')
+      await expect(resolved(page)).toHaveAttribute('data-motion', 'full')
       await page.emulateMedia({reducedMotion: 'reduce'})
       await expect(resolved(page)).toHaveAttribute('data-motion-level', 'expressive')
+      await expect(resolved(page)).toHaveAttribute('data-motion', 'full')
     }
   }
 })
@@ -86,4 +88,10 @@ test('the motion setting reads in Arabic', async ({page}) => {
   await expect(choice(page, 'full')).toHaveText('حركة كاملة')
   await expect(choice(page, 'expressive')).toContainText('حركة تعبيرية')
   await expect(helper(page)).toHaveText('يتبع هذا الجهاز. الحالي: حركة أقل.')
+})
+
+test('the four motion cards sit in two columns on desktop and one on a phone', async ({page}, info) => {
+  await openAppearance(page, 'reduce')
+  const columns = await page.locator('.appearance-motion-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)
+  expect(columns).toBe(info.project.name.startsWith('mobile') ? 1 : 2)
 })

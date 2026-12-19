@@ -17,7 +17,12 @@ Use animation-frame gaps rather than device specifications or long tasks. While 
 
 The effect owner starts sampling with `watchAdvancedMotion()` and invokes its returned cleanup when the effect finishes or is interrupted. Starting another watch replaces the previous one. Effects must also honor changes to the effective level; no advanced effect is introduced by #209.
 
-Use the ADS duration scale and preserve existing component easings. Preserve approved Reduced fades, spinner exception and the existing ordinary Full behavior; Full motion stays within 600ms. The pre-existing 1100ms customer display Ready pulse conflicts with this ceiling; it is unchanged pending separate approval. Only the approved 980ms glass wave and 720ms success bounce are new Expressive duration exceptions. No additional duration exception or artificial wait is approved.
+Use the ADS duration scale and preserve existing component easings. Preserve approved Reduced fades, spinner exception and the existing ordinary Full behavior; New Full motion stays within 600ms. The pre-existing 1100ms customer display Ready pulse (`customer-display-fresh`) predates this ceiling and is unchanged; the owner decides whether to list it as an exception or fix it in a separate ticket. The approved 980ms glass wave and 720ms success bounce are reserved Expressive duration exceptions, not yet applied to any effect.
+
+## Alternatives
+
+- Long-task sampling, or either signal: rejected because frame gaps measure the smoothness users see, without depending on browser instrumentation.
+- Device specifications: rejected because they do not show actual performance. No additional duration exception or artificial wait is approved.
 
 ## Consequences
 

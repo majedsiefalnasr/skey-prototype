@@ -1,5 +1,7 @@
 // Whether the interface moves, on this device. `<html data-motion>` carries the
 // answer, `full` or `reduced`, for CSS and script; script can also read `mode`.
+// Expressive resolves to `full` and adds `data-motion-level="expressive"` until a
+// runtime fallback (`watchAdvancedMotion`, see ADR 0003) removes it.
 // The choice is kept on the device. It follows the device's reduced-motion
 // setting unless the person chooses; a choice wins in both directions.
 export const MOTION_KEY = 'skey-motion'

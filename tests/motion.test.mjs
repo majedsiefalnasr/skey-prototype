@@ -113,6 +113,23 @@ test('only active visible effects count recent gaps', () => {
   assert.equal(root.dataset.motionLevel, 'expressive')
 })
 
+test('watching does nothing unless Expressive is chosen, and a new watch replaces the old one', () => {
+  const frames = frameClock()
+  const idle = device({saved: 'full', frames}).motion.watchAdvancedMotion()
+  frames.tick(0)
+  frames.tick(100)
+  idle()
+  idle()
+  const {motion, root} = device({saved: 'expressive', frames})
+  const first = motion.watchAdvancedMotion()
+  const second = motion.watchAdvancedMotion()
+  for (const time of [0, 100, 200, 300, 400]) frames.tick(time)
+  assert.equal(root.dataset.motionLevel, undefined)
+  first()
+  second()
+  assert.equal(motion.preference, 'expressive')
+})
+
 test('an unknown value or blocked storage falls back to Automatic', () => {
   assert.equal(device({saved: 'nonsense'}).motion.preference, 'auto')
   const {motion, root} = device({blocked: true})
