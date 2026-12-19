@@ -419,9 +419,10 @@ function renderAppearanceSectionFields() {
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Full motion">Full motion</span></span></span>
       </button>
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-motion="expressive" aria-checked="false">
-        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Expressive motion">Expressive motion</span><small class="block text-xs text-muted" data-motion-fallback data-i18n="Using Full motion for performance." hidden>Using Full motion for performance.</small></span></span>
+        <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Expressive motion">Expressive motion</span></span></span>
       </button>
-    </div>`,
+    </div>
+    <p class="text-xs text-muted [margin-block-start:var(--ds-space-100)]" role="status"><span data-motion-fallback data-i18n="Using Full motion for performance." hidden>Using Full motion for performance.</span></p>`,
       'appearance-group-motion'
     )
   )

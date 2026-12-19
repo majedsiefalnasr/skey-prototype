@@ -130,6 +130,13 @@ test('watching does nothing unless Expressive is chosen, and a new watch replace
   assert.equal(motion.preference, 'expressive')
 })
 
+test('the fallback note is a status line outside the Expressive card, so the card keeps its name', () => {
+  const source = readFileSync(new URL('../concepts/app/pages/profile/sections.js', import.meta.url), 'utf8')
+  const card = source.match(/<button[^>]*data-appearance-motion="expressive"[\s\S]*?<\/button>/)[0]
+  assert.ok(!card.includes('data-motion-fallback'))
+  assert.match(source, /<p[^>]*role="status"[^>]*>\s*<span[^>]*data-motion-fallback/)
+})
+
 test('an unknown value or blocked storage falls back to Automatic', () => {
   assert.equal(device({saved: 'nonsense'}).motion.preference, 'auto')
   const {motion, root} = device({blocked: true})

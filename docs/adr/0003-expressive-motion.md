@@ -4,6 +4,7 @@
 - Date: 2026-12-19
 - Decision: [#209](https://github.com/majedsiefalnasr/skey-prototype/issues/209#issuecomment-7865687604)
 - Layout: [#209](https://github.com/majedsiefalnasr/skey-prototype/issues/209#issuecomment-7865935484)
+- Fallback message placement (status line under the cards): [#209](https://github.com/majedsiefalnasr/skey-prototype/issues/209#issuecomment-7866926208)
 
 ## Context
 
