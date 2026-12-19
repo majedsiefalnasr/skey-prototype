@@ -294,7 +294,9 @@ Decided on 2026-12-02 from the Point of Sale UX review, not yet applied; each it
 
 ## Motion
 
-The Motion setting in Appearance (`skey-motion`) is Automatic, Reduced or Full. Automatic follows the device; Reduced and Full override it. `concepts/app/core/motion.js` puts the result on `<html data-motion>` as `reduced` or `full`, and styles and scripts read only that, never the device query.
+The Motion setting in Appearance (`skey-motion`) is Automatic, Reduced, Full or Expressive. Automatic follows the device and never selects Expressive; explicit choices override it. `concepts/app/core/motion.js` puts the ordinary result on `<html data-motion>` as `reduced` or `full`. Expressive retains Full behavior and enables advanced effects only with `data-motion-level="expressive"`. Styles and scripts read these resolved attributes, never the device query.
+
+Decided on 2026-12-19 (#209). The four choices use the existing radio cards in two columns on desktop and one column on phone. Expressive is opt-in. During an advanced effect, `motion.watchAdvancedMotion()` samples visible animation frames until the effect ends or is interrupted; the caller must invoke its returned cleanup. Three gaps greater than 50ms within a rolling 1000ms window disable advanced effects for the session, leaving ordinary Full motion and the saved Expressive choice intact. Visibility changes reset the sample. Reloading or explicitly reselecting Expressive retries it. Appearance keeps Expressive selected and explains the effective Full fallback in a status line (`role="status"`) under the cards, outside the Expressive card so its accessible name stays clean (#209). See [ADR 0003](docs/adr/0003-expressive-motion.md).
 
 In reduced motion:
 
@@ -329,7 +331,7 @@ In Full motion, the Need Help button press scales over 100ms (xshort), and its c
 
 ### Duration scale (ADS)
 
-Reference durations, in milliseconds: `instant` 0, `xxshort` 50, `xshort` 100, `short` 150, `medium` 200, `long` 250, `xlong` 400, `xxlong` 600. These are documented ADS values; this section does not define CSS custom properties. Match an interaction to this scale only after its visible timing has been approved. Existing component easings remain in place unless separately approved. Keeping approved 100ms fades under Reduced is an intentional deviation from ADS guidance, which disables motion for reduced-motion preferences. Toast keeps its existing Sonner-style behavior; its 400ms implementation duration is a component value, not a choice derived from the ADS scale.
+Reference durations, in milliseconds: `instant` 0, `xxshort` 50, `xshort` 100, `short` 150, `medium` 200, `long` 250, `xlong` 400, `xxlong` 600. These are documented ADS values; this section does not define CSS custom properties. Match an interaction to this scale only after its visible timing has been approved. Existing component easings remain in place unless separately approved. Full uses the ADS 600ms ceiling; the customer display's pre-existing 1100ms Ready pulse conflicts with that ceiling and remains unresolved here rather than changing an accepted interaction without approval. Expressive has two approved duration exceptions: a 980ms glass wave and a 720ms success bounce. These are effect durations, not new shared duration tokens. Keeping approved 100ms fades under Reduced is an intentional deviation from ADS guidance, which disables motion for reduced-motion preferences. Toast keeps its existing Sonner-style behavior; its 400ms implementation duration is a component value, not a choice derived from the ADS scale.
 
 ## Digits
 

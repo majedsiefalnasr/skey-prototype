@@ -21,6 +21,10 @@ Draft and Archive are fixed note groups whose names, visibility, and positions c
 Hiding the app shell around the order screen and the Chef display, so only the selling area is left. A person chooses it with a visible button, it is kept per device, and it is never switched on automatically. It does not hide the browser's own bars.
 _Avoid_: Kiosk mode, Focus mode, Presentation mode
 
+**Expressive motion**:
+The opt-in fourth Motion choice. It keeps Full motion and allows advanced effects (`data-motion-level="expressive"`). Automatic never selects it. If frames stall during an advanced effect, the app uses Full for the session (the fallback) and keeps the saved choice.
+_Avoid_: Fancy mode, Animations on
+
 **Input mode**:
 How a person works on one device, across the whole app: by touch, with larger controls and an on-screen keypad, or by mouse and keyboard. It follows the device unless the person chooses it.
 _Avoid_: Touch mode, touch layout, tablet mode
