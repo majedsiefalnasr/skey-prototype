@@ -11,6 +11,11 @@ export function paymentWave(panel) {
   lens.className = 'completion-wave-lens'
   rim.className = 'completion-wave-rim'
   layer.append(light, lens, rim)
+  // The wave and the panel's squeeze both start at the centre of the success mark.
+  const box = panel.getBoundingClientRect()
+  const centre = mark.getBoundingClientRect()
+  panel.style.setProperty('--wave-x', `${(centre.left + centre.width / 2 - box.left) / box.width * 100}%`)
+  panel.style.setProperty('--wave-y', `${(centre.top + centre.height / 2 - box.top) / box.height * 100}%`)
   panel.classList.add('completion-wave-panel')
   panel.prepend(layer)
   const animations = []
@@ -60,6 +65,8 @@ export function paymentWave(panel) {
       animations.forEach(animation => animation.cancel())
       for (const [element, hint] of hints) element.style.willChange = hint
       layer.remove()
+      panel.style.removeProperty('--wave-x')
+      panel.style.removeProperty('--wave-y')
       panel.classList.remove('completion-wave-panel')
     },
   }

@@ -31,15 +31,25 @@ async function openPayment(page, preference, rtl = false) {
               const viewport = node.getBoundingClientRect()
               return [wave.left + wave.width / 2 - viewport.left, wave.top + wave.height / 2 - viewport.top]
             })(),
-            waveSize: (() => { const bounds = node.getBoundingClientRect(); return [bounds.width, bounds.height] })(),
+            markCentre: (() => {
+              const bounds = mark.getBoundingClientRect()
+              const viewport = node.getBoundingClientRect()
+              return [bounds.left + bounds.width / 2 - viewport.left, bounds.top + bounds.height / 2 - viewport.top]
+            })(),
             waveRotation: node.firstElementChild.getAnimations().find(a => a.effect.target === node.firstElementChild)?.effect.getKeyframes().at(-1).transform,
             panelOrigin: (() => { const [x, y] = getComputedStyle(panel).transformOrigin.split(' '); return [parseFloat(x), parseFloat(y)] })(),
-            panelSize: (() => { const bounds = panel.getBoundingClientRect(); return [bounds.width, bounds.height] })(),
             rimBox: node.lastElementChild.getBoundingClientRect().toJSON(),
-            waveBox: node.firstElementChild.getBoundingClientRect().toJSON(),
             mask: getComputedStyle(node.firstElementChild).maskImage,
             gradient: getComputedStyle(node.firstElementChild).backgroundImage,
           }
+          // Sample the panel width to prove the card itself squeezes and settles.
+          window.panelWidths = []
+          const start = performance.now()
+          const sample = () => {
+            window.panelWidths.push(panel.getBoundingClientRect().width)
+            if (performance.now() - start < 1100) requestAnimationFrame(sample)
+          }
+          sample()
           window.waveFrames = {
             panel: panel.getAnimations().find(a => a.effect.target === panel)?.effect.getKeyframes().map(k => k.offset),
             mark: panel.getAnimations({subtree: true}).find(a => a.effect.target === mark)?.effect.getKeyframes().map(k => k.offset),
@@ -86,10 +96,11 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
       expect(await page.evaluate(() => window.waveDurations)).toEqual([720, 980, 980, 980, 980])
       const shape = await page.evaluate(() => window.waveShape)
       expect(shape.layers).toBe(3)
-      expect(shape.origin[0]).toBeCloseTo(shape.waveSize[0] / 2, 0)
-      expect(shape.origin[1]).toBeCloseTo(shape.waveSize[1] * .93, 0)
-      expect(shape.panelOrigin[0]).toBeCloseTo(shape.panelSize[0] / 2, 0)
-      expect(shape.panelOrigin[1]).toBeCloseTo(shape.panelSize[1] * .93, 0)
+      // The wave and the panel's squeeze start at the success mark (it sits 1px low at t=0).
+      for (const [actual, expected] of [[shape.origin, shape.markCentre], [shape.panelOrigin, shape.markCentre]]) {
+        expect(Math.abs(actual[0] - expected[0])).toBeLessThanOrEqual(2)
+        expect(Math.abs(actual[1] - expected[1])).toBeLessThanOrEqual(2)
+      }
       expect(shape.rimBox.width).toBeGreaterThan(0)
       expect(shape.rimBox.height).toBeGreaterThan(0)
       expect(shape.mask).toContain('radial-gradient')
@@ -98,6 +109,13 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
       expect(await page.evaluate(() => window.waveFrames)).toMatchObject({
         panel: [0, .34, .66, .86, 1], mark: [0, .38, .54, .74, .89, 1],
       })
+    }
+    if (mode === 'expressive') {
+      await page.waitForTimeout(1100)
+      const widths = await page.evaluate(() => window.panelWidths)
+      expect(Math.min(...widths)).toBeLessThan(widths[0] - 1)
+      expect(Math.max(...widths)).toBeGreaterThan(widths[0] + 1)
+      expect(widths.at(-1)).toBeCloseTo(widths[0], 0)
     }
     if (mode === 'fallback') await expect(page.locator('html')).not.toHaveAttribute('data-motion-level', 'expressive')
     await expect(page.locator('.completion-wave')).toHaveCount(0)

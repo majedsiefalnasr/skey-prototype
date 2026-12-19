@@ -5232,14 +5232,14 @@
 }
 
 /* Expressive payment confirmation (#213): a glass-like ripple stays inside the panel. */
-.completion-wave-panel { position: relative; isolation: isolate; transform-origin: 50% 93%; }
+.completion-wave-panel { position: relative; isolation: isolate; transform-origin: var(--wave-x, 50%) var(--wave-y, 50%); }
 .completion-wave {
   position: absolute; inset: 0; z-index: -1; overflow: hidden;
   border-radius: inherit; pointer-events: none;
 }
 .completion-wave > .completion-wave-light,
 .completion-wave > .completion-wave-lens {
-  position: absolute; left: 50%; top: 93%; width: 205%; aspect-ratio: 1;
+  position: absolute; left: var(--wave-x, 50%); top: var(--wave-y, 50%); width: 205%; aspect-ratio: 1;
   border-radius: 50%; transform: translate(-50%, -50%) scale(.05);
 }
 .completion-wave-light {
