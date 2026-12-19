@@ -112,7 +112,6 @@ import {createRelatedItems} from './components/related-items/related-items.js'
 
 const locale = uiLocale
 const dialogFocus = createDialogFocus(document)
-const toast = createToast(document.getElementById('toasts'))
 /* One store for Notes, Activities, Events, Internal Mail and People Data:
    fixtures and the demo clock are injected so core/ never imports them. */
 const collabStore = createCollabStore({storage: sessionStorage, seed: COLLAB_SEED, now: () => PROTOTYPE_NOW})
@@ -165,6 +164,7 @@ function explainNoTour() {
 const savedPrototypeState = readPrototypeState(sessionStorage)
 const inputMode = createInputMode()
 const motion = createMotion()
+const toast = createToast(document.getElementById('toasts'), {motion})
 const completionWave = createCompletionWave({motion})
 const pinStore = createPinStore({email: CURRENT_USER.email})
 // Wired before createPrototypeControls() restores the harness, so a saved
