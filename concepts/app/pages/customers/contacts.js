@@ -87,10 +87,7 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
       node.className = 'customer-field-error block mt-1! [color:var(--danger)] text-caption font-semibold'
       control.after(node)
     }
-    node.hidden = !message
     problem(control, node, message)
-    if (message) control.setAttribute('aria-describedby', id)
-    else control.removeAttribute('aria-describedby')
   }
 
   function contactProblems() {
