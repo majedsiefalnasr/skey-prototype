@@ -191,29 +191,49 @@ export function createProfile({root, encodeHtml, currentUser, employeeDetails, c
     syncAppearanceControls?.()
   }
 
-  function setSection(key) {
+  // `silent`: the caller already owns the URL (a search result's section and
+  // setting arrive in one navigation), so no second history entry is pushed.
+  function setSection(key, {silent = false} = {}) {
     if (!PROFILE_SECTION_ORDER.includes(key)) return
     scrollNavigator?.activateSection(key)
     /* Routing v1: explicit section choices are addressable as
        /profile?section=… — the URL follows the selection (history pushes
        are managed by the caller through syncUrl). */
-    onSectionChange?.(key)
+    if (!silent) onSectionChange?.(key)
   }
 
-  function activate({section} = {}) {
+  // Search opens a setting directly: show its section, open its card when it
+  // is collapsed, bring it to the middle of the view and put focus on the
+  // existing control. The focus ring is the only cue (#219).
+  function revealSetting(key) {
+    const target = contentMount.querySelector(`[data-profile-setting="${CSS.escape(key)}"]`)
+    if (!target) return
+    const section = target.closest('[data-profile-scroll-target]')?.dataset.profileScrollTarget
+    if (section) setSection(section, {silent: true})
+    const header = target.closest('.rec-card')?.querySelector('.rec-card-hd')
+    if (header?.getAttribute('aria-expanded') === 'false') header.click()
+    const focusable = target.matches('button, input, select, textarea')
+      ? target
+      : target.querySelector('[aria-checked="true"]') || target.querySelector('button, input, select')
+    target.scrollIntoView({block: 'center'})
+    focusable?.focus({preventScroll: true})
+  }
+
+  function activate({section, setting} = {}) {
     if (!rendered) {
       if (PROFILE_SECTION_ORDER.includes(section)) initialSection = section
       render()
       scrollNavigator = createProfileScrollNavigator({root: canvas, sectionOrder: PROFILE_SECTION_ORDER, profileState})
       rendered = true
     } else {
-      setSection(section || 'profile')
+      setSection(section || 'profile', {silent: Boolean(setting)})
     }
     // The section markup is generated in English, so data-i18n labels only
     // become Arabic when applyDataI18n runs against them: on every
     // activate — including re-activations after the language changed while
     // this view was detached (applyLocale's document walk can't see it).
     applyDataI18n?.()
+    if (setting) revealSetting(setting)
     // Same detachment caveat for the Language select: while detached,
     // localeControls' syncLanguageControls can't reach it, so re-sync the
     // current selection here instead of trusting the value render() wrote.

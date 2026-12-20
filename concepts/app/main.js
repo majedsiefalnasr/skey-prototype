@@ -107,6 +107,7 @@ import {createLoading} from './components/loading/loading.js'
 import {createSpotlight} from './components/spotlight/spotlight.js'
 import {tourStepsFor} from './components/spotlight/tour.js'
 import {readPrototypeState, createPrototypeControls} from './prototype/controls.js'
+import {findProfileSetting} from './pages/profile/settings.js'
 import {createCollabStore} from './core/collab-store.js'
 import {COLLAB_SEED, PROTOTYPE_NOW, CURRENT_USER_ID, COLLAB_USERS} from './prototype/fixtures/collaboration.js'
 import {createCollabPanel, createConfirm} from './components/collab/panel.js'
@@ -421,6 +422,18 @@ const {buildNavLaunchpad, restoreLaunchpadActions, stopSearchTyping, startSearch
 // The typed search label follows a change of motion while the screen is open.
 motion.subscribe(() => document.querySelectorAll('.search-typing-label').forEach(followSearchMotion))
 
+const navigateToProfileSection = (section, setting) => {
+  navigation.navigate('profile', setting ? {section, setting} : {section})
+  // Mirrors sidebar.js's setNavCurrent: the launchpad overlay's visibility
+  // isn't tracked by navigation.js's currentId (the app boots with
+  // currentContentViewName === 'record' while the launchpad still shows
+  // on top by default), so any navigation trigger outside the sidebar
+  // must dismiss it explicitly the same way, or it's left covering the
+  // page and intercepting clicks.
+  const frame = document.querySelector('.frame')
+  const lp = frame && frame.querySelector('.lp-view')
+  if (lp && !lp.hidden) hideLaunchpad(frame)
+}
 const topbar = createTopbar({
   toast,
   t,
@@ -447,18 +460,7 @@ const topbar = createTopbar({
     if (NAV_ITEM_LABEL_BY_ID[view]) return NAV_ITEM_LABEL_BY_ID[view]
     return sidebar.getNavCurrentLabel()
   },
-  navigateToProfileSection: section => {
-    navigation.navigate('profile', {section})
-    // Mirrors sidebar.js's setNavCurrent: the launchpad overlay's visibility
-    // isn't tracked by navigation.js's currentId (the app boots with
-    // currentContentViewName === 'record' while the launchpad still shows
-    // on top by default), so any navigation trigger outside the sidebar
-    // must dismiss it explicitly the same way, or it's left covering the
-    // page and intercepting clicks.
-    const frame = document.querySelector('.frame')
-    const lp = frame && frame.querySelector('.lp-view')
-    if (lp && !lp.hidden) hideLaunchpad(frame)
-  },
+  navigateToProfileSection,
   navigateToOrganizationSection: section => {
     navigation.navigate('organization', {section})
     const frame = document.querySelector('.frame')
@@ -546,7 +548,11 @@ const search = createSearch({
     return true
   },
   openPlaceholder: (label, app) => showContentView('placeholder', {label, app}),
-  openScreenParameters: () => screenParametersDialog.open('Sales Invoice')
+  openScreenParameters: () => screenParametersDialog.open('Sales Invoice'),
+  openProfileSetting: key => {
+    const setting = findProfileSetting(key)
+    if (setting) navigateToProfileSection(setting.section, setting.key)
+  },
 })
 
 const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
@@ -1318,6 +1324,7 @@ const applyRoutePlan = async plan => {
   const sameView =
     navigation.current() === plan.id &&
     (lastNavData?.section ?? undefined) === (plan.data?.section ?? undefined) &&
+    (lastNavData?.setting ?? undefined) === (plan.data?.setting ?? undefined) &&
     (plan.id !== 'foryou' || (lastNavData?.app ?? undefined) === (plan.data?.app ?? undefined)) &&
     (plan.id !== 'placeholder' ||
       ((lastNavData?.app ?? undefined) === (plan.data?.app ?? undefined) &&

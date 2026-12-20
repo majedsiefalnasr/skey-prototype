@@ -1,8 +1,9 @@
 import {SCREENS, RECORDS, ACTIONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
+import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES} from '../pages/profile/settings.js'
 
 /** Owns search state and its DOM bindings. */
-export function createSearch({actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters} = {}) {
+export function createSearch({actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
   let sScope = 'all',
     sSel = 0,
     sRows = [],
@@ -87,6 +88,16 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
       if (it.length)
         groups.push({g: 'Go to screen', items: it.slice(0, sScope === 'all' ? 5 : 99)})
     }
+    if (q && (sScope === 'all' || sScope === 'screens')) {
+      const it = matchProfileSettings(q, {translate: uiLocale.t}).map(x => ({
+        t: x.title,
+        s: PROFILE_SETTING_SECTION_TITLES[x.section],
+        icon: 'i-gear',
+        kind: 'setting',
+        key: x.key,
+      }))
+      if (it.length) groups.push({g: 'Profile settings', items: it.slice(0, sScope === 'all' ? 4 : 99)})
+    }
     if (sScope === 'all' || sScope === 'records') {
       const it = RECORDS.filter(m).map(x => ({...x, kind: 'record'}))
       if (it.length)
@@ -129,6 +140,10 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     if (!el) return
     const it = sRows[+el.dataset.i]
     closeSearch()
+    if (it.kind === 'setting') {
+      openProfileSetting(it.key)
+      return
+    }
     if (it.run === 'print') {
       openPrintSettings()
       return

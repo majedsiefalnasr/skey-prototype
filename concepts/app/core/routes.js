@@ -139,9 +139,9 @@ function normalizePath(pathname) {
 function planForView(id, search) {
   if (!SECTION_VIEWS.has(id)) return {id, data: {}}
   const section = new URLSearchParams(search).get('section')
-  return section && SECTION_PATTERN.test(section)
-    ? {id, data: {section}}
-    : {id, data: {}}
+  if (!section || !SECTION_PATTERN.test(section)) return {id, data: {}}
+  const setting = id === 'profile' ? new URLSearchParams(search).get('setting') : null
+  return setting && SECTION_PATTERN.test(setting) ? {id, data: {section, setting}} : {id, data: {section}}
 }
 
 /**
@@ -198,7 +198,8 @@ export function format(id, data) {
   const path = PATH_BY_VIEW[id]
   if (path == null) return null
   if (SECTION_VIEWS.has(id) && data && data.section && SECTION_PATTERN.test(data.section)) {
-    return `${path}?section=${encodeURIComponent(data.section)}`
+    const setting = id === 'profile' && data.setting && SECTION_PATTERN.test(data.setting) ? `&setting=${encodeURIComponent(data.setting)}` : ''
+    return `${path}?section=${encodeURIComponent(data.section)}${setting}`
   }
   return path
 }

@@ -64,8 +64,9 @@ function renderProfileField({
   encodeHtml,
   readonly = false,
   options,
+  setting,
 }) {
-  const disabledAttr = readonly ? ' disabled' : ''
+  const controlAttrs = (readonly ? ' disabled' : '') + (setting ? ` data-profile-setting="${setting}"` : '')
   if (type === 'select') {
     const optionMarkup = options
       .map(
@@ -73,9 +74,9 @@ function renderProfileField({
           `<option value="${encodeHtml(opt.value)}"${opt.lang ? ` lang="${encodeHtml(opt.lang)}"` : ` data-i18n="${encodeHtml(opt.label)}"`}${opt.value === value ? ' selected' : ''}>${encodeHtml(opt.label)}</option>`
       )
       .join('')
-    return `<div class="${REC_FIELD_CLASS}"><label for="${id}" data-i18n="${encodeHtml(label)}">${encodeHtml(label)}</label><select id="${id}"${disabledAttr}>${optionMarkup}</select></div>`
+    return `<div class="${REC_FIELD_CLASS}"><label for="${id}" data-i18n="${encodeHtml(label)}">${encodeHtml(label)}</label><select id="${id}"${controlAttrs}>${optionMarkup}</select></div>`
   }
-  return `<div class="${REC_FIELD_CLASS}"><label for="${id}" data-i18n="${encodeHtml(label)}">${encodeHtml(label)}</label><input id="${id}" type="${type}" value="${encodeHtml(value)}"${disabledAttr}></div>`
+  return `<div class="${REC_FIELD_CLASS}"><label for="${id}" data-i18n="${encodeHtml(label)}">${encodeHtml(label)}</label><input id="${id}" type="${type}" value="${encodeHtml(value)}"${controlAttrs}></div>`
 }
 
 function renderActivityRow(entry, encodeHtml) {
@@ -147,6 +148,7 @@ function renderProfileSection(currentUser, encodeHtml, language = 'en') {
     // stay presentation-only. It is not a Save/Undo field.
     renderProfileField({
       id: 'profile-language',
+      setting: 'language',
       label: 'Language',
       type: 'select',
       value: language,
@@ -166,7 +168,7 @@ function renderProfileSection(currentUser, encodeHtml, language = 'en') {
   const photoBoxHtml = `<div class="${REC_FIELD_CLASS} grid [place-items:center] gap-2 [min-height:120px] [padding:var(--ds-space-150)] [border:1px_dashed_var(--line)] rounded-lg h-full [min-height:280px]">
     <label for="profile-photo-select" data-i18n="Profile photo">Profile photo</label>
     <span class="grid [place-items:center] [width:min(164px,_100%)] [aspect-ratio:1] [padding:0] overflow-hidden text-muted [border:1px_solid_var(--line)] [border-radius:var(--ds-radius-full)] bg-[var(--line-2)] [font-size:20px] font-bold" aria-hidden="true">${initials}</span>
-    <button type="button" class="lbtn out" id="profile-photo-select"><svg width="15" height="15" aria-hidden="true"><use href="#i-clip" /></svg> <span data-i18n="Select photo">Select photo</span></button>
+    <button type="button" class="lbtn out" id="profile-photo-select" data-profile-setting="photo"><svg width="15" height="15" aria-hidden="true"><use href="#i-clip" /></svg> <span data-i18n="Select photo">Select photo</span></button>
   </div>`
   return renderCard(
     'Personal information',
@@ -260,7 +262,7 @@ function renderAppearanceSectionFields() {
   return (
     renderCard(
       'Interface theme',
-      `<div class="dgrid appearance-theme-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Interface theme">
+      `<div class="dgrid appearance-theme-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Interface theme" data-profile-setting="theme">
       <button type="button" class="appearance-theme-card" role="radio" data-appearance-theme="system" aria-checked="true">
         <span class="theme-preview theme-preview-system" data-theme-preview aria-hidden="true"><span class="theme-preview-chrome"><i></i><i></i><i></i></span><span class="theme-preview-sidebar"></span><span class="theme-preview-toolbar"></span><span class="theme-preview-lines"><i></i><i></i><i></i></span></span>
         <span class="theme-choice-label"><span class="theme-choice-radio" aria-hidden="true"></span><span data-i18n="System preference">System preference</span></span>
@@ -275,14 +277,14 @@ function renderAppearanceSectionFields() {
       </button>
     </div>
     <label class="appearance-contrast-row">
-      <span class="switch relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none"><input class="peer absolute inset-0 m-0 cursor-pointer opacity-0" type="checkbox" id="appearance-high-contrast" /><span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-[background] duration-[150ms] before:absolute before:start-0.5 before:top-0.5 before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-[translate] before:duration-[150ms] [:where(html[data-motion=reduced])_&]:before:duration-0 before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span></span>
+      <span class="switch relative inline-flex h-[var(--ds-switch-height)] w-[var(--ds-switch-width)] flex-none"><input class="peer absolute inset-0 m-0 cursor-pointer opacity-0" type="checkbox" id="appearance-high-contrast" data-profile-setting="contrast" /><span class="pointer-events-none absolute inset-0 rounded-full bg-line transition-[background] duration-[150ms] before:absolute before:start-0.5 before:top-0.5 before:size-[var(--ds-switch-thumb-size)] before:rounded-full before:bg-inverse before:transition-[translate] before:duration-[150ms] [:where(html[data-motion=reduced])_&]:before:duration-0 before:content-[''] peer-checked:bg-accent peer-checked:before:translate-x-[var(--ds-switch-thumb-travel)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)] rtl:peer-checked:before:-translate-x-[var(--ds-switch-thumb-travel)]"></span></span>
       <span><strong data-i18n="High contrast">High contrast</strong><small data-i18n="Increase text, border, focus, and control distinction.">Increase text, border, focus, and control distinction.</small></span>
     </label>`,
       'appearance-group-theme'
     ) +
     renderCard(
       'Accent color',
-      `<div class="accent-swatches flex items-center gap-2 flex-wrap" role="radiogroup" aria-label="Accent color">
+      `<div class="accent-swatches flex items-center gap-2 flex-wrap" role="radiogroup" aria-label="Accent color" data-profile-setting="accent">
       <button type="button" class="accent-swatch [width:28px] [height:28px] touch:size-11 [border-radius:var(--ds-radius-full)] [background:var(--sw)] [border:2px_solid_transparent] [padding:0] [cursor:pointer] [box-shadow:inset_0_0_0_1px_var(--line)]" role="radio" data-accent="#1868DB" data-accent-dark="#669DF1" aria-checked="true" aria-label="Blue (default)" style="--sw: #1868db"></button>
       <button type="button" class="accent-swatch [width:28px] [height:28px] touch:size-11 [border-radius:var(--ds-radius-full)] [background:var(--sw)] [border:2px_solid_transparent] [padding:0] [cursor:pointer] [box-shadow:inset_0_0_0_1px_var(--line)]" role="radio" data-accent="#5B7F24" data-accent-dark="#82B536" aria-checked="false" aria-label="Green" style="--sw: #5b7f24"></button>
       <button type="button" class="accent-swatch [width:28px] [height:28px] touch:size-11 [border-radius:var(--ds-radius-full)] [background:var(--sw)] [border:2px_solid_transparent] [padding:0] [cursor:pointer] [box-shadow:inset_0_0_0_1px_var(--line)]" role="radio" data-accent="#803FA5" data-accent-dark="#B57EDC" aria-checked="false" aria-label="Purple" style="--sw: #803fa5"></button>
@@ -305,7 +307,7 @@ function renderAppearanceSectionFields() {
       'Interface scale',
       `<div class="appearance-scale-control" aria-describedby="appearance-interface-scale-description">
       <div class="appearance-scale-head"><span data-i18n="Smaller">Smaller</span><span data-i18n="Larger">Larger</span></div>
-      <div class="appearance-scale-slider-wrap"><output class="appearance-scale-value" id="appearance-scale-value" for="appearance-interface-scale">100%</output><input class="appearance-scale-slider" type="range" id="appearance-interface-scale" min="0" max="3" step="1" value="1" aria-label="Interface scale" /></div>
+      <div class="appearance-scale-slider-wrap"><output class="appearance-scale-value" id="appearance-scale-value" for="appearance-interface-scale">100%</output><input class="appearance-scale-slider" type="range" id="appearance-interface-scale" data-profile-setting="scale" min="0" max="3" step="1" value="1" aria-label="Interface scale" /></div>
       <div class="appearance-scale-ticks" aria-hidden="true"><span data-appearance-scale-tick="90">90%</span><span data-appearance-scale-tick="100">100%</span><span data-appearance-scale-tick="110">110%</span><span data-appearance-scale-tick="125">125%</span></div>
       <p id="appearance-interface-scale-description" data-i18n="Scales text, controls, icons, and spacing across the interface.">Scales text, controls, icons, and spacing across the interface.</p>
     </div>`,
@@ -315,7 +317,7 @@ function renderAppearanceSectionFields() {
       'Typography',
       `<label class="grid gap-1.5 text-body font-semibold" for="appearance-font-family">
       Font family
-      <select id="appearance-font-family" class="w-full min-h-[32px] rounded-lg border border-line bg-surface px-2 py-1.5 font-[inherit] text-subtitle text-ink appearance-none [-webkit-appearance:none] [background-image:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%20viewBox=%270%200%2012%2012%27%3E%3Cpath%20fill=%27%2344546f%27%20d=%27M2.5%204.5%206%208l3.5-3.5z%27/%3E%3C/svg%3E)] [background-repeat:no-repeat] [background-position:right_8px_center] [background-size:12px] [padding-inline-end:var(--ds-select-arrow-space)] focus:border-[var(--focus)] focus:outline-none focus:[box-shadow:inset_0_0_0_1px_var(--focus)] rtl:[background-position:left_8px_center] rtl:[padding-inline-end:var(--ds-space-100)] rtl:[padding-inline-start:var(--ds-select-arrow-space)]">
+      <select id="appearance-font-family" data-profile-setting="typography" class="w-full min-h-[32px] rounded-lg border border-line bg-surface px-2 py-1.5 font-[inherit] text-subtitle text-ink appearance-none [-webkit-appearance:none] [background-image:url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%2712%27%20viewBox=%270%200%2012%2012%27%3E%3Cpath%20fill=%27%2344546f%27%20d=%27M2.5%204.5%206%208l3.5-3.5z%27/%3E%3C/svg%3E)] [background-repeat:no-repeat] [background-position:right_8px_center] [background-size:12px] [padding-inline-end:var(--ds-select-arrow-space)] focus:border-[var(--focus)] focus:outline-none focus:[box-shadow:inset_0_0_0_1px_var(--focus)] rtl:[background-position:left_8px_center] rtl:[padding-inline-end:var(--ds-space-100)] rtl:[padding-inline-start:var(--ds-select-arrow-space)]">
         <option value="system" data-i18n="System default">System default</option>
         <option value="Inter" data-i18n="Inter">Inter</option>
         <option value="Roboto" data-i18n="Roboto">Roboto</option>
@@ -328,7 +330,7 @@ function renderAppearanceSectionFields() {
     ) +
     renderCard(
       'Layout',
-      `<div class="dgrid appearance-layout-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Layout">
+      `<div class="dgrid appearance-layout-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Layout" data-profile-setting="layout">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-layout="fluid" aria-checked="true">
         <span class="appearance-option-preview layout-preview-fluid" data-option-preview aria-hidden="true"><span class="layout-preview-chrome"><i></i><i></i><i></i></span><span class="layout-preview-rail"></span><span class="layout-preview-content"></span></span>
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Fluid">Fluid</span></span></span>
@@ -346,7 +348,7 @@ function renderAppearanceSectionFields() {
     ) +
     renderCard(
       'Density',
-      `<div class="dgrid appearance-density-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Density">
+      `<div class="dgrid appearance-density-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Density" data-profile-setting="density">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-density="default" aria-checked="true">
         <span class="appearance-option-preview density-preview-default" data-option-preview aria-hidden="true"><span class="density-preview-chrome"><i></i><i></i><i></i></span><span class="density-preview-rail"></span><span class="density-preview-toolbar"></span><span class="density-preview-rows"><i></i><i></i><i></i></span></span>
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Default">Default</span></span></span>
@@ -360,7 +362,7 @@ function renderAppearanceSectionFields() {
     ) +
     renderCard(
       'Input mode',
-      `<div class="dgrid appearance-input-mode-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Input mode">
+      `<div class="dgrid appearance-input-mode-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Input mode" data-profile-setting="input-mode">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start disabled:cursor-not-allowed disabled:opacity-60" role="radio" data-appearance-input-mode="auto" aria-checked="true">
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Automatic">Automatic</span><small class="block text-xs text-muted" data-automatic-input-mode="touch" data-i18n="Follows this device. Now: touch." hidden>Follows this device. Now: touch.</small><small class="block text-xs text-muted" data-automatic-input-mode="pointer" data-i18n="Follows this device. Now: mouse and keyboard.">Follows this device. Now: mouse and keyboard.</small></span></span>
       </button>
@@ -376,7 +378,7 @@ function renderAppearanceSectionFields() {
     ) +
     renderCard(
       'Card style',
-      `<div class="dgrid appearance-card-style-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Card style">
+      `<div class="dgrid appearance-card-style-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Card style" data-profile-setting="card-style">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-card-style="standard" aria-checked="true">
         <span class="appearance-option-preview card-style-preview-standard" data-option-preview aria-hidden="true"><span class="card-style-preview-card"><span class="card-style-preview-hd"></span><span class="card-style-preview-line"></span><span class="card-style-preview-line short"></span></span></span>
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Standard">Standard</span></span></span>
@@ -390,7 +392,7 @@ function renderAppearanceSectionFields() {
     ) +
     renderCard(
       'Input style',
-      `<div class="dgrid appearance-input-style-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Input style">
+      `<div class="dgrid appearance-input-style-grid grid [grid-template-columns:repeat(3,_1fr)] gap-2" role="radiogroup" aria-label="Input style" data-profile-setting="input-style">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-input-style="default" aria-checked="true">
         <span class="appearance-option-preview input-style-preview-default" data-option-preview aria-hidden="true"><span class="input-style-preview-field"><span class="input-style-preview-label"></span><span class="input-style-preview-control"></span></span><span class="input-style-preview-field"><span class="input-style-preview-label"></span><span class="input-style-preview-control"></span></span></span>
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Standard">Standard</span></span></span>
@@ -408,7 +410,7 @@ function renderAppearanceSectionFields() {
     ) +
     renderCard(
       'Motion',
-      `<div class="dgrid appearance-motion-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Motion" data-i18n-aria-label="Motion">
+      `<div class="dgrid appearance-motion-grid grid [grid-template-columns:repeat(2,_1fr)] gap-2" role="radiogroup" aria-label="Motion" data-i18n-aria-label="Motion" data-profile-setting="motion">
       <button type="button" class="dcard appearance-option-card [border:1.5px_solid_var(--line)] [border-radius:var(--ds-radius-large)] [padding:var(--ds-space-150)] text-start flex [gap:var(--ds-space-100)] items-start" role="radio" data-appearance-motion="auto" aria-checked="true">
         <span class="appearance-option-label"><span class="theme-choice-radio" aria-hidden="true"></span><span><span class="t" data-i18n="Automatic">Automatic</span><small class="block text-xs text-muted" data-automatic-motion="reduced" data-i18n="Follows this device. Now: reduced motion." hidden>Follows this device. Now: reduced motion.</small><small class="block text-xs text-muted" data-automatic-motion="full" data-i18n="Follows this device. Now: full motion.">Follows this device. Now: full motion.</small></span></span>
       </button>
@@ -434,11 +436,11 @@ export function renderSecuritySection() {
     `<div class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-5">
         <span><strong class="block text-body-lg text-ink" data-i18n="Password">Password</strong><small class="block text-xs text-muted" data-i18n="Change the password used to sign in.">Change the password used to sign in.</small></span>
-        <button type="button" class="lbtn out" data-profile-open-change-password data-i18n="Change password">Change password</button>
+        <button type="button" class="lbtn out" data-profile-setting="password" data-profile-open-change-password data-i18n="Change password">Change password</button>
       </div>
       <div class="flex items-center justify-between gap-5">
         <span><strong class="block text-body-lg text-ink" data-i18n="PIN code">PIN code</strong><small class="block text-xs text-muted" data-i18n="Used for quick re-authentication on shared terminals.">Used for quick re-authentication on shared terminals.</small></span>
-        <button type="button" class="lbtn out" data-profile-open-set-pin data-i18n="Set / change PIN">Set / change PIN</button>
+        <button type="button" class="lbtn out" data-profile-setting="pin" data-profile-open-set-pin data-i18n="Set / change PIN">Set / change PIN</button>
       </div>
     </div>`
   )
