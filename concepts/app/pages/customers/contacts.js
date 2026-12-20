@@ -84,7 +84,7 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
       if (!message) return
       node = document.createElement('span')
       node.id = id
-      node.className = 'customer-field-error block mt-1! [color:var(--danger)] text-xs font-semibold'
+      node.className = 'customer-field-error block mt-1! [color:var(--danger)] text-caption font-semibold'
       control.after(node)
     }
     node.hidden = !message
