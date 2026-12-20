@@ -53,6 +53,11 @@ test('sequences: never start inside a field, with a modifier, or while composing
   assert.equal(sequences.handle(press('KeyC'), {target: body}), null, 'no pending G was left behind')
 })
 
+test('sequences: never start while a modal is open', () => {
+  const {clock} = make()
+  const sequences = createSequences({enabled: () => true, now: () => clock.t})
+  assert.equal(sequences.handle(press('KeyG'), {target: body, modalOpen: true}), null)
+})
 test('sequences: physical keys, so G then C works on an Arabic layout', () => {
   const {run} = make()
   run('KeyG', {key: 'ل'})

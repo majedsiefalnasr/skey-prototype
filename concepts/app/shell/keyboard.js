@@ -36,7 +36,10 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       }
       if (getGscrim().classList.contains('open')) document.getElementById('g-stay').click()
     }
-    const sequence = sequences.handle(e, {target: e.target})
+    const sequence = sequences.handle(e, {
+      target: e.target,
+      modalOpen: Boolean(document.querySelector('.dscrim.open .dlg, .notification-modal.open')),
+    })
     if (sequence?.id) {
       e.preventDefault()
       onSequence?.(sequence.id)

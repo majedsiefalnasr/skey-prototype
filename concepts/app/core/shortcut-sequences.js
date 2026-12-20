@@ -16,13 +16,13 @@ export function createSequences({enabled = () => false, now = () => Date.now(), 
   }
   return {
     /** Returns {id} when a sequence completes, {pending: true} after its first key, else null. */
-    handle(event, {target}) {
+    handle(event, {target, modalOpen = false}) {
       const wasPending = first !== null && now() - startedAt <= SEQUENCE_TIMEOUT_MS
       const previous = wasPending ? first : null
       first = null
       if (!enabled()) return null
       const modified = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey
-      if (modified || event.code === 'Escape' || isGuarded(event, {target})) return null
+      if (modified || modalOpen || event.code === 'Escape' || isGuarded(event, {target})) return null
       const done = previous && sequences.find(s => s.codes[0] === previous && s.codes[1] === event.code)
       if (done) return {id: done.id}
       return startsOne(event.code) ? begin(event.code) : null
