@@ -238,7 +238,7 @@ export function renderCustomerField(
     ? '<span class="req [.rfld_label_&]:[color:var(--danger)] [.rec-field_&]:[color:var(--danger)]" aria-hidden="true">*</span>'
     : ''
   const errorMarkup = error
-    ? `<span class="customer-field-error inline-flex items-center gap-1 mt-1! [color:var(--danger)] text-xs font-semibold" id="${id}-error"><svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-error" /></svg><span>${encodeHtml(error)}</span></span>`
+    ? `<span class="customer-field-error block mt-1! [color:var(--danger)] text-xs font-semibold" id="${id}-error">${encodeHtml(error)}</span>`
     : ''
   if (field.type === 'checkbox') {
     return renderToggle({id, label: t(field.label), checked: Boolean(value), disabled: customerState.mode === 'view',

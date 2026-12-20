@@ -745,15 +745,11 @@ export function createCustomerRecord({root, deps}) {
       if (!error) {
         error = document.createElement('span')
         error.className =
-          'customer-field-error inline-flex items-center gap-1 mt-1! [color:var(--danger)] text-xs font-semibold'
+          'customer-field-error block mt-1! [color:var(--danger)] text-xs font-semibold'
         error.id = errorId
-        error.innerHTML =
-          '<svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-error" /></svg><span></span>'
         control.insertAdjacentElement('afterend', error)
       }
-      const textNode = error.querySelector('span')
-      if (textNode) textNode.textContent = message
-      else error.textContent = message
+      error.textContent = message
     } else {
       control.removeAttribute('aria-invalid')
       control.removeAttribute('aria-describedby')

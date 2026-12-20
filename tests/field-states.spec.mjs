@@ -52,12 +52,13 @@ test('customer record shows A+C field state badges across invalid, corrected, di
   // Title drops trailing separator when name is empty.
   await expect(page.locator('.customer-record-view .phead h1')).toHaveText('200002');
 
-  // Focus stays on the invalid field, inline error is readable with an icon.
+  // Focus stays on the invalid field and the inline error remains readable text.
   await expect(nameField(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(nameField(page)).toBeFocused();
   const errorMsg = page.locator('#customer-field-customerName-error');
   await expect(errorMsg).toBeVisible();
-  await expect(errorMsg.locator('svg')).toHaveCount(1);
+  await expect(errorMsg).toHaveText(rtl ? 'اسم العميل مطلوب.' : 'Customer Name is required.');
+  await expect(errorMsg.locator('svg')).toHaveCount(0);
 
   // Record-level badges: error + unsaved, never Saved.
   await expect(firstErrorBadge(page)).toContainText(errorBadgeText);
