@@ -1,8 +1,12 @@
 
 
+import {createRouteTransition} from '../core/view-transition.js'
+
 /** Owns content host state and its DOM bindings. */
-export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCurrentView, applyDataI18n, renderCustomerList, renderGeoList, renderListA, renderNotifications, closeAdvancedSearch} = {}) {
+export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCurrentView, applyDataI18n, renderCustomerList, renderGeoList, renderListA, renderNotifications, closeAdvancedSearch, motion} = {}) {
   let currentContentViewName = 'record'
+  let hasShownView = false
+  const routeTransition = createRouteTransition({motion})
 
   function currentSkeletonContainer() {
     const launchpad = document.querySelector('.lp-view:not([hidden])')
@@ -119,12 +123,29 @@ export function createContentHost({syncPrototypeControlsPage, queueSkeletonForCu
       actionBar.hidden = actionBar.dataset.pageActionBar !== name
     })
     if (pageActionBar) pageActionBar.hidden = !activeActionBars.some(actionBar => !actionBar.hidden)
+    routeTransition.cancel()
+  }
+
+  function routeAnimationTarget(name) {
+    if (name === 'record') {
+      return document.querySelector('.page-content > .design.active') || document.querySelector('.page-content > .design:not([hidden])')
+    }
+    return currentSkeletonContainer()
   }
 
   function onNavigationChange(name) {
+    const previousName = currentContentViewName
     currentContentViewName = name
     syncPrototypeControlsPage(name)
     queueSkeletonForCurrentView()
+    const shouldAnimate = hasShownView && name !== previousName && name !== 'signin' && name !== 'launchpad'
+    hasShownView = true
+    if (shouldAnimate) {
+      const target = routeAnimationTarget(name)
+      if (target) routeTransition.play(target)
+    } else {
+      routeTransition.cancel()
+    }
   }
 
   ensureContentViewRendered = name => {

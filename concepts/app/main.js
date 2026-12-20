@@ -69,6 +69,7 @@ import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
 import {mountTooltips} from './shell/tooltips.js'
+import {mountTabIndicators} from './shell/tab-indicator.js'
 import {createInvoiceShortcuts} from './pages/invoices/shortcuts.js'
 import {createListRuntime} from './components/data-list/runtime.js'
 import {createPageListActions} from './pages/list-actions.js'
@@ -357,7 +358,8 @@ const contentHost = createContentHost({
   renderGeoList: (...args) => pageListBindings.renderGeoList(...args),
   renderListA: (...args) => pageListBindings.renderListA(...args),
   renderNotifications: () => notificationsPage?.refresh?.(),
-  closeAdvancedSearch: (...args) => advancedSearch.closeAdvancedSearch(...args)
+  closeAdvancedSearch: (...args) => advancedSearch.closeAdvancedSearch(...args),
+  motion,
 })
 
 let showContentView = (...args) => contentHost.attachAndShowView(...args)
@@ -388,7 +390,8 @@ const sidebar = createSidebar({
   syncTopbarChrome: (...args) => topbar.syncTopbarChrome(...args),
   closeEmailView: (...args) => closeEmailView(...args),
   visibleDirtyDataListContext: (...args) => listGuard.visibleDirtyDataListContext(...args),
-  guardDataListLeave: (...args) => listGuard.guardDataListLeave(...args)
+  guardDataListLeave: (...args) => listGuard.guardDataListLeave(...args),
+  motion,
 })
 
 const openForYou = async app => {
@@ -1572,3 +1575,5 @@ if (tourQuery) {
 
 // Every icon only button names itself with a tooltip.
 mountTooltips(document.body)
+// Shared sliding indicator on underline tablists (#233, Option B).
+mountTabIndicators(document)

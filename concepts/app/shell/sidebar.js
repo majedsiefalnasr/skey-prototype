@@ -1,5 +1,6 @@
 import {encodeHtml} from '../core/locale.js'
 import {belowQuery} from '../core/breakpoints.js'
+import {isKeyboard, motionTier, drawerTransitionSpec, VIEW_DURATIONS} from '../core/view-transition.js'
 import {
   NAV_TREE,
   NAV_FAVORITES,
@@ -10,7 +11,7 @@ import {
 } from '../prototype/fixtures/navigation.js'
 
 /** Owns sidebar state and its DOM bindings. */
-export function createSidebar({t, getShowContentView, getLaunchpadEnabled, buildNavLaunchpad, restoreLaunchpadActions, stopSearchTyping, hideLaunchpad, showLaunchpad, syncTopbarChrome, closeEmailView, visibleDirtyDataListContext, guardDataListLeave, openForYou} = {}) {
+export function createSidebar({t, getShowContentView, getLaunchpadEnabled, buildNavLaunchpad, restoreLaunchpadActions, stopSearchTyping, hideLaunchpad, showLaunchpad, syncTopbarChrome, closeEmailView, visibleDirtyDataListContext, guardDataListLeave, openForYou, motion = null} = {}) {
   const visibleGroups = () => NAV_TREE
 
   const childrenOf = entry => (Array.isArray(entry) ? entry.slice(1) : [])
@@ -261,7 +262,6 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     const body = document.createElement('div')
     body.className = 'nc-scroll nc3-body min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-1.5 pt-0.5 transition-opacity duration-[100ms] ease-out'
     panel.appendChild(body)
-    const reduceMotion = () => document.documentElement.dataset.motion === 'reduced'
     /* the For You rail icon renders forYouGroups instead of a NAV_TREE branch —
        one flat, unlabeled-depth list of screens per user-made group, each group
        getting its own title row instead of the single app title an ordinary
@@ -299,18 +299,29 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
        quick succession — a short crossfade makes the panel feel like it's updating
        in place instead of flickering */
     let swapTimer
+    let pendingSwap = null
+    const flushSwap = () => {
+      if (!pendingSwap) return
+      const {group, withForYou} = pendingSwap
+      pendingSwap = null
+      clearTimeout(swapTimer)
+      fill(group, withForYou)
+      body.classList.remove('swap-out')
+    }
+    motion?.subscribe?.(() => {
+      if (motionTier() === 'reduced' && pendingSwap) flushSwap()
+    })
     const show = (group, {withForYou = false} = {}) => {
       clearTimeout(swapTimer)
-      if (reduceMotion() || !body.children.length) {
+      pendingSwap = null
+      if (motionTier() === 'reduced' || isKeyboard() || !body.children.length) {
         fill(group, withForYou)
         body.classList.remove('swap-out')
         return
       }
+      pendingSwap = {group, withForYou}
       body.classList.add('swap-out')
-      swapTimer = setTimeout(() => {
-        fill(group, withForYou)
-        body.classList.remove('swap-out')
-      }, 100)
+      swapTimer = setTimeout(flushSwap, VIEW_DURATIONS.sidebarSwap)
     }
     return {el: panel, show}
   }
@@ -555,38 +566,92 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     updateSideWidth(side)
   }
 
-  function applySideCollapsedState() {
+  const drawerAnims = new Map()
+  const cancelDrawerAnim = (side, {finish = false} = {}) => {
+    const entry = drawerAnims.get(side)
+    if (!entry) return
+    drawerAnims.delete(side)
+    entry.panel?.cancel()
+    entry.scrim?.cancel()
+    if (finish) entry.onFinish?.()
+  }
+  const startDrawerAnim = (side, scrim, spec, onFinish) => {
+    const panelAnim = side.animate(spec.panel, {duration: spec.duration, easing: spec.easing})
+    const scrimAnim = scrim.animate(spec.scrim, {duration: spec.duration, easing: spec.easing})
+    const entry = {panel: panelAnim, scrim: scrimAnim, onFinish}
+    drawerAnims.set(side, entry)
+    panelAnim.onfinish = () => {
+      if (drawerAnims.get(side) !== entry) return
+      drawerAnims.delete(side)
+      onFinish?.()
+    }
+  }
+  motion?.subscribe?.(() => {
+    if (motionTier() !== 'reduced') return
+    for (const side of [...drawerAnims.keys()]) cancelDrawerAnim(side, {finish: true})
+  })
+
+  function applySideCollapsedState({immediate = false} = {}) {
+    const rtl = getComputedStyle(document.documentElement).direction === 'rtl'
+    const snap = immediate || isKeyboard()
     document.querySelectorAll('.side').forEach(side => {
-      side.classList.toggle('collapsed', sideCollapsed)
-      updateSideWidth(side)
-      /* the panel is pinned open whenever the sidebar is expanded, and is
-         an on-demand flyout once collapsed — collapsing should close it right
-         away instead of leaving it floating until a separate outside click */
+      const wasCollapsed = side.classList.contains('collapsed')
+      const scrim = side.nextElementSibling?.classList.contains('side-scrim') ? side.nextElementSibling : null
       const panel = side.querySelector('.nc3-panel')
-      if (panel) panel.hidden = sideCollapsed
       const handle = side.querySelector('.side-handle')
+      const content = side.parentElement?.querySelector(':scope > .content')
+
+      cancelDrawerAnim(side)
+      side.classList.remove('closing')
+
       if (handle)
         handle.setAttribute(
           'aria-label',
           sideCollapsed ? t('Expand sidebar') : t('Collapse sidebar')
         )
-      const content = side.parentElement?.querySelector(':scope > .content')
       if (content) content.inert = compactShell.matches && !sideCollapsed
+
+      const spec = compactShell.matches && !snap && (wasCollapsed !== sideCollapsed)
+        ? drawerTransitionSpec(motionTier(), !sideCollapsed, {rtl})
+        : null
+
+      if (spec && sideCollapsed && scrim && side.animate) {
+        side.classList.remove('collapsed')
+        side.classList.add('closing')
+        updateSideWidth(side)
+        startDrawerAnim(side, scrim, spec, () => {
+          side.classList.remove('closing')
+          side.classList.add('collapsed')
+          if (panel) panel.hidden = true
+        })
+        return
+      }
+
+      side.classList.toggle('collapsed', sideCollapsed)
+      updateSideWidth(side)
+      /* the panel is pinned open whenever the sidebar is expanded, and is
+         an on-demand flyout once collapsed — collapsing should close it right
+         away instead of leaving it floating until a separate outside click */
+      if (panel) panel.hidden = sideCollapsed
+
+      if (spec && !sideCollapsed && scrim && side.animate) {
+        startDrawerAnim(side, scrim, spec)
+      }
     })
     syncTopbarChrome()
   }
 
-  function toggleSideCollapse() {
+  function toggleSideCollapse({immediate = false} = {}) {
     sideCollapsed = !sideCollapsed
-    applySideCollapsedState()
+    applySideCollapsedState({immediate})
   }
 
   /* Below `md` the open side navigation covers the page, so it closes once
      it has done its job. Focus it was holding goes back to its button. */
-  function closeCompactSide({focusToggle = false} = {}) {
+  function closeCompactSide({focusToggle = false, immediate = false} = {}) {
     if (!compactShell.matches || sideCollapsed) return
     const heldFocus = Boolean(document.activeElement?.closest('.side'))
-    toggleSideCollapse()
+    toggleSideCollapse({immediate})
     if (focusToggle || heldFocus) document.querySelector('.gtop .side-toggle')?.focus()
   }
 
@@ -603,12 +668,12 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
     if (!compactShell.matches || sideCollapsed) return
     if (event.target !== document.body && !event.target.closest?.('.side, .side-toggle')) return
     event.preventDefault()
-    closeCompactSide({focusToggle: true})
+    closeCompactSide({focusToggle: true, immediate: true})
   })
 
   compactShell.addEventListener('change', event => {
     sideCollapsed = event.matches
-    applySideCollapsedState()
+    applySideCollapsedState({immediate: true})
   })
 
   window.addEventListener('popstate', () => closeCompactSide())
