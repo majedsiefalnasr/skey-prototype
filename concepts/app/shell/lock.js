@@ -6,7 +6,7 @@ import {escapeHtml} from '../components/collab/fields.js'
 import {PIN_LENGTH, mountPinInput, mountPinInputs, pinDigits, pinMismatch} from '../components/pin-input/pin-input.js'
 import {readAutoLockMinutes} from '../core/auto-lock.js'
 import {PIN_PATTERN} from '../core/pin-store.js'
-import {createMessageFade} from '../core/state-fade.js'
+import {createFieldProblem, createMessageFade} from '../core/state-fade.js'
 import {createDialogShell, keypadMarkup} from '../pages/pos/dialog-shell.js'
 
 export const LOCK_KEY = 'skey-locked'
@@ -33,6 +33,7 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
   const warningHost = document.createElement('div')
   const lockHost = document.createElement('div')
   const fadeLockMessage = createMessageFade()
+  const newPinProblem = createFieldProblem()
   pinHost.dataset.lockPinHost = ''
   warningHost.dataset.lockWarningHost = ''
   lockHost.dataset.lockHost = ''
@@ -267,6 +268,8 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
     } else pinHost.innerHTML = markup
     mountPinInputs(pinHost)
     newPinFields().forEach((input, index) => (input.value = values[index]))
+    // The message node is new on every draw, so the next refusal is a new one.
+    clearNewPinProblem()
   }
 
   function closePinDialog() {
@@ -277,8 +280,12 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
   }
 
   function refuse(input, key) {
-    pinHost.querySelector('#lock-new-error').textContent = t(key)
-    input.setAttribute('aria-invalid', 'true')
+    for (const field of newPinFields()) if (field !== input) field.removeAttribute('aria-invalid')
+    newPinProblem(input, pinHost.querySelector('#lock-new-error'), t(key))
+  }
+  const clearNewPinProblem = () => {
+    const error = pinHost.querySelector('#lock-new-error')
+    for (const field of newPinFields()) newPinProblem(field, error, '')
   }
 
   function savePin() {
@@ -321,8 +328,7 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
   }, {signal})
   pinHost.addEventListener('input', event => {
     const [first, second] = newPinFields()
-    for (const input of [first, second]) input.removeAttribute('aria-invalid')
-    pinHost.querySelector('#lock-new-error').textContent = ''
+    clearNewPinProblem()
     if (event.target === first) {
       const next = pinHost.querySelector('[data-lock-next]')
       if (next) next.disabled = !PIN_PATTERN.test(first.value)

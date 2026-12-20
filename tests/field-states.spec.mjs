@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {blockJsDelivr, settle} from './support/browser.mjs';
+import {blockJsDelivr, boot, settle} from './support/browser.mjs';
 import {preparePos, pointCard, openTableOrder, POS_PATH} from './support/pos.mjs';
 
 const CUSTOMERS_LIST_PATH = '/customers/list';
@@ -304,5 +304,170 @@ test('a collaboration form error fades once and clears when corrected', async ({
   await page.locator('#note-title').fill('Visit plan');
   await save.click();
   await expect(page.locator('#collab-panel')).toBeHidden();
+  await expectFadeDurations(page);
+});
+
+// Dialogs whose error text is one fixed element (#211): the refused field is marked,
+// described by that text, and the text fades in once per new refusal.
+const BASE_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173';
+
+async function openFromAvatar(page, selector, tab) {
+  await page.locator('.avatar-btn').click();
+  const entry = page.locator(selector);
+  if (await entry.count()) await entry.click();
+  else {
+    await page.locator('.profile-menu[data-profile-section="profile"]:not(.user-card)').click();
+    await page.locator(`[data-profile-scroll-section="${tab}"]`).click();
+  }
+  await settle(page);
+}
+
+test('a refused session reason marks the field, describes it and fades once', async ({page}, info) => {
+  await boot(page, BASE_URL);
+  await useRtl(page, info);
+  await openFromAvatar(page, '.organization-menu[data-organization-section="overview"]');
+  await page.locator('[data-organization-section="application-sessions"]').click();
+  await page.locator('#organization-app-sessions-canvas [data-list-row-key="app-2"] [data-organization-session-action="revoke"]').click();
+  const reason = page.locator('#organization-session-reason');
+  await expect(page.locator('#organization-session-dialog')).toHaveClass(/open/);
+  await expect(reason).not.toHaveAttribute('aria-invalid');
+
+  await page.locator('#organization-session-form button[type="submit"]').click();
+  await expect(reason).toHaveAttribute('aria-invalid', 'true');
+  await expect(reason).toHaveAttribute('aria-describedby', 'organization-session-error');
+  await expect(reason).toBeFocused();
+  await expectDangerFocus(reason);
+  await expect.poll(() => fadeCount(page, 'organization-session-error')).toBe(1);
+  // The same refusal again is unchanged validation and stays still.
+  await page.locator('#organization-session-form button[type="submit"]').click();
+  expect(await fadeCount(page, 'organization-session-error')).toBe(1);
+
+  await reason.fill('Unexpected device');
+  await expect(reason).not.toHaveAttribute('aria-invalid');
+  await expect(page.locator('#organization-session-error')).toBeEmpty();
+  await expectFadeDurations(page);
+});
+
+test('change password marks the field that is refused and fades each new message once', async ({page}, info) => {
+  await boot(page, BASE_URL);
+  await useRtl(page, info);
+  await openFromAvatar(page, '.profile-menu[data-profile-section="security"]:not(.user-card)', 'security');
+  await page.locator('[data-profile-open-change-password]').click();
+  const next = page.locator('#new-password');
+  const confirm = page.locator('#confirm-password');
+  const submit = page.locator('#change-password-form button[type=submit]');
+
+  await page.locator('#current-password').fill('oldpass123');
+  await next.fill('short');
+  await confirm.fill('short');
+  await submit.click();
+  await expect(next).toHaveAttribute('aria-invalid', 'true');
+  await expect(next).toHaveAttribute('aria-describedby', 'change-password-error');
+  await expect(next).toBeFocused();
+  await expectDangerFocus(next);
+  await expect.poll(() => fadeCount(page, 'change-password-error')).toBe(1);
+
+  await next.fill('newpassword1');
+  await expect(next).not.toHaveAttribute('aria-invalid');
+  await confirm.fill('different1');
+  await submit.click();
+  await expect(confirm).toHaveAttribute('aria-invalid', 'true');
+  await expect(next).not.toHaveAttribute('aria-invalid');
+  await expect(confirm).toBeFocused();
+  await expect.poll(() => fadeCount(page, 'change-password-error')).toBe(2);
+  await submit.click();
+  expect(await fadeCount(page, 'change-password-error')).toBe(2);
+  await expectFadeDurations(page);
+});
+
+test('a refused PIN in the profile dialog fades its message', async ({page}, info) => {
+  await boot(page, BASE_URL);
+  await useRtl(page, info);
+  await openFromAvatar(page, '.profile-menu[data-profile-section="security"]:not(.user-card)', 'security');
+  await page.locator('[data-profile-open-set-pin]').click();
+  await page.locator('#new-pin').fill('12');
+  await page.locator('#set-pin-form button[type=submit]').click();
+  await expect(page.locator('#new-pin')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#set-pin-error')).not.toBeEmpty();
+  await expect.poll(() => fadeCount(page, 'set-pin-error')).toBeGreaterThanOrEqual(1);
+  await expectFadeDurations(page);
+});
+
+test('a PIN confirmation that does not match fades its message in the lock dialog', async ({page}, info) => {
+  await blockJsDelivr(page);
+  await page.goto('/pos-system-management/point-of-sale');
+  await useRtl(page, info);
+  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click();
+  await openTableOrder(page, 'A3');
+  await page.locator('.lock-menu').first().evaluate(node => node.click());
+  await page.locator('#lock-new-pin').fill('4821');
+  await page.locator('[data-lock-next]').click();
+  await page.locator('#lock-new-pin2').fill('4822');
+  await expect(page.locator('#lock-new-pin2')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#lock-new-pin2')).toHaveAttribute('aria-describedby', 'lock-new-error');
+  await expect.poll(() => fadeCount(page, 'lock-new-error')).toBe(1);
+  await expectFadeDurations(page);
+});
+
+async function openMail(page, info) {
+  await blockJsDelivr(page);
+  await page.goto('/help-screens/email');
+  await useRtl(page, info);
+  await settle(page);
+}
+
+test('a mail date range that ends before it starts marks the To date and fades once', async ({page}, info) => {
+  await openMail(page, info);
+  await page.locator('[data-mail-filters]').click();
+  const to = page.locator('[data-mail-filter="to"]');
+  await page.locator('[data-mail-filter="from"]').fill('2026-05-10');
+  await to.fill('2026-05-01');
+  await page.locator('[data-mail-filter-apply]').click();
+  await expect(to).toHaveAttribute('aria-invalid', 'true');
+  await expect(to).toHaveAttribute('aria-describedby', /mail-filter-error/);
+  await expect(to).toBeFocused();
+  await expectDangerFocus(to);
+  await expect.poll(() => fadeCount(page, 'mail-filter-error')).toBe(1);
+  await page.locator('[data-mail-filter-apply]').click();
+  expect(await fadeCount(page, 'mail-filter-error')).toBe(1);
+  await to.fill('2026-05-20');
+  await expect(to).not.toHaveAttribute('aria-invalid');
+  await expectFadeDurations(page);
+});
+
+test('an empty folder name marks the name field and fades the message once', async ({page}, info) => {
+  await openMail(page, info);
+  const toggle = page.locator('[data-rail-toggle]');
+  // Phones file mail through the folder select; the rail form is not offered.
+  test.skip(info.project.name.startsWith('mobile'), 'The folder rail is not offered on phones.');
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') {
+    await page.mouse.move(1200, 40);
+    await toggle.click();
+  }
+  await page.locator('[data-new-folder]').click();
+  const name = page.locator('[data-folder-name]');
+  await name.press('Enter');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAttribute('aria-describedby', /folder-error/);
+  await expect.poll(() => fadeCount(page, 'email-folder-error')).toBe(1);
+  await name.press('Enter');
+  expect(await fadeCount(page, 'email-folder-error')).toBe(1);
+  await name.fill('Archive 2026');
+  await expect(name).not.toHaveAttribute('aria-invalid');
+  await expectFadeDurations(page);
+});
+
+test('sending mail with no recipient marks the To field and fades once', async ({page}, info) => {
+  await openMail(page, info);
+  await page.locator('.email-compose').click();
+  await page.locator('.email-send').click();
+  const to = page.locator('#email-compose-to');
+  await expect(to).toHaveAttribute('aria-invalid', 'true');
+  await expect(to).toHaveAttribute('aria-describedby', /compose-error/);
+  await expect.poll(() => fadeCount(page, 'email-compose-error')).toBe(1);
+  await page.locator('.email-send').click();
+  expect(await fadeCount(page, 'email-compose-error')).toBe(1);
+  await to.fill('a');
+  await expect(to).not.toHaveAttribute('aria-invalid');
   await expectFadeDurations(page);
 });

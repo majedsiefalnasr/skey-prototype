@@ -44,3 +44,17 @@ export function createMessageFade(isReduced = reducedMotion) {
     fadeInMessage(node, isReduced())
   }
 }
+
+/** For a dialog whose error text is a fixed element, shared by one or more fields (#211).
+    `problem(control, errorNode, message)` marks the control invalid and shows the message,
+    which fades in once; an empty message clears both. Wire the control to the error node
+    with aria-describedby in the markup. */
+export function createFieldProblem(isReduced = reducedMotion) {
+  const fade = createMessageFade(isReduced)
+  return (control, errorNode, message) => {
+    errorNode.textContent = message
+    if (message) control.setAttribute('aria-invalid', 'true')
+    else control.removeAttribute('aria-invalid')
+    fade(errorNode.id, errorNode, message)
+  }
+}
