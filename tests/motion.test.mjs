@@ -3,6 +3,21 @@ import assert from 'node:assert/strict'
 import {readdirSync, readFileSync} from 'node:fs'
 import {createMotion} from '../concepts/app/core/motion.js'
 import {drawerMotion} from '../concepts/app/components/dialog/motion.js'
+import {expandCollapseMotion} from '../concepts/app/components/collapsible/motion.js'
+
+// Expand/collapse motion (#234): Full/Expressive opens fade and travel 4px;
+// Reduced, keyboard toggles and all closes are immediate.
+test('expand and collapse motion follows the approved low-travel contract', () => {
+  assert.deepEqual(expandCollapseMotion({entering: true}), {
+    duration: 150,
+    easing: 'ease-out',
+    from: {opacity: 0, transform: 'translateY(-4px)'},
+    to: {opacity: 1, transform: 'none'},
+  })
+  assert.equal(expandCollapseMotion({entering: false}), null)
+  assert.equal(expandCollapseMotion({entering: true, reduced: true}), null)
+  assert.equal(expandCollapseMotion({entering: true, keyboard: true}), null)
+})
 
 function device({reduce = false, saved, blocked = false, frames} = {}) {
   const store = new Map(saved ? [['skey-motion', saved]] : [])
