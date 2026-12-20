@@ -101,7 +101,7 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     }
     if (!draft.name.trim()) found.push([inputFor('name'), t('Name is required.')])
     const locationError = validateCoordinatePair(draft.latitude, draft.longitude)
-    if (locationError) found.push([inputFor('latitude'), locationError])
+    if (locationError) found.push([inputFor('latitude'), locationError, [inputFor('longitude')]])
     for (const row of body.querySelectorAll('[data-contact-connection]')) {
       const connection = draft.connections[Number(row.dataset.connectionIndex)]
       const control = row.querySelector('[data-connection-description]')
@@ -110,7 +110,20 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
       else if (connection.type === 'E-mail' || connection.type === 'Website') message = validateCustomerField({key: 'description', label: connection.type, type: connection.type === 'E-mail' ? 'email' : 'url'}, connection)
       if (message) found.push([control, message])
     }
-    return found
+    // Focus goes to the first invalid field in page order, not in check order.
+    return found.sort(([a], [b]) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+  }
+
+  /** Marks the partner of a coordinate pair invalid and points it at the
+   *  pair's single message, so the same text is not read twice. */
+  function markCompanion(control, owner, message) {
+    if (message) {
+      control.setAttribute('aria-invalid', 'true')
+      control.setAttribute('aria-describedby', `${owner.id}-error`)
+    } else {
+      control.removeAttribute('aria-invalid')
+      control.removeAttribute('aria-describedby')
+    }
   }
 
   function field(def) {
@@ -157,7 +170,7 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     const rows = draft.connections.map((connection, index) => `<tr data-contact-connection data-connection-index="${index}"${query && !Object.values(connection).join(' ').toLowerCase().includes(query) ? ' hidden' : ''}>
       <td class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px] accent-accent" type="checkbox" data-connection-selected aria-label="${encodeHtml(t('Select'))} ${index + 1}"${readOnly ? ' disabled' : ''}></label></td><td>${index + 1}</td>
       <td><div class="${FIELD_CLASS}">${selectInput({id: `contact-connection-type-${index}`, value: connection.type, options: CONTACT_TYPES.map(type => [type, type]), extra: {disabled: readOnly, 'data-connection-type': '', 'aria-label': `${t('Contact type')} ${index + 1}`}})}</div></td>
-      <td><input class="w-full rounded-md border border-line bg-surface p-2 text-ink" data-connection-description${readOnly ? ' disabled' : ''} value="${encodeHtml(connection.description)}" aria-label="${encodeHtml(t('Description'))} ${index + 1}"></td>
+      <td><input id="contact-connection-description-${index}" class="w-full rounded-md border border-line bg-surface p-2 text-ink" data-connection-description${readOnly ? ' disabled' : ''} value="${encodeHtml(connection.description)}" aria-label="${encodeHtml(t('Description'))} ${index + 1}"></td>
       <td><input class="w-full rounded-md border border-line bg-surface p-2 text-ink" data-connection-remarks${readOnly ? ' disabled' : ''} value="${encodeHtml(connection.remarks)}" aria-label="${encodeHtml(t('Remarks'))} ${index + 1}"></td></tr>`).join('')
     const matches = draft.connections.some(connection => !query || Object.values(connection).join(' ').toLowerCase().includes(query))
     const empty = matches ? '' : `<tr data-connection-empty><td colspan="5"><div class="[&_[data-empty]]:my-5! [&_h3]:m-0! [&_p]:m-0!">${emptyState({
@@ -254,6 +267,10 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
       read(); renderConnections()
     }
     if (event.target.matches('input, select, textarea, [data-connection-description]')) setProblem(event.target, '')
+    if (event.target === inputFor('latitude') || event.target === inputFor('longitude')) {
+      setProblem(inputFor('latitude'), '')
+      markCompanion(inputFor('longitude'), inputFor('latitude'), '')
+    }
   }, {signal})
   body.addEventListener('change', event => {
     if (event.target.matches('[data-connection-select-all]') && !readOnly) {
@@ -291,11 +308,14 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     if (search.value) { search.value = ''; body.querySelector('.data-search-clear').hidden = true; renderConnections() }
     const problems = contactProblems()
     // Clear old messages first so a corrected field stays quiet.
-    const problemControls = new Set(problems.map(([control]) => control))
+    const problemControls = new Set(problems.flatMap(([control, , companions = []]) => [control, ...companions]))
     for (const control of body.querySelectorAll('input, select, textarea, [data-connection-description]')) {
       if (!problemControls.has(control)) setProblem(control, '')
     }
-    for (const [control, message] of problems) setProblem(control, message)
+    for (const [control, message, companions = []] of problems) {
+      setProblem(control, message)
+      for (const companion of companions) markCompanion(companion, control, message)
+    }
     if (problems.length) {
       problems[0][0].focus()
       return

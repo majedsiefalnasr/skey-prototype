@@ -697,6 +697,53 @@ test('the contact dialog marks invalid fields inline and fades each message once
   await expectFadeDurations(page);
 });
 
+test('contact connection rows and coordinates keep their own problem state', async ({page}, info) => {
+  await openCustomer(page, '200002', {rtl: Boolean(info.project.use.rtl)});
+  await page.locator('.customer-record-view .phead [data-customer-action="modify"]').click();
+  await page.locator('[data-contact-add]').click();
+  const dialog = page.locator('#customer-contact-dialog');
+  const field = key => dialog.locator(`[data-customer-field="contactEditor_${key}"]`);
+  const submit = dialog.locator('button[type="submit"]');
+  // The first invalid field in page order takes focus, even when a later one is checked first.
+  await field('email').fill('invalid-email');
+  await submit.click();
+  await expect(field('name')).toBeFocused();
+  await field('name').fill('Temporary Contact');
+  await field('email').fill('');
+  // Two blank connection rows each get their own message.
+  await dialog.locator('[data-connection-add]').click();
+  await dialog.locator('[data-connection-add]').click();
+  const rows = dialog.locator('[data-connection-description]');
+  await expect(rows).toHaveCount(2);
+  await submit.click();
+  const first = rows.nth(0);
+  const second = rows.nth(1);
+  const firstId = await first.getAttribute('id');
+  const secondId = await second.getAttribute('id');
+  expect(firstId).toBeTruthy();
+  expect(secondId).toBeTruthy();
+  expect(firstId).not.toBe(secondId);
+  await expect(first).toHaveAttribute('aria-describedby', `${firstId}-error`);
+  await expect(second).toHaveAttribute('aria-describedby', `${secondId}-error`);
+  await expect(first).toBeFocused();
+  await expect.poll(() => fadeCount(page, `${firstId}-error`)).toBe(1);
+  await expect.poll(() => fadeCount(page, `${secondId}-error`)).toBe(1);
+  await first.fill('someone@example.com');
+  await expect(first).not.toHaveAttribute('aria-invalid');
+  await expect(second).toHaveAttribute('aria-invalid', 'true');
+  await second.fill('x');
+  // A coordinate pair error marks both inputs and clears from either.
+  await field('latitude').fill('30');
+  await submit.click();
+  await expect(field('latitude')).toHaveAttribute('aria-invalid', 'true');
+  await expect(field('longitude')).toHaveAttribute('aria-invalid', 'true');
+  const latitudeId = await field('latitude').getAttribute('id');
+  await expect(field('longitude')).toHaveAttribute('aria-describedby', `${latitudeId}-error`);
+  await field('longitude').fill('31');
+  await expect(field('latitude')).not.toHaveAttribute('aria-invalid');
+  await expect(field('longitude')).not.toHaveAttribute('aria-invalid');
+});
+
 test('a new Geography location marks code and name errors and shows a status badge', async ({page}) => {
   await boot(page, BASE_URL);
   await openSurface(page, 'geo-list');
