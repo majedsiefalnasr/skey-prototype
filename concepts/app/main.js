@@ -65,7 +65,6 @@ import {createPagers} from './components/record-pager/mount.js'
 import {createStatus} from './pages/invoices/status.js'
 import {createSearch} from './shell/search.js'
 import {createKeyboard} from './shell/keyboard.js'
-import {saveSequencesEnabled} from './core/shortcut-preferences.js'
 import {createCustomize} from './shell/customize.js'
 import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
@@ -581,8 +580,10 @@ const keyboard = createKeyboard({
       const text = cell && !cell.classList.contains('data-row-actions-cell') ? cell.textContent.replace(/[\u2066-\u2069\u200E\u200F]/g, '').trim() : ''
       if (!text) toast({tone: 'info', title: 'Nothing to copy', body: 'Focus a table cell, then press the shortcut again.'})
       else {
-        navigator.clipboard?.writeText(text).catch(() => {})
-        toast({tone: 'ok', title: 'Value copied', body: text})
+        navigator.clipboard.writeText(text).then(
+          () => toast({tone: 'ok', title: 'Value copied', body: text}),
+          () => toast({tone: 'warn', title: 'Could not copy', body: 'The browser blocked clipboard access.'}),
+        )
       }
       return true
     }

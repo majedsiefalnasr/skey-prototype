@@ -227,7 +227,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     else openPlaceholder(it.t, 'Inventory Systems Management')
   }
 
-  const openSearch = (screensOnly = true, scope) => {
+  const openSearch = (screensOnly = true, scope, {focus = true} = {}) => {
     document.querySelectorAll('.search-typing-label').forEach(label => {
       stopSearchTyping(label.closest('.lp-view, .gtop'))
     })
@@ -243,7 +243,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
       b.setAttribute('aria-pressed', String(b.dataset.scope === sScope))
     )
     renderSearch()
-    activeInput().focus()
+    if (focus) activeInput().focus()
   }
 
   const closeSearch = () => {
@@ -334,8 +334,10 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
   /* F1: the commands of this screen, in the same palette as the search */
   let focusTrapped = false
   const openActions = () => {
-    openSearch(false, 'actions')
+    // The trap records the focused control to return to, so it runs before the input takes focus.
+    openSearch(false, 'actions', {focus: false})
     trapFocus(activePanel())
+    activeInput().focus()
     focusTrapped = true
   }
   return {renderSearch, openSearch, closeSearch, openActions}

@@ -458,6 +458,8 @@ export function createLocale() {
           'Nothing to copy': 'لا شيء لنسخه',
           'Focus a table cell, then press the shortcut again.': 'حدّد خلية في الجدول ثم اضغط الاختصار مرة أخرى.',
           'Value copied': 'تم نسخ القيمة',
+          'Could not copy': 'تعذّر النسخ',
+          'The browser blocked clipboard access.': 'منع المتصفح الوصول إلى الحافظة.',
           'Use two-letter sequences such as G then C to move between screens.': 'استخدم تسلسلات من حرفين مثل G ثم C للتنقل بين الشاشات.',
           'Organization Center': 'مركز المؤسسة',
           // Data list toolbar / pagination / grouping

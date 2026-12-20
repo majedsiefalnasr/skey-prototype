@@ -81,4 +81,14 @@ test.describe('contextual shortcuts and F1 help (#215)', () => {
     await expect(palette(page).locator('.sscope [data-scope="screens"]')).toHaveAttribute('aria-pressed', 'true')
     await expect(palette(page).locator('.sscope [data-scope="actions"]')).toHaveAttribute('aria-pressed', 'false')
   })
+
+  test('a command does not run behind the open palette', async ({page}) => {
+    await boot(page, BASE)
+    await openSurface(page, 'record')
+    await settle(page)
+    await page.keyboard.press('F1')
+    await expect(palette(page)).toBeVisible()
+    await page.keyboard.press('Control+n')
+    await expect(page.getByText('New invoice started')).toHaveCount(0)
+  })
 })

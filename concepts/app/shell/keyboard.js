@@ -3,6 +3,11 @@ import {resolveBinding, isGuarded, detectPlatform, currentScreen} from '../core/
 import {createSequences} from '../core/shortcut-sequences.js'
 import {readSequencesEnabled} from '../core/shortcut-preferences.js'
 
+// Any dialog, drawer or palette the user is working in: commands wait until it closes.
+const isModalOpen = () =>
+  Boolean(document.querySelector('.dscrim.open .dlg, .notification-modal.open, .spanel.open')) ||
+  [...document.querySelectorAll('[aria-modal="true"]')].some(el => el.checkVisibility?.() ?? el.offsetParent !== null)
+
 export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence, isSearchOpen} = {}) {
   const sequences = createSequences({enabled: () => readSequencesEnabled()})
   // F1 and the Help menu items open the search palette on its Actions scope.
@@ -34,10 +39,8 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       }
       if (getGscrim().classList.contains('open')) document.getElementById('g-stay').click()
     }
-    const sequence = sequences.handle(e, {
-      target: e.target,
-      modalOpen: Boolean(document.querySelector('.dscrim.open .dlg, .notification-modal.open')),
-    })
+    const modalOpen = isModalOpen()
+    const sequence = sequences.handle(e, {target: e.target, modalOpen})
     if (sequence?.id) {
       e.preventDefault()
       onSequence?.(sequence.id)
@@ -45,7 +48,7 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
     }
     if (sequence?.pending) return
     const binding = resolveBinding(e, {platform: detectPlatform(), screen: currentScreen()})
-    if (!binding || isGuarded(e, {target: e.target})) return
+    if (!binding || isGuarded(e, {target: e.target, modalOpen})) return
     if (onBinding?.(binding, e)) {
       e.preventDefault()
       return
