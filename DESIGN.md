@@ -312,6 +312,11 @@ Dialogs and popovers:
 - Reduced motion: dialogs and popovers fade over 100ms, without scale or slide.
 - An open or close triggered by a keyboard action is immediate in either mode. Focus, keyboard access and accessibility change with the open or close, without waiting for the visual transition.
 
+Drawers (#210):
+
+- Decided on 2026-12-20: the assistant, Invoice Activity, customer unit, nested customer parent-unit and collaboration drawers use an inline-end slide on the panel (`transform`) and an `opacity` fade on the scrim. Full motion enters over 250ms with ease-out and exits over 200ms with ease-in; Reduced motion fades over 100ms without spatial movement; keyboard-triggered opens and closes are immediate. The transition uses only `transform` and `opacity` and stays under the Full 600ms ceiling.
+- The slide direction follows the drawer's actual edge, so customer drawers positioned with physical `right: 0` remain correct when the document direction changes. Browser coverage verifies the customer unit and nested parent-unit drawers, the collaboration panel, the assistant drawer and Invoice Activity on desktop, including Escape, outside dismissal, focus return, rapid interruption and scroll-lock behavior where applicable. Invoice Activity's phone case remains unverified because its open control is hidden at that breakpoint; dark, high-contrast and real touch-device checks are also not covered by these browser tests.
+
 Primary button press, Toasts and the launchpad (#170):
 
 - Primary button press (`.lbtn.pri`), in full and reduced motion: only the colour changes. The background fades to `--ds-background-brand-bold-pressed` over 100ms, with no scale; release and hover stay instant. Neutral buttons have no pressed colour, and neither do the primary buttons of a toned dialog, which keep their tone colours.

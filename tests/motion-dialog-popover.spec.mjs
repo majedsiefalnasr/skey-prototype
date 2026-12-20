@@ -339,6 +339,7 @@ for (const {device, motion} of MODES) {
       const box = scrim.locator(isPicker ? '[data-picker-box]' : '[data-confirm-box]')
       const close = scrim.locator(isPicker ? '[data-picker-done]' : '[data-confirm-cancel]')
       const focus = isPicker ? scrim.getByRole('searchbox') : scrim.locator('[data-confirm-ok]')
+      await finishAnimations(panel)
       return {opener, trigger, scrim, box, close, focus}
     }
 
@@ -346,11 +347,13 @@ for (const {device, motion} of MODES) {
       test.skip(test.info().project.name !== 'desktop', 'Desktop collaboration flow')
       const {opener, trigger, scrim, box, close, focus} = await setup(page, device, motion)
       await opener.click()
+      await finishAnimations(page.locator('#collab-panel'))
       await trigger.click()
       await expect(focus).toBeFocused()
       expect(await running(scrim)).toEqual({opacity: ['0', '1', motion === 'full' ? 250 : 100]})
       expect(await running(box)).toEqual(motion === 'full' ? {scale: ['0.95', '1', 250]} : {})
-      await box.evaluate(element => element.getAnimations().forEach(animation => animation.finish()))
+      await finishAnimations(scrim)
+      await finishAnimations(box)
       await close.click()
       expect(await running(scrim)).toEqual({opacity: ['1', '0', motion === 'full' ? 200 : 100]})
     })
