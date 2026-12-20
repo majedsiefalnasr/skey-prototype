@@ -660,3 +660,39 @@ test('adding a location without code and name fades each message once', async ({
   await expect(page.locator('#customer-location-code')).not.toHaveAttribute('aria-invalid');
   expect(await fadeCount(page, 'customer-location-name-error')).toBe(1);
 });
+
+// Customer contacts dialog (#211): field problems are inline text, not browser bubbles.
+test('the contact dialog marks invalid fields inline and fades each message once', async ({page}, info) => {
+  await openCustomer(page, '200002', {rtl: Boolean(info.project.use.rtl)});
+  await page.locator('.customer-record-view .phead [data-customer-action="modify"]').click();
+  await page.locator('[data-contact-add]').click();
+  const dialog = page.locator('#customer-contact-dialog');
+  const field = key => dialog.locator(`[data-customer-field="contactEditor_${key}"]`);
+  const submit = dialog.locator('button[type="submit"]');
+  await submit.click();
+  const name = field('name');
+  const nameId = await name.getAttribute('id');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAttribute('aria-describedby', `${nameId}-error`);
+  await expect(dialog.locator(`#${nameId}-error`)).not.toHaveText('');
+  await expect(name).toBeFocused();
+  await expectDangerFocus(name);
+  expect(await name.evaluate(el => el.validationMessage)).toBe('');
+  await expect.poll(() => fadeCount(page, `${nameId}-error`)).toBe(1);
+  await submit.click();
+  expect(await fadeCount(page, `${nameId}-error`)).toBe(1);
+  await name.fill('Temporary Contact');
+  await expect(name).not.toHaveAttribute('aria-invalid');
+  await expect(dialog.locator(`#${nameId}-error`)).toBeHidden();
+  const email = field('email');
+  await email.fill('invalid-email');
+  await submit.click();
+  const emailId = await email.getAttribute('id');
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toBeFocused();
+  await expect(dialog.locator(`#${emailId}-error`)).not.toHaveText('');
+  await expect.poll(() => fadeCount(page, `${emailId}-error`)).toBe(1);
+  await email.fill('temporary@example.com');
+  await expect(email).not.toHaveAttribute('aria-invalid');
+  await expectFadeDurations(page);
+});
