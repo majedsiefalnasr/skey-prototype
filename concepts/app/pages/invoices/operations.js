@@ -1,7 +1,8 @@
 import {uiLocale} from '../../core/locale.js'
 import {LIST_ROWS, INVOICE_TRANSITIONS, invoiceHeaderFromRow, statusKeyFromLabel} from '../../prototype/fixtures/invoices.js'
 import {createRecordPager} from '../../components/record-pager/pager.js'
-import {fadeStateIndicator} from '../../core/state-fade.js'
+import {fadeStateIndicator, fadeInMessage, reducedMotion} from '../../core/state-fade.js'
+import {createRecordStatus} from '../../components/record-status.js'
 import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 
 /* Edits that never fire a field input/change (rows added or removed, cells pasted or
@@ -61,6 +62,7 @@ const recordPagers = new Map(
         if (state.mode !== 'record') return
         const row = LIST_ROWS[value - 1]
         if (!row) return
+        savedInvoiceNo = null
         state.docNo = String(row.no)
         state.docSeq = row.seq
         state.sourceInvoiceNo = String(row.no)
@@ -272,21 +274,58 @@ const recordPagers = new Map(
            check here, so an invalid cell can be marked and focused, not just
            reported as an abstract count. Item and Quantity are the two columns a
            line cannot be posted without. */
+        function markInvoiceLineError(field, message) {
+          field.setAttribute('aria-invalid', 'true')
+          field.setAttribute('aria-describedby', 'items-error-summary')
+          field.dataset.invoiceError = message
+        }
+
+        function clearInvoiceLineError(field) {
+          field.removeAttribute('aria-invalid')
+          field.removeAttribute('aria-describedby')
+          delete field.dataset.invoiceError
+        }
+
+        function currentInvoiceLineProblems() {
+          return [...document.querySelectorAll('#items-body [aria-invalid="true"]')]
+            .map(field => ({field, message: field.dataset.invoiceError || ''}))
+        }
+
+        function renderInvoiceLineSummary(problems) {
+          const summary = document.getElementById('items-error-summary')
+          if (!summary) return false
+          if (!problems.length) {
+            summary.hidden = true
+            summary.innerHTML = ''
+            return false
+          }
+          const appearing = summary.hidden
+          summary.hidden = false
+          const headline =
+            getLocale() === 'ar'
+              ? `${problems.length} ${t(problems.length === 1 ? 'required field needs attention' : 'required fields need attention')}`
+              : `${problems.length} required ${problems.length === 1 ? 'field needs' : 'fields need'} attention`
+          summary.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#i-warn"/></svg><span><b>${encodeHtml(headline)}</b><ul>${problems.map(p => `<li>${encodeHtml(p.message)}</li>`).join('')}</ul></span>`
+          if (appearing) fadeInMessage(summary, reducedMotion())
+          return true
+        }
+
         function validateInvoiceLines() {
           const rows = [...document.querySelectorAll('#items-body tr[data-item-row]')]
           const problems = []
           rows.forEach((row, index) => {
-            const itemField = row.querySelector('[aria-label="Item"]')
-            const qtyField = row.querySelector('[aria-label="Quantity"]')
+            const itemField = row.querySelector('[data-i18n-aria-label="Item"]')
+            const qtyField = row.querySelector('[data-i18n-aria-label="Quantity"]')
             const rowInvalid = []
             if (itemField && !itemField.value.trim())
               rowInvalid.push([itemField, t('Item is required.', 'Item is required.')])
             if (qtyField && (!qtyField.value || Number(qtyField.value) <= 0))
               rowInvalid.push([qtyField, t('Quantity is required.', 'Quantity is required.')])
             rowInvalid.forEach(([field, message]) => {
-              field.setAttribute('aria-invalid', 'true')
               const lineLabel = getLocale() === 'ar' ? `السطر ${index + 1}` : `Line ${index + 1}`
-              problems.push({field, message: `${lineLabel}: ${message}`})
+              const lineMessage = `${lineLabel}: ${message}`
+              markInvoiceLineError(field, lineMessage)
+              problems.push({field, message: lineMessage})
             })
           })
           return problems
@@ -295,23 +334,38 @@ const recordPagers = new Map(
         function clearInvoiceLineValidation() {
           document
             .querySelectorAll('#items-body [aria-invalid="true"]')
-            .forEach(field => field.removeAttribute('aria-invalid'))
+            .forEach(clearInvoiceLineError)
           const summary = document.getElementById('items-error-summary')
           if (summary) {
             summary.hidden = true
             summary.innerHTML = ''
           }
+          syncInvoiceStatus()
         }
 
+        /* Record status (#211): line errors, unsaved changes, and Saved only after a
+           confirmed save of the invoice that is open now. */
+        let savedInvoiceNo = null
+        const invoiceStatus = createRecordStatus('data-invoice-action')
+        function syncInvoiceStatus() {
+          const editing = state.mode === 'edit' || state.mode === 'create'
+          invoiceStatus.sync(document.querySelector('.design.active .badge-mount')?.parentElement, {
+            errorCount: editing ? document.querySelectorAll('#items-body [aria-invalid="true"]').length : 0,
+            editing,
+            dirty: state.dirty,
+            saved: savedInvoiceNo !== null && savedInvoiceNo === state.docNo,
+          })
+        }
+        document.addEventListener('click', event => {
+          if (!event.target.closest('[data-invoice-action="first-error"]')) return
+          const first = document.querySelector('#items-body [aria-invalid="true"]')
+          first?.scrollIntoView({block: 'center'})
+          first?.focus()
+        }, {signal: pageAbort.signal})
+
         function showInvoiceLineErrors(problems) {
-          const summary = document.getElementById('items-error-summary')
-          if (!summary) return
-          summary.hidden = false
-          const headline =
-            getLocale() === 'ar'
-              ? `${problems.length} ${t(problems.length === 1 ? 'required field needs attention' : 'required fields need attention')}`
-              : `${problems.length} required ${problems.length === 1 ? 'field needs' : 'fields need'} attention`
-          summary.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#i-warn"/></svg><span><b>${encodeHtml(headline)}</b><ul>${problems.map(p => `<li>${encodeHtml(p.message)}</li>`).join('')}</ul></span>`
+          renderInvoiceLineSummary(problems)
+          syncInvoiceStatus()
           const first = problems[0].field
           first.scrollIntoView({block: 'center'})
           first.focus()
@@ -327,9 +381,9 @@ const recordPagers = new Map(
               ? Number(field.value) > 0
               : Boolean(field.value.trim())
           if (!hasValue) return
-          field.removeAttribute('aria-invalid')
-          if (!document.querySelector('#items-body [aria-invalid="true"]'))
-            clearInvoiceLineValidation()
+          clearInvoiceLineError(field)
+          renderInvoiceLineSummary(currentInvoiceLineProblems())
+          syncInvoiceStatus()
         }, {signal: pageAbort.signal})
 
         /* ================= the three operations that take time ================= */
@@ -384,6 +438,7 @@ const recordPagers = new Map(
             setStatus('open')
             modeSel.value = 'record'
             applyMode('record')
+            savedInvoiceNo = state.docNo
           } else {
             const row = LIST_ROWS.find(row => String(row.no) === String(state.sourceInvoiceNo))
             if (row) saveHeader(row)
@@ -393,7 +448,9 @@ const recordPagers = new Map(
               modeSel.value = 'record'
               applyMode('record')
             } else applyState()
+            savedInvoiceNo = state.docNo
           }
+          syncInvoiceStatus()
           toast({
             tone: 'ok',
             title: creating ? t('Saved as invoice {no}').replace('{no}', no) : t('Changes saved'),
@@ -770,6 +827,7 @@ const recordPagers = new Map(
             m.innerHTML =
               !creating && info ? `<span class="badge ${info.cls}">${t(info.label)}</span>` : ''
           })
+          syncInvoiceStatus()
 
           /* the record navigator shows where the open invoice sits among the list rows. A draft
      has no position in the list, so the box is blank — and using it asks about the
@@ -1077,6 +1135,7 @@ const recordPagers = new Map(
             setStatus('open')
           }
           if (m === 'record') state.dirty = false
+          savedInvoiceNo = null
           document.getElementById('dirty').checked = state.dirty
           document.getElementById('st').disabled = m === 'create'
           applyState()

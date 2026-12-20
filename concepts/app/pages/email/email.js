@@ -14,6 +14,7 @@ import {escapeHtml, icon, recordHighlights, CHIP_CLASS, ERROR_CLASS, HINT_CLASS}
 import {MAIL_FOLDERS, titleOf, searchText} from '../../components/collab/meta.js'
 import {formatDate, formatTime, relativeDay} from '../../core/collab-dates.js'
 import {holdFocus} from '../../components/collab/panel.js'
+import {createFieldProblem, createMessageFade} from '../../core/state-fade.js'
 import {createDialogMotion} from '../../components/dialog/motion.js'
 import {bindContextMenu} from '../../components/context-menu/context-menu.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from '../../components/data-list/menu-classes.js'
@@ -60,6 +61,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     draftId: null,
     pane: 'list',
     composeError: '',
+    composeErrorField: '',
     folderForm: null,
     railOpen: false,
   }
@@ -72,6 +74,9 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   const filterForm = filterDialog.querySelector('form')
   const filterButton = root.querySelector('[data-mail-filters]')
   let releaseFilterFocus = null
+  const filterProblem = createFieldProblem()
+  const setFilterProblem = message =>
+    filterProblem(filterForm.querySelector('[data-mail-filter="to"]'), root.querySelector('[data-mail-filter-error]'), message)
   function closeFilters() {
     releaseFilterFocus?.()
     releaseFilterFocus = null
@@ -86,7 +91,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       if (input.type === 'checkbox') input.checked = Boolean(mailFilters[input.dataset.mailFilter])
       else input.value = mailFilters[input.dataset.mailFilter]
     })
-    root.querySelector('[data-mail-filter-error]').textContent = ''
+    setFilterProblem('')
     filterDialog.classList.remove('hidden')
     filterDialog.classList.add('flex')
     motion().visualEnter(filterDialog, filterForm)
@@ -99,7 +104,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     event.preventDefault()
     const values = Object.fromEntries([...filterForm.querySelectorAll('[data-mail-filter]')].map(input => [input.dataset.mailFilter, input.type === 'checkbox' ? input.checked : input.value.trim()]))
     if (values.from && values.to && values.to < values.from) {
-      root.querySelector('[data-mail-filter-error]').textContent = t('To date must be on or after From date.')
+      setFilterProblem(t('To date must be on or after From date.'))
       filterForm.querySelector('[data-mail-filter="to"]').focus()
       return
     }
@@ -114,8 +119,9 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       if (input.type === 'checkbox') input.checked = false
       else input.value = ''
     })
-    root.querySelector('[data-mail-filter-error]').textContent = ''
+    setFilterProblem('')
   })
+  filterForm.addEventListener('input', () => setFilterProblem(''))
 
   function offerUndo(messages, title, body = '') {
     invalidateMoves(messages)
@@ -226,12 +232,12 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   const folderFormMarkup = (value, submitLabel) =>
     `<form class="flex flex-col gap-1.5 px-1 py-1" data-folder-form novalidate>
       <label class="sr-only" for="email-folder-name">${t("Folder name")}</label>
-      <input type="text" id="email-folder-name" class="${FOLDER_FORM_INPUT_CLASS}" data-folder-name placeholder="${escapeHtml(t("Folder name"))}" maxlength="40" autocomplete="off" value="${escapeHtml(value)}" dir="auto">
+      <input type="text" id="email-folder-name" aria-describedby="email-folder-error" class="${FOLDER_FORM_INPUT_CLASS}" data-folder-name placeholder="${escapeHtml(t("Folder name"))}" maxlength="40" autocomplete="off" value="${escapeHtml(value)}" dir="auto">
       <span class="flex items-center gap-1.5">
         <button type="submit" class="lbtn pri">${escapeHtml(t(submitLabel))}</button>
         <button type="button" class="lbtn" data-folder-cancel>${t("Cancel")}</button>
       </span>
-      <span class="${ERROR_CLASS}" role="alert" data-folder-error></span>
+      <span class="${ERROR_CLASS}" id="email-folder-error" role="alert" data-folder-error></span>
     </form>`
 
   /** The rail itself: a scrolling folder list, the same scrolling-middle
@@ -311,6 +317,8 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       .join('')
     const input = rail.querySelector('[data-folder-name]')
     if (input) {
+      folderProblem(input, rail.querySelector('[data-folder-error]'), '')
+      input.addEventListener('input', () => folderProblem(input, rail.querySelector('[data-folder-error]'), ''))
       input.focus()
       input.setSelectionRange(input.value.length, input.value.length)
     }
@@ -324,9 +332,11 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       missing: 'That folder no longer exists.',
     })[error] || 'That folder cannot be used.'
 
+  const folderProblem = createFieldProblem()
   function showFolderError(error) {
     const el = root.querySelector('[data-folder-error]')
-    if (el) el.textContent = folderErrorMessage(error)
+    const input = root.querySelector('[data-folder-name]')
+    if (el && input) folderProblem(input, el, folderErrorMessage(error))
   }
 
   /** 'new' to create, or a folder id to rename. Naming needs the labels the
@@ -443,7 +453,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   }
 
   function renderList() {
-    root.querySelector('[data-mail-filter-error]').textContent = mailFilters.from && mailFilters.to && mailFilters.to < mailFilters.from ? t('To date must be on or after From date.') : ''
+    setFilterProblem(mailFilters.from && mailFilters.to && mailFilters.to < mailFilters.from ? t('To date must be on or after From date.') : '')
     const labels = {all: 'All mail except Trash', person: 'Sender or recipient', from: 'From date', to: 'To date', attachments: 'Has attachments', linked: 'Linked to a record'}
     const active = Object.entries(mailFilters).filter(([,value]) => Boolean(value))
     root.querySelector('[data-mail-filter-chips]').innerHTML = active.map(([key, value]) => `<span class="rounded bg-[var(--line-2)] px-1.5 py-1">${escapeHtml(t(labels[key]))}${typeof value === 'string' ? ': ' + escapeHtml(value) : ''}</span>`).join('')
@@ -1038,7 +1048,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
               `<span class="${CHIP_CLASS}" data-recipient-chip dir="auto">${escapeHtml(p.name || p.email)}<button type="button" class="ms-0.5 inline-grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-ink touch:size-11" data-remove-recipient="${kind}:${index}" aria-label="${escapeHtml(t('Remove {v0}').replace('{v0}', () => p.name || p.email))}">${icon('i-x', 10)}</button></span>`
           )
           .join('')}
-        <input type="text" id="${id}" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t(kind === 'to' ? 'Name or email…' : 'Add Cc…'))}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-suggestions">
+        <input type="text" id="${id}" aria-describedby="email-compose-error" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t(kind === 'to' ? 'Name or email…' : 'Add Cc…'))}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-suggestions">
       </span>
       <ul id="${id}-suggestions" role="listbox" aria-label="${escapeHtml(t("Suggested recipients"))}" class="absolute start-[var(--ds-space-800)] top-full z-20 m-0 hidden max-h-[220px] min-w-[260px] list-none overflow-auto rounded-lg border border-line bg-surface p-1 shadow-shell [&.open]:block"></ul>
     </div>`
@@ -1057,11 +1067,11 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       <div class="email-reading-scroll nc-scroll min-h-0 flex-1 overflow-auto px-6 py-2 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
         ${recipientRow('to', composeTo, draft?.toInput)}
         ${composeCc.length || draft?.ccInput ? recipientRow('cc', composeCc, draft?.ccInput) : `<div class="py-1"><button type="button" class="border-0 bg-transparent p-0 text-dense text-accent hover:underline touch:min-h-11 touch:min-w-11" data-add-cc>${t("Add Cc")}</button></div>`}
-        <div class="${COMPOSE_ROW_CLASS}"><label for="email-compose-subject">${t("Subject")}</label><input type="text" id="email-compose-subject" class="${COMPOSE_INPUT_CLASS} placeholder-shown:[direction:inherit]" placeholder="${escapeHtml(t("Subject\u2026"))}" dir="auto" value="${escapeHtml(draft?.subject || '')}"></div>
+        <div class="${COMPOSE_ROW_CLASS}"><label for="email-compose-subject">${t("Subject")}</label><input type="text" id="email-compose-subject" aria-describedby="email-compose-error" class="${COMPOSE_INPUT_CLASS} placeholder-shown:[direction:inherit]" placeholder="${escapeHtml(t("Subject\u2026"))}" dir="auto" value="${escapeHtml(draft?.subject || '')}"></div>
         <label class="sr-only" for="email-compose-body">${t("Message")}</label>
         <textarea id="email-compose-body" class="email-composer-input placeholder-shown:[direction:inherit] mt-3 w-full min-h-[180px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" placeholder="${escapeHtml(t("Write your message\u2026"))}" dir="auto">${escapeHtml(bodyText)}</textarea>
         ${draft?.attachments?.length ? `<div class="mt-2 flex flex-wrap gap-2">${draft.attachments.map(a => `<span class="${CHIP_CLASS}">${icon('i-clip', 11)}${escapeHtml(a.name)}</span>`).join('')}</div>` : ''}
-        <p class="${ERROR_CLASS} mt-2" role="alert" data-compose-error>${escapeHtml(state.composeError)}</p>
+        <p class="${ERROR_CLASS} mt-2" id="email-compose-error" role="alert" data-compose-error>${escapeHtml(state.composeError)}</p>
         <section class="mt-4 border-t border-line pt-4" data-mail-related aria-label="${escapeHtml(t("Related items"))}"></section>
       </div>
       <div class="email-composer flex flex-none items-center gap-2 border-t border-line bg-surface px-6 py-3">
@@ -1085,6 +1095,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     })
     bindRecipients(pane, 'to')
     if (composeCc.length || draft?.ccInput) bindRecipients(pane, 'cc')
+    paintComposeError()
     ;['#email-compose-subject', '#email-compose-body'].forEach(selector =>
       pane.querySelector(selector).addEventListener('input', () => {
         ensureDraft()
@@ -1159,7 +1170,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       const value = input.value.trim().replace(/,$/, '')
       if (!value) return false
       if (!EMAIL_PATTERN.test(value)) {
-        setComposeError(uiLocale.tr('“{value}” isn’t a valid email address. Pick a user or type a full address.', {value}))
+        setComposeError(uiLocale.tr('“{value}” isn’t a valid email address. Pick a user or type a full address.', {value}), input)
         return false
       }
       setComposeError('')
@@ -1216,12 +1227,29 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     input._commitTyped = commitTyped
   }
 
-  function setComposeError(message) {
-    message = t(message)
-    state.composeError = message
-    const el = root.querySelector('[data-compose-error]')
-    if (el) el.textContent = message
+  const fadeComposeError = createMessageFade()
+  /** The message names its field: that field carries aria-invalid, and the
+   *  message fades in only when it changes, not on every compose redraw. */
+  function setComposeError(message, control = null) {
+    state.composeError = t(message)
+    state.composeErrorField = state.composeError && control ? control.id : ''
+    paintComposeError()
   }
+
+  function paintComposeError() {
+    const el = root.querySelector('[data-compose-error]')
+    if (!el) return
+    el.textContent = state.composeError
+    for (const control of root.querySelectorAll('#email-compose-to, #email-compose-cc, #email-compose-subject')) {
+      if (control.id === state.composeErrorField) control.setAttribute('aria-invalid', 'true')
+      else control.removeAttribute('aria-invalid')
+    }
+    fadeComposeError(el.id, el, state.composeError)
+  }
+
+  root.addEventListener('input', event => {
+    if (state.composeError && event.target.matches?.('#email-compose-to, #email-compose-cc, #email-compose-subject')) setComposeError('')
+  }, {capture: true, signal})
 
   /* Drafts are created on the first edit (or up front when composing from
      another item, so the relationship exists immediately). */
@@ -1285,14 +1313,16 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     if (state.mode === 'compose') store.updateEntity('mail', id, readCompose())
     const draft = store.getEntity('mail', id)
     if (!draft.to?.length) {
-      setComposeError('Add at least one recipient.')
-      root.querySelector('#email-compose-to')?.focus()
+      const to = root.querySelector('#email-compose-to')
+      setComposeError('Add at least one recipient.', to)
+      to?.focus()
       return
     }
     const text = (draft.body || []).join('').trim()
     if (!draft.subject.trim() && !text) {
-      setComposeError('Write a subject or a message before sending.')
-      root.querySelector('#email-compose-subject')?.focus()
+      const subject = root.querySelector('#email-compose-subject')
+      setComposeError('Write a subject or a message before sending.', subject)
+      subject?.focus()
       return
     }
     if (!(await beforeAction(root.querySelector('.email-send')))) return

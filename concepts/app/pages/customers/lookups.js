@@ -42,6 +42,7 @@
 
 import {nextTab} from '../../core/tabs.js'
 import {uiLocale} from '../../core/locale.js'
+import {createFieldProblem} from '../../core/state-fade.js'
 
 export const CUSTOMER_LOOKUP_LABELS = {
   operationUnit: 'Operation Unit',
@@ -75,6 +76,10 @@ function customerLookupMatches(value, query, mode) {
  * @returns {{openLookupMenu: Function, openUnitDrawer: Function, dispose: Function}}
  */
 export function createLookups({refs, deps}) {
+  // A required-name message names its field and fades in once per change.
+  const lookupProblem = createFieldProblem()
+  const refuseField = (input, error, message) => lookupProblem(input, error, uiLocale.t(message))
+  const clearField = (input, error) => lookupProblem(input, error, '')
   const {
     recordCanvas,
     lookupMenu,
@@ -319,7 +324,7 @@ export function createLookups({refs, deps}) {
     document.getElementById('customer-type-order').value = '10'
     document.getElementById('customer-type-deactivate').checked = false
     document.getElementById('customer-type-remarks').value = ''
-    document.getElementById('customer-type-name-error').hidden = true
+    clearField(document.getElementById('customer-type-name'), document.getElementById('customer-type-name-error'))
     typeAddScrim.classList.add('open')
     trapFocus(typeAddScrim.querySelector('.dlg'))
     requestAnimationFrame(() => document.getElementById('customer-type-name').focus())
@@ -356,7 +361,7 @@ export function createLookups({refs, deps}) {
           return `<option value="${encodeHtml(label)}">${encodeHtml(label)}</option>`
         })
         .join('')
-    document.getElementById('customer-unit-name-error').hidden = true
+    clearField(document.getElementById('customer-unit-name'), document.getElementById('customer-unit-name-error'))
     unitDrawerScrim.classList.remove('is-page')
     const openPageButton = unitDrawerScrim.querySelector('.customer-unit-open-page')
     openPageButton.setAttribute('aria-pressed', 'false')
@@ -384,8 +389,7 @@ export function createLookups({refs, deps}) {
     document.getElementById('customer-parent-unit-name').value = ''
     document.getElementById('customer-parent-unit-financial').value = '1'
     document.getElementById('customer-parent-unit-affected').checked = false
-    document.getElementById('customer-parent-unit-name-error').hidden = true
-    document.getElementById('customer-parent-unit-name').removeAttribute('aria-invalid')
+    clearField(document.getElementById('customer-parent-unit-name'), document.getElementById('customer-parent-unit-name-error'))
     parentUnitDrawerScrim.classList.add('open')
     trapLayer(parentUnitDrawerScrim.querySelector('.customer-nested-unit-drawer'))
     requestAnimationFrame(() => document.getElementById('customer-parent-unit-name').focus())
@@ -402,9 +406,7 @@ export function createLookups({refs, deps}) {
       const input = document.getElementById(`customer-location-${key}`)
       const error = document.getElementById(`customer-location-${key}-error`)
       input.value = ''
-      input.removeAttribute('aria-invalid')
-      input.removeAttribute('aria-describedby')
-      error.hidden = true
+      clearField(input, error)
     })
     document.getElementById('customer-location-parent').value = ''
     document.getElementById('customer-location-level').value = '1'
@@ -634,16 +636,11 @@ export function createLookups({refs, deps}) {
     const name = nameInput.value.trim()
     const error = document.getElementById('customer-type-name-error')
     if (!name) {
-      error.textContent = 'Name is required.'
-      error.hidden = false
-      nameInput.setAttribute('aria-invalid', 'true')
-      nameInput.setAttribute('aria-describedby', error.id)
+      refuseField(nameInput, error, 'Name is required.')
       nameInput.focus()
       return
     }
-    error.hidden = true
-    nameInput.removeAttribute('aria-invalid')
-    nameInput.removeAttribute('aria-describedby')
+    clearField(nameInput, error)
     const inactive = document.getElementById('customer-type-deactivate').checked
     const existing = lookupResults.customerType.find(
       item => item.value.toLocaleLowerCase() === name.toLocaleLowerCase()
@@ -719,16 +716,11 @@ export function createLookups({refs, deps}) {
     const name = nameInput.value.trim()
     const error = document.getElementById('customer-unit-name-error')
     if (!name) {
-      error.textContent = 'Unit Name is required.'
-      error.hidden = false
-      nameInput.setAttribute('aria-invalid', 'true')
-      nameInput.setAttribute('aria-describedby', error.id)
+      refuseField(nameInput, error, 'Unit Name is required.')
       nameInput.focus()
       return
     }
-    error.hidden = true
-    nameInput.removeAttribute('aria-invalid')
-    nameInput.removeAttribute('aria-describedby')
+    clearField(nameInput, error)
     const nextCode = Math.max(...lookupResults.operationUnit.map(item => Number(item.code) || 0)) + 1
     const value = `${nextCode} - ${name}`
     lookupResults.operationUnit.push({
@@ -760,16 +752,11 @@ export function createLookups({refs, deps}) {
     const name = nameInput.value.trim()
     const error = document.getElementById('customer-parent-unit-name-error')
     if (!name) {
-      error.textContent = 'Unit Name is required.'
-      error.hidden = false
-      nameInput.setAttribute('aria-invalid', 'true')
-      nameInput.setAttribute('aria-describedby', error.id)
+      refuseField(nameInput, error, 'Unit Name is required.')
       nameInput.focus()
       return
     }
-    error.hidden = true
-    nameInput.removeAttribute('aria-invalid')
-    nameInput.removeAttribute('aria-describedby')
+    clearField(nameInput, error)
     const nextCode = Math.max(...lookupResults.operationUnit.map(item => Number(item.code) || 0)) + 1
     const value = `${nextCode} - ${name}`
     lookupResults.operationUnit.push({
@@ -802,15 +789,8 @@ export function createLookups({refs, deps}) {
       const input = document.getElementById(`customer-location-${key}`)
       const error = document.getElementById(`customer-location-${key}-error`)
       const missing = !input.value.trim()
-      error.textContent = missing ? `${key === 'code' ? 'Location Code' : 'Location Name'} is required.` : ''
-      error.hidden = !missing
-      if (missing) {
-        input.setAttribute('aria-invalid', 'true')
-        input.setAttribute('aria-describedby', error.id)
-      } else {
-        input.removeAttribute('aria-invalid')
-        input.removeAttribute('aria-describedby')
-      }
+      if (missing) refuseField(input, error, `${key === 'code' ? 'Location Code' : 'Location Name'} is required.`)
+      else clearField(input, error)
       if (missing && !firstInvalid) firstInvalid = input
     })
     if (firstInvalid) {

@@ -1,6 +1,7 @@
 // Email-first demo sign-in: directory discovery routes to a workspace;
 // only the admin email can authenticate. Saved PINs are keyed by email.
 import {encodeHtml} from '../../core/locale.js'
+import {createMessageFade} from '../../core/state-fade.js'
 import {PIN_LENGTH, mountPinInputs, pinMismatch} from '../../components/pin-input/pin-input.js'
 import {ACCOUNTS_KEY, PIN_PATTERN, hashPin} from '../../core/pin-store.js'
 
@@ -103,6 +104,17 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
   const pinInput = () => $('#si-pin')
   const pinSigninBtn = () => $('#si-pin-signin')
   const pinErr = () => $('#si-pin-err')
+  // A message fades in when it appears or changes, never on a redraw of the same text.
+  const fadeMessage = createMessageFade()
+  const hidePinErr = () => {
+    pinErr().classList.add('hidden')
+    pinErr().textContent = ''
+    fadeMessage('si-pin-err', pinErr(), '')
+  }
+  const hideEmailError = () => {
+    $('#si-email-error').hidden = true
+    fadeMessage('si-email-error', $('#si-email-error'), '')
+  }
 
   const currentAccount = () => findAccount(email().value)
 
@@ -173,8 +185,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       refreshPinIntro()
       pinInput().value = ''
       pinInput().removeAttribute('aria-invalid')
-      pinErr().classList.add('hidden')
-      pinErr().textContent = ''
+      hidePinErr()
       $('#si-pin-else').classList.add('hidden')
       pinSigninBtn().textContent = t('Sign in with PIN')
       $('#si-pin-forget-wrap').hidden = !record
@@ -245,6 +256,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
   function hideError() {
     errBox().classList.add('hidden')
     errBox().textContent = ''
+    fadeMessage('si-err', errBox(), '')
     pass().removeAttribute('aria-invalid')
   }
 
@@ -330,6 +342,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     $('#si-email-error').dataset.i18n = message
     $('#si-email-error').textContent = t(message)
     $('#si-email-error').hidden = false
+    fadeMessage('si-email-error', $('#si-email-error'), message)
     email().focus()
   }
 
@@ -353,7 +366,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     if (!value) return emailError('Enter your work email.')
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return emailError('Enter an email like name@company.com.')
     email().removeAttribute('aria-invalid')
-    $('#si-email-error').hidden = true
+    hideEmailError()
     const workspace = DEMO_DIRECTORY.get(value)
     if (!workspace) {
       renderDiscovery(value)
@@ -406,7 +419,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     email().addEventListener('input', () => {
       clearAttempt()
       email().removeAttribute('aria-invalid')
-      $('#si-email-error').hidden = true
+      hideEmailError()
       $('#si-discovery').hidden = true
     })
     email().addEventListener('keydown', e => {
@@ -451,10 +464,12 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
           }, 350)
         } else {
           pass().setAttribute('aria-invalid', 'true')
-          errBox().textContent = t(attemptEmail === ADMIN_EMAIL
+          const key = attemptEmail === ADMIN_EMAIL
             ? 'Invalid credentials — use admin@lastchance.local / skey123 in this demo.'
-            : eligibilityMessage)
+            : eligibilityMessage
+          errBox().textContent = t(key)
           errBox().classList.remove('hidden')
+          fadeMessage('si-err', errBox(), key)
         }
       }, 800)
     })
@@ -535,8 +550,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
         show(1)
         return
       }
-      pinErr().classList.add('hidden')
-      pinErr().textContent = ''
+      hidePinErr()
       $('#si-pin-else').classList.add('hidden')
       pinInput().removeAttribute('aria-invalid')
       const attemptToken = focusToken
@@ -559,10 +573,12 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
           pinSigninBtn().disabled = false
           pinInput().value = ''
           pinInput().setAttribute('aria-invalid', 'true')
-          pinErr().textContent = t(record.email === ADMIN_EMAIL
+          const key = record.email === ADMIN_EMAIL
             ? 'Incorrect PIN — try again, or use your password.'
-            : eligibilityMessage)
+            : eligibilityMessage
+          pinErr().textContent = t(key)
           pinErr().classList.remove('hidden')
+          fadeMessage('si-pin-err', pinErr(), key)
           $('#si-pin-else').classList.remove('hidden')
           pinInput().focus()
         }
@@ -577,7 +593,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     })
     pinInput().addEventListener('input', () => {
       pinInput().removeAttribute('aria-invalid')
-      pinErr().classList.add('hidden')
+      hidePinErr()
       $('#si-pin-else').classList.add('hidden')
       if (pinInput().value.length === PIN_LENGTH) pinSubmit()
     })
@@ -590,8 +606,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       show(loadAccounts().length ? 'accounts' : 1)
     })
     $('#si-pin-someone').addEventListener('click', () => {
-      pinErr().classList.add('hidden')
-      pinErr().textContent = ''
+      hidePinErr()
       $('#si-pin-else').classList.add('hidden')
       pinInput().value = ''
       pinInput().removeAttribute('aria-invalid')
@@ -609,6 +624,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       input.setAttribute('aria-invalid', 'true')
       $('#si-save-pin-err').textContent = t(key)
       $('#si-save-pin-err').classList.remove('hidden')
+      fadeMessage('si-save-pin-err', $('#si-save-pin-err'), key)
     }
     const [firstPin, secondPin] = [$('#si-save-pin'), $('#si-save-pin2')]
     const saveNext = $('#si-save-next')
@@ -618,6 +634,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       secondPin.removeAttribute('aria-invalid')
       saveErr.classList.add('hidden')
       saveErr.textContent = ''
+      fadeMessage('si-save-pin-err', saveErr, '')
     }
     /* Two steps in one pane: choose the PIN, then type it again. The
        second step is the only place a mismatch can happen. */

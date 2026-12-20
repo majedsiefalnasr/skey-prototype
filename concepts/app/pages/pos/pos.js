@@ -100,6 +100,7 @@ import {readItemDetailImages, readItemImages} from './menu-preferences.js'
 import {TOUCH, TOUCH_ICON, createDialogShell, keypadMarkup, redrawDialogIn} from './dialog-shell.js'
 import {createShiftViews, waitingLabel} from './shift-views.js'
 import {createMoneyViews} from './money-views.js'
+import {createMessageFade} from '../../core/state-fade.js'
 import {coverShell} from './full-screen.js'
 import {addCustomer, customerOf, findByMobile, getCustomer, getCustomers, syncCustomers, validMobile} from './customer-store.js'
 import {
@@ -285,6 +286,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   const closeImagePreview = () => imagePreview?.close()
   // The floor plan pans and zooms inside its frame; one view is kept across redraws.
   const tableCanvas = createTableCanvas(work)
+  const fadePayError = createMessageFade()
 
   const esc = value => escapeHtml(String(value ?? ''))
   const tr = (key, values = {}) =>
@@ -3283,6 +3285,8 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
       setFieldError(work, 'pos-item-search', state.scanError)
       work.querySelector('#pos-item-search-error')?.setAttribute('role', 'alert')
     }
+    // A refused payment's message fades in once; a redraw of the same refusal stays still.
+    fadePayError('pay', work.querySelector('[data-pos-pay-error]'), state.screen === 'payment' ? state.payment.error : '')
     endBarSize.disconnect()
     work.querySelectorAll('[data-pos-end-bar]').forEach(bar => endBarSize.observe(bar))
     syncEndBar()

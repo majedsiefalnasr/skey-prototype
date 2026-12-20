@@ -36,10 +36,10 @@
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="all"> <span data-i18n="All mail except Trash">All mail except Trash</span></label>
                   <label><span data-i18n="Sender or recipient">Sender or recipient</span><input type="search" data-mail-filter="person" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
                   <label><span data-i18n="From date">From date</span><input type="date" data-mail-filter="from" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
-                  <label><span data-i18n="To date">To date</span><input type="date" data-mail-filter="to" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
+                  <label><span data-i18n="To date">To date</span><input type="date" data-mail-filter="to" aria-describedby="mail-filter-error" class="mt-1 w-full rounded border border-line bg-surface p-1.5 text-ink focus-visible:outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]"></label>
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="attachments"><span data-i18n="Has attachments">Has attachments</span></label>
                   <label class="flex items-center gap-2"><input type="checkbox" data-mail-filter="linked"><span data-i18n="Linked to a record">Linked to a record</span></label>
-                  <p class="text-[var(--danger)]" role="alert" data-mail-filter-error></p>
+                  <p class="text-[var(--danger)]" id="mail-filter-error" role="alert" data-mail-filter-error></p>
                   </div></div>
                   <div class="dfoot flex flex-wrap items-center gap-2"><button type="button" class="lbtn" data-mail-reset-filters data-i18n="Clear filters">Clear filters</button><button type="button" class="lbtn ms-auto" data-mail-filter-cancel data-i18n="Cancel">Cancel</button><button type="submit" class="lbtn pri" data-mail-filter-apply data-i18n="Apply filters">Apply filters</button></div>
                 </form>

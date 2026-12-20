@@ -6,6 +6,7 @@ import {uiLocale} from '../../core/locale.js'
 // one exception: it is kept on this device, for sign in and the lock screen.
 import {PIN_LENGTH, mountPinInputs, pinMismatch} from '../../components/pin-input/pin-input.js'
 import {PIN_PATTERN} from '../../core/pin-store.js'
+import {createFieldProblem} from '../../core/state-fade.js'
 
 export function createSecurityDialogs({trapFocus, releaseFocus, toast, pinStore}) {
   const passwordScrim = document.getElementById('change-password-scrim')
@@ -19,18 +20,24 @@ export function createSecurityDialogs({trapFocus, releaseFocus, toast, pinStore}
   const [currentPin, newPin, confirmPin] = pinFields
   mountPinInputs(pinForm)
 
-  function refusePin(input, key) {
-    input.setAttribute('aria-invalid', 'true')
-    pinError.textContent = uiLocale.t(key)
+  // One error text serves several fields, so only the refused field is marked and the
+  // message fades in once; asking again with the same refusal leaves it still (#211).
+  const problem = createFieldProblem()
+  const passwordFields = ['current-password', 'new-password', 'confirm-password'].map(id => document.getElementById(id))
+
+  function refuse(fields, error, input, key) {
+    for (const field of fields) if (field !== input) field.removeAttribute('aria-invalid')
+    problem(input, error, uiLocale.t(key))
   }
-  function clearPinProblem() {
-    for (const input of pinFields) input.removeAttribute('aria-invalid')
-    pinError.textContent = ''
-  }
+  const clearProblem = (fields, error) => fields.forEach(field => problem(field, error, ''))
+  const refusePin = (input, key) => refuse(pinFields, pinError, input, key)
+  const clearPinProblem = () => clearProblem(pinFields, pinError)
+  const refusePassword = (input, key) => refuse(passwordFields, passwordError, input, key)
+  const clearPasswordProblem = () => clearProblem(passwordFields, passwordError)
 
   function openDialog(scrim) {
-    passwordError.textContent = uiLocale.t('')
-    pinError.textContent = uiLocale.t('')
+    clearPasswordProblem()
+    clearPinProblem()
     scrim.classList.add('open')
     trapFocus(scrim.querySelector('.dlg'))
   }
@@ -63,14 +70,12 @@ export function createSecurityDialogs({trapFocus, releaseFocus, toast, pinStore}
       e.preventDefault()
       const next = document.getElementById('new-password').value
       const confirm = document.getElementById('confirm-password').value
-      if (next.length < 8) {
-        passwordError.textContent = uiLocale.t('New password must be at least 8 characters.')
-        return
+      const fail = (input, key) => {
+        refusePassword(input, key)
+        input.focus()
       }
-      if (next !== confirm) {
-        passwordError.textContent = uiLocale.t('New password and confirmation do not match.')
-        return
-      }
+      if (next.length < 8) return fail(passwordFields[1], 'New password must be at least 8 characters.')
+      if (next !== confirm) return fail(passwordFields[2], 'New password and confirmation do not match.')
       closeDialog(passwordScrim)
       toast({
         tone: 'ok',
@@ -81,7 +86,6 @@ export function createSecurityDialogs({trapFocus, releaseFocus, toast, pinStore}
 
     pinForm.addEventListener('submit', e => {
       e.preventDefault()
-      clearPinProblem()
       const fail = (input, key) => {
         refusePin(input, key)
         input.focus()
@@ -93,6 +97,8 @@ export function createSecurityDialogs({trapFocus, releaseFocus, toast, pinStore}
       closeDialog(pinScrim)
       toast({tone: 'ok', title: 'PIN code saved'})
     })
+
+    passwordFields.forEach(input => input.addEventListener('input', clearPasswordProblem))
 
     pinFields.forEach((input, index) => {
       const next = pinFields[index + 1]
