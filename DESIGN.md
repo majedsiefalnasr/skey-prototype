@@ -347,6 +347,15 @@ List and Kanban item changes (#214):
 - Rejected drop: horizontal shake (±4px over 200ms ease-out) plus a brief danger column highlight (`is-drop-refused`, 350ms; listed in Deviations) and the existing blocked-move dialog.
 - Expressive adds a one-shot 250ms arrival border ring (`.item-motion-ring::after`, using `border` to avoid layout shift) on added and moved items. The ring opts into `motion.watchAdvancedMotion()` via `setItemMotionController(motion)` and clears immediately if Expressive falls back to Full or Reduced. Reduced motion keeps 100ms opacity fades only (no translate, scale, shake, or ring). Keyboard-triggered actions are immediate (0ms). The existing #165 badge state-fade exceptions remain unchanged.
 
+Busy, loading and content arrival (#235):
+
+- Decided on 2026-12-20 (Option A — Minimal & Calm): no Expressive press ripple and no whole-card arrival/morph motion are added. Primary button press (`.lbtn.pri`) stays color-only (`100ms`).
+- Busy buttons (`runWork` in `concepts/app/core/work.js`): ignore duplicate triggers while busy (and disable pointer events on both `.lbtn[aria-busy='true']` and `.ctx[aria-busy='true']`), lock `min-width` to prevent layout shift, keep `aria-busy="true"` and the approved spinning `.spin` icon in Reduced, and accept an optional `AbortSignal`. `runWork` resolves `true` on success, `false` on real failure, and `null` when cancelled or ignored as a duplicate so callers never show a failure message or report false completion. Invoice dialogs and the print dialog abort in-flight work on close or view dispose.
+- Skeleton overlay (`createLoading` in `concepts/app/components/loading/loading.js`): shimmer stays frozen in Reduced. Normal exits reuse `fadeDuration` and `reducedMotion` from `concepts/app/core/state-fade.js` to fade `opacity` from `1` to `0` (`150ms` in Full/Expressive, `100ms` in Reduced, `ease-out`). `clear()` cancels any queued `requestAnimationFrame` as well as active overlays; replacement and `dispose()` remove overlays and restore `aria-busy` immediately.
+- Statistics and financial numbers: render final values immediately in every motion mode (`initNumberTickers` is a no-op; no `0` → target count-up or artificial delay), reusing #168.
+- Related content-arrival scenarios sharing this contract: assistant responses (orb and thinking dots freeze in Reduced; no false completion before the answer arrives), empty states (`data-empty` renders directly without entrance motion), POS quantities (update immediately), statistics (immediate final values), and spotlight guided tours (jump immediately in Reduced, animate only when ordinary motion is allowed).
+- Limitations: `concepts/app/components/collab/panel.js` still sets `aria-busy="true"` at the `<form>` level without a button spinner or `AbortSignal`; the full 37-minute browser suite (`npm run test:browser`) is not part of routine PR verification.
+
 Existing interactions aligned in #172 use these durations in Full motion:
 
 - 100ms for tooltips, floating labels, tree group opacity and the sidebar content fade. The sidebar swaps content at the end of its 100ms fade-out.

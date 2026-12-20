@@ -206,7 +206,22 @@ const recordPagers = new Map(
           openRDlg('status')
           field.focus()
         }
+        let dialogWorkAbort = null
+        const cancelDialogWork = () => {
+          dialogWorkAbort?.abort()
+          dialogWorkAbort = null
+        }
+        pageAbort.signal.addEventListener('abort', cancelDialogWork, {once: true})
+        const runDialogWork = async (btn, label, ms) => {
+          if (dialogWorkAbort) return null
+          const controller = new AbortController()
+          dialogWorkAbort = controller
+          const ok = await runWork(btn, label, ms, {signal: controller.signal})
+          if (dialogWorkAbort === controller) dialogWorkAbort = null
+          return ok
+        }
         const closeRDlg = () => {
+          cancelDialogWork()
           if (rscrim.classList.contains('open')) {
             stopRDlgRedraw?.()
             stopRDlgRedraw = null
@@ -414,7 +429,8 @@ const recordPagers = new Map(
             return
           }
           clearInvoiceLineValidation()
-          const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…')
+          const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
+          if (ok === null) return
           if (!ok) {
             toast({
               tone: 'bad',
@@ -464,7 +480,8 @@ const recordPagers = new Map(
         /* Posting — the one that can genuinely fail, and says how */
         const doPost = async btn => {
           const dlg = rscrim.querySelector('.dlg[data-dlg=posting]')
-          const ok = await runWork(btn, 'Posting…', 1100)
+          const ok = await runDialogWork(btn, 'Posting…', 1100)
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: 'The journal entry did not balance',
@@ -487,7 +504,8 @@ const recordPagers = new Map(
         /* Cancel — destructive, so the confirmation carries the reason */
         const doCancel = async btn => {
           const dlg = rscrim.querySelector('.dlg[data-dlg=cancel]')
-          const ok = await runWork(btn, 'Canceling…')
+          const ok = await runDialogWork(btn, 'Canceling…')
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: 'Could not cancel the document',
@@ -519,7 +537,8 @@ const recordPagers = new Map(
             })
             return
           }
-          const ok = await runWork(btn, `${t(action.confirm)}…`)
+          const ok = await runDialogWork(btn, `${t(action.confirm)}…`)
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: uiLocale.t("Could not {v0}").replace('{v0}', () => uiLocale.t(String(action.confirm.toLowerCase()))),
@@ -690,7 +709,8 @@ const recordPagers = new Map(
         const doDelete = async btn => {
           if (blocked('Delete')) return
           const dlg = rscrim.querySelector('.dlg[data-dlg=delete]')
-          const ok = await runWork(btn, 'Deleting…')
+          const ok = await runDialogWork(btn, 'Deleting…')
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: 'Could not delete the invoice',

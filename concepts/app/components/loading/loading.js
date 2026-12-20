@@ -1,77 +1,30 @@
-// Shared loading facility — extracted verbatim from the single-file legacy
-// application script (concepts/app/legacy-app.js): the skeleton-overlay
-// block ("Navigation shows a brief loading state by default...") and the
-// number-ticker block immediately before it (both under the original's
-// "shell services" section). Every function body/algorithm is unchanged;
-// only two reads that pointed at page/legacy-app private state became the
-// createLoading({getContainer,isSimulationEnabled}) constructor callbacks:
-//   - currentSkeletonContainer() read `currentContentViewName`, a
-//     legacy-app-private mutable binding tracking which page view is on
-//     screen — replaced by the getContainer() callback.
-//   - simulateLoadingEnabled() read `#simulate-loading`'s checked state
-//     directly — replaced by the isSimulationEnabled() callback.
-//
-// createLoading({getContainer, isSimulationEnabled}) returns
-// {queue, clear, dispose} per the plan's stated contract. `queue` is the
-// original's queueSkeletonForCurrentView (debounced-by-rAF skeleton show);
-// `clear` is the original's clearSkeletonOverlays; `dispose` cancels any
-// pending frame, clears every active overlay, and removes the two event
-// listeners this block originally registered (#simulate-loading's change
-// listener and the window resize listener) — the original never removed
-// them (the IIFE lived for the whole page), this is a mechanical addition
-// only so dispose() means something. The ticker helpers move here too (per
-// the plan) and are exposed as an additional `initTickers` on the returned
-// object, since data-list statistics rendering (legacy-app.js) is their
-// only caller and still needs to reach them after this move.
+// Shared loading facility — extracted from concepts/app/legacy-app.js and
+// updated for #168/#235:
+//   - `queue`: debounced-by-rAF skeleton overlay for the current view.
+//   - `clear`: cancels any queued frame and fades active overlays out (150ms in
+//     Full/Expressive, 100ms in Reduced via `state-fade.js`), or removes them
+//     immediately when `{immediate: true}`.
+//   - `dispose`: aborts listeners, cancels queued frames, and clears overlays
+//     immediately.
+//   - `initTickers`: preserved no-op entry point so financial numbers and
+//     statistics display final values immediately without a count-up.
 
-/* Same idea as MagicUI's NumberTicker: count up from 0 to the
-   rendered value instead of just painting the final number. Works on the
-   already-rendered text (no need to touch each stat renderer's markup) —
-   parses "EGP 15,300.00" / "67%" / "8" into prefix + number + suffix,
-   animates the number with an ease-out curve, then re-applies the exact
-   original formatting (thousands separators, decimal places) each frame. */
-function animateNumberTicker(el, {duration = 900, delay = 0} = {}) {
-  const raw = el.textContent
-  const match = raw.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/)
-  if (!match) return
-  const [, prefix, numText, suffix] = match
-  const target = Number(numText.replace(/,/g, ''))
-  if (!Number.isFinite(target)) return
-  const decimals = numText.includes('.') ? numText.split('.')[1].length : 0
-  const format = value =>
-    `${prefix}${value.toLocaleString(undefined, {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    })}${suffix}`
-  el.textContent = format(0)
-  const start = performance.now() + delay
-  const easeOutExpo = p => (p >= 1 ? 1 : 1 - Math.pow(2, -10 * p))
-  const step = now => {
-    const elapsed = now - start
-    if (elapsed < 0) {
-      requestAnimationFrame(step)
-      return
-    }
-    const progress = Math.min(elapsed / duration, 1)
-    el.textContent = format(target * easeOutExpo(progress))
-    if (progress < 1) requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
-}
-function initNumberTickers(root) {
-  if (document.documentElement.dataset.motion === 'reduced') return
-  root
-    .querySelectorAll(
-      '.data-stat-card strong, .data-stat-operation-value strong, .data-stat-analytical > strong, .data-stat-exception-lead strong, .data-stat-exception-row > output'
-    )
-    .forEach((el, index) => animateNumberTicker(el, {delay: index * 60}))
-}
+import {fadeDuration, reducedMotion} from '../../core/state-fade.js'
+
+/* Financial numbers and statistics render their final values immediately in
+   every motion mode (#168, #235). Keep this entry point as a no-op so callers
+   stay unchanged without running an intermediate 0 -> target count-up. */
+function initNumberTickers() {}
 
 /* ---- skeleton loading ----
    Navigation shows a brief loading state by default. Prototype controls > Debug
    > Simulate loading holds that state until turned off. Rather than choosing from
    generic templates, the overlay redraws the current view's visible structure. */
 const SKELETON_DELAY_MS = 700
+
+export function skeletonExitDuration(reduced) {
+  return fadeDuration(reduced)
+}
 
 function clippedSkeletonBox(bounds, rect, widthScale) {
   const left = Math.max(bounds.left, rect.left)
@@ -100,6 +53,7 @@ function skeletonShape(overlay, bounds, {rect, kind, radius = 6, widthScale = 1,
       : animatedClass
   shape.className = 'skeleton-shape absolute min-w-[4px] min-h-[4px] rounded-md' + kindClass
   shape.dataset.skeletonKind = kind
+  shape.dataset.testid = 'skeleton-shape'
   Object.assign(shape.style, {
     left: `${box.left}px`,
     top: `${box.top}px`,
@@ -292,30 +246,58 @@ export function createLoading({getContainer, isSimulationEnabled}) {
   const activeSkeletons = new Map()
   let frame = 0
 
-  function clearSkeletonOverlay(container) {
-    const activeSkeleton = activeSkeletons.get(container)
-    if (!activeSkeleton) return
+  function finalizeSkeletonOverlay(container, activeSkeleton) {
+    if (activeSkeleton.finalized) return
+    activeSkeleton.finalized = true
     clearTimeout(activeSkeleton.timeout)
+    clearTimeout(activeSkeleton.exitTimeout)
+    activeSkeleton.exitAnimation?.cancel?.()
     activeSkeleton.overlay.remove()
     if (activeSkeleton.addedHostClass) container.classList.remove('skeleton-host', 'relative!')
     if (activeSkeleton.previousBusy == null) container.removeAttribute('aria-busy')
     else container.setAttribute('aria-busy', activeSkeleton.previousBusy)
-    activeSkeletons.delete(container)
+    if (activeSkeletons.get(container) === activeSkeleton) {
+      activeSkeletons.delete(container)
+    }
   }
 
-  function clear() {
-    ;[...activeSkeletons.keys()].forEach(clearSkeletonOverlay)
+  function clearSkeletonOverlay(container, {immediate = false} = {}) {
+    const activeSkeleton = activeSkeletons.get(container)
+    if (!activeSkeleton) return
+    clearTimeout(activeSkeleton.timeout)
+    if (immediate || typeof activeSkeleton.overlay.animate !== 'function') {
+      finalizeSkeletonOverlay(container, activeSkeleton)
+      return
+    }
+    if (activeSkeleton.exiting) return
+    activeSkeleton.exiting = true
+    const duration = skeletonExitDuration(reducedMotion())
+    const animation = activeSkeleton.overlay.animate(
+      [{opacity: 1}, {opacity: 0}],
+      {duration, easing: 'ease-out', fill: 'forwards'}
+    )
+    activeSkeleton.exitAnimation = animation
+    const finish = () => finalizeSkeletonOverlay(container, activeSkeleton)
+    if (animation?.finished?.then) animation.finished.then(finish, finish)
+    activeSkeleton.exitTimeout = setTimeout(finish, duration + 50)
+  }
+
+  function clear(options) {
+    cancelAnimationFrame(frame)
+    frame = 0
+    ;[...activeSkeletons.keys()].forEach(container => clearSkeletonOverlay(container, options))
   }
 
   function showSkeletonOverlay(container) {
     if (!container) return
-    clear()
+    clear({immediate: true})
     const computedPosition = getComputedStyle(container).position
     const addedHostClass = computedPosition === 'static'
     if (addedHostClass) container.classList.add('skeleton-host', 'relative!')
     const previousBusy = container.getAttribute('aria-busy')
     container.setAttribute('aria-busy', 'true')
     const overlay = document.createElement('div')
+    overlay.dataset.testid = 'skeleton-overlay'
     overlay.className = 'skeleton-overlay absolute inset-0 z-40 overflow-hidden bg-surface pointer-events-none [contain:paint]'
     overlay.setAttribute('aria-hidden', 'true')
     buildSkeletonFromPage(container, overlay)
@@ -325,6 +307,10 @@ export function createLoading({getContainer, isSimulationEnabled}) {
       addedHostClass,
       previousBusy,
       timeout: 0,
+      exitTimeout: 0,
+      exitAnimation: null,
+      exiting: false,
+      finalized: false,
     }
     activeSkeletons.set(container, activeSkeleton)
     if (!isSimulationEnabled()) {
@@ -365,7 +351,7 @@ export function createLoading({getContainer, isSimulationEnabled}) {
     controller.abort()
     cancelAnimationFrame(frame)
     frame = 0
-    clear()
+    clear({immediate: true})
   }
 
   return {
