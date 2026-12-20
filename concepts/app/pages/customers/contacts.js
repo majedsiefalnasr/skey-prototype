@@ -81,7 +81,7 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     const id = `${control.id}-error`
     let node = body.querySelector(`#${CSS.escape(id)}`)
     if (!node) {
-      if (!message) return
+      if (!message) { problem(control, {id}, ''); return }
       node = document.createElement('span')
       node.id = id
       node.className = 'customer-field-error block mt-1! [color:var(--danger)] text-caption font-semibold'
@@ -204,6 +204,9 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     // Custom inline validation owns the error state; native bubbles stay empty.
     inputFor('name').removeAttribute('required')
     inputFor('classification').removeAttribute('required')
+    // Keep the required state for assistive tech after the native attribute goes.
+    inputFor('name').setAttribute('aria-required', 'true')
+    inputFor('classification').setAttribute('aria-required', 'true')
     // The shared input renderer retains the app's label and required-marker style.
     for (const key of ['name', 'classification']) body.querySelector(`label[for="${inputFor(key).id}"]`).insertAdjacentHTML('beforeend', ' <span class="text-[var(--danger)]" aria-hidden="true">*</span>')
     inputFor('order').min = '0'

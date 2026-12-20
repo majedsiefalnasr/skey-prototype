@@ -77,8 +77,8 @@ export function createGeography({
       backHtml: `<button class="geo-back-list" type="button">${t('Geographical Structure')}</button>`,
       current: creating ? 'New' : 'All',
       title,
-      titleHtml: row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`,
-      actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}<span data-geo-status-mount></span></span>`
+      titleHtml: `${row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`}<span data-geo-status-mount></span>`,
+      actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}</span>`
     })}`
     const pageActionBar = document.querySelector('.page-action-bar')
     const actionBar = queryId('geo-record-chrome').querySelector('.arow')

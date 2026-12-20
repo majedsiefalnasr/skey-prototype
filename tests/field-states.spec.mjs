@@ -673,6 +673,8 @@ test('the contact dialog marks invalid fields inline and fades each message once
   const name = field('name');
   const nameId = await name.getAttribute('id');
   await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAttribute('aria-required', 'true');
+  await expect(field('classification')).toHaveAttribute('aria-required', 'true');
   await expect(name).toHaveAttribute('aria-describedby', `${nameId}-error`);
   await expect(dialog.locator(`#${nameId}-error`)).not.toHaveText('');
   await expect(name).toBeFocused();
