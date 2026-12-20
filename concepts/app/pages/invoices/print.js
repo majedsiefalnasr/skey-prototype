@@ -8,6 +8,12 @@ const pageAbort = new AbortController()
         let printSettingsContext = 'Sales Invoice 001000352026126'
         let subjectInvoiceNo = '126'
         let stopPrintRedraw = null
+        let printWorkAbort = null
+        const cancelPrintWork = () => {
+          printWorkAbort?.abort()
+          printWorkAbort = null
+        }
+        pageAbort.signal.addEventListener('abort', cancelPrintWork, {once: true})
         const updPrint = () => {
           const dest = document.querySelector('.dcard[aria-pressed=true]').dataset.dest
           document
@@ -61,6 +67,7 @@ const pageAbort = new AbortController()
           if (e.target.closest('.p-open') && !e.target.closest('.p-open').disabled)
             openPrintSettings()
           if (e.target.closest('.p-close') || e.target === pscrim) {
+            cancelPrintWork()
             stopPrintRedraw?.()
             pscrim.classList.remove('open')
             releaseFocus()
@@ -77,12 +84,18 @@ const pageAbort = new AbortController()
 
 
         const doPrint = async btn => {
+          if (printWorkAbort) return
           const dest = document.querySelector('.dcard[aria-pressed=true]').dataset.dest
+          const controller = new AbortController()
+          printWorkAbort = controller
           const ok = await runWork(
             btn,
             dest === 'save' ? 'Preparing the file…' : 'Preparing…',
-            1000
+            1000,
+            {signal: controller.signal}
           )
+          if (printWorkAbort === controller) printWorkAbort = null
+          if (ok === null) return
           const dlg = pscrim.querySelector('.dlg')
           if (!ok) {
             showInlineError(dlg, {

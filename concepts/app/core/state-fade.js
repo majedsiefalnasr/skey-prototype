@@ -15,7 +15,7 @@ export function changedStateKeys(seen, records, keyOf, stateOf) {
 }
 
 const FADE = {full: 150, reduced: 100}
-const fadeDuration = reduced => (reduced ? FADE.reduced : FADE.full)
+export const fadeDuration = reduced => (reduced ? FADE.reduced : FADE.full)
 
 export function fadeStateIndicator(indicator, reduced) {
   indicator?.animate?.([{opacity: 0.4}, {opacity: 1}], {duration: fadeDuration(reduced), easing: 'ease-out'})

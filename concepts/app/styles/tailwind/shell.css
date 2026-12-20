@@ -749,8 +749,6 @@
   .ctx[aria-busy='true'] {
     opacity: 1;
     cursor: progress;
-  }
-  .lbtn[aria-busy='true'] {
     pointer-events: none;
   }
 
