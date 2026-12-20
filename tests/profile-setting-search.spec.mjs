@@ -26,12 +26,11 @@ async function setArabic(page) {
 
 async function openSetting(page, query, resultText) {
   await page.keyboard.press('Control+k');
-  const panel = page.locator('.spanel.open');
+  const panel = page.getByRole('dialog').filter({has: page.getByRole('textbox')});
   await expect(panel).toBeVisible();
-  await panel.locator('input').fill(query);
-  const group = panel.locator('.sgrp', {hasText: /Profile settings|إعدادات الملف الشخصي/});
-  await expect(group).toBeVisible();
-  await panel.locator('.sitem', {hasText: resultText}).first().click();
+  await panel.getByRole('textbox').fill(query);
+  await expect(panel.getByText(/Profile settings|إعدادات الملف الشخصي/)).toBeVisible();
+  await panel.getByRole('option', {name: new RegExp(resultText)}).first().click();
   await settle(page);
 }
 
@@ -55,11 +54,23 @@ test('a Profile setting result opens at the setting, from another screen @quick'
 
 test('a collapsed card opens so the setting is reachable', async ({page}) => {
   await gotoRoute(page, '/system/profile?section=appearance');
-  const header = page.locator('[data-profile-setting="motion"]').locator('xpath=ancestor::*[contains(@class,"rec-card")]').locator('.rec-card-hd');
+  const header = page.locator('[data-profile-setting-card="motion"]').getByRole('button').first();
   await header.click();
   await expect(header).toHaveAttribute('aria-expanded', 'false');
   await openSetting(page, 'motion', 'Motion');
   await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('[data-profile-setting="motion"] [aria-checked="true"]')).toBeFocused();
+});
+
+test('keyboard selection opens the highlighted Profile setting', async ({page}) => {
+  await gotoRoute(page, '/customers/list');
+  await page.keyboard.press('Control+k');
+  const panel = page.getByRole('dialog').filter({has: page.getByRole('textbox')});
+  await panel.getByRole('textbox').fill('motion');
+  await page.keyboard.press('ArrowDown');
+  await expect(panel.getByRole('option', {name: /Motion/}).first()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/setting=motion$/);
   await expect(page.locator('[data-profile-setting="motion"] [aria-checked="true"]')).toBeFocused();
 });
 
@@ -86,6 +97,12 @@ test('Arabic: search by the Arabic title opens the setting', async ({page}) => {
   await expect(page.locator('[data-profile-setting="motion"] [aria-checked="true"]')).toBeFocused();
 });
 
+test('Arabic keeps Latin digits in a setting value', async ({page}) => {
+  await gotoRoute(page, '/system/profile?section=appearance&setting=scale');
+  await setArabic(page);
+  await expect(page.locator('#appearance-scale-value')).toHaveText('100%');
+});
+
 test('a deep link to a setting reveals it on load', async ({page}) => {
   await gotoRoute(page, '/system/profile?section=security&setting=password');
   await expect(page.locator('[data-profile-setting="password"]')).toBeFocused();
@@ -94,4 +111,11 @@ test('a deep link to a setting reveals it on load', async ({page}) => {
 test('an unknown setting in the URL falls back to the section', async ({page}) => {
   await gotoRoute(page, '/system/profile?section=security&setting=nope');
   await expect(page.locator('#profile-section-security')).toBeVisible();
+  await expect(page).toHaveURL(/\/system\/profile\?section=security$/);
+});
+
+test('a setting paired with the wrong section is removed from the URL', async ({page}) => {
+  await gotoRoute(page, '/system/profile?section=security&setting=motion');
+  await expect(page.locator('#profile-section-security')).toBeVisible();
+  await expect(page).toHaveURL(/\/system\/profile\?section=security$/);
 });

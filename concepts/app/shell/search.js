@@ -1,6 +1,6 @@
 import {SCREENS, RECORDS, ACTIONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
-import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES} from '../pages/profile/settings.js'
+import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../pages/profile/settings.js'
 
 /** Owns search state and its DOM bindings. */
 export function createSearch({actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
@@ -89,7 +89,10 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
         groups.push({g: 'Go to screen', items: it.slice(0, sScope === 'all' ? 5 : 99)})
     }
     if (q && (sScope === 'all' || sScope === 'screens')) {
-      const it = matchProfileSettings(q, {translate: uiLocale.t}).map(x => ({
+      const it = matchProfileSettings(q, {
+        translate: uiLocale.t,
+        canReach: setting => canReachProfileSetting(setting, getState().role ?? 'administrator'),
+      }).map(x => ({
         t: x.title,
         s: PROFILE_SETTING_SECTION_TITLES[x.section],
         icon: 'i-gear',
@@ -130,7 +133,11 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
 
   const markSel = () => {
     const items = [...activeList().querySelectorAll('.sitem:not(:disabled)')]
-    items.forEach((el, i) => el.classList.toggle('sel', i === sSel))
+    items.forEach((el, i) => {
+      const selected = i === sSel
+      el.classList.toggle('sel', selected)
+      el.setAttribute('aria-selected', String(selected))
+    })
     items[sSel]?.scrollIntoView({block: 'nearest'})
   }
 

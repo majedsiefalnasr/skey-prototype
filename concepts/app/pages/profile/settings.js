@@ -2,6 +2,8 @@
 // destination: /system/profile?section=<section>&setting=<key>, and the
 // control carries data-profile-setting="<key>" in sections.js. Titles are
 // translation keys; sections reuse the Profile section titles.
+const PROFILE_SETTING_ROLES = ['administrator', 'manager', 'user']
+
 export const PROFILE_SETTINGS = [
   {key: 'language', title: 'Language', section: 'profile'},
   {key: 'photo', title: 'Profile photo', section: 'profile'},
@@ -18,10 +20,11 @@ export const PROFILE_SETTINGS = [
   {key: 'motion', title: 'Motion', section: 'appearance'},
   {key: 'password', title: 'Password', section: 'security'},
   {key: 'pin', title: 'PIN code', section: 'security'},
-]
+].map(setting => ({...setting, roles: PROFILE_SETTING_ROLES}))
 export const PROFILE_SETTING_SECTION_TITLES = {profile: 'Profile', appearance: 'Appearance', security: 'Security'}
 
 export const findProfileSetting = key => PROFILE_SETTINGS.find(setting => setting.key === key)
+export const canReachProfileSetting = (setting, role = 'administrator') => setting.roles.includes(role)
 
 /** Settings whose title or section name contains the query. `translate` adds
  *  the active language; `canReach` omits settings the person cannot use. */

@@ -28,7 +28,9 @@ export function renderSectionHeading(key, encodeHtml) {
 //
 function renderCard(title, bodyHtml, extraClass = '') {
   const classAttr = extraClass ? `${extraClass} rec-card` : 'rec-card'
-  return `<div class="${classAttr} [border:1px_solid_var(--line)] rounded-lg mb-3! overflow-hidden">
+  const setting = /data-profile-setting="([^"]+)"/.exec(bodyHtml)?.[1]
+  const settingAttr = setting ? ` data-profile-setting-card="${setting}"` : ''
+  return `<div${settingAttr} class="${classAttr} [border:1px_solid_var(--line)] rounded-lg mb-3! overflow-hidden">
     <button type="button" class="rec-card-hd flex items-center justify-between gap-2 w-full text-start [padding:var(--ds-space-100)_var(--ds-space-150)] [font-size:12.5px]! font-bold! bg-[var(--line-2)]! border-0! [cursor:pointer]" aria-expanded="true"><span class="flex items-center gap-1.5" data-i18n="${title}">${title}</span></button>
     <div class="rec-card-body [padding:var(--ds-space-150)]">${bodyHtml}</div>
   </div>`

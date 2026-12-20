@@ -1287,6 +1287,12 @@ if (signedOutAtBoot) {
   // above puts their shared Account group on the sidebar rail. (Internal Mail
   // no longer lands here: it resolves through NAV_ITEM_LABEL_BY_ID above, so
   // its own Help Screens row stays the group on screen.)
+  // A deep link with an unknown or mismatched setting is rewritten to its
+  // canonical address so the URL matches what is revealed.
+  const bootPath = formatRouteUrl(bootPlan.id, bootPlan.data)
+  if (routingEnabled && bootPath && bootPath !== location.pathname + location.search) {
+    history.replaceState(history.state, '', bootPath)
+  }
   navigation.navigate(bootPlan.id, bootPlan.data)
 }
 
@@ -1319,6 +1325,10 @@ const applyRoutePlan = async plan => {
   }
   const overlayFrame = document.querySelector('.lp-view:not([hidden])')?.closest('.frame')
   if (overlayFrame) hideLaunchpad(overlayFrame)
+  const canonicalPath = formatRouteUrl(plan.id, plan.data)
+  if (canonicalPath && canonicalPath !== location.pathname + location.search) {
+    history.replaceState(history.state, '', canonicalPath)
+  }
   const label = NAV_ITEM_LABEL_BY_ID[plan.id]
   if (label) sidebar.applyNavCurrent(document.querySelector('.side'), label)
   const sameView =

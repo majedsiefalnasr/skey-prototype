@@ -78,6 +78,9 @@ test('routes: the stable destination carries section and setting', () => {
   })
   assert.deepEqual(parse('/system/profile', '?setting=motion'), {id: 'profile', data: {}})
   assert.deepEqual(parse('/system/profile', '?section=appearance&setting=bad value'), {id: 'profile', data: {section: 'appearance'}})
-  assert.equal(format('profile', {section: 'appearance', setting: 'bad value'}), '/system/profile?section=appearance')
+  assert.deepEqual(parse('/system/profile', '?section=security&setting=motion'), {id: 'profile', data: {section: 'security'}})
+  assert.deepEqual(parse('/system/profile', '?section=security&setting=nope'), {id: 'profile', data: {section: 'security'}})
+  assert.equal(format('profile', {section: 'appearance', setting: 'bad value'}), '/system/profile?section=appearance'
+  )
   assert.equal(format('organization', {section: 'users', setting: 'motion'}), '/system/organization?section=users')
 })
