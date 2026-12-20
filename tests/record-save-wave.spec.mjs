@@ -216,3 +216,56 @@ test('Geography: full motion saves a location without the wave', async ({page}) 
   await expect(page.locator('#geo-field-name')).toHaveValue('Quiet Location')
   expect(await waves(page)).toBe(0)
 })
+
+const invoiceSaveButton = page => page.locator('[data-act="Save"]:visible').first()
+const invoiceItemField = page => page.locator('#items-body tr[data-item-row] [data-i18n-aria-label="Item"]').first()
+
+async function openInvoiceEdit(page, preference) {
+  await blockJsDelivr(page)
+  await page.addInitScript(value => localStorage.setItem('skey-motion', value), preference)
+  await page.goto('/sales-systems-management/sales-invoices')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await expect(page.locator('.skeleton-overlay:visible')).toHaveCount(0)
+  await page.locator('[data-list-open-record="145"]:visible').first().click()
+  await expect(page.locator('#canvas-root')).toBeVisible()
+  await page.locator('[data-act="Modify"]:visible').first().click()
+  await page.evaluate(() => {
+    window.saveWaves = 0
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches('.completion-wave')) window.saveWaves++
+      }
+    }).observe(document.body, {childList: true, subtree: true})
+  })
+}
+
+test('Invoices: a confirmed change plays one wave in Expressive', async ({page}) => {
+  await openInvoiceEdit(page, 'expressive')
+  await invoiceItemField(page).fill('Wave item')
+  await invoiceSaveButton(page).click()
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(page.locator('.completion-wave')).toHaveCount(0, {timeout: 3000})
+})
+
+test('Invoices: a save that fails validation never plays the wave', async ({page}) => {
+  await openInvoiceEdit(page, 'expressive')
+  await invoiceItemField(page).fill('Draft')
+  await invoiceItemField(page).fill('')
+  await invoiceSaveButton(page).click()
+  await expect(invoiceItemField(page)).toHaveAttribute('aria-invalid', 'true')
+  expect(await waves(page)).toBe(0)
+})
+
+test('Invoices: an unchanged record cannot save, so no wave starts', async ({page}) => {
+  await openInvoiceEdit(page, 'expressive')
+  await expect(invoiceSaveButton(page)).toBeDisabled()
+  expect(await waves(page)).toBe(0)
+})
+
+test('Invoices: full motion saves without the wave', async ({page}) => {
+  await openInvoiceEdit(page, 'full')
+  await invoiceItemField(page).fill('Quiet item')
+  await invoiceSaveButton(page).click()
+  await page.waitForTimeout(1500)
+  expect(await waves(page)).toBe(0)
+})

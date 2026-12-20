@@ -3,6 +3,8 @@ import {LIST_ROWS, INVOICE_TRANSITIONS, invoiceHeaderFromRow, statusKeyFromLabel
 import {createRecordPager} from '../../components/record-pager/pager.js'
 import {fadeStateIndicator, fadeInMessage, reducedMotion} from '../../core/state-fade.js'
 import {createRecordStatus} from '../../components/record-status.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 
 /* Edits that never fire a field input/change (rows added or removed, cells pasted or
@@ -11,7 +13,7 @@ import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 const INVOICE_EDITED = 'invoice:edited'
 export const notifyInvoiceEdited = () => document.dispatchEvent(new Event(INVOICE_EDITED))
 
-export function createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus, closeSearch, getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch, STATUSES, CHAIN, reached, editable, LOCK_COPY, pop, renderPop, drawer, renderCards, renderSearch, openScreenParameters, journalEntryTable}) {
+export function createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus, closeSearch, getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch, STATUSES, CHAIN, reached, editable, LOCK_COPY, pop, renderPop, drawer, renderCards, renderSearch, openScreenParameters, journalEntryTable, completionWave = null}) {
 const pageAbort = new AbortController()
 /* the payment type the markup ships with (the kit's selected option): what Create starts from */
 const templatePay = [...document.getElementById('pay').options].find(option => option.defaultSelected).value
@@ -429,6 +431,7 @@ const recordPagers = new Map(
             return
           }
           clearInvoiceLineValidation()
+          const changed = creating || state.dirty
           const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
           if (ok === null) return
           if (!ok) {
@@ -474,6 +477,10 @@ const recordPagers = new Map(
             action: null,
           })
           editSnapshot = null
+          if (!after && saveWaveEligible({saved: true, changed})) {
+            const body = document.getElementById('canvas-root')?.closest('.canvas')
+            if (body) completionWave?.play({}, body, () => recordSaveWave(body))
+          }
           after && after()
         }
 
