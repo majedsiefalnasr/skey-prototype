@@ -134,6 +134,27 @@ test('Customers: focus is not moved by the wave and stays outside its layers', a
   expect(after).toBe(during.active)
 })
 
+test('Customers: repeated Enter on Save confirms once and never starts a second wave', async ({page}) => {
+  await openCustomer(page, 'expressive')
+  await customerName(page).fill('Repeated Key Customer')
+  await customerSave(page).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(customerName(page)).toHaveValue('Repeated Key Customer')
+  await expect(page.locator('.customer-record-view [data-record-status]')).toContainText('Saved')
+})
+
+test('People: repeated Enter on Save confirms once and never starts a second wave', async ({page}) => {
+  await openNewPerson(page, 'expressive')
+  await page.locator('#person-name-en').fill('Repeated Key Contact')
+  await page.locator('.people-record-view [data-panel-save]').focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(page.locator('.people-record-view')).toContainText('Repeated Key Contact')
+})
+
 test('Customers: a second confirmed save replaces the active wave, never stacks', async ({page}) => {
   await openCustomer(page, 'expressive')
   await customerName(page).fill('First Save')
