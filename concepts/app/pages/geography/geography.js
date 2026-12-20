@@ -182,6 +182,13 @@ export function createGeography({
         .join('')
   }
 
+  const geoRecordChanged = row =>
+    row.name !== queryId('geo-field-name').value.trim() ||
+    row.parentCode !== queryId('geo-field-parent').value ||
+    row.type !== queryId('geo-field-type').value ||
+    row.active !== (queryId('geo-field-status').value === 'Active') ||
+    row.remarks !== queryId('geo-field-remarks').value
+
   function saveGeoRecord() {
     const row = GEO_ROWS.find(item => item.code === geoState.code)
     if (!row) return
@@ -674,7 +681,7 @@ export function createGeography({
         GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
         geoState.code = code
       }
-      const changed = geoState.mode === 'create' || edited
+      const changed = geoState.mode === 'create' || geoRecordChanged(GEO_ROWS.find(item => item.code === geoState.code))
       clearGeoFieldProblems()
       saved = true
       saveGeoRecord()

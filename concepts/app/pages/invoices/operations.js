@@ -27,6 +27,18 @@ const captureEditSnapshot = () => {
       .map(element => ({element, value: element.value, checked: element.checked})),
   }
 }
+const invoiceHasChanged = creating => {
+  if (creating) return true
+  if (!editSnapshot) return state.dirty
+  const fieldsChanged = editSnapshot.fields.some(({element, value, checked}) =>
+    element.value !== value || (typeof checked === 'boolean' && element.checked !== checked)
+  )
+  const groupsChanged = editSnapshot.groups.some(({element, children}) =>
+    element.childNodes.length !== children.length || [...element.childNodes].some((node, index) => node !== children[index])
+  )
+  return fieldsChanged || groupsChanged
+}
+
 const restoreEditSnapshot = () => {
   if (editSnapshot) {
     // Reattach the original nodes so their row handlers remain intact.
@@ -431,7 +443,7 @@ const recordPagers = new Map(
             return
           }
           clearInvoiceLineValidation()
-          const changed = creating || state.dirty
+          const changed = invoiceHasChanged(creating)
           const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
           if (ok === null) return
           if (!ok) {
@@ -477,11 +489,11 @@ const recordPagers = new Map(
             action: null,
           })
           editSnapshot = null
-          if (!after && saveWaveEligible({saved: true, changed})) {
+          after && after()
+          if (saveWaveEligible({saved: true, changed})) {
             const body = document.getElementById('canvas-root')?.closest('.canvas')
             if (body) completionWave?.play({}, body, () => recordSaveWave(body))
           }
-          after && after()
         }
 
         /* Posting — the one that can genuinely fail, and says how */

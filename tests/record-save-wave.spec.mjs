@@ -13,7 +13,7 @@ async function openNewPerson(page, preference) {
     window.saveWaveDurations = []
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
-        if (node instanceof Element && node.matches('.completion-wave')) {
+        if (node instanceof Element && node.matches('[data-testid="completion-wave"]')) {
           window.saveWaves++
           const body = node.parentElement
           window.saveWaveDurations = body.getAnimations({subtree: true}).map(a => a.effect.getTiming().duration)
@@ -71,7 +71,7 @@ async function openCustomer(page, preference) {
     window.saveWaveTarget = null
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
-        if (node instanceof Element && node.matches('.completion-wave')) {
+        if (node instanceof Element && node.matches('[data-testid="completion-wave"]')) {
           window.saveWaves++
           window.saveWaveTarget = node.parentElement.id
           window.saveWaveDurations = node.parentElement.getAnimations({subtree: true}).map(a => a.effect.getTiming().duration)
@@ -176,10 +176,10 @@ test('Customers: a refresh during the wave leaves no layer and plays no wave', a
   await customerSave(page).click()
   await expect.poll(() => waves(page)).toBe(1)
   await page.reload()
-  await expect(page.locator('.completion-wave')).toHaveCount(0)
+  await expect(page.getByTestId('completion-wave')).toHaveCount(0)
   await expect(page.locator('.completion-wave-panel')).toHaveCount(0)
   await page.waitForTimeout(300)
-  await expect(page.locator('.completion-wave')).toHaveCount(0)
+  await expect(page.getByTestId('completion-wave')).toHaveCount(0)
 })
 
 test('People: focus stays outside the wave and the wave layer is removed', async ({page}) => {
@@ -190,6 +190,15 @@ test('People: focus stays outside the wave and the wave layer is removed', async
   expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.completion-wave')))).toBe(false)
   await expect(page.locator('.people-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
   await expect(page.locator('.people-record-view .completion-wave-panel')).toHaveCount(0)
+})
+
+test('People: saving keeps focus on the record action after the wave', async ({page}) => {
+  await openNewPerson(page, 'expressive')
+  await page.locator('#person-name-en').fill('Focus-preserved Contact')
+  await page.locator('.people-record-view [data-panel-save]').focus()
+  await page.locator('.people-record-view [data-panel-save]').press('Enter')
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(page.locator('.people-record-view [data-panel-edit]')).toBeFocused()
 })
 
 const GEO_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
@@ -204,7 +213,7 @@ async function openNewLocation(page, preference) {
     window.saveWaves = 0
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
-        if (node instanceof Element && node.matches('.completion-wave')) window.saveWaves++
+        if (node instanceof Element && node.matches('[data-testid="completion-wave"]')) window.saveWaves++
       }
     }).observe(document.body, {childList: true, subtree: true})
   })
@@ -219,9 +228,35 @@ test('Geography: a confirmed new location plays one wave in Expressive', async (
   await saveLocation(page)
   await expect.poll(() => waves(page)).toBe(1)
   await expect(page.locator('#geo-field-name')).toHaveValue('Wave Location')
-  await expect(page.locator('.completion-wave')).toHaveCount(0, {timeout: 3000})
+  await expect(page.getByTestId('completion-wave')).toHaveCount(0, {timeout: 3000})
 })
 
+test('Geography: a confirmed edit plays one wave in the record body', async ({page}) => {
+  await page.addInitScript(value => localStorage.setItem('skey-motion', value), 'expressive')
+  await boot(page, GEO_URL)
+  await openSurface(page, 'geo-list')
+  await settle(page)
+  await page.locator('[data-list-open-record="CAI"]').click()
+  await page.locator('.geo-record-view [data-geo-record-action="modify"]').last().click()
+  await page.locator('#geo-field-name').fill('Wave Location Edit')
+  await page.evaluate(() => {
+    window.saveWaves = 0
+    window.saveWaveTarget = null
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches('[data-testid="completion-wave"]')) {
+          window.saveWaves++
+          window.saveWaveTarget = node.parentElement.tagName
+        }
+      }
+    }).observe(document.body, {childList: true, subtree: true})
+  })
+  await saveLocation(page)
+  await expect.poll(() => waves(page)).toBe(1)
+  expect(await page.evaluate(() => window.saveWaveTarget)).toBe('SECTION')
+  await expect(page.locator('#geo-field-name')).toHaveValue('Wave Location Edit')
+  await expect(page.getByTestId('completion-wave')).toHaveCount(0, {timeout: 3000})
+})
 test('Geography: an invalid new location never plays the wave', async ({page}) => {
   await openNewLocation(page, 'expressive')
   await saveLocation(page)
@@ -229,6 +264,29 @@ test('Geography: an invalid new location never plays the wave', async ({page}) =
   expect(await waves(page)).toBe(0)
 })
 
+test('Geography: reverting an edit to the saved value never plays the wave', async ({page}) => {
+  await page.addInitScript(value => localStorage.setItem('skey-motion', value), 'expressive')
+  await boot(page, GEO_URL)
+  await openSurface(page, 'geo-list')
+  await settle(page)
+  await page.locator('[data-list-open-record="CAI"]').click()
+  await page.locator('.geo-record-view [data-geo-record-action="modify"]').last().click()
+  const name = page.locator('#geo-field-name')
+  const original = await name.inputValue()
+  await name.fill(`${original} changed`)
+  await name.fill(original)
+  await page.evaluate(() => {
+    window.saveWaves = 0
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches('[data-testid="completion-wave"]')) window.saveWaves++
+      }
+    }).observe(document.body, {childList: true, subtree: true})
+  })
+  await saveLocation(page)
+  await expect(page.locator('#geo-field-name')).toHaveValue(original)
+  expect(await waves(page)).toBe(0)
+})
 test('Geography: full motion saves a location without the wave', async ({page}) => {
   await openNewLocation(page, 'full')
   await page.locator('#geo-field-code').fill('WAVE-2')
@@ -254,7 +312,7 @@ async function openInvoiceEdit(page, preference) {
     window.saveWaves = 0
     new MutationObserver(records => {
       for (const record of records) for (const node of record.addedNodes) {
-        if (node instanceof Element && node.matches('.completion-wave')) window.saveWaves++
+        if (node instanceof Element && node.matches('[data-testid="completion-wave"]')) window.saveWaves++
       }
     }).observe(document.body, {childList: true, subtree: true})
   })
@@ -265,7 +323,7 @@ test('Invoices: a confirmed change plays one wave in Expressive', async ({page})
   await invoiceItemField(page).fill('Wave item')
   await invoiceSaveButton(page).click()
   await expect.poll(() => waves(page)).toBe(1)
-  await expect(page.locator('.completion-wave')).toHaveCount(0, {timeout: 3000})
+  await expect(page.getByTestId('completion-wave')).toHaveCount(0, {timeout: 3000})
 })
 
 test('Invoices: a save that fails validation never plays the wave', async ({page}) => {
@@ -281,6 +339,27 @@ test('Invoices: an unchanged record cannot save, so no wave starts', async ({pag
   await openInvoiceEdit(page, 'expressive')
   await expect(invoiceSaveButton(page)).toBeDisabled()
   expect(await waves(page)).toBe(0)
+})
+
+test('Invoices: reverting an edit to the saved value never plays the wave', async ({page}) => {
+  await openInvoiceEdit(page, 'expressive')
+  const item = invoiceItemField(page)
+  const original = await item.inputValue()
+  await item.fill('Temporary invoice item')
+  await item.fill(original)
+  await invoiceSaveButton(page).click()
+  await expect(item).toHaveValue(original)
+  expect(await waves(page)).toBe(0)
+})
+
+test('Invoices: Save & New plays the wave after the confirmed save', async ({page}) => {
+  await openInvoiceEdit(page, 'expressive')
+  await page.locator('#mode').selectOption('create', {force: true})
+  await invoiceItemField(page).fill('Save and new item')
+  await invoiceSaveButton(page).locator('xpath=..').locator('button[aria-haspopup="menu"]:visible').click()
+  await page.locator('[data-save="new"]:visible').click()
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(page.locator('#mode')).toHaveValue('create')
 })
 
 test('Invoices: full motion saves without the wave', async ({page}) => {

@@ -5,6 +5,7 @@ const EASE = 'cubic-bezier(.22,.8,.3,1)'
 export function recordSaveWave(body) {
   const layer = document.createElement('span')
   layer.className = 'completion-wave'
+  layer.dataset.testid = 'completion-wave'
   layer.setAttribute('aria-hidden', 'true')
   const light = document.createElement('span')
   const lens = document.createElement('span')

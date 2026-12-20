@@ -510,7 +510,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
     return navigate('people-record', {openId: id, edit})
   }
 
-  function showPerson(id, {edit = false} = {}) {
+  function showPerson(id, {edit = false, focusTitle = true} = {}) {
     const existing = id ? store.getEntity('person', id) : null
     if (id && !existing) {
       toast({tone: 'warn', title: 'This person is no longer available', body: 'The record may have been deleted.'})
@@ -564,7 +564,9 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
         return true
       },
       onSaved: () => {
-        showPerson(savedId)
+        const keepActionFocus = document.activeElement?.matches('[data-panel-save]')
+        showPerson(savedId, {focusTitle: !keepActionFocus})
+        if (keepActionFocus) recordRoot.querySelector('[data-panel-edit]')?.focus()
         if (saveWaveEligible({saved: true, changed: savedChanged})) {
           const target = recordRoot.querySelector('[data-panel-body]')
           completionWave?.play({}, target, () => recordSaveWave(target))
@@ -582,7 +584,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
           ]
         : [],
     })
-    if (!edit && existing) recordRoot.querySelector('[data-panel-title]').focus()
+    if (!edit && existing && focusTitle) recordRoot.querySelector('[data-panel-title]').focus()
   }
 
   const conversionProblem = createFieldProblem()
