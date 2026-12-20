@@ -5040,7 +5040,8 @@
     background-color 150ms ease-out,
     border-color 150ms ease-out;
 }
-/* the coloured shadow */
+/* Reference treatment: a baked gradient rim, inset edge light and a pointer spot.
+   All motion uses transform or opacity. There is no animated blur. */
 .ai-btn::after {
   content: '';
   position: absolute;
@@ -5048,30 +5049,100 @@
   z-index: -2;
   border-radius: inherit;
   pointer-events: none;
-  filter: blur(9px);
   opacity: 0;
-  background: conic-gradient(from var(--ai-ang), var(--ai-glow-1), var(--ai-glow-2), var(--ai-glow-3), var(--ai-glow-1));
+  border: 1.5px solid transparent;
+  background: conic-gradient(from var(--ai-ang), transparent 0 30%, var(--ai-glow-1) 44%, var(--ai-glow-2) 50%, var(--ai-glow-3) 58%, transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) border-box, linear-gradient(#000 0 0) padding-box;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) border-box, linear-gradient(#000 0 0) padding-box;
+  mask-composite: exclude;
   transition: opacity 150ms ease-out;
 }
+.ai-btn .ai-inner,
+.ai-btn .ai-spot,
+.ai-btn .ai-wave {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ai-btn .ai-inner {
+  z-index: -1;
+  opacity: 0;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ai-glow-1) 28%, transparent),
+    inset 14px 0 16px -11px color-mix(in srgb, var(--ai-glow-1) 55%, transparent),
+    inset -14px 0 16px -11px color-mix(in srgb, var(--ai-glow-3) 45%, transparent),
+    inset 0 9px 12px -9px color-mix(in srgb, var(--ai-glow-1) 40%, transparent);
+  transition: opacity 150ms ease-out;
+}
+.ai-btn .ai-spot {
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.ai-btn .ai-spot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ai-glow-1) 30%, transparent), transparent);
+}
+.ai-btn .ai-wave {
+  z-index: 1;
+  overflow: hidden;
+}
+.ai-btn .ai-wave i {
+  position: absolute;
+  left: var(--ai-wave-x, 22px);
+  top: 50%;
+  width: 230%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  translate: -50% -50%;
+  scale: .05;
+}
+.ai-btn .ai-wave i:first-child {
+  background: radial-gradient(closest-side at 50% 46%, color-mix(in srgb, var(--ai-glow-1) 26%, transparent), color-mix(in srgb, var(--ai-glow-2) 12%, transparent) 46%, color-mix(in srgb, var(--ai-glow-3) 8%, transparent) 68%, transparent 84%);
+  -webkit-mask-image: radial-gradient(closest-side, #000 42%, rgba(0,0,0,.55) 64%, transparent 90%);
+  mask-image: radial-gradient(closest-side, #000 42%, rgba(0,0,0,.55) 64%, transparent 90%);
+}
+.ai-btn .ai-wave i:last-child {
+  background: conic-gradient(from 198deg, color-mix(in srgb, var(--ai-glow-1) 36%, transparent), color-mix(in srgb, var(--ai-glow-3) 34%, transparent), color-mix(in srgb, var(--ai-glow-2) 34%, transparent), color-mix(in srgb, var(--ai-glow-1) 36%, transparent));
+  -webkit-mask-image: radial-gradient(closest-side, transparent 44%, rgba(0,0,0,.4) 62%, rgba(0,0,0,.85) 73%, transparent 93%);
+  mask-image: radial-gradient(closest-side, transparent 44%, rgba(0,0,0,.4) 62%, rgba(0,0,0,.85) 73%, transparent 93%);
+}
 .ai-btn:focus-visible::after,
-.ai-btn[data-mood='thinking']::after {
+.ai-btn[data-mood='thinking']::after,
+.ai-btn[data-mood='thinking'] .ai-inner {
   opacity: 0.4;
-  animation:
-    ai-orbit 7s linear infinite,
-    ai-breathe 4.5s ease-in-out infinite;
+  animation: ai-orbit 7s linear infinite;
 }
 @media (hover: hover) {
   .ai-btn:hover::before {
     background: color-mix(in srgb, var(--accent) 16%, var(--surface));
     border-color: var(--ai-edge-hover);
   }
-  .ai-btn:hover::after {
+  .ai-btn:hover::after,
+  .ai-btn:hover .ai-inner,
+  .ai-btn:hover .ai-spot {
     opacity: 0.4;
-    animation:
-      ai-orbit 7s linear infinite,
-      ai-breathe 4.5s ease-in-out infinite;
   }
 }
+html[data-motion-level='expressive'] .ai-btn::after {
+  opacity: 0.4;
+  animation: ai-orbit 7s linear infinite;
+}
+html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
+.ai-btn[data-ai-wave='active'] { animation: ai-wave-unit 600ms cubic-bezier(.22,.8,.3,1) both; }
+.ai-btn[data-ai-wave='active'] .ai-wave i:first-child { animation: ai-wave-lens 600ms linear both; }
+.ai-btn[data-ai-wave='active'] .ai-wave i:last-child { animation: ai-wave-ring 600ms linear both; }
 .ai-btn[data-mood='idea']::before {
   background: color-mix(in srgb, var(--accent) 16%, var(--surface));
   border-color: var(--ai-edge-hover);
@@ -5089,6 +5160,24 @@
   50% {
     scale: 1.1;
   }
+}
+@keyframes ai-wave-unit {
+  0% { transform: scale(1); }
+  34% { transform: translateY(1px) scale(.99); }
+  66% { transform: translateY(-1px) scale(1.012); }
+  100% { transform: scale(1); }
+}
+@keyframes ai-wave-lens {
+  0% { opacity: 0; scale: .05; }
+  30% { opacity: .82; scale: .45; }
+  60% { opacity: .76; scale: .7; }
+  100% { opacity: 0; scale: 1.1; }
+}
+@keyframes ai-wave-ring {
+  0% { opacity: 0; scale: .05; rotate: 0deg; }
+  30% { opacity: .62; scale: .45; rotate: 8deg; }
+  60% { opacity: .55; scale: .7; rotate: 14deg; }
+  100% { opacity: 0; scale: 1.1; rotate: 22deg; }
 }
 
 /* the face: hollow rings for eyes, brows above them, no pupils. The shapes of the brows, eyes,
@@ -5151,6 +5240,13 @@
   .ai-btn,
   :is(.ai-btn, .ai-mark) .face {
     transition: none;
+  }
+  .ai-btn::after {
+    opacity: 0.4;
+    transition: opacity 150ms ease-out;
+  }
+  .ai-btn :is(.ai-inner, .ai-spot, .ai-wave) {
+    display: none;
   }
 }
 

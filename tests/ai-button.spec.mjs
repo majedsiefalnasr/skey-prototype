@@ -88,6 +88,43 @@ test('the face thinks while the assistant answers, then settles', async ({page})
   await expect(btn).not.toHaveAttribute('data-mood', 'thinking', {timeout: 5000})
 })
 
+test('Expressive Need Help keeps the reference rim active and plays one click wave', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Needs a mouse and animation inspection')
+  await page.evaluate(() => localStorage.setItem('skey-motion', 'expressive'))
+  await page.reload()
+  const btn = page.locator('.gtop .ai-btn')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
+  await expect(page.locator('html')).toHaveAttribute('data-motion-level', 'expressive')
+  const effects = () => btn.evaluate(el => ({
+    animations: [getComputedStyle(el, '::after').animationName, ...[...el.querySelectorAll('*')].flatMap(node => node.getAnimations().map(animation => animation.animationName))].filter(Boolean),
+    filters: [getComputedStyle(el, '::after').filter, ...[...el.querySelectorAll('*')].map(node => getComputedStyle(node).filter)].filter(filter => filter !== 'none'),
+  }))
+  await expect.poll(async () => (await effects()).animations).toContain('ai-orbit')
+  expect((await effects()).filters).toEqual([])
+  await btn.click()
+  await expect(btn).toHaveAttribute('data-ai-wave', 'active')
+  await expect.poll(async () => (await effects()).animations.some(name => name.startsWith('ai-wave-'))).toBe(true)
+  await page.waitForTimeout(650)
+  await expect(btn).not.toHaveAttribute('data-ai-wave', 'active')
+})
+
+test('Reduced Need Help uses the coloured shadow fade without glow or wave', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'Animation contract is checked on desktop')
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  const btn = page.locator('.gtop .ai-btn')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
+  const contract = () => btn.evaluate(el => ({
+    glow: getComputedStyle(el, '::after').opacity,
+    shadowTransition: getComputedStyle(el, '::after').transitionDuration,
+    animations: [...el.querySelectorAll('*')].flatMap(node => node.getAnimations().map(animation => animation.animationName)).filter(Boolean),
+  }))
+  await expect.poll(async () => (await contract()).glow).toBe('0.4')
+  await expect.poll(async () => (await contract()).shadowTransition).toBe('0.15s')
+  await btn.click()
+  await expect(btn).not.toHaveAttribute('data-ai-wave', 'active')
+  await expect.poll(async () => (await contract()).animations).not.toContain('ai-wave')
+})
+
 test('the drawer shows a larger animated face beside the title', async ({page}) => {
   await page.locator('.gtop .ai-btn').click()
   const mark = page.locator('#aiscrim .ai-mark')
