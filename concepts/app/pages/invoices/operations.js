@@ -3,6 +3,8 @@ import {LIST_ROWS, INVOICE_TRANSITIONS, invoiceHeaderFromRow, statusKeyFromLabel
 import {createRecordPager} from '../../components/record-pager/pager.js'
 import {fadeStateIndicator, fadeInMessage, reducedMotion} from '../../core/state-fade.js'
 import {createRecordStatus} from '../../components/record-status.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 
 /* Edits that never fire a field input/change (rows added or removed, cells pasted or
@@ -11,7 +13,7 @@ import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 const INVOICE_EDITED = 'invoice:edited'
 export const notifyInvoiceEdited = () => document.dispatchEvent(new Event(INVOICE_EDITED))
 
-export function createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus, closeSearch, getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch, STATUSES, CHAIN, reached, editable, LOCK_COPY, pop, renderPop, drawer, renderCards, renderSearch, openScreenParameters, journalEntryTable}) {
+export function createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus, closeSearch, getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch, STATUSES, CHAIN, reached, editable, LOCK_COPY, pop, renderPop, drawer, renderCards, renderSearch, openScreenParameters, journalEntryTable, completionWave = null}) {
 const pageAbort = new AbortController()
 /* the payment type the markup ships with (the kit's selected option): what Create starts from */
 const templatePay = [...document.getElementById('pay').options].find(option => option.defaultSelected).value
@@ -25,6 +27,18 @@ const captureEditSnapshot = () => {
       .map(element => ({element, value: element.value, checked: element.checked})),
   }
 }
+const invoiceHasChanged = creating => {
+  if (creating) return true
+  if (!editSnapshot) return state.dirty
+  const fieldsChanged = editSnapshot.fields.some(({element, value, checked}) =>
+    element.value !== value || (typeof checked === 'boolean' && element.checked !== checked)
+  )
+  const groupsChanged = editSnapshot.groups.some(({element, children}) =>
+    element.childNodes.length !== children.length || [...element.childNodes].some((node, index) => node !== children[index])
+  )
+  return fieldsChanged || groupsChanged
+}
+
 const restoreEditSnapshot = () => {
   if (editSnapshot) {
     // Reattach the original nodes so their row handlers remain intact.
@@ -429,6 +443,7 @@ const recordPagers = new Map(
             return
           }
           clearInvoiceLineValidation()
+          const changed = invoiceHasChanged(creating)
           const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
           if (ok === null) return
           if (!ok) {
@@ -475,6 +490,10 @@ const recordPagers = new Map(
           })
           editSnapshot = null
           after && after()
+          if (saveWaveEligible({saved: true, changed})) {
+            const body = document.getElementById('canvas-root')?.closest('.canvas')
+            if (body) completionWave?.play({}, body, () => recordSaveWave(body))
+          }
         }
 
         /* Posting — the one that can genuinely fail, and says how */

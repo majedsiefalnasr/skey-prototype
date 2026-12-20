@@ -1,4 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 // Customer record page: model glue, chrome/layout rendering, save/undo/
 // guard, and the record's Page-contract lifecycle — moved out of
 // concepts/app/legacy-app.js as part of Task 7.
@@ -129,6 +131,7 @@ export function createCustomerRecord({root, deps}) {
     lookupResults,
     unitRows,
     listRows = () => customerRows,
+    completionWave = null,
   } = deps
 
   const refs = resolveRefs(root)
@@ -591,6 +594,8 @@ export function createCustomerRecord({root, deps}) {
       statusDate: customerData.deactivationFrom, photo: customerData.photo,
       recordData: structuredClone(customerData),
     })
+    const changed = customerState.mode === 'create' ||
+      JSON.stringify(customerData) !== JSON.stringify(customerSavedSnapshot)
     customerState.customerNo = row.customerNo
     customerSavedSnapshot = structuredClone(customerData)
     justSaved =
@@ -602,6 +607,9 @@ export function createCustomerRecord({root, deps}) {
     lastInvalidIds = []
     setMode('view')
     toast({tone: 'ok', title: 'Customer saved'})
+    if (saveWaveEligible({saved: true, hasErrors: customerState.errors.size > 0, changed})) {
+      completionWave?.play({}, refs.canvas, () => recordSaveWave(refs.canvas))
+    }
     const onSaved = sectionsDepsRef.onSaved
     sectionsDepsRef.onSaved = null
     onSaved?.(structuredClone(row))

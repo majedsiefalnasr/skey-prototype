@@ -549,7 +549,7 @@ const search = createSearch({
   openScreenParameters: () => screenParametersDialog.open('Sales Invoice')
 })
 
-const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}})
+const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
 
 const keyboard = createKeyboard({
   trapFocus,
@@ -647,7 +647,7 @@ const {openEmailView, closeEmailView} = email
 const notesPage = createNotes(collabDeps)
 const activitiesPage = createActivities({...collabDeps, openItem: (ref, options) => openCollabItem(ref, options), composeMailFor: ref => email.composeLinked(ref)})
 const eventsPage = createEvents(collabDeps)
-const peoplePage = createPeople({...collabDeps, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
+const peoplePage = createPeople({...collabDeps, completionWave, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
   customers: () => CUSTOMER_ROWS,
   openCustomer: (id, person, onSaved) => {
     customers.recordPage.openRecord(id || null, id ? 'view' : 'create', {CUSTOMER_SECTIONS,
@@ -693,7 +693,7 @@ const invoiceShortcuts = createInvoiceShortcuts({
 
 recordChrome.bind()
 
-const geography = createGeography({root: document.querySelector('.geo-record-view'), getList: () => listRuntime.dataListInstances.geo, t, dataListIcon: (...args) => listRuntime.dataListIcon(...args), trapFocus, releaseFocus, toast, showContentView: (...args) => showContentView(...args), renderGeoList: (...args) => pageListBindings.renderGeoList(...args), openNewDataListRecord: (...args) => pageListActions.openNewDataListRecord(...args), openPrintSettings, openAdvancedSearch: (...args) => advancedSearch.openAdvancedSearch(...args), openGeoStatusDialog: (row, options) => statusDialogs.openGeoStatusDialog(row, options), openScreenParameters: () => screenParametersDialog.open('Geographical Structure')})
+const geography = createGeography({root: document.querySelector('.geo-record-view'), getList: () => listRuntime.dataListInstances.geo, t, dataListIcon: (...args) => listRuntime.dataListIcon(...args), trapFocus, releaseFocus, toast, showContentView: (...args) => showContentView(...args), renderGeoList: (...args) => pageListBindings.renderGeoList(...args), openNewDataListRecord: (...args) => pageListActions.openNewDataListRecord(...args), openPrintSettings, openAdvancedSearch: (...args) => advancedSearch.openAdvancedSearch(...args), openGeoStatusDialog: (row, options) => statusDialogs.openGeoStatusDialog(row, options), openScreenParameters: () => screenParametersDialog.open('Geographical Structure'), completionWave})
 
 const {renderGeoRecord, openGeoRecord, closeGeoParentPicker, closeGeoHierarchyDialog} = geography
 
@@ -824,6 +824,7 @@ const customerDependencies = {
     openCustomerStatusDialog: (row, options) => statusDialogs.openCustomerStatusDialog(row, options),
     openScreenParameters: () => screenParametersDialog.open('Customer'),
     closeAllMenus: (...args) => menus.closeAllMenus(...args),
+    completionWave,
   },
 }
 
