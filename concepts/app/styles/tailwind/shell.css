@@ -538,6 +538,11 @@
     text-transform: uppercase;
     letter-spacing: 0.02em;
   }
+  /* Record status badges read as normal text, not labels (#211). */
+  .rec-status .badge {
+    text-transform: none;
+    letter-spacing: 0;
+  }
   .badge.ok {
     background: var(--st-post-bg);
     color: var(--st-post-ink);
