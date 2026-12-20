@@ -1,4 +1,5 @@
 import {uiLocale} from '../../core/locale.js'
+import {animateItemChange, readMotionFlags} from '../../core/item-motion.js'
 // Data-list action/command handlers — moved out of concepts/app/legacy-app.js
 // as part of Task 6. Every function here takes `listState`/`config` (and
 // often a `deps` bundle) explicitly instead of reading a global
@@ -51,22 +52,37 @@ export function deleteDataListRecords(context, keys, config, listState, deps) {
     .map(row => String(row[config.key])) : [])
   const deleted = new Set([...keys].filter(key => !protectedKeys.has(String(key))))
   if (!deleted.size) return
-  for (let index = config.rows.length - 1; index >= 0; index -= 1) {
-    if (deleted.has(String(config.rows[index][config.key]))) config.rows.splice(index, 1)
-  }
-  // Keep the source array connected to the fixture: later in-memory creates
-  // must appear without reloading the application.
-  if (listState.sourceRows !== config.rows) {
-    for (let index = listState.sourceRows.length - 1; index >= 0; index -= 1) {
-      if (deleted.has(String(listState.sourceRows[index][config.key]))) listState.sourceRows.splice(index, 1)
+  const finalizeDelete = () => {
+    for (let index = config.rows.length - 1; index >= 0; index -= 1) {
+      if (deleted.has(String(config.rows[index][config.key]))) config.rows.splice(index, 1)
     }
+    // Keep the source array connected to the fixture: later in-memory creates
+    // must appear without reloading the application.
+    if (listState.sourceRows !== config.rows) {
+      for (let index = listState.sourceRows.length - 1; index >= 0; index -= 1) {
+        if (deleted.has(String(listState.sourceRows[index][config.key]))) listState.sourceRows.splice(index, 1)
+      }
+    }
+    deleted.forEach(key => listState.selected.delete(key))
+    deps.rerender()
+    deps.toast({
+      tone: 'ok',
+      title: uiLocale.t("{v0} {v1} deleted").replace('{v0}', () => uiLocale.t(String(deleted.size))).replace('{v1}', () => uiLocale.t(String(deleted.size === 1 ? config.singular : config.label))),
+    })
   }
-  deleted.forEach(key => listState.selected.delete(key))
-  deps.rerender()
-  deps.toast({
-    tone: 'ok',
-    title: uiLocale.t("{v0} {v1} deleted").replace('{v0}', () => uiLocale.t(String(deleted.size))).replace('{v1}', () => uiLocale.t(String(deleted.size === 1 ? config.singular : config.label))),
-  })
+  const nodes = listState.canvas?.querySelectorAll
+    ? [...listState.canvas.querySelectorAll('[data-list-row-key]')].filter(el => deleted.has(el.dataset.listRowKey))
+    : []
+  if (nodes.length && !readMotionFlags().keyboard && typeof nodes[0].animate === 'function') {
+    let remaining = nodes.length
+    const done = () => {
+      remaining -= 1
+      if (remaining === 0) finalizeDelete()
+    }
+    for (const node of nodes) animateItemChange(node, 'remove', {onFinish: done})
+    return
+  }
+  finalizeDelete()
 }
 
 export function toggleDataListStatus(row, deps) {

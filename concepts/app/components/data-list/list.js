@@ -28,6 +28,7 @@
 
 import {uiLocale} from '../../core/locale.js'
 import {changedStateKeys, fadeStateIndicators} from '../../core/state-fade.js'
+import {createItemMotionTracker, animateItemChanges} from '../../core/item-motion.js'
 import {dockPager, undockPager} from './footer.js'
 import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE_QUERY} from './model.js'
 import {createListChart} from './charts.js'
@@ -570,10 +571,36 @@ export function renderDataList(
   const fade = stateField && listState.canvas
     ? changedStateKeys(listState.seenStates, rows, row => String(row[config.key]), row => row[stateField])
     : null
+  const itemTracker = listState.itemMotion || (listState.itemMotion = createItemMotionTracker())
+  const motionSignature = [
+    listState.view,
+    listState.page,
+    listState.pageSize,
+    listState.search,
+    listState.filter,
+    listState.activeCustomFilterId,
+    listState.sortKey,
+    listState.sortDirection,
+    (listState.groupBy || []).join(','),
+    (listState.fieldFilters || []).map(f => `${f.key}=${f.value}`).join('&'),
+  ].join('|')
+  const itemDelta = listState.canvas
+    ? itemTracker.update(rows, {
+        keyOf: row => String(row[config.key]),
+        groupOf: listState.view === 'kanban' ? row => row.status : null,
+        signature: motionSignature,
+      })
+    : {added: [], moved: []}
   canvas.innerHTML = `${statistics}${chart}${config.hideToolbar && !listState.selected.size ? '' : `<div class="data-list-controls grid gap-2 mb-2">${toolbar}</div>`}${groupingCard}<div class="data-list-shell relative overflow-visible rounded-lg border border-line bg-surface [box-shadow:var(--shadow-1)]" data-data-list="${context}">${records}</div>`
   if (fade) {
     listState.seenStates = fade.next
     fadeStateIndicators(canvas, fade.changed, document.documentElement.dataset.motion === 'reduced')
+  }
+  if (itemDelta.added.length || itemDelta.moved.length) {
+    animateItemChanges(canvas, itemDelta, {
+      selector: listState.view === 'kanban' ? '.data-kanban-card[data-list-row-key]' : '[data-list-row-key]',
+      keyAttr: 'data-list-row-key',
+    })
   }
   /* Paging/record-nav swaps the whole canvas back in via innerHTML, so every
      stat card is a fresh element — animating on those renders would replay
@@ -914,6 +941,7 @@ export function createDataList({context, config, rows, locale, actions, storage,
   function deactivate() {
     undockPager(footerEl)
     listState.seenStates = undefined
+    listState.itemMotion?.reset()
     listState.abortController?.abort()
     listState.abortController = null
   }
