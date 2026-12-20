@@ -305,6 +305,17 @@
     --lp-tone: #397a59;
   }
 
+  /* Shared sliding indicator for underline tablists (#233, Option B). */
+  :is(.drtabs, [data-pos-sections])[data-tab-indicator='sliding'] {
+    position: relative;
+  }
+  @media (forced-colors: active) {
+    .tab-slide-indicator {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+
   /* aria-selected tab styling on the launchpad's Starred/Recent switch --
      same recipe as the geo hierarchy's Tree/Flow view switch. */
   .lp-quick-tabs button[aria-selected='true'] {
@@ -4656,6 +4667,10 @@
       inset: 0;
       z-index: 57;
       background: var(--scrim);
+    }
+    .side.closing,
+    .side.closing + .side-scrim {
+      pointer-events: none;
     }
     .side:not(.collapsed) .nc3-panel {
       flex: 1;
