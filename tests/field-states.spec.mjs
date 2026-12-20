@@ -580,3 +580,46 @@ test('renaming a saved filter to nothing marks the name and fades the message on
   await name.fill('Cash');
   await expect(name).not.toHaveAttribute('aria-invalid');
 });
+
+// People conversion and Notes groups (#211).
+test('converting a person without choosing a customer marks the choice and fades the message once', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'People record flows run on the desktop project (see collaboration.spec).');
+  await blockJsDelivr(page);
+  await page.goto('/help-screens/people-data');
+  const loading = page.locator('#simulate-loading');
+  if (await loading.isChecked()) await loading.uncheck();
+  await settle(page);
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
+  await page.locator('.people-view [data-row-open]', {hasText: 'Sara Mahmoud'}).click();
+  const panel = page.locator('#collab-panel');
+  await page.locator('.people-record-view').getByRole('button', {name: 'More actions'}).click();
+  await page.getByRole('menuitem', {name: 'Convert to Customer'}).click();
+  await panel.locator('[data-panel-save]').click();
+  const choice = panel.locator('[data-conversion-results]');
+  await expect(choice).toHaveAttribute('aria-invalid', 'true');
+  await expect(choice).toHaveAttribute('aria-describedby', 'conversion-error');
+  await expect.poll(() => fadeCount(page, 'conversion-error')).toBe(1);
+  await panel.locator('[data-panel-save]').click();
+  expect(await fadeCount(page, 'conversion-error')).toBe(1);
+  await panel.locator('[name="conversion-customer"]').first().check();
+  await expect(choice).not.toHaveAttribute('aria-invalid');
+  await expect(panel.locator('#conversion-error')).toHaveText('');
+  await expectFadeDurations(page);
+});
+
+test('a note group saved without a name fades its message once', async ({page}) => {
+  await blockJsDelivr(page);
+  await page.goto('/help-screens/notes');
+  await settle(page);
+  await page.locator('[data-manage-columns]').click();
+  const panel = page.locator('#collab-panel');
+  await panel.locator('[data-stage-add]').click();
+  const label = panel.locator('[data-stage-id^="stage-"] [data-stage-label]').last();
+  await label.fill('');
+  await panel.locator('[data-panel-save]').click();
+  await expect(panel.locator('#note-stage-error')).not.toHaveText('');
+  await expect.poll(() => fadeCount(page, 'note-stage-error')).toBe(1);
+  await panel.locator('[data-panel-save]').click();
+  expect(await fadeCount(page, 'note-stage-error')).toBe(1);
+  await expectFadeDurations(page);
+});
