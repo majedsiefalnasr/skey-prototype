@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
-import {blockJsDelivr, boot, settle} from './support/browser.mjs';
+import {blockJsDelivr, boot, openSurface, settle} from './support/browser.mjs';
 import {preparePos, pointCard, openTableOrder, POS_PATH} from './support/pos.mjs';
 
 const CUSTOMERS_LIST_PATH = '/customers/list';
@@ -516,4 +516,67 @@ test('a wrong sign-in password fades its message once', async ({page}, info) => 
   await expect.poll(() => fadeCount(page, 'si-password-error')).toBe(1);
   await page.locator('#si-signin').click();
   await expect.poll(() => fadeCount(page, 'si-password-error'), {timeout: 3000}).toBe(2);
+});
+
+// Saved filters (#211): an empty name marks the field and fades its message once.
+async function openSaveFilter(page) {
+  await boot(page, BASE_URL);
+  await page.locator('#rtl').evaluate(element => {
+    if (element.checked) {
+      element.checked = false;
+      element.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  });
+  await openSurface(page, 'list');
+  await settle(page);
+  const canvas = page.locator('.list-view');
+  const addFilterMenu = canvas
+    .locator('.data-menu')
+    .filter({has: page.locator(':scope > summary', {hasText: 'Filter'})})
+    .last();
+  await addFilterMenu.locator(':scope > summary').click();
+  await addFilterMenu.locator('[data-list-add-filter]').first().click();
+  const toolbarMore = canvas.locator('.data-toolbar-overflow > summary');
+  if (await toolbarMore.isVisible()) await toolbarMore.click();
+  await canvas.locator('[data-list-save-view]').click();
+  return canvas;
+}
+
+test('saving a filter without a name marks the name and fades the message once', async ({page}) => {
+  await openSaveFilter(page);
+  const name = page.locator('#save-filter-name');
+  await page.locator('#save-filter-confirm').click();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAttribute('aria-describedby', /save-filter-name-error/);
+  await expect(page.locator('#save-filter-name-error')).toHaveText('Give the filter a name.');
+  await expect(name).toBeFocused();
+  await expectDangerFocus(name);
+  await expect.poll(() => fadeCount(page, 'save-filter-name-error')).toBe(1);
+  await page.locator('#save-filter-confirm').click();
+  expect(await fadeCount(page, 'save-filter-name-error')).toBe(1);
+  await name.fill('Cash this week');
+  await expect(name).not.toHaveAttribute('aria-invalid');
+  await expect(page.locator('#save-filter-name-error')).toHaveText('');
+  await expectFadeDurations(page);
+});
+
+test('renaming a saved filter to nothing marks the name and fades the message once', async ({page}) => {
+  const canvas = await openSaveFilter(page);
+  await page.locator('#save-filter-name').fill('Cash this week');
+  await page.locator('#save-filter-confirm').click();
+  await expect(page.locator('.toast.ok')).toBeVisible();
+  const toolbarMore = canvas.locator('.data-toolbar-overflow > summary');
+  if (await toolbarMore.isVisible()) await toolbarMore.click();
+  await canvas.locator('[data-list-manage-filters]').first().evaluate(control => control.click());
+  await page.locator('.data-manage-filters-item').first().click();
+  const name = page.locator('#manage-filter-name');
+  await name.fill('');
+  await page.locator('#manage-filter-save').click();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAttribute('aria-describedby', /manage-filter-name-error/);
+  await expect.poll(() => fadeCount(page, 'manage-filter-name-error')).toBe(1);
+  await page.locator('#manage-filter-save').click();
+  expect(await fadeCount(page, 'manage-filter-name-error')).toBe(1);
+  await name.fill('Cash');
+  await expect(name).not.toHaveAttribute('aria-invalid');
 });

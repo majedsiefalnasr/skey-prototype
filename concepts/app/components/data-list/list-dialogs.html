@@ -142,8 +142,12 @@
         <label
           class="rec-field">
           <span data-i18n="Filter name">Filter name</span>
-          <input type="text" id="save-filter-name" placeholder="e.g. Cash invoices this week" data-i18n-placeholder="e.g. Cash invoices this week" />
+          <input type="text" id="save-filter-name" aria-describedby="save-filter-name-error" placeholder="e.g. Cash invoices this week" data-i18n-placeholder="e.g. Cash invoices this week" />
         </label>
+        <span
+          class="text-caption leading-[1.35] text-[var(--danger)] empty:hidden"
+          id="save-filter-name-error"
+          role="status"></span>
         <div
           class="rec-field">
           <span data-i18n="Icon">Icon</span>
@@ -203,8 +207,12 @@
           <label
             class="rec-field">
             <span data-i18n="Filter name">Filter name</span>
-            <input type="text" id="manage-filter-name" />
+            <input type="text" id="manage-filter-name" aria-describedby="manage-filter-name-error" />
           </label>
+          <span
+            class="text-caption leading-[1.35] text-[var(--danger)] empty:hidden"
+            id="manage-filter-name-error"
+            role="status"></span>
           <div
             class="rec-field">
             <span data-i18n="Icon">Icon</span>
