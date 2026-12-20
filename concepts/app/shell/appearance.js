@@ -1,6 +1,6 @@
 import {normalizeHexColor, deriveAccentPair} from '../core/appearance.js'
 import {uiLocale} from '../core/locale.js'
-import {createMessageFade} from '../core/state-fade.js'
+import {createFieldProblem} from '../core/state-fade.js'
 
 /** Owns appearance controls state and its DOM bindings.
  *
@@ -106,24 +106,14 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
   }
   applyFontFamily(preferences.font)
 
-  const accentErrorFades = new WeakMap()
-  const fadeAccentError = (node, message) => {
-    if (!node) return
-    let fade = accentErrorFades.get(node)
-    if (!fade) {
-      fade = createMessageFade()
-      accentErrorFades.set(node, fade)
-    }
-    fade('accent', node, message)
-  }
+  const accentProblem = createFieldProblem()
 
   function clearCustomAccentError() {
     const appearanceCustomHex = document.getElementById('appearance-custom-hex')
     const appearanceCustomError = document.getElementById('appearance-custom-error')
     if (!appearanceCustomHex || !appearanceCustomError) return
-    appearanceCustomHex.removeAttribute('aria-invalid')
     appearanceCustomError.textContent = ''
-    fadeAccentError(appearanceCustomError, '')
+    accentProblem(appearanceCustomHex, appearanceCustomError, '')
   }
 
   function commitCustomAccent(value) {
@@ -131,10 +121,10 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     const appearanceCustomError = document.getElementById('appearance-custom-error')
     const seed = normalizeHexColor(value)
     if (!seed) {
-      if (appearanceCustomHex) appearanceCustomHex.setAttribute('aria-invalid', 'true')
-      if (appearanceCustomError) {
+      if (appearanceCustomHex && appearanceCustomError) {
+        // The English text keys the fade, so a language switch does not replay it.
+        accentProblem(appearanceCustomHex, appearanceCustomError, 'Enter a 3- or 6-digit hex color.')
         appearanceCustomError.textContent = uiLocale.t('Enter a 3- or 6-digit hex color.')
-        fadeAccentError(appearanceCustomError, 'Enter a 3- or 6-digit hex color.')
       }
       return false
     }

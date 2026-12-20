@@ -14,8 +14,11 @@ export function changedStateKeys(seen, records, keyOf, stateOf) {
   return {changed, next}
 }
 
+const FADE = {full: 150, reduced: 100}
+const fadeDuration = reduced => (reduced ? FADE.reduced : FADE.full)
+
 export function fadeStateIndicator(indicator, reduced) {
-  indicator?.animate?.([{opacity: 0.4}, {opacity: 1}], {duration: reduced ? 100 : 150, easing: 'ease-out'})
+  indicator?.animate?.([{opacity: 0.4}, {opacity: 1}], {duration: fadeDuration(reduced), easing: 'ease-out'})
 }
 
 /** Fade the indicator of each changed record. Runs only after the new markup exists. */
@@ -30,7 +33,7 @@ export const reducedMotion = () => globalThis.document?.documentElement.dataset.
 
 /** A field message or record status that has just appeared fades in from nothing (#211). */
 export function fadeInMessage(node, reduced) {
-  node?.animate?.([{opacity: 0}, {opacity: 1}], {duration: reduced ? 100 : 150, easing: 'ease-out'})
+  node?.animate?.([{opacity: 0}, {opacity: 1}], {duration: fadeDuration(reduced), easing: 'ease-out'})
 }
 
 /** Fades a message the first time it shows for `key`. The same message drawn again, as a

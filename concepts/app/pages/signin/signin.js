@@ -342,7 +342,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
     $('#si-email-error').dataset.i18n = message
     $('#si-email-error').textContent = t(message)
     $('#si-email-error').hidden = false
-    fadeMessage('si-email-error', $('#si-email-error'), t(message))
+    fadeMessage('si-email-error', $('#si-email-error'), message)
     email().focus()
   }
 
@@ -464,11 +464,12 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
           }, 350)
         } else {
           pass().setAttribute('aria-invalid', 'true')
-          errBox().textContent = t(attemptEmail === ADMIN_EMAIL
+          const key = attemptEmail === ADMIN_EMAIL
             ? 'Invalid credentials — use admin@lastchance.local / skey123 in this demo.'
-            : eligibilityMessage)
+            : eligibilityMessage
+          errBox().textContent = t(key)
           errBox().classList.remove('hidden')
-          fadeMessage('si-err', errBox(), errBox().textContent)
+          fadeMessage('si-err', errBox(), key)
         }
       }, 800)
     })
@@ -572,11 +573,12 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
           pinSigninBtn().disabled = false
           pinInput().value = ''
           pinInput().setAttribute('aria-invalid', 'true')
-          pinErr().textContent = t(record.email === ADMIN_EMAIL
+          const key = record.email === ADMIN_EMAIL
             ? 'Incorrect PIN — try again, or use your password.'
-            : eligibilityMessage)
+            : eligibilityMessage
+          pinErr().textContent = t(key)
           pinErr().classList.remove('hidden')
-          fadeMessage('si-pin-err', pinErr(), pinErr().textContent)
+          fadeMessage('si-pin-err', pinErr(), key)
           $('#si-pin-else').classList.remove('hidden')
           pinInput().focus()
         }
@@ -622,7 +624,7 @@ export function createSignIn({root, t, onSignIn, subscribe, toast} = {}) {
       input.setAttribute('aria-invalid', 'true')
       $('#si-save-pin-err').textContent = t(key)
       $('#si-save-pin-err').classList.remove('hidden')
-      fadeMessage('si-save-pin-err', $('#si-save-pin-err'), t(key))
+      fadeMessage('si-save-pin-err', $('#si-save-pin-err'), key)
     }
     const [firstPin, secondPin] = [$('#si-save-pin'), $('#si-save-pin2')]
     const saveNext = $('#si-save-next')

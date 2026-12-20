@@ -12,7 +12,7 @@ export const FIELD_CLASS = 'rec-field'
 
 export const GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2'
 export const SECTION_TITLE_CLASS = 'mb-2 text-xs font-semibold uppercase tracking-[.04em] text-faint'
-export const ERROR_CLASS = 'text-xs text-[color:var(--danger)]'
+export const ERROR_CLASS = 'text-caption text-[color:var(--danger)]'
 export const HINT_CLASS = 'text-xs text-muted'
 export const CHIP_CLASS =
   'inline-flex items-center gap-1 rounded-full bg-[var(--line-2)] px-2 py-0.5 text-xs text-ink'
