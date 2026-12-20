@@ -1,7 +1,45 @@
 import {test, expect} from '@playwright/test';
 import {blockJsDelivr, settle} from './support/browser.mjs';
+import {preparePos, pointCard, openTableOrder, POS_PATH} from './support/pos.mjs';
 
 const CUSTOMERS_LIST_PATH = '/customers/list';
+
+// Every fade-in of a field message or record status is recorded (0 -> 1 opacity, #211),
+// so "it did not replay" is checked against the real calls.
+test.beforeEach(async ({page}) => {
+  await page.addInitScript(() => {
+    window.__messageFades = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (frames?.[0]?.opacity === 0 && frames?.[1]?.opacity === 1 && frames.length === 2) {
+        window.__messageFades.push({
+          key: this.matches('[data-record-status]') ? 'status' : this.matches('[data-pos-pay-error]') ? 'pay-error' : this.id,
+          duration: options.duration,
+        });
+      }
+      return animate.call(this, frames, options);
+    };
+  });
+});
+
+const fadeCount = (page, key) => page.evaluate(k => window.__messageFades.filter(fade => fade.key === k).length, key);
+
+async function expectFadeDurations(page) {
+  const duration = (await page.locator('html').getAttribute('data-motion')) === 'reduced' ? 100 : 150;
+  for (const fade of await page.evaluate(() => window.__messageFades)) expect(fade.duration).toBe(duration);
+}
+
+const setControl = (page, id, on) =>
+  page.locator(`#${id}`).evaluate((control, checked) => {
+    control.checked = checked;
+    control.dispatchEvent(new Event('change', {bubbles: true}));
+  }, on);
+
+async function useRtl(page, info) {
+  if (!info.project.use.rtl) return;
+  await setControl(page, 'rtl', true);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+}
 
 async function openCustomer(page, customerNo = '200002', {rtl = false} = {}) {
   await blockJsDelivr(page);
@@ -64,13 +102,17 @@ test('customer record shows A+C field state badges across invalid, corrected, di
   await expect(firstErrorBadge(page)).toContainText(errorBadgeText);
   await expect(recordStatus(page)).toContainText(unsavedText);
   await expect(recordStatus(page)).not.toContainText(savedText);
-  await expect(nameField(page)).toHaveAttribute('data-field-fresh', '');
+  await expect.poll(() => fadeCount(page, 'customer-field-customerName-error')).toBe(1);
+  await expect.poll(() => fadeCount(page, 'status')).toBeGreaterThan(0);
+  const statusFades = await fadeCount(page, 'status');
 
   // Saving again with the same invalid field does not replay the fresh cue.
   await saveBtn(page).click();
   await settle(page);
   await expect(nameField(page)).toHaveAttribute('aria-invalid', 'true');
-  await expect(nameField(page)).not.toHaveAttribute('data-field-fresh');
+  expect(await fadeCount(page, 'customer-field-customerName-error')).toBe(1);
+  expect(await fadeCount(page, 'status')).toBe(statusFades);
+  await expectFadeDurations(page);
   await expect(recordStatus(page)).not.toContainText(savedText);
 
   // Clicking the error badge moves focus back to the first invalid field.
@@ -96,4 +138,150 @@ test('customer record shows A+C field state badges across invalid, corrected, di
   await modifyBtn(page).click();
   await settle(page);
   await expect(recordStatus(page)).toHaveCount(0);
+});
+
+const INVOICES_PATH = '/sales-systems-management/sales-invoices';
+const invoiceItem = page => page.locator('#items-body tr[data-item-row] [data-i18n-aria-label="Item"]').first();
+const invoiceSave = page => page.locator('[data-act="Save"]:visible').first();
+const invoiceStatus = page => page.locator('.design.active [data-record-status]');
+
+test('invoice line errors, unsaved changes and Saved follow the same record status', async ({page}, info) => {
+  const rtl = Boolean(info.project.use.rtl);
+  await blockJsDelivr(page);
+  await page.goto(INVOICES_PATH);
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
+  await useRtl(page, info);
+  await expect(page.locator('.skeleton-overlay:visible')).toHaveCount(0);
+  await page.locator('[data-list-open-record="145"]:visible').first().click();
+  await expect(page.locator('#canvas-root')).toBeVisible();
+  await expect(invoiceStatus(page)).toHaveCount(0);
+  await page.locator('[data-act="Modify"]:visible').first().click();
+
+  // A typed edit that leaves the required Item empty.
+  await invoiceItem(page).fill('Draft');
+  await invoiceItem(page).fill('');
+  await expect(invoiceStatus(page)).toContainText(rtl ? 'تغييرات غير محفوظة' : 'Unsaved changes');
+  await invoiceSave(page).click();
+  await expect(invoiceItem(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(invoiceItem(page)).toBeFocused();
+  // The quiet edge: one danger line inside the cell, no outer ring.
+  await expect.poll(() => invoiceItem(page).evaluate(el => getComputedStyle(el).boxShadow)).toMatch(/inset/);
+  const errorBadge = page.locator('.design.active [data-invoice-action="first-error"]');
+  await expect(errorBadge).toContainText(rtl ? 'حقل واحد يحتاج إلى مراجعة' : '1 field needs attention');
+  await expect(invoiceStatus(page)).not.toContainText(rtl ? 'تم الحفظ' : 'Saved');
+  await expect.poll(() => fadeCount(page, 'items-error-summary')).toBe(1);
+
+  // Saving again with the same problem does not replay the message.
+  await invoiceSave(page).click();
+  await expect(page.locator('#items-error-summary')).toBeVisible();
+  expect(await fadeCount(page, 'items-error-summary')).toBe(1);
+
+  await invoiceSave(page).focus();
+  await errorBadge.click();
+  await expect(invoiceItem(page)).toBeFocused();
+
+  await invoiceItem(page).fill('Demo item');
+  await expect(invoiceItem(page)).not.toHaveAttribute('aria-invalid');
+  await expect(errorBadge).toHaveCount(0);
+  await expect(page.locator('#items-error-summary')).toBeHidden();
+  await invoiceSave(page).click();
+  await expect(invoiceStatus(page)).toContainText(rtl ? 'تم الحفظ' : 'Saved');
+  await expect(invoiceStatus(page)).not.toContainText(rtl ? 'تغييرات غير محفوظة' : 'Unsaved changes');
+  await expectFadeDurations(page);
+});
+
+test('a refused Unlock PIN marks the field and fades its message once per new refusal', async ({page}, info) => {
+  await blockJsDelivr(page);
+  await page.goto('/pos-system-management/point-of-sale');
+  await useRtl(page, info);
+  await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click();
+  await openTableOrder(page, 'A3');
+  await page.locator('.lock-menu').first().evaluate(node => node.click());
+  await page.locator('#lock-new-pin').fill('4821');
+  await page.locator('[data-lock-next]').click();
+  await page.locator('#lock-new-pin2').fill('4821');
+  await page.locator('[data-lock-save]').click();
+  await expect(page.locator('[data-lock]')).toBeVisible();
+
+  const enterPin = async pin => {
+    if (await page.locator('[data-action="lock-key"]').first().isVisible()) {
+      for (const key of pin) await page.locator(`[data-action="lock-key"][data-key="${key}"]`).click();
+    } else await page.locator('#lock-pin').fill(pin);
+    await page.locator('[data-lock] button[type="submit"]').click();
+  };
+  await enterPin('1111');
+  await expect(page.locator('#lock-pin')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#lock-message')).not.toBeEmpty();
+  await expect.poll(() => fadeCount(page, 'lock-message')).toBe(1);
+  await enterPin('12');
+  await expect.poll(() => fadeCount(page, 'lock-message')).toBe(2);
+  // Unlock again without typing is unchanged validation: the message stays still.
+  await page.locator('[data-lock] button[type="submit"]').click();
+  await expect(page.locator('#lock-pin')).toHaveAttribute('aria-invalid', 'true');
+  expect(await fadeCount(page, 'lock-message')).toBe(2);
+  await expectFadeDurations(page);
+});
+
+test('a declined card shows its refusal once and records no payment', async ({page}, info) => {
+  await preparePos(page);
+  await page.goto(POS_PATH);
+  await useRtl(page, info);
+  await pointCard(page, 'main-hall').click();
+  await openTableOrder(page, 'A3');
+  await page.locator('[data-fk="pay"]:visible').click();
+  await setControl(page, 'pos-card-decline', true);
+  await page.locator('#pos-method-card').click();
+  await page.locator('#pos-pay-take').click();
+  const refusal = page.locator('[data-pos-pay-error]');
+  await expect(refusal).toBeVisible();
+  await expect(page.locator('#pos-done-title')).toHaveCount(0);
+  await expect.poll(() => fadeCount(page, 'pay-error')).toBe(1);
+  // Taking the same card again is the same refusal: no replay.
+  if (info.project.use.hasTouch) await page.waitForTimeout(400);
+  await page.locator('#pos-pay-take').click();
+  await expect(refusal).toBeVisible();
+  await expect(page.locator('#pos-done-title')).toHaveCount(0);
+  expect(await fadeCount(page, 'pay-error')).toBe(1);
+  await expectFadeDurations(page);
+});
+
+test('an invalid accent colour marks the field and fades its message once', async ({page}, info) => {
+  await blockJsDelivr(page);
+  await page.goto('/system/profile?section=appearance');
+  await setControl(page, 'simulate-loading', false);
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
+  await useRtl(page, info);
+  const hex = page.locator('#appearance-custom-hex');
+  await hex.fill('#zz');
+  await hex.press('Enter');
+  await expect(hex).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#appearance-custom-error')).not.toBeEmpty();
+  await expect.poll(() => fadeCount(page, 'appearance-custom-error')).toBe(1);
+  await hex.press('Enter');
+  expect(await fadeCount(page, 'appearance-custom-error')).toBe(1);
+  await hex.fill('#7A3E9D');
+  await hex.press('Enter');
+  await expect(hex).not.toHaveAttribute('aria-invalid');
+  await expect(page.locator('#appearance-custom-error')).toBeEmpty();
+  await expectFadeDurations(page);
+});
+
+test('a collaboration form error fades once and clears when corrected', async ({page}, info) => {
+  await blockJsDelivr(page);
+  await page.goto('/help-screens/notes');
+  await setControl(page, 'simulate-loading', false);
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click();
+  await useRtl(page, info);
+  await page.locator('.notes-view [data-collab-new]').click();
+  const save = page.locator('#collab-panel [data-panel-save]');
+  await save.click();
+  await expect(page.locator('#note-title')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#note-title-error')).toBeVisible();
+  await expect.poll(() => fadeCount(page, 'note-title-error')).toBe(1);
+  await save.click();
+  expect(await fadeCount(page, 'note-title-error')).toBe(1);
+  await page.locator('#note-title').fill('Visit plan');
+  await save.click();
+  await expect(page.locator('#collab-panel')).toBeHidden();
+  await expectFadeDurations(page);
 });

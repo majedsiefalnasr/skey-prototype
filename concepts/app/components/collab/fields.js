@@ -4,6 +4,7 @@ const {t} = uiLocale
 // Fields use the shared `rec-field` base in shell.css, the same look as
 // the record screens, so every editor shares one form framework.
 import {encodeHtml} from '../../core/locale.js'
+import {createMessageFade} from '../../core/state-fade.js'
 
 export const escapeHtml = encodeHtml
 
@@ -82,7 +83,10 @@ export const switchRow = ({id, label, checked = false} = {}) =>
     </span>
   </label>`
 
-/** Show/clear an inline error under a field built with field(). */
+const fadeFieldMessage = createMessageFade()
+
+/** Show/clear an inline error under a field built with field(). A message fades in
+    once; the same message set again, as a redraw does, stays still. */
 export function setFieldError(root, id, message) {
   const control = root.querySelector(`#${CSS.escape(id)}`)
   const error = root.querySelector(`#${CSS.escape(id)}-error`)
@@ -99,6 +103,7 @@ export function setFieldError(root, id, message) {
     control.removeAttribute('aria-invalid')
     control.removeAttribute('aria-describedby')
   }
+  fadeFieldMessage(id, error, message)
 }
 
 export const icon = (name, size = 14) =>

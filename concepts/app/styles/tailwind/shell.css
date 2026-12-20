@@ -5386,22 +5386,13 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
   .completion-wave > .completion-wave-rim { outline: 2px solid CanvasText; outline-offset: -2px; box-shadow: none; }
 }
 
-/* Field state feedback (#211): Customer's quiet danger border transition. */
-.customer-field :is(input, select, textarea) {
+/* Field state feedback (#211): a quiet danger edge that changes in 150ms. Messages
+   and record status fade in once through fadeStateIndicator (core/state-fade.js). */
+:is(.customer-field, .rec-field) :is(input, select, textarea),
+.inv-grid td [data-field],
+.accent-custom-hex {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
-[data-record-status] > * {
-  animation: field-state-fade 150ms ease-out both;
-}
-[data-field-fresh] + .customer-field-error {
-  animation: field-state-fade 150ms ease-out both;
-}
-:where(html[data-motion='reduced']) :is([data-record-status] > *, [data-field-fresh] + .customer-field-error) {
-  animation-duration: 100ms;
-}
-:where(html[data-motion='reduced']) .customer-field :is(input, select, textarea) {
+:where(html[data-motion='reduced']) :is(:is(.customer-field, .rec-field) :is(input, select, textarea), .inv-grid td [data-field], .accent-custom-hex) {
   transition-duration: 0ms;
-}
-@keyframes field-state-fade {
-  from { opacity: 0; }
 }

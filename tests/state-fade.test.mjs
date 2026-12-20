@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {changedStateKeys} from '../concepts/app/core/state-fade.js'
+import {changedStateKeys, createMessageFade} from '../concepts/app/core/state-fade.js'
 
 const keyOf = r => r.id
 const stateOf = r => r.status
@@ -41,4 +41,21 @@ test('a record that is new in a later render does not fade', () => {
   const first = changedStateKeys(undefined, records([['A', 'paid']]), keyOf, stateOf)
   const added = changedStateKeys(first.next, records([['A', 'paid'], ['B', 'draft']]), keyOf, stateOf)
   assert.deepEqual(added.changed, [])
+})
+
+test('a field message fades in the first time it shows; a redraw of the same message stays still', () => {
+  const calls = []
+  const node = name => ({animate: (frames, options) => calls.push({name, frames, duration: options.duration})})
+  let reduced = false
+  const fade = createMessageFade(() => reduced)
+  fade('pin', node('a'), 'Wrong PIN.')
+  fade('pin', node('b'), 'Wrong PIN.')
+  assert.deepEqual(calls.map(call => call.name), ['a'])
+  assert.deepEqual(calls[0].frames, [{opacity: 0}, {opacity: 1}])
+  assert.equal(calls[0].duration, 150)
+  fade('pin', node('c'), 'PIN must be 4–6 digits.')
+  fade('pin', node('d'), '')
+  reduced = true
+  fade('pin', node('e'), 'PIN must be 4–6 digits.')
+  assert.deepEqual(calls.map(call => [call.name, call.duration]), [['a', 150], ['c', 150], ['e', 100]])
 })

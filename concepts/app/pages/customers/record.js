@@ -59,6 +59,8 @@ import {resolveScroller} from '../../core/scroll.js'
 import {emptyState} from '../../components/collab/fields.js'
 import {recordHead} from '../../components/record-head.js'
 import {recordTitle, freshInvalidIds, confirmedSavedIds} from '../../core/field-state.js'
+import {createRecordStatus} from '../../components/record-status.js'
+import {fadeInMessage, reducedMotion} from '../../core/state-fade.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {createContactDialog, renderContactCards} from './contacts.js'
 import {ensureContacts, saveContact, removeContact, setDefaultContact, updateDefaultContact, DEFAULT_CONTACT_FIELDS} from './contacts-model.js'
@@ -161,6 +163,7 @@ export function createCustomerRecord({root, deps}) {
   let unmountDefaultLocation = null
   let lastInvalidIds = []
   let justSaved = false
+  const recordStatus = createRecordStatus('data-customer-action')
 
   // The same preview trigger appears in customer list rows, so its
   // document-delegated controller must exist before the record page is first
@@ -298,55 +301,17 @@ export function createCustomerRecord({root, deps}) {
 
   // --- chrome/footer ---
 
-  function recordStatusInnerHtml() {
-    const editing = customerState.mode === 'edit' || customerState.mode === 'create'
-    const parts = []
-    const errorCount = customerState.errors.size
-    if (errorCount > 0) {
-      const text =
-        errorCount === 1
-          ? t('1 field needs attention')
-          : t('{count} fields need attention').replace('{count}', String(errorCount))
-      parts.push(
-        `<button type="button" class="badge danger inline-flex items-center gap-1 border-0 cursor-pointer [text-transform:none] [letter-spacing:0]" data-customer-action="first-error"><svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-error" /></svg>${encodeHtml(text)}</button>`
-      )
+  function recordStatusState() {
+    return {
+      errorCount: customerState.errors.size,
+      editing: customerState.mode === 'edit' || customerState.mode === 'create',
+      dirty: customerState.dirty,
+      saved: justSaved,
     }
-    if (editing && customerState.dirty) {
-      parts.push(
-        `<span class="badge warn inline-flex items-center gap-1 [text-transform:none] [letter-spacing:0]">${encodeHtml(t('Unsaved changes'))}</span>`
-      )
-    } else if (!editing && justSaved) {
-      parts.push(
-        `<span class="badge ok inline-flex items-center gap-1 [text-transform:none] [letter-spacing:0]"><svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-check" /></svg>${encodeHtml(t('Saved'))}</span>`
-      )
-    }
-    return parts.join('')
-  }
-
-  function recordStatusHtml() {
-    const inner = recordStatusInnerHtml()
-    return inner
-      ? `<span class="inline-flex items-center gap-1.5 flex-wrap" data-record-status role="status">${inner}</span>`
-      : ''
   }
 
   function syncRecordStatus() {
-    const tline = refs.chrome?.querySelector('.phead .tline')
-    if (!tline) return
-    const inner = recordStatusInnerHtml()
-    let status = tline.querySelector('[data-record-status]')
-    if (!inner) {
-      status?.remove()
-      return
-    }
-    if (!status) {
-      status = document.createElement('span')
-      status.className = 'inline-flex items-center gap-1.5 flex-wrap'
-      status.dataset.recordStatus = ''
-      status.setAttribute('role', 'status')
-      tline.append(status)
-    }
-    if (status.innerHTML !== inner) status.innerHTML = inner
+    recordStatus.sync(refs.chrome?.querySelector('.phead .tline'), recordStatusState())
   }
 
   function focusFirstError() {
@@ -375,8 +340,7 @@ export function createCustomerRecord({root, deps}) {
 
   function markFreshErrors(ids) {
     for (const id of ids) {
-      const node = refs.canvas?.querySelector(`#${CSS.escape(id)}`)
-      if (node) node.dataset.fieldFresh = ''
+      fadeInMessage(refs.canvas?.querySelector(`#${CSS.escape(id)}-error`), reducedMotion())
     }
   }
 
@@ -423,7 +387,7 @@ export function createCustomerRecord({root, deps}) {
       backHtml: `<button class="customer-back" type="button">${t('Customers')}</button>`,
       current: creating ? 'New' : 'All',
       title,
-      titleHtml: `${customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : ''}${recordStatusHtml()}`,
+      titleHtml: `${customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : ''}${recordStatus.html(recordStatusState())}`,
       noteHtml: deactivationNote,
       actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${editing ? editActions : viewActions}</span>`
     })}`
@@ -534,6 +498,8 @@ export function createCustomerRecord({root, deps}) {
 
   function render(options) {
     renderRecord(options, sectionsDepsRef)
+    // The heading is drawn whole; this keeps the status memory in step and fades a real change.
+    syncRecordStatus()
   }
 
   function setMode(mode) {
@@ -753,7 +719,6 @@ export function createCustomerRecord({root, deps}) {
     } else {
       control.removeAttribute('aria-invalid')
       control.removeAttribute('aria-describedby')
-      delete control.dataset.fieldFresh
       error?.remove()
     }
     lastInvalidIds = [...customerState.errors.keys()].map(key => `customer-field-${key}`)

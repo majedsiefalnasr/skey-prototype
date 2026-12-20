@@ -6,6 +6,7 @@ import {escapeHtml} from '../components/collab/fields.js'
 import {PIN_LENGTH, mountPinInput, mountPinInputs, pinDigits, pinMismatch} from '../components/pin-input/pin-input.js'
 import {readAutoLockMinutes} from '../core/auto-lock.js'
 import {PIN_PATTERN} from '../core/pin-store.js'
+import {createMessageFade} from '../core/state-fade.js'
 import {createDialogShell, keypadMarkup} from '../pages/pos/dialog-shell.js'
 
 export const LOCK_KEY = 'skey-locked'
@@ -31,6 +32,7 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
   const pinHost = document.createElement('div')
   const warningHost = document.createElement('div')
   const lockHost = document.createElement('div')
+  const fadeLockMessage = createMessageFade()
   pinHost.dataset.lockPinHost = ''
   warningHost.dataset.lockWarningHost = ''
   lockHost.dataset.lockHost = ''
@@ -132,6 +134,8 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
       (message, [name, value]) => message.replaceAll(`{${name}}`, String(value)), key ? t(key) : '')
     if (locked.message) find('#lock-pin').setAttribute('aria-invalid', 'true')
     else find('#lock-pin').removeAttribute('aria-invalid')
+    // Keyed by the untranslated message, so a language redraw does not fade it again.
+    fadeLockMessage('lock', find('#lock-message'), key ? JSON.stringify({key, values}) : '')
   }
 
   const focusEntry = () => (find('#lock-pin:not(:disabled)') ?? find('[data-lock-forgot]'))?.focus()

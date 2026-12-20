@@ -25,3 +25,22 @@ export function fadeStateIndicators(root, keys, reduced) {
     fadeStateIndicator(row?.querySelector('[data-state-indicator]'), reduced)
   }
 }
+
+export const reducedMotion = () => globalThis.document?.documentElement.dataset.motion === 'reduced'
+
+/** A field message or record status that has just appeared fades in from nothing (#211). */
+export function fadeInMessage(node, reduced) {
+  node?.animate?.([{opacity: 0}, {opacity: 1}], {duration: reduced ? 100 : 150, easing: 'ease-out'})
+}
+
+/** Fades a message the first time it shows for `key`. The same message drawn again, as a
+    redraw or an unchanged check does, stays still; clearing it lets it fade next time. */
+export function createMessageFade(isReduced = reducedMotion) {
+  const shown = new Map()
+  return (key, node, message) => {
+    if (!message) return void shown.delete(key)
+    if (shown.get(key) === message) return
+    shown.set(key, message)
+    fadeInMessage(node, isReduced())
+  }
+}
