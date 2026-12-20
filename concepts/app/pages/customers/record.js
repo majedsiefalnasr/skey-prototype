@@ -58,6 +58,7 @@ import {createLookups} from './lookups.js'
 import {resolveScroller} from '../../core/scroll.js'
 import {emptyState} from '../../components/collab/fields.js'
 import {recordHead} from '../../components/record-head.js'
+import {recordTitle, freshInvalidIds, confirmedSavedIds} from '../../core/field-state.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {createContactDialog, renderContactCards} from './contacts.js'
 import {ensureContacts, saveContact, removeContact, setDefaultContact, updateDefaultContact, DEFAULT_CONTACT_FIELDS} from './contacts-model.js'
@@ -158,6 +159,8 @@ export function createCustomerRecord({root, deps}) {
   let leaveApproved = false
   let active = false
   let unmountDefaultLocation = null
+  let lastInvalidIds = []
+  let justSaved = false
 
   // The same preview trigger appears in customer list rows, so its
   // document-delegated controller must exist before the record page is first
@@ -295,12 +298,94 @@ export function createCustomerRecord({root, deps}) {
 
   // --- chrome/footer ---
 
+  function recordStatusInnerHtml() {
+    const editing = customerState.mode === 'edit' || customerState.mode === 'create'
+    const parts = []
+    const errorCount = customerState.errors.size
+    if (errorCount > 0) {
+      const text =
+        errorCount === 1
+          ? t('1 field needs attention')
+          : t('{count} fields need attention').replace('{count}', String(errorCount))
+      parts.push(
+        `<button type="button" class="badge danger inline-flex items-center gap-1 border-0 cursor-pointer [text-transform:none] [letter-spacing:0]" data-customer-action="first-error"><svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-error" /></svg>${encodeHtml(text)}</button>`
+      )
+    }
+    if (editing && customerState.dirty) {
+      parts.push(
+        `<span class="badge warn inline-flex items-center gap-1 [text-transform:none] [letter-spacing:0]">${encodeHtml(t('Unsaved changes'))}</span>`
+      )
+    } else if (!editing && justSaved) {
+      parts.push(
+        `<span class="badge ok inline-flex items-center gap-1 [text-transform:none] [letter-spacing:0]"><svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-check" /></svg>${encodeHtml(t('Saved'))}</span>`
+      )
+    }
+    return parts.join('')
+  }
+
+  function recordStatusHtml() {
+    const inner = recordStatusInnerHtml()
+    return inner
+      ? `<span class="inline-flex items-center gap-1.5 flex-wrap" data-record-status role="status">${inner}</span>`
+      : ''
+  }
+
+  function syncRecordStatus() {
+    const tline = refs.chrome?.querySelector('.phead .tline')
+    if (!tline) return
+    const inner = recordStatusInnerHtml()
+    let status = tline.querySelector('[data-record-status]')
+    if (!inner) {
+      status?.remove()
+      return
+    }
+    if (!status) {
+      status = document.createElement('span')
+      status.className = 'inline-flex items-center gap-1.5 flex-wrap'
+      status.dataset.recordStatus = ''
+      status.setAttribute('role', 'status')
+      tline.append(status)
+    }
+    if (status.innerHTML !== inner) status.innerHTML = inner
+  }
+
+  function focusFirstError() {
+    const firstError = CUSTOMER_SECTION_ORDER.flatMap(sectionKey =>
+      sectionsDepsRef.CUSTOMER_SECTIONS[sectionKey].fields.map(f => ({field: f, sectionKey}))
+    ).find(({field: f}) => customerState.errors.has(f.key))
+    if (!firstError) return
+    const selector = `#customer-field-${firstError.field.key}`
+    let target = refs.canvas.querySelector(selector)
+    if (!target || !target.offsetParent) {
+      customerState.expanded.add(firstError.sectionKey)
+      if (
+        customerState.layout === 'focused' ||
+        customerState.layout === 'scroll' ||
+        CUSTOMER_GUIDED_TABS.includes(firstError.sectionKey)
+      ) {
+        customerState.activeSection = firstError.sectionKey
+      }
+      render({focusSelector: selector})
+      target = refs.canvas.querySelector(selector)
+    } else {
+      target.focus({preventScroll: true})
+    }
+    target?.scrollIntoView({block: 'center'})
+  }
+
+  function markFreshErrors(ids) {
+    for (const id of ids) {
+      const node = refs.canvas?.querySelector(`#${CSS.escape(id)}`)
+      if (node) node.dataset.fieldFresh = ''
+    }
+  }
+
   function renderChrome({CUSTOMER_SECTIONS}) {
     const creating = customerState.mode === 'create'
     const editing = customerState.mode === 'edit' || creating
     const title = creating
       ? t('New Customer')
-      : `${customerData.customerNo} · ${customerData.customerName}`
+      : recordTitle(customerData.customerNo, customerData.customerName)
     /* Lives in `.recacts` (the .phead action row), never `.arow` — renderChrome
        moves `.arow` out to the shared `.page-action-bar` after every render
        (see below), which drops it from refs.chrome's own subtree and with it
@@ -338,7 +423,7 @@ export function createCustomerRecord({root, deps}) {
       backHtml: `<button class="customer-back" type="button">${t('Customers')}</button>`,
       current: creating ? 'New' : 'All',
       title,
-      titleHtml: customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : '',
+      titleHtml: `${customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : ''}${recordStatusHtml()}`,
       noteHtml: deactivationNote,
       actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${editing ? editActions : viewActions}</span>`
     })}`
@@ -455,7 +540,12 @@ export function createCustomerRecord({root, deps}) {
     customerState.mode = mode
     customerState.dirty = false
     leaveApproved = false
-    if (mode === 'view') customerState.errors.clear()
+    if (mode !== 'view') {
+      justSaved = false
+    } else {
+      customerState.errors.clear()
+      lastInvalidIds = []
+    }
     if (refs.modeSelect) refs.modeSelect.value = mode
     if (active) render()
   }
@@ -493,6 +583,10 @@ export function createCustomerRecord({root, deps}) {
       customerData.customerNo = String(Math.max(0, ...customerRows.map(row => Number(row.customerNo))) + 1)
     }
     if (!validateCustomerRecord(customerData, customerState)) {
+      justSaved = false
+      const currentInvalidIds = [...customerState.errors.keys()].map(key => `customer-field-${key}`)
+      const freshIds = freshInvalidIds(lastInvalidIds, currentInvalidIds)
+      lastInvalidIds = currentInvalidIds
       const firstError = CUSTOMER_SECTION_ORDER.flatMap(sectionKey =>
         sectionsDepsRef.CUSTOMER_SECTIONS[sectionKey].fields.map(f => ({field: f, sectionKey}))
       ).find(({field: f}) => customerState.errors.has(f.key))
@@ -506,9 +600,12 @@ export function createCustomerRecord({root, deps}) {
           customerState.activeSection = firstError.sectionKey
         }
         render({focusSelector: `#customer-field-${firstError.field.key}`})
+        markFreshErrors(freshIds)
         refs.canvas
           .querySelector(`#customer-field-${firstError.field.key}`)
           ?.scrollIntoView({block: 'center'})
+      } else {
+        syncRecordStatus()
       }
       toast({
         tone: 'bad',
@@ -530,6 +627,13 @@ export function createCustomerRecord({root, deps}) {
     })
     customerState.customerNo = row.customerNo
     customerSavedSnapshot = structuredClone(customerData)
+    justSaved =
+      confirmedSavedIds({
+        saved: true,
+        hasErrors: customerState.errors.size > 0,
+        changedIds: ['record'],
+      }).length > 0
+    lastInvalidIds = []
     setMode('view')
     toast({tone: 'ok', title: 'Customer saved'})
     const onSaved = sectionsDepsRef.onSaved
@@ -641,16 +745,23 @@ export function createCustomerRecord({root, deps}) {
       if (!error) {
         error = document.createElement('span')
         error.className =
-          'customer-field-error block mt-1! [color:var(--danger)] text-xs font-semibold'
+          'customer-field-error inline-flex items-center gap-1 mt-1! [color:var(--danger)] text-xs font-semibold'
         error.id = errorId
+        error.innerHTML =
+          '<svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#i-error" /></svg><span></span>'
         control.insertAdjacentElement('afterend', error)
       }
-      error.textContent = message
+      const textNode = error.querySelector('span')
+      if (textNode) textNode.textContent = message
+      else error.textContent = message
     } else {
       control.removeAttribute('aria-invalid')
       control.removeAttribute('aria-describedby')
+      delete control.dataset.fieldFresh
       error?.remove()
     }
+    lastInvalidIds = [...customerState.errors.keys()].map(key => `customer-field-${key}`)
+    syncRecordStatus()
   }
 
   function applyLookupValue(fieldKey, value) {
@@ -692,6 +803,7 @@ export function createCustomerRecord({root, deps}) {
       const fieldDef = CUSTOMER_SECTIONS[sectionKey]?.fields.find(item => item.key === fieldKey)
       if (fieldDef) refreshFieldError(control, fieldDef)
       if (sectionKey) refreshSectionStatus(sectionKey)
+      syncRecordStatus()
     }
     refs.canvas.addEventListener('input', updateField, {signal})
     refs.canvas.addEventListener('change', updateField, {signal})
@@ -843,6 +955,7 @@ export function createCustomerRecord({root, deps}) {
         }
         if (action === 'save') saveCustomer()
         if (action === 'undo') undoCustomer()
+        if (action === 'first-error') focusFirstError()
         if (action === 'search') deps.openCustomerSearch?.()
         if (action === 'print') deps.openPrintSettings?.(`${customerData.customerNo || 'New'}`)
         if (action === 'parameters') deps.openScreenParameters?.()
@@ -1040,6 +1153,8 @@ export function createCustomerRecord({root, deps}) {
     customerState.dirty = false
     leaveApproved = false
     customerState.errors.clear()
+    lastInvalidIds = []
+    justSaved = false
     customerState.activeSection = 'identity'
     customerData =
       mode === 'create'

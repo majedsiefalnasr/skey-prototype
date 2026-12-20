@@ -5385,3 +5385,26 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
   .completion-wave-lens { background: none; }
   .completion-wave > .completion-wave-rim { outline: 2px solid CanvasText; outline-offset: -2px; box-shadow: none; }
 }
+
+/* Field state feedback (#211): quiet danger border transition and record status badges. */
+:is(.rec-field, .customer-field, .inv-grid td) :is(input, select, textarea),
+.accent-custom-hex,
+#lock-pin {
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+[data-record-status] > * {
+  animation: field-state-fade 150ms ease-out both;
+}
+[data-field-fresh] + .customer-field-error {
+  animation: field-state-fade 150ms ease-out both;
+}
+:where(html[data-motion='reduced']) :is([data-record-status] > *, [data-field-fresh] + .customer-field-error) {
+  animation-duration: 100ms;
+}
+:where(html[data-motion='reduced']) :is(.rec-field, .customer-field, .inv-grid td) :is(input, select, textarea),
+:where(html[data-motion='reduced']) :is(.accent-custom-hex, #lock-pin) {
+  transition-duration: 0ms;
+}
+@keyframes field-state-fade {
+  from { opacity: 0; }
+}

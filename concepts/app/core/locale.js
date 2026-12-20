@@ -204,6 +204,10 @@ export function createLocale() {
           'New customer. Save when complete.': 'عميل جديد. احفظ عند الانتهاء.',
           'Editing customer. Save or Undo your changes.':
             'جارٍ تعديل العميل. احفظ أو تراجع عن التغييرات.',
+          '1 field needs attention': 'حقل واحد يحتاج إلى مراجعة',
+          '{count} fields need attention': '{count} حقول تحتاج إلى مراجعة',
+          'Unsaved changes': 'تغييرات غير محفوظة',
+          Saved: 'تم الحفظ',
           'Saved location. Choose Modify to edit.': 'تم حفظ الموقع. اختر تعديل للتحرير.',
           'New location. Save when complete.': 'موقع جديد. احفظ عند الانتهاء.',
           'Editing location. Save or Undo your changes.':

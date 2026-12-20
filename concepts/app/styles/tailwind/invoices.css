@@ -103,9 +103,7 @@
       }
 .inv-grid td [data-field][aria-invalid='true'] {
         border-color: var(--danger);
-        box-shadow:
-          0 0 0 2px var(--surface),
-          0 0 0 4px var(--danger);
+        box-shadow: inset 0 0 0 1px var(--danger);
       }
 .rec-card-hd::after {
         content: '';
