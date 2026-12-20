@@ -306,6 +306,32 @@
   .data-kanban-column:has(> .data-kanban-drop.is-drag-blocked) > .data-kanban-column-header > .data-kanban-move-blocked {
     display: inline-flex;
   }
+  /* #214 Option B: brief danger highlight when a drop is rejected. */
+  .data-kanban-column.is-drop-refused {
+    background: var(--danger-soft-bg);
+    outline: 2px solid var(--danger);
+    outline-offset: -2px;
+  }
+  /* #214 Option B Expressive arrival ring: fades opacity only on ::after. */
+  .item-motion-ring { position: relative; }
+  .item-motion-ring::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    border: 2px solid var(--accent-line);
+    pointer-events: none;
+    animation: item-motion-ring-fade var(--item-motion-ring-duration, 250ms) var(--item-motion-ring-easing, cubic-bezier(0.23, 1, 0.32, 1)) forwards;
+  }
+  @keyframes item-motion-ring-fade {
+    from { opacity: 0.9; }
+    to { opacity: 0; }
+  }
+  html[data-motion='reduced'] .item-motion-ring::after,
+  html:not([data-motion-level='expressive']) .item-motion-ring::after {
+    animation: none;
+    display: none;
+  }
 
   /* A board fills the screen's free height, so a card can be dropped anywhere
      down a column. Every container between the page and the board has to pass

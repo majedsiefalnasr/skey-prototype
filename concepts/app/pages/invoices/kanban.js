@@ -1,4 +1,5 @@
 import {encodeHtml, uiLocale} from '../../core/locale.js'
+import {animateKanbanDropRefusal} from '../../core/item-motion.js'
 import {DATA_LIST_CONFIG} from '../../components/data-list/columns.js'
 import {STATUSES, INVOICE_TRANSITIONS, statusKeyFromLabel} from '../../prototype/fixtures/invoices.js'
 
@@ -125,6 +126,7 @@ export function createKanban({trapFocus, releaseFocus, toast, renderDataList, re
     if (fromStatus === toStatus) return
     const allowed = (INVOICE_STATUS_TRANSITIONS[fromStatus] || []).includes(toStatus)
     if (!allowed) {
+      animateKanbanDropRefusal(document, key, toStatus)
       const label = status => uiLocale.t('Invoice status: ' + status, status)
       openKanbanBlockedDialog({
         body: uiLocale.tr("Sales Invoice {no} is {from} and can't move directly to {to}. It must follow the document status flow.", {

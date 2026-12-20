@@ -35,6 +35,7 @@ import {createPos} from './pages/pos/pos.js'
 import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createMotion} from './core/motion.js'
+import {setItemMotionController} from './core/item-motion.js'
 import {createCompletionWave} from './core/completion-wave.js'
 import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
@@ -166,6 +167,7 @@ function explainNoTour() {
 const savedPrototypeState = readPrototypeState(sessionStorage)
 const inputMode = createInputMode()
 const motion = createMotion()
+setItemMotionController(motion)
 const toast = createToast(document.getElementById('toasts'), {motion})
 const completionWave = createCompletionWave({motion})
 const pinStore = createPinStore({email: CURRENT_USER.email})
