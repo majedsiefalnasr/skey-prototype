@@ -696,3 +696,20 @@ test('the contact dialog marks invalid fields inline and fades each message once
   await expect(email).not.toHaveAttribute('aria-invalid');
   await expectFadeDurations(page);
 });
+
+test('a new Geography location marks code and name errors and shows a status badge', async ({page}) => {
+  await boot(page, BASE_URL);
+  await openSurface(page, 'geo-list');
+  await settle(page);
+  await page.locator('#geo-list-add').click();
+  await page.locator('#geo-record-chrome [data-geo-record-action="save"]').click();
+  const code = page.locator('#geo-field-code');
+  const name = page.locator('#geo-field-name');
+  await expect(code).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#geo-field-code-error')).not.toHaveText('');
+  await expect(page.locator('#geo-field-name-error')).not.toHaveText('');
+  await expect(page.locator('[data-record-status]')).toContainText(/fields need attention|حقول تحتاج إلى مراجعة/);
+  await expect.poll(() => fadeCount(page, 'geo-field-code-error')).toBe(1);
+  await expect.poll(() => fadeCount(page, 'geo-field-name-error')).toBe(1);
+});

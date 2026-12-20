@@ -7,6 +7,8 @@ import {createGeographyHierarchy, enableFlowPan} from './hierarchy.js'
 import {createGeographyPickers} from './pickers.js'
 import {recordHead} from '../../components/record-head.js'
 import {bindContextMenu} from '../../components/context-menu/context-menu.js'
+import {createFieldProblem} from '../../core/state-fade.js'
+import {createRecordStatus} from '../../components/record-status.js'
 
 export function createGeography({
   root,
@@ -25,6 +27,9 @@ export function createGeography({
   openScreenParameters,
 }) {
   const pageAbort = new AbortController()
+  const fieldProblem = createFieldProblem()
+  const recordStatus = createRecordStatus('data-geo-record-action')
+  let saved = false
 
   const geoParentPickerScrim = document.getElementById('geo-parent-picker-scrim')
   const geoHierarchyScrim = document.getElementById('geo-hierarchy-scrim')
@@ -72,7 +77,7 @@ export function createGeography({
       current: creating ? 'New' : 'All',
       title,
       titleHtml: row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`,
-      actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}</span>`
+      actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}<span data-geo-status-mount></span></span>`
     })}`
     const pageActionBar = document.querySelector('.page-action-bar')
     const actionBar = queryId('geo-record-chrome').querySelector('.arow')
@@ -83,6 +88,12 @@ export function createGeography({
       pageActionBar.append(actionBar)
       pageActionBar.hidden = false
     }
+    recordStatus.sync(queryId('geo-record-chrome').querySelector('[data-geo-status-mount]'), {
+      errorCount: root.querySelectorAll('[aria-invalid="true"]').length,
+      editing,
+      dirty: editing,
+      saved,
+    })
   }
 
   /* The rows the list shows right now (its filter and sort). Falls back to
@@ -616,18 +627,52 @@ export function createGeography({
       if (geoState.mode === 'create') {
         const code = queryId('geo-field-code').value.trim()
         const name = queryId('geo-field-name').value.trim()
-        if (!code || !name || GEO_ROWS.some(row => row.code === code)) {
-          toast({tone: 'bad', title: t('Enter a unique location code and a name', 'Enter a unique location code and a name')})
+        const codeInput = queryId('geo-field-code')
+        const nameInput = queryId('geo-field-name')
+        const codeError = queryId('geo-field-code-error')
+        const nameError = queryId('geo-field-name-error')
+        const duplicate = GEO_ROWS.some(row => row.code === code)
+        const codeMessage = !code ? t('Location Code is required.') : duplicate ? t('Location Code must be unique.') : ''
+        const nameMessage = !name ? t('Location Name is required.') : ''
+        fieldProblem(codeInput, codeError, codeMessage)
+        fieldProblem(nameInput, nameError, nameMessage)
+        codeError.hidden = !codeMessage
+        nameError.hidden = !nameMessage
+        if (codeMessage) codeInput.setAttribute('aria-describedby', codeError.id)
+        else codeInput.removeAttribute('aria-describedby')
+        if (nameMessage) nameInput.setAttribute('aria-describedby', nameError.id)
+        else nameInput.removeAttribute('aria-describedby')
+        if (codeMessage || nameMessage) {
+          if (codeMessage) codeInput.focus()
+          else nameInput.focus()
+          renderGeoRecordChrome(GEO_ROWS.find(item => item.code === geoState.code) || {})
           return true
         }
         GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
         geoState.code = code
       }
+      queryId('geo-field-code-error').textContent = ''
+      queryId('geo-field-name-error').textContent = ''
+      queryId('geo-field-code-error').hidden = true
+      queryId('geo-field-name-error').hidden = true
+      queryId('geo-field-code').removeAttribute('aria-invalid')
+      queryId('geo-field-name').removeAttribute('aria-invalid')
+      queryId('geo-field-code').removeAttribute('aria-describedby')
+      queryId('geo-field-name').removeAttribute('aria-describedby')
+      saved = true
       saveGeoRecord()
       geoState.mode = 'view'
       renderGeoRecord()
       toast({tone: 'ok', title: 'Location saved'})
     } else if (action === 'undo') {
+      queryId('geo-field-code-error').textContent = ''
+      queryId('geo-field-name-error').textContent = ''
+      queryId('geo-field-code-error').hidden = true
+      queryId('geo-field-name-error').hidden = true
+      queryId('geo-field-code').removeAttribute('aria-invalid')
+      queryId('geo-field-name').removeAttribute('aria-invalid')
+      queryId('geo-field-code').removeAttribute('aria-describedby')
+      queryId('geo-field-name').removeAttribute('aria-describedby')
       geoState.mode = 'view'
       renderGeoRecord()
       toast({tone: 'ok', title: 'Changes discarded'})
