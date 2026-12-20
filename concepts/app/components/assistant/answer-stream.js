@@ -7,16 +7,24 @@ const STEP_MS = 12
 export function streamAnswer({text, schedule, render, onComplete}) {
   let shown = 0
   let finished = false
+  const stream = {
+    cancel() { finished = true },
+    isActive() { return !finished },
+  }
   const step = () => {
     if (finished) return
+    if (!text.length) {
+      finished = true
+      return
+    }
     shown = Math.min(shown + STEP_CHARS, text.length)
     render(text.slice(0, shown))
     if (shown < text.length) schedule(step, STEP_MS)
     else {
       finished = true
-      onComplete({})
+      onComplete({type: 'answer-complete'})
     }
   }
   step()
-  return {cancel() { finished = true }}
+  return stream
 }

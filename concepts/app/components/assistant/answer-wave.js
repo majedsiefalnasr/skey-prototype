@@ -11,11 +11,12 @@ export function answerWave(target) {
   layer.append(light, lens, rim)
   target.classList.add('completion-wave-target')
   target.prepend(layer)
+  const timing = {duration: 600, fill: 'both'}
   const animations = [
-    layer.animate([{opacity: 0}, {opacity: 1, offset: .2}, {opacity: 0}], {duration: 720, easing: 'ease-out'}),
-    light.animate([{transform: 'translate(-50%, -50%) scale(.05)', opacity: 0}, {transform: 'translate(-50%, -50%) scale(1.1)', opacity: .7, offset: .45}, {transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0}], {duration: 720, easing: 'linear'}),
-    lens.animate([{transform: 'translate(-50%, -50%) scale(.05)', opacity: 0}, {transform: 'translate(-50%, -50%) scale(1)', opacity: .55, offset: .45}, {transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0}], {duration: 720, easing: 'linear'}),
-    rim.animate([{opacity: 0}, {opacity: .8, offset: .55}, {opacity: 0}], {duration: 720, easing: 'ease-out'}),
+    layer.animate([{opacity: 0}, {opacity: 1, offset: .2}, {opacity: 0}], {...timing, easing: 'ease-out'}),
+    light.animate([{transform: 'translate(-50%, -50%) scale(.05)', opacity: 0}, {transform: 'translate(-50%, -50%) scale(1.1)', opacity: .7, offset: .45}, {transform: 'translate(-50%, -50%) scale(1.8)', opacity: 0}], {...timing, easing: 'linear'}),
+    lens.animate([{transform: 'translate(-50%, -50%) scale(.05)', opacity: 0}, {transform: 'translate(-50%, -50%) scale(1)', opacity: .55, offset: .45}, {transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0}], {...timing, easing: 'linear'}),
+    rim.animate([{opacity: 0}, {opacity: .8, offset: .55}, {opacity: 0}], {...timing, easing: 'ease-out'}),
   ]
   return {
     finished: Promise.allSettled(animations.map(animation => animation.finished)),

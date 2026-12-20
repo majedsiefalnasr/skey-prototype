@@ -13,6 +13,7 @@ export function createCompletionWave({motion, observeRemoval: observe = observeR
   let active
   const enabled = () => motion.preference === 'expressive' && !motion.fallback
   return {
+    stop() { active?.() },
     play(event, target, effect) {
       if (seen.has(event)) return
       seen.add(event)

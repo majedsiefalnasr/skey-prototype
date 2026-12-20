@@ -28,7 +28,15 @@ test('completion fires once, only after the last characters are rendered', () =>
 test('an answer that fits in one step completes immediately', () => {
   const f = fixture('ab')
   assert.equal(f.rendered.at(-1), 'ab')
+  assert.deepEqual(f.completed[0], {type: 'answer-complete'})
   assert.equal(f.completed.length, 1)
+})
+
+test('an empty answer does not falsely complete', () => {
+  const f = fixture('')
+  assert.deepEqual(f.rendered, [])
+  assert.equal(f.completed.length, 0)
+  assert.equal(f.stream.isActive(), false)
 })
 
 test('cancelling stops rendering and never completes', () => {

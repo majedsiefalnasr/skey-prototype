@@ -32,6 +32,7 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
         const closeAI = () => {
           if (aiscrim.classList.contains('open')) {
             cancelAnswers()
+            completionWave?.stop()
             aiscrim.classList.remove('open')
             releaseFocus()
           }
@@ -98,11 +99,11 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
                   aiThread.scrollTop = aiThread.scrollHeight
                 },
                 onComplete: event => {
-                  bot.dataset.answerComplete = 'true'
+                  streams.delete(stream)
                   completionWave?.play(event, bot, () => answerWave(bot))
                 },
               })
-              streams.add(stream)
+              if (stream.isActive()) streams.add(stream)
             },
             1000 + Math.random() * 500
           )
@@ -170,5 +171,5 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
         )
 
 
-return {open: openAI, close: closeAI, dispose() { pageAbort.abort(); cancelAnswers(); timers.forEach(clearTimeout); faces.forEach(f => f.dispose()); }, closeAI}
+return {open: openAI, close: closeAI, dispose() { pageAbort.abort(); cancelAnswers(); completionWave?.stop(); timers.forEach(clearTimeout); faces.forEach(f => f.dispose()); }, closeAI}
 }
