@@ -362,6 +362,11 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
     }
     if (state.view === 'kanban') {
       renderBoard(body, {
+        motionSignature: [
+          state.query,
+          state.quick,
+          state.fieldFilters.map(filter => `${filter.key}=${filter.value}`).join('&'),
+        ].join('|'),
         moveColumns: groups(),
         columns: groups().filter(column => !column.hidden || state.quick === column.id).map(column => ({
           id: column.id,

@@ -24,6 +24,7 @@
 // stick to the bottom. On a phone only the pay bar sticks, and it holds
 // the one Pay.
 import {paymentWave} from './payment-wave.js'
+import {animateKanbanDropRefusal} from '../../core/item-motion.js'
 import {
   POS_BRANCHES,
   POS_CANCEL_REASONS,
@@ -1041,6 +1042,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   }
 
   function refuseMove(entry, to, reason) {
+    animateKanbanDropRefusal(root, entry.number, to)
     const columns = DATA_LIST_CONFIG.posOrders.filters.filter(filter => filter.key !== 'all')
     const label = key => t(columns.find(column => column.key === key).label)
     showMoveBlocked({
