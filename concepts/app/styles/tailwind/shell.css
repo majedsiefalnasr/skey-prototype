@@ -5386,10 +5386,8 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
   .completion-wave > .completion-wave-rim { outline: 2px solid CanvasText; outline-offset: -2px; box-shadow: none; }
 }
 
-/* Field state feedback (#211): quiet danger border transition and record status badges. */
-:is(.rec-field, .customer-field, .inv-grid td) :is(input, select, textarea),
-.accent-custom-hex,
-#lock-pin {
+/* Field state feedback (#211): Customer's quiet danger border transition. */
+.customer-field :is(input, select, textarea) {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 [data-record-status] > * {
@@ -5401,8 +5399,7 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
 :where(html[data-motion='reduced']) :is([data-record-status] > *, [data-field-fresh] + .customer-field-error) {
   animation-duration: 100ms;
 }
-:where(html[data-motion='reduced']) :is(.rec-field, .customer-field, .inv-grid td) :is(input, select, textarea),
-:where(html[data-motion='reduced']) :is(.accent-custom-hex, #lock-pin) {
+:where(html[data-motion='reduced']) .customer-field :is(input, select, textarea) {
   transition-duration: 0ms;
 }
 @keyframes field-state-fade {
