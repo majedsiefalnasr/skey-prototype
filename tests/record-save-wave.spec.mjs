@@ -1,0 +1,121 @@
+import {test, expect} from '@playwright/test'
+import {blockJsDelivr} from './support/browser.mjs'
+
+async function openNewPerson(page, preference) {
+  await blockJsDelivr(page)
+  await page.addInitScript(value => localStorage.setItem('skey-motion', value), preference)
+  await page.goto('/help-screens/people-data')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await page.locator('.people-view [data-collab-new]').click()
+  // Record transient wave layers even if the animation ends before an assertion.
+  await page.evaluate(() => {
+    window.saveWaves = 0
+    window.saveWaveDurations = []
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches('.completion-wave')) {
+          window.saveWaves++
+          const body = node.parentElement
+          window.saveWaveDurations = body.getAnimations({subtree: true}).map(a => a.effect.getTiming().duration)
+          window.saveWaveInHeader = Boolean(body.closest('[data-panel-header]')) || !body.matches('[data-panel-body]')
+        }
+      }
+    }).observe(document.body, {childList: true, subtree: true})
+  })
+}
+
+const waves = page => page.evaluate(() => window.saveWaves)
+const save = page => page.locator('.people-record-view [data-panel-save]').click()
+
+test('People: a confirmed save plays one 980ms wave inside the record body in Expressive', async ({page}) => {
+  await openNewPerson(page, 'expressive')
+  await page.locator('#person-name-en').fill('Wave Contact')
+  await save(page)
+  await expect.poll(() => waves(page)).toBe(1)
+  expect(await page.evaluate(() => window.saveWaveDurations)).toContain(980)
+  expect(await page.evaluate(() => window.saveWaveInHeader)).toBe(false)
+  await expect(page.locator('.people-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
+  await expect(page.locator('.people-record-view')).toContainText('Wave Contact')
+})
+
+test('People: a failed save never plays the wave', async ({page}) => {
+  await openNewPerson(page, 'expressive')
+  await page.locator('#person-name-en').fill('Mail Typo')
+  await page.locator('#person-email').fill('not-an-email')
+  await save(page)
+  await expect(page.locator('#person-email')).toHaveAttribute('aria-invalid', 'true')
+  expect(await waves(page)).toBe(0)
+})
+
+for (const preference of ['full', 'reduced']) {
+  test(`People: ${preference} motion saves without the wave`, async ({page}) => {
+    await openNewPerson(page, preference)
+    await page.locator('#person-name-en').fill('Quiet Contact')
+    await save(page)
+    await expect(page.locator('.people-record-view')).toContainText('Quiet Contact')
+    expect(await waves(page)).toBe(0)
+  })
+}
+
+async function openCustomer(page, preference) {
+  await blockJsDelivr(page)
+  await page.addInitScript(value => localStorage.setItem('skey-motion', value), preference)
+  await page.goto('/customers/list')
+  if (await page.locator('#simulate-loading').isChecked()) await page.locator('#simulate-loading').uncheck()
+  if (await page.locator('#kit-min').isVisible()) await page.locator('#kit-min').click()
+  await page.locator('[data-list-row-key="200002"] [data-list-open-record]').first().click()
+  await expect(page.locator('#customer-record-chrome')).toBeVisible()
+  await page.locator('.customer-record-view .phead [data-customer-action="modify"]').click()
+  await page.evaluate(() => {
+    window.saveWaves = 0
+    window.saveWaveTarget = null
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches('.completion-wave')) {
+          window.saveWaves++
+          window.saveWaveTarget = node.parentElement.id
+          window.saveWaveDurations = node.parentElement.getAnimations({subtree: true}).map(a => a.effect.getTiming().duration)
+        }
+      }
+    }).observe(document.body, {childList: true, subtree: true})
+  })
+}
+
+const customerSave = page => page.locator('.customer-record-view .phead [data-customer-action="save"]')
+const customerName = page => page.locator('#customer-field-customerName')
+
+test('Customers: a confirmed change plays one wave on the record body and keeps values and Saved', async ({page}) => {
+  await openCustomer(page, 'expressive')
+  await customerName(page).fill('Wave Customer')
+  await customerSave(page).click()
+  await expect.poll(() => waves(page)).toBe(1)
+  expect(await page.evaluate(() => window.saveWaveTarget)).toBe('customer-record-canvas')
+  expect(await page.evaluate(() => window.saveWaveDurations)).toContain(980)
+  await expect(page.locator('.customer-record-view [data-record-status]')).toContainText('Saved')
+  await expect(customerName(page)).toHaveValue('Wave Customer')
+  await expect(page.locator('.customer-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
+})
+
+test('Customers: a failed or unchanged save never plays the wave', async ({page}) => {
+  await openCustomer(page, 'expressive')
+  await customerName(page).fill('')
+  await customerSave(page).click()
+  await expect(customerName(page)).toHaveAttribute('aria-invalid', 'true')
+  expect(await waves(page)).toBe(0)
+  await customerName(page).fill('Wave Customer')
+  await customerSave(page).click()
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(page.locator('.customer-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
+  await page.locator('.customer-record-view .phead [data-customer-action="modify"]').click()
+  await customerSave(page).click()
+  await page.waitForTimeout(300)
+  expect(await waves(page)).toBe(1)
+})
+
+test('Customers: full motion saves without the wave', async ({page}) => {
+  await openCustomer(page, 'full')
+  await customerName(page).fill('Quiet Customer')
+  await customerSave(page).click()
+  await expect(customerName(page)).toHaveValue('Quiet Customer')
+  expect(await waves(page)).toBe(0)
+})

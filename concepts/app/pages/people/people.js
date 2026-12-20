@@ -1,4 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 import {belowQuery} from '../../core/breakpoints.js'
 import {resolveScroller} from '../../core/scroll.js'
 import {createScrollNavigator} from '../customers/layouts.js'
@@ -74,7 +76,7 @@ const isHttpUrl = value => {
 const primaryOf = (person, kind) =>
   (person.contacts || []).filter(c => (kind === 'email' ? c.kind === 'email' : c.kind !== 'email')).sort((a, b) => Number(b.primary) - Number(a.primary))[0]?.value || ''
 
-export function createPeople({store, toast, panel: conversionPanel, confirm, goHome, navigate, getTable, customers, openCustomer}) {
+export function createPeople({store, toast, panel: conversionPanel, confirm, goHome, navigate, getTable, customers, openCustomer, completionWave = null}) {
   const listRoot = document.querySelector('.people-view')
   const view = () => listRoot
   const recordRoot = document.querySelector('.people-record-view')
@@ -522,6 +524,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
     let draft = person
     const ref = existing ? {type: 'person', id: existing.id} : null
     let savedId = id
+    let savedChanged = false
     returnToId = id
     recordRoot.querySelector('[data-person-breadcrumb]').textContent = existing ? titleOf(existing) : uiLocale.t('New person')
     panel.open({
@@ -550,15 +553,23 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
         const values = {...readEditor(body), lifecycle: person.lifecycle, photo: draft.photo}
         if (!validate(body, values)) return false
         if (existing) {
+          savedChanged = Object.keys(values).some(key => JSON.stringify(values[key]) !== JSON.stringify(person[key]))
           store.updateEntity('person', existing.id, values)
           toast({tone: 'ok', title: 'Person saved', body: values.nameEn})
         } else {
+          savedChanged = true
           savedId = store.createEntity('person', {...values, archived: false}).id
           toast({tone: 'ok', title: 'Person added', body: values.nameEn})
         }
         return true
       },
-      onSaved: () => showPerson(savedId),
+      onSaved: () => {
+        showPerson(savedId)
+        if (saveWaveEligible({saved: true, changed: savedChanged})) {
+          const target = recordRoot.querySelector('[data-panel-body]')
+          completionWave?.play({}, target, () => recordSaveWave(target))
+        }
+      },
       onClose: () => navigate('people'),
       menu: existing
         ? [

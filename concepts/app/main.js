@@ -647,7 +647,7 @@ const {openEmailView, closeEmailView} = email
 const notesPage = createNotes(collabDeps)
 const activitiesPage = createActivities({...collabDeps, openItem: (ref, options) => openCollabItem(ref, options), composeMailFor: ref => email.composeLinked(ref)})
 const eventsPage = createEvents(collabDeps)
-const peoplePage = createPeople({...collabDeps, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
+const peoplePage = createPeople({...collabDeps, completionWave, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
   customers: () => CUSTOMER_ROWS,
   openCustomer: (id, person, onSaved) => {
     customers.recordPage.openRecord(id || null, id ? 'view' : 'create', {CUSTOMER_SECTIONS,
@@ -824,6 +824,7 @@ const customerDependencies = {
     openCustomerStatusDialog: (row, options) => statusDialogs.openCustomerStatusDialog(row, options),
     openScreenParameters: () => screenParametersDialog.open('Customer'),
     closeAllMenus: (...args) => menus.closeAllMenus(...args),
+    completionWave,
   },
 }
 
