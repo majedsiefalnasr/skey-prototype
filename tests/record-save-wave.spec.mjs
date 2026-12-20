@@ -75,6 +75,8 @@ async function openCustomer(page, preference) {
           window.saveWaves++
           window.saveWaveTarget = node.parentElement.id
           window.saveWaveDurations = node.parentElement.getAnimations({subtree: true}).map(a => a.effect.getTiming().duration)
+          window.saveWaveFocus = [...(window.saveWaveFocus || []), document.activeElement?.id || document.activeElement?.tagName]
+          window.saveWaveMax = Math.max(window.saveWaveMax || 0, document.querySelectorAll('.completion-wave').length)
         }
       }
     }).observe(document.body, {childList: true, subtree: true})
@@ -118,4 +120,53 @@ test('Customers: full motion saves without the wave', async ({page}) => {
   await customerSave(page).click()
   await expect(customerName(page)).toHaveValue('Quiet Customer')
   expect(await waves(page)).toBe(0)
+})
+
+test('Customers: focus is not moved by the wave and stays outside its layers', async ({page}) => {
+  await openCustomer(page, 'expressive')
+  await customerName(page).fill('Focus Customer')
+  await customerSave(page).click()
+  await expect.poll(() => waves(page)).toBe(1)
+  const during = await page.evaluate(() => ({active: document.activeElement?.id || document.activeElement?.tagName, inWave: Boolean(document.activeElement?.closest('.completion-wave'))}))
+  await expect(page.locator('.customer-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
+  const after = await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName)
+  expect(during.inWave).toBe(false)
+  expect(after).toBe(during.active)
+})
+
+test('Customers: a second confirmed save replaces the active wave, never stacks', async ({page}) => {
+  await openCustomer(page, 'expressive')
+  await customerName(page).fill('First Save')
+  await customerSave(page).click()
+  await expect.poll(() => waves(page)).toBe(1)
+  await page.locator('.customer-record-view .phead [data-customer-action="modify"]').click()
+  await customerName(page).fill('Second Save')
+  await customerSave(page).click()
+  await expect.poll(() => waves(page)).toBe(2)
+  expect(await page.evaluate(() => window.saveWaveMax)).toBe(1)
+  await expect(page.locator('.customer-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
+  await expect(page.locator('.customer-record-view .completion-wave-panel')).toHaveCount(0)
+  await expect(customerName(page)).toHaveValue('Second Save')
+})
+
+test('Customers: a refresh during the wave leaves no layer and plays no wave', async ({page}) => {
+  await openCustomer(page, 'expressive')
+  await customerName(page).fill('Refresh Customer')
+  await customerSave(page).click()
+  await expect.poll(() => waves(page)).toBe(1)
+  await page.reload()
+  await expect(page.locator('.completion-wave')).toHaveCount(0)
+  await expect(page.locator('.completion-wave-panel')).toHaveCount(0)
+  await page.waitForTimeout(300)
+  await expect(page.locator('.completion-wave')).toHaveCount(0)
+})
+
+test('People: focus stays outside the wave and the wave layer is removed', async ({page}) => {
+  await openNewPerson(page, 'expressive')
+  await page.locator('#person-name-en').fill('Focus Contact')
+  await save(page)
+  await expect.poll(() => waves(page)).toBe(1)
+  expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.completion-wave')))).toBe(false)
+  await expect(page.locator('.people-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
+  await expect(page.locator('.people-record-view .completion-wave-panel')).toHaveCount(0)
 })
