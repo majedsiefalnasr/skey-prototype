@@ -623,3 +623,40 @@ test('a note group saved without a name fades its message once', async ({page}) 
   expect(await fadeCount(page, 'note-stage-error')).toBe(1);
   await expectFadeDurations(page);
 });
+
+// Customer lookup dialogs (#211): the required-name messages fade once per change.
+async function openLookupAdd(page, lookup) {
+  await boot(page, BASE_URL);
+  await openSurface(page, 'customer-record');
+  await settle(page);
+  await page.locator('#customer-mode').selectOption('edit', {force: true});
+  await settle(page);
+  await page.locator(`[data-customer-lookup="${lookup}"]`).first().click();
+  await page.locator('[data-customer-lookup-action="add"]').click();
+}
+
+test('adding a customer type without a name fades the message once', async ({page}) => {
+  await openLookupAdd(page, 'customerType');
+  await page.locator('#customer-type-add-save').click();
+  const name = page.locator('#customer-type-name');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect.poll(() => fadeCount(page, 'customer-type-name-error')).toBe(1);
+  await page.locator('#customer-type-add-save').click();
+  expect(await fadeCount(page, 'customer-type-name-error')).toBe(1);
+  await expectFadeDurations(page);
+});
+
+test('adding a location without code and name fades each message once', async ({page}) => {
+  await openLookupAdd(page, 'operationUnit');
+  await page.locator('#customer-unit-location-trigger').click();
+  await page.locator('#customer-unit-lookup-menu [data-customer-lookup-action="add"]').click();
+  await page.locator('#customer-location-add-save').click();
+  await expect.poll(() => fadeCount(page, 'customer-location-code-error')).toBe(1);
+  await expect.poll(() => fadeCount(page, 'customer-location-name-error')).toBe(1);
+  await page.locator('#customer-location-add-save').click();
+  expect(await fadeCount(page, 'customer-location-code-error')).toBe(1);
+  await page.locator('#customer-location-code').fill('LOC-1');
+  await page.locator('#customer-location-add-save').click();
+  await expect(page.locator('#customer-location-code')).not.toHaveAttribute('aria-invalid');
+  expect(await fadeCount(page, 'customer-location-name-error')).toBe(1);
+});
