@@ -1,11 +1,9 @@
 /** Owns keyboard state and its DOM bindings. */
-import {resolveBinding, isGuarded} from '../core/shortcuts.js'
+import {resolveBinding, isGuarded, detectPlatform, currentScreen} from '../core/shortcuts.js'
 import {createSequences} from '../core/shortcut-sequences.js'
 import {readSequencesEnabled} from '../core/shortcut-preferences.js'
 
-const platform = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'windows')
-
-export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence} = {}) {
+export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence, isSearchOpen} = {}) {
   const sequences = createSequences({enabled: () => readSequencesEnabled()})
   // F1 and the Help menu items open the search palette on its Actions scope.
   const openKbd = () => {
@@ -46,7 +44,7 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       return
     }
     if (sequence?.pending) return
-    const binding = resolveBinding(e, {platform: platform(), screen: 'shell'})
+    const binding = resolveBinding(e, {platform: detectPlatform(), screen: currentScreen()})
     if (!binding || isGuarded(e, {target: e.target})) return
     if (onBinding?.(binding, e)) {
       e.preventDefault()
@@ -57,7 +55,8 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       openSearch()
     } else if (binding.id === 'help') {
       e.preventDefault()
-      openKbd()
+      if (isSearchOpen?.()) closeSearch()
+      else openKbd()
     }
   })
   return {openKbd}

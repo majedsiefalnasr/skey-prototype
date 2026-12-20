@@ -2,15 +2,29 @@
 // ProTip eligibility all read BINDINGS; nothing else lists a key.
 // Keys are matched by physical key (event.code), so an Arabic layout works.
 export const BINDINGS = [
-  {id: 'search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
-  {id: 'save', code: 'KeyS', command: true, screens: '*'},
-  {id: 'new', code: 'KeyN', command: true, screens: '*'},
-  {id: 'print', code: 'KeyP', command: true, screens: '*'},
-  {id: 'copy-value', code: 'KeyC', command: true, shift: true, screens: '*'},
-  {id: 'help', code: 'F1', screens: '*'},
-  {id: 'pos-search', code: 'F2', screens: ['pos']},
-  {id: 'pay', code: 'F12', screens: ['pos']},
+  {id: 'search', title: 'Search', icon: 'i-search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
+  {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, screens: ['invoice']},
+  {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, screens: ['invoice']},
+  {id: 'print', title: 'Print', icon: 'i-print', code: 'KeyP', command: true, screens: ['invoice']},
+  {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, shift: true, screens: '*'},
+  {id: 'help', title: 'Show shortcuts', icon: 'i-gear', code: 'F1', screens: '*'},
+  {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', screens: ['pos']},
+  {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', screens: ['pos']},
 ]
+
+export const detectPlatform = () => (/Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? 'mac' : 'windows')
+
+/** The screen a command is judged against: 'pos', 'invoice' (record action row showing) or 'shell'. */
+export function currentScreen() {
+  if (document.querySelector('.pos-view:not([hidden])')) return 'pos'
+  const onRecord =
+    !document.querySelector('.lp-view:not([hidden])') &&
+    document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')
+  return onRecord ? 'invoice' : 'shell'
+}
+
+export const bindingsForScreen = screen =>
+  BINDINGS.filter(binding => binding.screens === '*' || binding.screens.includes(screen))
 
 const keyName = code => {
   const letter = /^(Key|Digit)(.)$/.exec(code)
@@ -25,6 +39,12 @@ export function keyLabels(binding, platform) {
     binding.shift ? 'Shift' : null,
     keyName(binding.code),
   ].filter(Boolean)
+}
+
+/** The chip text: ⌘⇧S on macOS, Ctrl+Shift+S elsewhere. */
+export const formatKeys = (binding, platform) => {
+  const labels = keyLabels(binding, platform)
+  return platform === 'mac' ? labels.map(l => (l === 'Shift' ? '⇧' : l)).join('') : labels.join('+')
 }
 
 const modifiersMatch = (binding, event, platform) => {

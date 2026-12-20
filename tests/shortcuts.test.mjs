@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {BINDINGS, resolveBinding, keyLabels, isGuarded} from '../concepts/app/core/shortcuts.js'
+import {BINDINGS, SEQUENCES, bindingsForScreen, resolveBinding, keyLabels, isGuarded} from '../concepts/app/core/shortcuts.js'
 
 const bindingById = id => BINDINGS.find(b => b.id === id)
 
@@ -9,12 +9,12 @@ const press = (code, extra = {}) => ({code, key: '', metaKey: false, ctrlKey: fa
 test('shortcuts: Save resolves by physical key, so an Arabic layout works', () => {
   // On an Arabic layout the S key types "س": only event.code stays "KeyS".
   const arabicS = press('KeyS', {key: 'س', ctrlKey: true})
-  assert.equal(resolveBinding(arabicS, {platform: 'windows', screen: 'invoices'})?.id, 'save')
+  assert.equal(resolveBinding(arabicS, {platform: 'windows', screen: 'invoice'})?.id, 'save')
 })
 
 test('shortcuts: the command key is ⌘ on macOS and Ctrl elsewhere, never both', () => {
-  const mac = {platform: 'mac', screen: 'invoices'}
-  const win = {platform: 'windows', screen: 'invoices'}
+  const mac = {platform: 'mac', screen: 'invoice'}
+  const win = {platform: 'windows', screen: 'invoice'}
   assert.equal(resolveBinding(press('KeyS', {metaKey: true}), mac)?.id, 'save')
   assert.equal(resolveBinding(press('KeyS', {ctrlKey: true}), mac), null)
   assert.equal(resolveBinding(press('KeyS', {ctrlKey: true}), win)?.id, 'save')
@@ -29,7 +29,7 @@ test('shortcuts: key chips come from the same definition as the routing', () => 
 })
 
 test('shortcuts: the commands that exist today keep their keys', () => {
-  const win = {platform: 'windows', screen: 'invoices'}
+  const win = {platform: 'windows', screen: 'invoice'}
   const ids = [
     [press('KeyK', {ctrlKey: true}), 'search'],
     [press('KeyN', {ctrlKey: true}), 'new'],
@@ -85,9 +85,34 @@ test('guards: a barcode scanner burst is not a shortcut', () => {
 
 test('shortcuts: search keeps accepting both ⌘K and Ctrl+K, as it always has', () => {
   for (const platform of ['mac', 'windows']) {
-    const ctx = {platform, screen: 'invoices'}
+    const ctx = {platform, screen: 'invoice'}
     assert.equal(resolveBinding(press('KeyK', {metaKey: true}), ctx)?.id, 'search')
     assert.equal(resolveBinding(press('KeyK', {ctrlKey: true}), ctx)?.id, 'search')
   }
   assert.equal(resolveBinding(press('KeyK', {metaKey: true, ctrlKey: true}), {platform: 'mac', screen: 'x'}), null)
+})
+
+test('shortcuts: Save, New and Print belong to an invoice record, not to every screen', () => {
+  const ctrlS = press('KeyS', {ctrlKey: true})
+  assert.equal(resolveBinding(ctrlS, {platform: 'windows', screen: 'shell'}), null)
+  assert.equal(resolveBinding(ctrlS, {platform: 'windows', screen: 'invoice'})?.id, 'save')
+})
+
+test('shortcuts: F1 lists only the commands of the current screen, from the one table', () => {
+  const ids = screen => bindingsForScreen(screen).map(b => b.id)
+  assert.deepEqual(ids('shell'), ['search', 'copy-value', 'help'])
+  assert.deepEqual(ids('pos'), ['search', 'copy-value', 'help', 'pos-search', 'pay'])
+  assert.ok(ids('invoice').includes('save') && !ids('invoice').includes('pay'))
+})
+
+test('shortcuts: every sequence goes to a navigation row that exists', async () => {
+  const {readFile} = await import('node:fs/promises')
+  const sidebar = await readFile(new URL('../concepts/app/shell/sidebar.js', import.meta.url), 'utf8')
+  const main = await readFile(new URL('../concepts/app/main.js', import.meta.url), 'utf8')
+  const map = /\{'go-customers'[^}]*\}/.exec(main)?.[0] ?? ''
+  for (const {id} of SEQUENCES) {
+    const label = new RegExp(`'${id}': '([^']+)'`).exec(map)?.[1]
+    assert.ok(label, `${id} has a target`)
+    assert.ok(sidebar.includes(`'${label}'`) || sidebar.includes(`${label}:`), `${label} is a nav label`)
+  }
 })

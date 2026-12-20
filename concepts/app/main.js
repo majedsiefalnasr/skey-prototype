@@ -574,7 +574,18 @@ const keyboard = createKeyboard({
   getGscrim: () => gscrim,
   closeCustomize: (...args) => customize.closeCustomize(...args),
   closeAI: (...args) => closeAI(...args),
+  isSearchOpen: () => !!document.querySelector('.spanel.open'),
   onBinding: binding => {
+    if (binding.id === 'copy-value') {
+      const cell = document.activeElement?.closest?.('td[data-col]')
+      const text = cell && !cell.classList.contains('data-row-actions-cell') ? cell.textContent.replace(/[\u2066-\u2069\u200E\u200F]/g, '').trim() : ''
+      if (!text) toast({tone: 'info', title: 'Nothing to copy', body: 'Focus a table cell, then press the shortcut again.'})
+      else {
+        navigator.clipboard?.writeText(text).catch(() => {})
+        toast({tone: 'ok', title: 'Value copied', body: text})
+      }
+      return true
+    }
     if (document.querySelector('.pos-view:not([hidden])')) return false
     if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false
     if (binding.id === 'save') {
@@ -601,7 +612,7 @@ const keyboard = createKeyboard({
     return false
   },
   onSequence: id => {
-    const screens = {'go-customers': 'Customers', 'go-invoices': 'Invoices', 'go-pos': 'Point of Sale'}
+    const screens = {'go-customers': 'Customers', 'go-invoices': 'Sales Invoice', 'go-pos': 'Point of Sale'}
     if (screens[id]) sidebar.openScreen(screens[id])
   }
 })

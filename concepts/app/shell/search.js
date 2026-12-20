@@ -1,6 +1,11 @@
 import {SCREENS, RECORDS, ACTIONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
 import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
+import {bindingsForScreen, currentScreen, detectPlatform, formatKeys} from '../core/shortcuts.js'
+
+// An invoice command shows the chip of the shared binding it runs, never its own.
+const ACTION_BINDINGS = {Save: 'save', New: 'new', Print: 'print', Search: 'search'}
+const bindingFor = id => bindingsForScreen('invoice').find(b => b.id === id)
 
 /** Owns search state and its DOM bindings. */
 export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
@@ -72,16 +77,30 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
       return true
     }
     const groups = []
+    const screen = currentScreen()
+    const platform = detectPlatform()
     if (sScope === 'all' || sScope === 'actions') {
-      const acts = ACTIONS.filter(m)
+      const acts = (sScope === 'actions' && screen !== 'invoice' ? [] : ACTIONS)
+        .filter(m)
         .filter(inMode)
-        .map(a => ({...a, kind: 'action', off: blocked(a.t)}))
+        .map(a => {
+          const binding = bindingFor(ACTION_BINDINGS[a.t])
+          return {...a, kind: 'action', off: blocked(a.t), ...(binding && {kbd: formatKeys(binding, platform)})}
+        })
       const on = acts.filter(a => !a.off),
         off = acts.filter(a => a.off)
       if (on.length)
         groups.push({g: 'Do on this invoice', items: on.slice(0, sScope === 'all' ? 5 : 99)})
       if (off.length && (q || sScope === 'actions'))
         groups.push({g: 'Unavailable right now', items: off, dim: true})
+    }
+    if (sScope === 'actions') {
+      const shown = new Set(screen === 'invoice' ? Object.values(ACTION_BINDINGS) : [])
+      const it = bindingsForScreen(screen)
+        .filter(b => !shown.has(b.id))
+        .map(b => ({t: b.title, icon: b.icon, kbd: formatKeys(b, platform), kind: 'shortcut', id: b.id}))
+        .filter(m)
+      if (it.length) groups.push({g: 'Keyboard shortcuts on this screen', items: it})
     }
     if (sScope === 'all' || sScope === 'screens') {
       const it = SCREENS.filter(m).map(x => ({...x, kind: 'screen'}))
@@ -149,6 +168,10 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     closeSearch()
     if (it.kind === 'setting') {
       openProfileSetting(it.key)
+      return
+    }
+    if (it.kind === 'shortcut') {
+      if (it.id === 'search') openSearch()
       return
     }
     if (it.run === 'print') {
