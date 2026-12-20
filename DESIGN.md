@@ -339,7 +339,7 @@ Existing interactions aligned in #172 use these durations in Full motion:
 - 150ms for switches, sidebar handle, POS table background, tree and record header chevrons, email folder rail width, launchpad tags and the assistant input border.
 - 200ms for the selected-message card transition in email.
 
-In Full motion, the Need Help button press scales over 100ms (xshort), and its coloured shadow fades over 150ms (short). In Reduced motion, the press scale and face transition are off, while the shadow keeps its 150ms fade. Switch thumbs, sidebar and email rail widths, and chevrons snap to their new positions. Organization uptime bars stay the same size on hover. Chart, guided tour and customer map motion follow the resolved preference. Direct manipulation of the map remains available.
+In Full motion, the Need Help button press scales over 100ms (xshort), and its coloured shadow fades over 150ms (short). Expressive adds the bounded pointer light, continuous rim orbit and one 600ms click wave. In Reduced motion, the press scale and face transition are off, while the shadow keeps its 150ms fade. Switch thumbs, sidebar and email rail widths, and chevrons snap to their new positions. Organization uptime bars stay the same size on hover. Chart, guided tour and customer map motion follow the resolved preference. Direct manipulation of the map remains available.
 
 ### Duration scale (ADS)
 

@@ -116,13 +116,16 @@ test('Reduced Need Help uses the coloured shadow fade without glow or wave', asy
   const contract = () => btn.evaluate(el => ({
     glow: getComputedStyle(el, '::after').opacity,
     shadowTransition: getComputedStyle(el, '::after').transitionDuration,
-    animations: [...el.querySelectorAll('*')].flatMap(node => node.getAnimations().map(animation => animation.animationName)).filter(Boolean),
+    animations: [getComputedStyle(el, '::after').animationName, el.getAnimations().map(animation => animation.animationName), ...[...el.querySelectorAll('*')].flatMap(node => node.getAnimations().map(animation => animation.animationName))].flat(1).filter(Boolean),
   }))
-  await expect.poll(async () => (await contract()).glow).toBe('0.4')
+  await expect.poll(async () => (await contract()).glow).toBe('0')
   await expect.poll(async () => (await contract()).shadowTransition).toBe('0.15s')
+  await btn.focus()
+  await expect.poll(async () => (await contract()).glow).toBe('0.4')
   await btn.click()
   await expect(btn).not.toHaveAttribute('data-ai-wave', 'active')
-  await expect.poll(async () => (await contract()).animations).not.toContain('ai-wave')
+  await expect.poll(async () => (await contract()).animations).not.toContain('ai-orbit')
+  await expect.poll(async () => (await contract()).animations.some(name => name.startsWith('ai-wave-'))).toBe(false)
 })
 
 test('the drawer shows a larger animated face beside the title', async ({page}) => {

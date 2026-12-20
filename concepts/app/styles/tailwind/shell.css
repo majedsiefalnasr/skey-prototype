@@ -5001,7 +5001,8 @@
    moved by concepts/app/components/assistant/ai-face.js through data-mood and data-near, and
    drawn by ai-face-pose.js (every mood is a set of brow and eye values there).
    The coloured shadow is off at rest: it shows on hover, keyboard focus and while the
-   assistant is working (data-mood="thinking"). */
+   assistant is working (data-mood="thinking"). Expressive adds the continuous rim orbit
+   and pointer light. */
 @property --ai-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 @layer components {
@@ -5090,8 +5091,8 @@
   width: 100px;
   aspect-ratio: 1;
   border-radius: 50%;
-  translate: -50% -50%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--ai-glow-1) 30%, transparent), transparent);
+  translate: calc(-50% + var(--ai-spot-x, 0px)) calc(-50% + var(--ai-spot-y, 0px));
 }
 .ai-btn .ai-wave {
   z-index: 1;
@@ -5119,10 +5120,8 @@
   mask-image: radial-gradient(closest-side, transparent 44%, rgba(0,0,0,.4) 62%, rgba(0,0,0,.85) 73%, transparent 93%);
 }
 .ai-btn:focus-visible::after,
-.ai-btn[data-mood='thinking']::after,
-.ai-btn[data-mood='thinking'] .ai-inner {
+.ai-btn[data-mood='thinking']::after {
   opacity: 0.4;
-  animation: ai-orbit 7s linear infinite;
 }
 @media (hover: hover) {
   .ai-btn:hover::before {
@@ -5149,16 +5148,7 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
 }
 @keyframes ai-orbit {
   to {
-    --ai-ang: 360deg;
-  }
-}
-@keyframes ai-breathe {
-  0%,
-  100% {
-    scale: 0.96;
-  }
-  50% {
-    scale: 1.1;
+    transform: rotate(360deg);
   }
 }
 @keyframes ai-wave-unit {
@@ -5242,8 +5232,13 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
     transition: none;
   }
   .ai-btn::after {
-    opacity: 0.4;
+    opacity: 0;
     transition: opacity 150ms ease-out;
+  }
+  .ai-btn:hover::after,
+  .ai-btn:focus-visible::after,
+  .ai-btn[data-mood='thinking']::after {
+    opacity: 0.4;
   }
   .ai-btn :is(.ai-inner, .ai-spot, .ai-wave) {
     display: none;

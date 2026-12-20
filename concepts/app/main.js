@@ -667,7 +667,7 @@ collabEditors = {
 
 topbar.bind()
 
-const assistant = createAssistant({trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), toast})
+const assistant = createAssistant({trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), toast, motion})
 
 const {closeAI} = assistant
 
