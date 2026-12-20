@@ -1,7 +1,5 @@
 import {test, expect} from '@playwright/test'
 
-test.beforeEach(({}, info) => test.skip(info.project.name !== 'desktop', 'behaviour is the same in every appearance'))
-
 const choice = (page, value) => page.locator(`[data-appearance-motion="${value}"]`)
 const resolved = page => page.locator('html')
 const saved = page => page.evaluate(() => localStorage.getItem('skey-motion'))
@@ -14,20 +12,30 @@ async function openAppearance(page, reducedMotion) {
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(reducedMotion === 'reduce')
 }
 
-test('Full motion wins on a device that asks for reduced motion, and survives a reload', async ({page}) => {
+test('an explicit motion choice wins on a device that asks for reduced motion, and survives a reload', async ({page}) => {
   await openAppearance(page, 'reduce')
   await expect(choice(page, 'auto')).toHaveAttribute('aria-checked', 'true')
   await expect(resolved(page)).toHaveAttribute('data-motion', 'reduced')
   await expect(helper(page)).toHaveText('Follows this device. Now: reduced motion.')
 
-  for (const [value, motion] of [['full', 'full'], ['reduced', 'reduced'], ['auto', 'reduced'], ['full', 'full']]) {
+  for (const [value, motion] of [['full', 'full'], ['reduced', 'reduced'], ['auto', 'reduced'], ['expressive', 'full'], ['full', 'full']]) {
     await choice(page, value).click()
     await expect(choice(page, value)).toHaveAttribute('aria-checked', 'true')
     await expect(resolved(page)).toHaveAttribute('data-motion', motion)
     expect(await saved(page)).toBe(value)
+    if (value === 'expressive') await expect(resolved(page)).toHaveAttribute('data-motion-level', 'expressive')
+    else await expect(resolved(page)).not.toHaveAttribute('data-motion-level', 'expressive')
     await page.reload()
     await expect(choice(page, value)).toHaveAttribute('aria-checked', 'true')
     await expect(resolved(page)).toHaveAttribute('data-motion', motion)
+    if (value === 'expressive') {
+      await page.emulateMedia({reducedMotion: 'no-preference'})
+      await expect(resolved(page)).toHaveAttribute('data-motion-level', 'expressive')
+      await expect(resolved(page)).toHaveAttribute('data-motion', 'full')
+      await page.emulateMedia({reducedMotion: 'reduce'})
+      await expect(resolved(page)).toHaveAttribute('data-motion-level', 'expressive')
+      await expect(resolved(page)).toHaveAttribute('data-motion', 'full')
+    }
   }
 })
 
@@ -46,7 +54,7 @@ test('the keyboard reaches the motion choices and changes each one', async ({pag
   await page.keyboard.press('Tab') // the Motion card's own header
   await page.keyboard.press('Tab')
   await expect(choice(page, 'auto')).toBeFocused()
-  for (const [key, value] of [['ArrowRight', 'reduced'], ['ArrowRight', 'full'], ['ArrowRight', 'auto'], ['ArrowLeft', 'full']]) {
+  for (const [key, value] of [['ArrowRight', 'reduced'], ['ArrowRight', 'full'], ['ArrowRight', 'expressive'], ['ArrowRight', 'auto'], ['ArrowLeft', 'expressive']]) {
     await page.keyboard.press(key)
     await expect(choice(page, value)).toBeFocused()
     await expect(choice(page, value)).toHaveAttribute('aria-checked', 'true')
@@ -78,5 +86,12 @@ test('the motion setting reads in Arabic', async ({page}) => {
   await expect(choice(page, 'auto').locator('.t')).toHaveText('تلقائي')
   await expect(choice(page, 'reduced')).toHaveText('حركة أقل')
   await expect(choice(page, 'full')).toHaveText('حركة كاملة')
+  await expect(choice(page, 'expressive')).toContainText('حركة تعبيرية')
   await expect(helper(page)).toHaveText('يتبع هذا الجهاز. الحالي: حركة أقل.')
+})
+
+test('the four motion cards sit in two columns on desktop and one on a phone', async ({page}, info) => {
+  await openAppearance(page, 'reduce')
+  const columns = await page.locator('.appearance-motion-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)
+  expect(columns).toBe(info.project.name.startsWith('mobile') ? 1 : 2)
 })

@@ -1,9 +1,19 @@
 import {uiLocale} from '../../core/locale.js'
 import {createAiFace} from './ai-face.js'
+import {streamAnswer} from './answer-stream.js'
+import {answerWave} from './answer-wave.js'
 
-export function createAssistant({trapFocus, releaseFocus, closeAllMenus, toast}) {
+export function createAssistant({trapFocus, releaseFocus, closeAllMenus, toast, motion, completionWave}) {
 const pageAbort = new AbortController()
 const timers = new Set()
+const pendingAnswers = new Set()
+const streams = new Set()
+const cancelAnswers = () => {
+  pendingAnswers.forEach(answer => answer.cancel())
+  streams.forEach(stream => stream.cancel())
+  pendingAnswers.clear()
+  streams.clear()
+}
 const faces = []
 let working = 0
 const setWorking = delta => {
@@ -21,6 +31,8 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
         }
         const closeAI = () => {
           if (aiscrim.classList.contains('open')) {
+            cancelAnswers()
+            completionWave?.stop()
             aiscrim.classList.remove('open')
             releaseFocus()
           }
@@ -68,21 +80,30 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
           const answer = AI_SCENARIOS[text]
             ? uiLocale.t('Shared prototype example; this answer does not describe the open record.') + '\n\n' + AI_SCENARIOS[text]
             : AI_FALLBACK
+          const pending = {cancelled: false, cancel() { this.cancelled = true; thinking.remove(); setWorking(-1) }}
+          pendingAnswers.add(pending)
           schedule(
             () => {
+              pendingAnswers.delete(pending)
+              if (pending.cancelled) return
               thinking.remove()
               setWorking(-1)
               const bot = document.createElement('div')
               bot.className = 'ai-msg bot max-w-[88%] self-start whitespace-pre-line rounded-xl rounded-bl-sm border border-line bg-[var(--bg)] px-3 py-2 text-body leading-[1.5] text-ink'
               aiThread.appendChild(bot)
-              let i = 0
-              const step = () => {
-                i = Math.min(i + 3, answer.length)
-                bot.textContent = answer.slice(0, i)
-                aiThread.scrollTop = aiThread.scrollHeight
-                if (i < answer.length) schedule(step, 12)
-              }
-              step()
+              const stream = streamAnswer({
+                text: answer,
+                schedule,
+                render: value => {
+                  bot.textContent = value
+                  aiThread.scrollTop = aiThread.scrollHeight
+                },
+                onComplete: event => {
+                  streams.delete(stream)
+                  completionWave?.play(event, bot, () => answerWave(bot))
+                },
+              })
+              if (stream.isActive()) streams.add(stream)
             },
             1000 + Math.random() * 500
           )
@@ -105,8 +126,27 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
    this wiring runs, so a ".gtop .right" selector would silently match nothing */
         document.querySelectorAll('.right button.ai-btn').forEach(b => {
           b.addEventListener('click', openAI, {signal: pageAbort.signal})
+          b.addEventListener('click', () => {
+            if (document.documentElement.dataset.motionLevel !== 'expressive') return
+            const face = b.querySelector('.face').getBoundingClientRect()
+            const box = b.getBoundingClientRect()
+            b.style.setProperty('--ai-wave-x', `${(face.left + face.width / 2 - box.left).toFixed(1)}px`)
+            b.dataset.aiWave = 'active'
+            clearTimeout(b._aiWaveTimer)
+            b._aiWaveTimer = setTimeout(() => delete b.dataset.aiWave, 600)
+          }, {signal: pageAbort.signal})
+          b.addEventListener('pointermove', event => {
+            if (event.pointerType !== 'mouse' || document.documentElement.dataset.motionLevel !== 'expressive') return
+            const box = b.getBoundingClientRect()
+            const x = Math.max(0, Math.min(box.width, event.clientX - box.left))
+            const y = Math.max(0, Math.min(box.height, event.clientY - box.top))
+            b.style.setProperty('--ai-spot-x', `${(x - box.width / 2).toFixed(1)}px`)
+            b.style.setProperty('--ai-spot-y', `${(y - box.height / 2).toFixed(1)}px`)
+          }, {signal: pageAbort.signal, passive: true})
           faces.push(createAiFace(b))
         })
+        const stopAdvancedMotion = motion?.watchAdvancedMotion?.() ?? (() => {})
+        pageAbort.signal.addEventListener('abort', stopAdvancedMotion, {once: true})
         const mark = aiscrim.querySelector('.ai-mark')
         if (mark) faces.push(createAiFace(mark, {rest: 'listening'}))
         /* "/" reuses the same suggestions as the chips above the thread — one list, two entry points */
@@ -131,5 +171,5 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
         )
 
 
-return {open: openAI, close: closeAI, dispose() { pageAbort.abort(); timers.forEach(clearTimeout); faces.forEach(f => f.dispose()); }, closeAI}
+return {open: openAI, close: closeAI, dispose() { pageAbort.abort(); cancelAnswers(); completionWave?.stop(); timers.forEach(clearTimeout); faces.forEach(f => f.dispose()); }, closeAI}
 }

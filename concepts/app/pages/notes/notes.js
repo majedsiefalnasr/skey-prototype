@@ -1,5 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
 import {resolveScroller} from '../../core/scroll.js'
+import {createMessageFade} from '../../core/state-fade.js'
 const {t} = uiLocale
 // Notes — Kanban (Draft / Active / Archived) and a List view over the
 // collaboration store, with the invoices list chrome: a quick-filter menu,
@@ -65,6 +66,7 @@ const INV_GRID_CLASS =
   'inv-grid w-full [border-collapse:collapse] [font-size:13px] [&_th]:text-start [&_th]:[padding:var(--ds-space-100)_var(--ds-space-150)] [&_th]:text-muted [&_th]:font-medium [&_th]:[border-bottom:1px_solid_var(--line)] [&_th]:whitespace-nowrap [&_th]:sticky [&_th]:top-0 [&_th]:z-[3] [&_td]:[padding:var(--ds-space-100)_var(--ds-space-150)] [&_td]:[border-bottom:1px_solid_var(--line-2)] [&_td]:text-ink [&_td]:whitespace-nowrap [&_td]:[text-overflow:ellipsis] [&_td]:overflow-hidden [&_td]:[max-width:200px] [&_tbody_tr:hover]:[background:var(--hover-overlay)] [&_tbody_tr:hover]:[cursor:pointer]'
 
 export function createNotes({store, toast, panel, related, confirm, goHome, beforeAction = async () => true}) {
+  const fadeStageError = createMessageFade()
   const view = () => document.querySelector('.notes-view')
   const state = {view: 'kanban', query: '', quick: 'all', fieldFilters: [], sortKey: 'updated', sortDir: 'desc', archivedOpen: false}
   let built = false
@@ -93,7 +95,8 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
     }
     panel.open({title: 'Manage note groups', description: 'Hidden groups keep their notes. Removing a group moves its notes to your chosen destination.',
       render: body => {
-        body.innerHTML = `<div class="grid gap-3" data-stage-list>${original.map(row).join('')}</div><button type="button" class="lbtn mt-3" data-stage-add>${t('Add group')}</button><p class="mt-2 text-sm text-[var(--danger)]" role="alert" data-stage-error></p>`
+        body.innerHTML = `<div class="grid gap-3" data-stage-list>${original.map(row).join('')}</div><button type="button" class="lbtn mt-3" data-stage-add>${t('Add group')}</button><p class="mt-2 text-sm text-[var(--danger)]" id="note-stage-error" role="alert" data-stage-error></p>`
+        fadeStageError('note-stage-error', body.querySelector('[data-stage-error]'), '')
         const list = body.querySelector('[data-stage-list]')
         let dragging = null
         let dropTarget = null
@@ -191,7 +194,9 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
         })
         if (Object.keys(moves).length && !(await confirm({title: 'Remove selected groups?', body: t('{count} notes will move to the selected destinations. No notes will be deleted.').replace('{count}', moved), confirmLabel: 'Move notes and remove'}))) return false
         const result = store.configureNoteGroups(next, moves)
-        body.querySelector('[data-stage-error]').textContent = result.error ? t(result.error) : ''
+        const stageError = body.querySelector('[data-stage-error]')
+        stageError.textContent = result.error ? t(result.error) : ''
+        fadeStageError(stageError.id, stageError, stageError.textContent)
         if (!result.error) {
           if (!quickFilters().some(([id]) => id === state.quick)) state.quick = 'all'
           buildToolbar()
@@ -357,6 +362,11 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
     }
     if (state.view === 'kanban') {
       renderBoard(body, {
+        motionSignature: [
+          state.query,
+          state.quick,
+          state.fieldFilters.map(filter => `${filter.key}=${filter.value}`).join('&'),
+        ].join('|'),
         moveColumns: groups(),
         columns: groups().filter(column => !column.hidden || state.quick === column.id).map(column => ({
           id: column.id,

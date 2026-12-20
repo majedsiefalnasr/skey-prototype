@@ -1,4 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 // Customer record page: model glue, chrome/layout rendering, save/undo/
 // guard, and the record's Page-contract lifecycle — moved out of
 // concepts/app/legacy-app.js as part of Task 7.
@@ -58,6 +60,9 @@ import {createLookups} from './lookups.js'
 import {resolveScroller} from '../../core/scroll.js'
 import {emptyState} from '../../components/collab/fields.js'
 import {recordHead} from '../../components/record-head.js'
+import {recordTitle, freshInvalidIds, confirmedSavedIds} from '../../core/field-state.js'
+import {createRecordStatus} from '../../components/record-status.js'
+import {fadeInMessage, reducedMotion} from '../../core/state-fade.js'
 import {createConfirm} from '../../components/collab/panel.js'
 import {createContactDialog, renderContactCards} from './contacts.js'
 import {ensureContacts, saveContact, removeContact, setDefaultContact, updateDefaultContact, DEFAULT_CONTACT_FIELDS} from './contacts-model.js'
@@ -126,6 +131,7 @@ export function createCustomerRecord({root, deps}) {
     lookupResults,
     unitRows,
     listRows = () => customerRows,
+    completionWave = null,
   } = deps
 
   const refs = resolveRefs(root)
@@ -158,6 +164,9 @@ export function createCustomerRecord({root, deps}) {
   let leaveApproved = false
   let active = false
   let unmountDefaultLocation = null
+  let lastInvalidIds = []
+  let justSaved = false
+  const recordStatus = createRecordStatus('data-customer-action')
 
   // The same preview trigger appears in customer list rows, so its
   // document-delegated controller must exist before the record page is first
@@ -295,12 +304,55 @@ export function createCustomerRecord({root, deps}) {
 
   // --- chrome/footer ---
 
+  function recordStatusState() {
+    return {
+      errorCount: customerState.errors.size,
+      editing: customerState.mode === 'edit' || customerState.mode === 'create',
+      dirty: customerState.dirty,
+      saved: justSaved,
+    }
+  }
+
+  function syncRecordStatus() {
+    recordStatus.sync(refs.chrome?.querySelector('.phead .tline'), recordStatusState())
+  }
+
+  function focusFirstError() {
+    const firstError = CUSTOMER_SECTION_ORDER.flatMap(sectionKey =>
+      sectionsDepsRef.CUSTOMER_SECTIONS[sectionKey].fields.map(f => ({field: f, sectionKey}))
+    ).find(({field: f}) => customerState.errors.has(f.key))
+    if (!firstError) return
+    const selector = `#customer-field-${firstError.field.key}`
+    let target = refs.canvas.querySelector(selector)
+    if (!target || !target.offsetParent) {
+      customerState.expanded.add(firstError.sectionKey)
+      if (
+        customerState.layout === 'focused' ||
+        customerState.layout === 'scroll' ||
+        CUSTOMER_GUIDED_TABS.includes(firstError.sectionKey)
+      ) {
+        customerState.activeSection = firstError.sectionKey
+      }
+      render({focusSelector: selector})
+      target = refs.canvas.querySelector(selector)
+    } else {
+      target.focus({preventScroll: true})
+    }
+    target?.scrollIntoView({block: 'center'})
+  }
+
+  function markFreshErrors(ids) {
+    for (const id of ids) {
+      fadeInMessage(refs.canvas?.querySelector(`#${CSS.escape(id)}-error`), reducedMotion())
+    }
+  }
+
   function renderChrome({CUSTOMER_SECTIONS}) {
     const creating = customerState.mode === 'create'
     const editing = customerState.mode === 'edit' || creating
     const title = creating
       ? t('New Customer')
-      : `${customerData.customerNo} · ${customerData.customerName}`
+      : recordTitle(customerData.customerNo, customerData.customerName)
     /* Lives in `.recacts` (the .phead action row), never `.arow` — renderChrome
        moves `.arow` out to the shared `.page-action-bar` after every render
        (see below), which drops it from refs.chrome's own subtree and with it
@@ -338,7 +390,7 @@ export function createCustomerRecord({root, deps}) {
       backHtml: `<button class="customer-back" type="button">${t('Customers')}</button>`,
       current: creating ? 'New' : 'All',
       title,
-      titleHtml: customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : '',
+      titleHtml: `${customerData.deactivationFrom ? `<span class="badge danger">${t('Inactive')}</span>` : ''}${recordStatus.html(recordStatusState())}`,
       noteHtml: deactivationNote,
       actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${editing ? editActions : viewActions}</span>`
     })}`
@@ -449,13 +501,20 @@ export function createCustomerRecord({root, deps}) {
 
   function render(options) {
     renderRecord(options, sectionsDepsRef)
+    // The heading is drawn whole; this keeps the status memory in step and fades a real change.
+    syncRecordStatus()
   }
 
   function setMode(mode) {
     customerState.mode = mode
     customerState.dirty = false
     leaveApproved = false
-    if (mode === 'view') customerState.errors.clear()
+    if (mode !== 'view') {
+      justSaved = false
+    } else {
+      customerState.errors.clear()
+      lastInvalidIds = []
+    }
     if (refs.modeSelect) refs.modeSelect.value = mode
     if (active) render()
   }
@@ -493,6 +552,10 @@ export function createCustomerRecord({root, deps}) {
       customerData.customerNo = String(Math.max(0, ...customerRows.map(row => Number(row.customerNo))) + 1)
     }
     if (!validateCustomerRecord(customerData, customerState)) {
+      justSaved = false
+      const currentInvalidIds = [...customerState.errors.keys()].map(key => `customer-field-${key}`)
+      const freshIds = freshInvalidIds(lastInvalidIds, currentInvalidIds)
+      lastInvalidIds = currentInvalidIds
       const firstError = CUSTOMER_SECTION_ORDER.flatMap(sectionKey =>
         sectionsDepsRef.CUSTOMER_SECTIONS[sectionKey].fields.map(f => ({field: f, sectionKey}))
       ).find(({field: f}) => customerState.errors.has(f.key))
@@ -506,9 +569,12 @@ export function createCustomerRecord({root, deps}) {
           customerState.activeSection = firstError.sectionKey
         }
         render({focusSelector: `#customer-field-${firstError.field.key}`})
+        markFreshErrors(freshIds)
         refs.canvas
           .querySelector(`#customer-field-${firstError.field.key}`)
           ?.scrollIntoView({block: 'center'})
+      } else {
+        syncRecordStatus()
       }
       toast({
         tone: 'bad',
@@ -528,10 +594,22 @@ export function createCustomerRecord({root, deps}) {
       statusDate: customerData.deactivationFrom, photo: customerData.photo,
       recordData: structuredClone(customerData),
     })
+    const changed = customerState.mode === 'create' ||
+      JSON.stringify(customerData) !== JSON.stringify(customerSavedSnapshot)
     customerState.customerNo = row.customerNo
     customerSavedSnapshot = structuredClone(customerData)
+    justSaved =
+      confirmedSavedIds({
+        saved: true,
+        hasErrors: customerState.errors.size > 0,
+        changedIds: ['record'],
+      }).length > 0
+    lastInvalidIds = []
     setMode('view')
     toast({tone: 'ok', title: 'Customer saved'})
+    if (saveWaveEligible({saved: true, hasErrors: customerState.errors.size > 0, changed})) {
+      completionWave?.play({}, refs.canvas, () => recordSaveWave(refs.canvas))
+    }
     const onSaved = sectionsDepsRef.onSaved
     sectionsDepsRef.onSaved = null
     onSaved?.(structuredClone(row))
@@ -651,6 +729,8 @@ export function createCustomerRecord({root, deps}) {
       control.removeAttribute('aria-describedby')
       error?.remove()
     }
+    lastInvalidIds = [...customerState.errors.keys()].map(key => `customer-field-${key}`)
+    syncRecordStatus()
   }
 
   function applyLookupValue(fieldKey, value) {
@@ -692,6 +772,7 @@ export function createCustomerRecord({root, deps}) {
       const fieldDef = CUSTOMER_SECTIONS[sectionKey]?.fields.find(item => item.key === fieldKey)
       if (fieldDef) refreshFieldError(control, fieldDef)
       if (sectionKey) refreshSectionStatus(sectionKey)
+      syncRecordStatus()
     }
     refs.canvas.addEventListener('input', updateField, {signal})
     refs.canvas.addEventListener('change', updateField, {signal})
@@ -843,6 +924,7 @@ export function createCustomerRecord({root, deps}) {
         }
         if (action === 'save') saveCustomer()
         if (action === 'undo') undoCustomer()
+        if (action === 'first-error') focusFirstError()
         if (action === 'search') deps.openCustomerSearch?.()
         if (action === 'print') deps.openPrintSettings?.(`${customerData.customerNo || 'New'}`)
         if (action === 'parameters') deps.openScreenParameters?.()
@@ -1040,6 +1122,8 @@ export function createCustomerRecord({root, deps}) {
     customerState.dirty = false
     leaveApproved = false
     customerState.errors.clear()
+    lastInvalidIds = []
+    justSaved = false
     customerState.activeSection = 'identity'
     customerData =
       mode === 'create'

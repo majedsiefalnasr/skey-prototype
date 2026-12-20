@@ -4,6 +4,7 @@ import {DATA_FILTER_OPERATORS, dataFilterOptionValue, dataFilterOptionLabel, par
 import {DATA_LIST_CONFIG} from './columns.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './list.js'
 import {registerLocaleRedraw} from '../dialog/locale-redraw.js'
+import {createFieldProblem} from '../../core/state-fade.js'
 
 /** Owns list filters state and its DOM bindings. */
 export function createListFilters({t, trapFocus, releaseFocus, toast, getDataListStorage, saveDataListLayout, getDataListState, renderDataList, dataListIcon, dateFilterLabel, refreshDataListForContext, renderDataFilterModalDateField} = {}) {
@@ -269,6 +270,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
     const config = DATA_LIST_CONFIG[context]
     const listState = getDataListState()[context]
     document.getElementById('save-filter-name').value = ''
+    clearFilterName('save-filter-name')
     const conditions = document.getElementById('save-filter-conditions')
     conditions.innerHTML = listState.fieldFilters
       .map(
@@ -302,12 +304,24 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
     activeSaveFilterContext = null
   }
 
+  const filterNameProblem = createFieldProblem()
+  const filterNameField = id => [document.getElementById(id), document.getElementById(`${id}-error`)]
+  function refuseFilterName(id) {
+    const [input, error] = filterNameField(id)
+    filterNameProblem(input, error, uiLocale.t('Give the filter a name.'))
+    input.focus()
+  }
+  function clearFilterName(id) {
+    const [input, error] = filterNameField(id)
+    filterNameProblem(input, error, '')
+  }
+
   function confirmSaveFilter() {
     const context = activeSaveFilterContext
     if (!context) return
     const name = document.getElementById('save-filter-name').value.trim()
     if (!name) {
-      document.getElementById('save-filter-name').focus()
+      refuseFilterName('save-filter-name')
       return
     }
     const listState = getDataListState()[context]
@@ -459,6 +473,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
     }
     editor.hidden = false
     document.getElementById('manage-filter-name').value = manageFilterDraft.name
+    clearFilterName('manage-filter-name')
     renderIconPicker(
       document.getElementById('manage-filter-icon-picker'),
       manageFilterDraft.icon,
@@ -498,7 +513,7 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
     if (!custom) return
     const name = document.getElementById('manage-filter-name').value.trim()
     if (!name) {
-      document.getElementById('manage-filter-name').focus()
+      refuseFilterName('manage-filter-name')
       return
     }
     custom.name = name
@@ -595,6 +610,11 @@ export function createListFilters({t, trapFocus, releaseFocus, toast, getDataLis
       if (item) item.value = field.value
     }
   })
+
+  for (const [scrim, id] of [[saveFilterScrim, 'save-filter-name'], [manageFiltersScrim, 'manage-filter-name']])
+    scrim.addEventListener('input', event => {
+      if (event.target.id === id) clearFilterName(id)
+    })
 
   manageFiltersScrim.addEventListener('input', event => {
     if (!manageFilterDraft) return

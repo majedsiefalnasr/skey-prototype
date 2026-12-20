@@ -4,6 +4,7 @@ const {t} = uiLocale
 // Fields use the shared `rec-field` base in shell.css, the same look as
 // the record screens, so every editor shares one form framework.
 import {encodeHtml} from '../../core/locale.js'
+import {createMessageFade} from '../../core/state-fade.js'
 
 export const escapeHtml = encodeHtml
 
@@ -11,7 +12,7 @@ export const FIELD_CLASS = 'rec-field'
 
 export const GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2'
 export const SECTION_TITLE_CLASS = 'mb-2 text-xs font-semibold uppercase tracking-[.04em] text-faint'
-export const ERROR_CLASS = 'text-xs text-[color:var(--danger)]'
+export const ERROR_CLASS = 'text-caption text-[color:var(--danger)]'
 export const HINT_CLASS = 'text-xs text-muted'
 export const CHIP_CLASS =
   'inline-flex items-center gap-1 rounded-full bg-[var(--line-2)] px-2 py-0.5 text-xs text-ink'
@@ -82,7 +83,18 @@ export const switchRow = ({id, label, checked = false} = {}) =>
     </span>
   </label>`
 
-/** Show/clear an inline error under a field built with field(). */
+const fieldMessageFades = new WeakMap()
+const fadeForFieldRoot = root => {
+  let fade = fieldMessageFades.get(root)
+  if (!fade) {
+    fade = createMessageFade()
+    fieldMessageFades.set(root, fade)
+  }
+  return fade
+}
+
+/** Show/clear an inline error under a field built with field(). A message fades in
+    once; the same message set again, as a redraw does, stays still. */
 export function setFieldError(root, id, message) {
   const control = root.querySelector(`#${CSS.escape(id)}`)
   const error = root.querySelector(`#${CSS.escape(id)}-error`)
@@ -99,6 +111,7 @@ export function setFieldError(root, id, message) {
     control.removeAttribute('aria-invalid')
     control.removeAttribute('aria-describedby')
   }
+  fadeForFieldRoot(root)(id, error, message)
 }
 
 export const icon = (name, size = 14) =>

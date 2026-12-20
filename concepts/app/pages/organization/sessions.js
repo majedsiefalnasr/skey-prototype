@@ -1,5 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
 import {canPerformOrganizationAction} from './access.js'
+import {createFieldProblem, fadeInMessage, reducedMotion} from '../../core/state-fade.js'
 
 export const ORGANIZATION_SESSION_STATE_KEY = 'skey-proto-organization-session-actions'
 
@@ -40,6 +41,8 @@ export function createOrganizationSessionActions({root, role, data, storage, toa
   const error = document.getElementById('organization-session-error')
   const confirm = document.getElementById('organization-session-confirm')
   let pending = null
+  const problem = createFieldProblem()
+  const clearReasonProblem = () => problem(reason, error, '')
 
   function close() {
     if (!dialog.classList.contains('open')) return
@@ -55,7 +58,7 @@ export function createOrganizationSessionActions({root, role, data, storage, toa
     if (!row || !canPerformOrganizationAction(role, action, row)) return
     pending = {kind, row, action}
     form.reset()
-    error.textContent = uiLocale.t('')
+    clearReasonProblem()
     refreshLocale()
     dialog.classList.add('open')
     trapFocus(dialog.querySelector('.dlg'))
@@ -77,12 +80,13 @@ export function createOrganizationSessionActions({root, role, data, storage, toa
     if (!pending) return
     const operationalReason = reason.value.trim()
     if (!operationalReason) {
-      error.textContent = uiLocale.t('Enter an operational reason before continuing.')
+      problem(reason, error, uiLocale.t('Enter an operational reason before continuing.'))
       reason.focus()
       return
     }
     if (!canPerformOrganizationAction(role, pending.action, pending.row)) {
       error.textContent = uiLocale.t('This session is protected or outside your permitted scope.')
+      fadeInMessage(error, reducedMotion())
       return
     }
 
@@ -151,6 +155,7 @@ export function createOrganizationSessionActions({root, role, data, storage, toa
     root.addEventListener('click', clickRoot)
     dialog.addEventListener('click', clickDialog)
     form.addEventListener('submit', submit)
+    reason.addEventListener('input', clearReasonProblem)
     document.addEventListener('keydown', keydown)
   }
 
@@ -158,6 +163,7 @@ export function createOrganizationSessionActions({root, role, data, storage, toa
     root.removeEventListener('click', clickRoot)
     dialog.removeEventListener('click', clickDialog)
     form.removeEventListener('submit', submit)
+    reason.removeEventListener('input', clearReasonProblem)
     document.removeEventListener('keydown', keydown)
   }
 

@@ -1,7 +1,10 @@
 import {uiLocale} from '../../core/locale.js'
 import {LIST_ROWS, INVOICE_TRANSITIONS, invoiceHeaderFromRow, statusKeyFromLabel} from '../../prototype/fixtures/invoices.js'
 import {createRecordPager} from '../../components/record-pager/pager.js'
-import {fadeStateIndicator} from '../../core/state-fade.js'
+import {fadeStateIndicator, fadeInMessage, reducedMotion} from '../../core/state-fade.js'
+import {createRecordStatus} from '../../components/record-status.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 
 /* Edits that never fire a field input/change (rows added or removed, cells pasted or
@@ -10,7 +13,7 @@ import {registerLocaleRedraw} from '../../components/dialog/locale-redraw.js'
 const INVOICE_EDITED = 'invoice:edited'
 export const notifyInvoiceEdited = () => document.dispatchEvent(new Event(INVOICE_EDITED))
 
-export function createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus, closeSearch, getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch, STATUSES, CHAIN, reached, editable, LOCK_COPY, pop, renderPop, drawer, renderCards, renderSearch, openScreenParameters, journalEntryTable}) {
+export function createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus, closeSearch, getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch, STATUSES, CHAIN, reached, editable, LOCK_COPY, pop, renderPop, drawer, renderCards, renderSearch, openScreenParameters, journalEntryTable, completionWave = null}) {
 const pageAbort = new AbortController()
 /* the payment type the markup ships with (the kit's selected option): what Create starts from */
 const templatePay = [...document.getElementById('pay').options].find(option => option.defaultSelected).value
@@ -24,6 +27,18 @@ const captureEditSnapshot = () => {
       .map(element => ({element, value: element.value, checked: element.checked})),
   }
 }
+const invoiceHasChanged = creating => {
+  if (creating) return true
+  if (!editSnapshot) return state.dirty
+  const fieldsChanged = editSnapshot.fields.some(({element, value, checked}) =>
+    element.value !== value || (typeof checked === 'boolean' && element.checked !== checked)
+  )
+  const groupsChanged = editSnapshot.groups.some(({element, children}) =>
+    element.childNodes.length !== children.length || [...element.childNodes].some((node, index) => node !== children[index])
+  )
+  return fieldsChanged || groupsChanged
+}
+
 const restoreEditSnapshot = () => {
   if (editSnapshot) {
     // Reattach the original nodes so their row handlers remain intact.
@@ -61,6 +76,7 @@ const recordPagers = new Map(
         if (state.mode !== 'record') return
         const row = LIST_ROWS[value - 1]
         if (!row) return
+        savedInvoiceNo = null
         state.docNo = String(row.no)
         state.docSeq = row.seq
         state.sourceInvoiceNo = String(row.no)
@@ -204,7 +220,22 @@ const recordPagers = new Map(
           openRDlg('status')
           field.focus()
         }
+        let dialogWorkAbort = null
+        const cancelDialogWork = () => {
+          dialogWorkAbort?.abort()
+          dialogWorkAbort = null
+        }
+        pageAbort.signal.addEventListener('abort', cancelDialogWork, {once: true})
+        const runDialogWork = async (btn, label, ms) => {
+          if (dialogWorkAbort) return null
+          const controller = new AbortController()
+          dialogWorkAbort = controller
+          const ok = await runWork(btn, label, ms, {signal: controller.signal})
+          if (dialogWorkAbort === controller) dialogWorkAbort = null
+          return ok
+        }
         const closeRDlg = () => {
+          cancelDialogWork()
           if (rscrim.classList.contains('open')) {
             stopRDlgRedraw?.()
             stopRDlgRedraw = null
@@ -272,21 +303,58 @@ const recordPagers = new Map(
            check here, so an invalid cell can be marked and focused, not just
            reported as an abstract count. Item and Quantity are the two columns a
            line cannot be posted without. */
+        function markInvoiceLineError(field, message) {
+          field.setAttribute('aria-invalid', 'true')
+          field.setAttribute('aria-describedby', 'items-error-summary')
+          field.dataset.invoiceError = message
+        }
+
+        function clearInvoiceLineError(field) {
+          field.removeAttribute('aria-invalid')
+          field.removeAttribute('aria-describedby')
+          delete field.dataset.invoiceError
+        }
+
+        function currentInvoiceLineProblems() {
+          return [...document.querySelectorAll('#items-body [aria-invalid="true"]')]
+            .map(field => ({field, message: field.dataset.invoiceError || ''}))
+        }
+
+        function renderInvoiceLineSummary(problems) {
+          const summary = document.getElementById('items-error-summary')
+          if (!summary) return false
+          if (!problems.length) {
+            summary.hidden = true
+            summary.innerHTML = ''
+            return false
+          }
+          const appearing = summary.hidden
+          summary.hidden = false
+          const headline =
+            getLocale() === 'ar'
+              ? `${problems.length} ${t(problems.length === 1 ? 'required field needs attention' : 'required fields need attention')}`
+              : `${problems.length} required ${problems.length === 1 ? 'field needs' : 'fields need'} attention`
+          summary.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#i-warn"/></svg><span><b>${encodeHtml(headline)}</b><ul>${problems.map(p => `<li>${encodeHtml(p.message)}</li>`).join('')}</ul></span>`
+          if (appearing) fadeInMessage(summary, reducedMotion())
+          return true
+        }
+
         function validateInvoiceLines() {
           const rows = [...document.querySelectorAll('#items-body tr[data-item-row]')]
           const problems = []
           rows.forEach((row, index) => {
-            const itemField = row.querySelector('[aria-label="Item"]')
-            const qtyField = row.querySelector('[aria-label="Quantity"]')
+            const itemField = row.querySelector('[data-i18n-aria-label="Item"]')
+            const qtyField = row.querySelector('[data-i18n-aria-label="Quantity"]')
             const rowInvalid = []
             if (itemField && !itemField.value.trim())
               rowInvalid.push([itemField, t('Item is required.', 'Item is required.')])
             if (qtyField && (!qtyField.value || Number(qtyField.value) <= 0))
               rowInvalid.push([qtyField, t('Quantity is required.', 'Quantity is required.')])
             rowInvalid.forEach(([field, message]) => {
-              field.setAttribute('aria-invalid', 'true')
               const lineLabel = getLocale() === 'ar' ? `السطر ${index + 1}` : `Line ${index + 1}`
-              problems.push({field, message: `${lineLabel}: ${message}`})
+              const lineMessage = `${lineLabel}: ${message}`
+              markInvoiceLineError(field, lineMessage)
+              problems.push({field, message: lineMessage})
             })
           })
           return problems
@@ -295,23 +363,38 @@ const recordPagers = new Map(
         function clearInvoiceLineValidation() {
           document
             .querySelectorAll('#items-body [aria-invalid="true"]')
-            .forEach(field => field.removeAttribute('aria-invalid'))
+            .forEach(clearInvoiceLineError)
           const summary = document.getElementById('items-error-summary')
           if (summary) {
             summary.hidden = true
             summary.innerHTML = ''
           }
+          syncInvoiceStatus()
         }
 
+        /* Record status (#211): line errors, unsaved changes, and Saved only after a
+           confirmed save of the invoice that is open now. */
+        let savedInvoiceNo = null
+        const invoiceStatus = createRecordStatus('data-invoice-action')
+        function syncInvoiceStatus() {
+          const editing = state.mode === 'edit' || state.mode === 'create'
+          invoiceStatus.sync(document.querySelector('.design.active .badge-mount')?.parentElement, {
+            errorCount: editing ? document.querySelectorAll('#items-body [aria-invalid="true"]').length : 0,
+            editing,
+            dirty: state.dirty,
+            saved: savedInvoiceNo !== null && savedInvoiceNo === state.docNo,
+          })
+        }
+        document.addEventListener('click', event => {
+          if (!event.target.closest('[data-invoice-action="first-error"]')) return
+          const first = document.querySelector('#items-body [aria-invalid="true"]')
+          first?.scrollIntoView({block: 'center'})
+          first?.focus()
+        }, {signal: pageAbort.signal})
+
         function showInvoiceLineErrors(problems) {
-          const summary = document.getElementById('items-error-summary')
-          if (!summary) return
-          summary.hidden = false
-          const headline =
-            getLocale() === 'ar'
-              ? `${problems.length} ${t(problems.length === 1 ? 'required field needs attention' : 'required fields need attention')}`
-              : `${problems.length} required ${problems.length === 1 ? 'field needs' : 'fields need'} attention`
-          summary.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#i-warn"/></svg><span><b>${encodeHtml(headline)}</b><ul>${problems.map(p => `<li>${encodeHtml(p.message)}</li>`).join('')}</ul></span>`
+          renderInvoiceLineSummary(problems)
+          syncInvoiceStatus()
           const first = problems[0].field
           first.scrollIntoView({block: 'center'})
           first.focus()
@@ -327,9 +410,9 @@ const recordPagers = new Map(
               ? Number(field.value) > 0
               : Boolean(field.value.trim())
           if (!hasValue) return
-          field.removeAttribute('aria-invalid')
-          if (!document.querySelector('#items-body [aria-invalid="true"]'))
-            clearInvoiceLineValidation()
+          clearInvoiceLineError(field)
+          renderInvoiceLineSummary(currentInvoiceLineProblems())
+          syncInvoiceStatus()
         }, {signal: pageAbort.signal})
 
         /* ================= the three operations that take time ================= */
@@ -360,7 +443,9 @@ const recordPagers = new Map(
             return
           }
           clearInvoiceLineValidation()
-          const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…')
+          const changed = invoiceHasChanged(creating)
+          const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
+          if (ok === null) return
           if (!ok) {
             toast({
               tone: 'bad',
@@ -384,6 +469,7 @@ const recordPagers = new Map(
             setStatus('open')
             modeSel.value = 'record'
             applyMode('record')
+            savedInvoiceNo = state.docNo
           } else {
             const row = LIST_ROWS.find(row => String(row.no) === String(state.sourceInvoiceNo))
             if (row) saveHeader(row)
@@ -393,7 +479,9 @@ const recordPagers = new Map(
               modeSel.value = 'record'
               applyMode('record')
             } else applyState()
+            savedInvoiceNo = state.docNo
           }
+          syncInvoiceStatus()
           toast({
             tone: 'ok',
             title: creating ? t('Saved as invoice {no}').replace('{no}', no) : t('Changes saved'),
@@ -402,12 +490,17 @@ const recordPagers = new Map(
           })
           editSnapshot = null
           after && after()
+          if (saveWaveEligible({saved: true, changed})) {
+            const body = document.getElementById('canvas-root')?.closest('.canvas')
+            if (body) completionWave?.play({}, body, () => recordSaveWave(body))
+          }
         }
 
         /* Posting — the one that can genuinely fail, and says how */
         const doPost = async btn => {
           const dlg = rscrim.querySelector('.dlg[data-dlg=posting]')
-          const ok = await runWork(btn, 'Posting…', 1100)
+          const ok = await runDialogWork(btn, 'Posting…', 1100)
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: 'The journal entry did not balance',
@@ -430,7 +523,8 @@ const recordPagers = new Map(
         /* Cancel — destructive, so the confirmation carries the reason */
         const doCancel = async btn => {
           const dlg = rscrim.querySelector('.dlg[data-dlg=cancel]')
-          const ok = await runWork(btn, 'Canceling…')
+          const ok = await runDialogWork(btn, 'Canceling…')
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: 'Could not cancel the document',
@@ -462,7 +556,8 @@ const recordPagers = new Map(
             })
             return
           }
-          const ok = await runWork(btn, `${t(action.confirm)}…`)
+          const ok = await runDialogWork(btn, `${t(action.confirm)}…`)
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: uiLocale.t("Could not {v0}").replace('{v0}', () => uiLocale.t(String(action.confirm.toLowerCase()))),
@@ -633,7 +728,8 @@ const recordPagers = new Map(
         const doDelete = async btn => {
           if (blocked('Delete')) return
           const dlg = rscrim.querySelector('.dlg[data-dlg=delete]')
-          const ok = await runWork(btn, 'Deleting…')
+          const ok = await runDialogWork(btn, 'Deleting…')
+          if (ok === null) return
           if (!ok) {
             showInlineError(dlg, {
               title: 'Could not delete the invoice',
@@ -770,6 +866,7 @@ const recordPagers = new Map(
             m.innerHTML =
               !creating && info ? `<span class="badge ${info.cls}">${t(info.label)}</span>` : ''
           })
+          syncInvoiceStatus()
 
           /* the record navigator shows where the open invoice sits among the list rows. A draft
      has no position in the list, so the box is blank — and using it asks about the
@@ -1077,6 +1174,7 @@ const recordPagers = new Map(
             setStatus('open')
           }
           if (m === 'record') state.dirty = false
+          savedInvoiceNo = null
           document.getElementById('dirty').checked = state.dirty
           document.getElementById('st').disabled = m === 'create'
           applyState()

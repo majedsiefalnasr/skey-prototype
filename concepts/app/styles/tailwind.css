@@ -225,6 +225,12 @@
   .profile-view[data-profile-card-style='simple'] .profile-account-fields {
     padding: 0 !important;
   }
+
+  /* Must live in @layer utilities so it beats `[&.on]:[border-bottom-color:var(--accent)]!`
+     for !important cascade ordering (#233, Option B). */
+  :is(.rec-tabs, .notif-tabs, .drtabs, [data-pos-sections])[data-tab-indicator='sliding'] > [role='tab'][aria-selected='true'] {
+    border-bottom-color: transparent !important;
+  }
 }
 
 @theme inline {

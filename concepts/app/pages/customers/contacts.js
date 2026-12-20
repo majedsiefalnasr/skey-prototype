@@ -1,4 +1,5 @@
 import {uiLocale, encodeHtml} from '../../core/locale.js'
+import {createFieldProblem} from '../../core/state-fade.js'
 import {renderCustomerField, validateCustomerField} from './fields.js'
 import {renderCustomerRecordPhoto, dataRecordInitials} from './images.js'
 import {renderToggle} from '../../components/toggle.js'
@@ -71,6 +72,56 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
   let unmountLocation = null
   const fieldKey = key => `contactEditor_${key}`
   const inputFor = key => body.querySelector(`[data-customer-field="${fieldKey(key)}"]`)
+  const problem = createFieldProblem()
+
+  /** Marks one control invalid with a text message under it, or clears it.
+   *  The message node is created on first use and keeps its id so the fade
+   *  is keyed per field. */
+  function setProblem(control, message) {
+    const id = `${control.id}-error`
+    let node = body.querySelector(`#${CSS.escape(id)}`)
+    if (!node) {
+      if (!message) { problem(control, {id}, ''); return }
+      node = document.createElement('span')
+      node.id = id
+      node.className = 'customer-field-error block mt-1! [color:var(--danger)] text-caption font-semibold'
+      control.after(node)
+    }
+    problem(control, node, message)
+  }
+
+  function contactProblems() {
+    const found = []
+    for (const def of definitions) {
+      const message = validateCustomerField(def, draft)
+      if (message) found.push([inputFor(def.key), message])
+    }
+    if (!draft.name.trim()) found.push([inputFor('name'), t('Name is required.')])
+    const locationError = validateCoordinatePair(draft.latitude, draft.longitude)
+    if (locationError) found.push([inputFor('latitude'), locationError, [inputFor('longitude')]])
+    for (const row of body.querySelectorAll('[data-contact-connection]')) {
+      const connection = draft.connections[Number(row.dataset.connectionIndex)]
+      const control = row.querySelector('[data-connection-description]')
+      let message = ''
+      if (!connection.description) message = t('Description is required.')
+      else if (connection.type === 'E-mail' || connection.type === 'Website') message = validateCustomerField({key: 'description', label: connection.type, type: connection.type === 'E-mail' ? 'email' : 'url'}, connection)
+      if (message) found.push([control, message])
+    }
+    // Focus goes to the first invalid field in page order, not in check order.
+    return found.sort(([a], [b]) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
+  }
+
+  /** Marks the partner of a coordinate pair invalid and points it at the
+   *  pair's single message, so the same text is not read twice. */
+  function markCompanion(control, owner, message) {
+    if (message) {
+      control.setAttribute('aria-invalid', 'true')
+      control.setAttribute('aria-describedby', `${owner.id}-error`)
+    } else {
+      control.removeAttribute('aria-invalid')
+      control.removeAttribute('aria-describedby')
+    }
+  }
 
   function field(def) {
     const key = fieldKey(def.key)
@@ -116,7 +167,7 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     const rows = draft.connections.map((connection, index) => `<tr data-contact-connection data-connection-index="${index}"${query && !Object.values(connection).join(' ').toLowerCase().includes(query) ? ' hidden' : ''}>
       <td class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:cursor-pointer touch:place-items-center"><input class="m-0! size-[15px] accent-accent" type="checkbox" data-connection-selected aria-label="${encodeHtml(t('Select'))} ${index + 1}"${readOnly ? ' disabled' : ''}></label></td><td>${index + 1}</td>
       <td><div class="${FIELD_CLASS}">${selectInput({id: `contact-connection-type-${index}`, value: connection.type, options: CONTACT_TYPES.map(type => [type, type]), extra: {disabled: readOnly, 'data-connection-type': '', 'aria-label': `${t('Contact type')} ${index + 1}`}})}</div></td>
-      <td><input class="w-full rounded-md border border-line bg-surface p-2 text-ink" data-connection-description${readOnly ? ' disabled' : ''} value="${encodeHtml(connection.description)}" aria-label="${encodeHtml(t('Description'))} ${index + 1}"></td>
+      <td><input id="contact-connection-description-${index}" class="w-full rounded-md border border-line bg-surface p-2 text-ink" data-connection-description${readOnly ? ' disabled' : ''} value="${encodeHtml(connection.description)}" aria-label="${encodeHtml(t('Description'))} ${index + 1}"></td>
       <td><input class="w-full rounded-md border border-line bg-surface p-2 text-ink" data-connection-remarks${readOnly ? ' disabled' : ''} value="${encodeHtml(connection.remarks)}" aria-label="${encodeHtml(t('Remarks'))} ${index + 1}"></td></tr>`).join('')
     const matches = draft.connections.some(connection => !query || Object.values(connection).join(' ').toLowerCase().includes(query))
     const empty = matches ? '' : `<tr data-connection-empty><td colspan="5"><div class="[&_[data-empty]]:my-5! [&_h3]:m-0! [&_p]:m-0!">${emptyState({
@@ -150,8 +201,12 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
       <div class="flex flex-wrap items-center gap-2 pb-3" data-connection-toolbar>${searchField({attr: 'connection-search', label: 'connections', value: ''})}<div class="ms-auto flex flex-wrap items-center gap-2"><button type="button" class="lbtn out" data-connection-add${readOnly ? ' hidden' : ''}>${icon('i-plus')} ${encodeHtml(t('Add connection'))}</button><button type="button" class="lbtn out" data-connection-remove${readOnly ? ' hidden' : ''}>${icon('i-trash')} ${encodeHtml(t('Remove selected'))}</button></div></div>
       <div class="inv-grid-wrap overflow-x-auto rounded-lg border border-line"><table class="inv-grid w-full text-body [&_th]:bg-[var(--line-2)] [&_th]:p-2 [&_th]:text-start [&_th]:text-xs [&_th]:text-muted [&_td]:border-t [&_td]:border-line [&_td]:p-2"><thead><tr><th class="data-row-select-cell"><label class="contents touch:grid touch:size-11 touch:place-items-center"><input class="m-0! size-[15px] accent-accent" type="checkbox" data-connection-select-all aria-label="${encodeHtml(t('Select all connections'))}"></label></th><th>#</th><th>${encodeHtml(t('Contact type'))}</th><th>${encodeHtml(t('Description'))}</th><th>${encodeHtml(t('Remarks'))}</th></tr></thead><tbody data-contact-connections></tbody></table></div>
     </section>`
-    inputFor('name').required = true
-    inputFor('classification').required = true
+    // Custom inline validation owns the error state; native bubbles stay empty.
+    inputFor('name').removeAttribute('required')
+    inputFor('classification').removeAttribute('required')
+    // Keep the required state for assistive tech after the native attribute goes.
+    inputFor('name').setAttribute('aria-required', 'true')
+    inputFor('classification').setAttribute('aria-required', 'true')
     // The shared input renderer retains the app's label and required-marker style.
     for (const key of ['name', 'classification']) body.querySelector(`label[for="${inputFor(key).id}"]`).insertAdjacentHTML('beforeend', ' <span class="text-[var(--danger)]" aria-hidden="true">*</span>')
     inputFor('order').min = '0'
@@ -211,8 +266,11 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
       body.querySelector('.data-search-clear').hidden = !event.target.value
       read(); renderConnections()
     }
-    event.target.setCustomValidity?.('')
-    event.target.removeAttribute('aria-invalid')
+    if (event.target.matches('input, select, textarea, [data-connection-description]')) setProblem(event.target, '')
+    if (event.target === inputFor('latitude') || event.target === inputFor('longitude')) {
+      setProblem(inputFor('latitude'), '')
+      markCompanion(inputFor('longitude'), inputFor('latitude'), '')
+    }
   }, {signal})
   body.addEventListener('change', event => {
     if (event.target.matches('[data-connection-select-all]') && !readOnly) {
@@ -248,24 +306,20 @@ export function createContactDialog({trapFocus, releaseFocus, onSave}) {
     // Validation must be able to reveal and focus a filtered connection row.
     const search = body.querySelector('[data-connection-search]')
     if (search.value) { search.value = ''; body.querySelector('.data-search-clear').hidden = true; renderConnections() }
-    for (const def of definitions) {
-      const message = validateCustomerField(def, draft)
-      inputFor(def.key).setCustomValidity(message)
-      if (message) inputFor(def.key).setAttribute('aria-invalid', 'true')
+    const problems = contactProblems()
+    // Clear old messages first so a corrected field stays quiet.
+    const problemControls = new Set(problems.flatMap(([control, , companions = []]) => [control, ...companions]))
+    for (const control of body.querySelectorAll('input, select, textarea, [data-connection-description]')) {
+      if (!problemControls.has(control)) setProblem(control, '')
     }
-    if (!draft.name.trim()) inputFor('name').setCustomValidity(t('Name is required.'))
-    const locationError = validateCoordinatePair(draft.latitude, draft.longitude)
-    inputFor('latitude').setCustomValidity(locationError)
-    if (locationError) inputFor('latitude').setAttribute('aria-invalid', 'true')
-    for (const row of body.querySelectorAll('[data-contact-connection]')) {
-      const index = Number(row.dataset.connectionIndex)
-      const connection = draft.connections[index]
-      const control = row.querySelector('[data-connection-description]')
-      control.setCustomValidity('')
-      if (!connection.description) control.setCustomValidity(t('Description is required.'))
-      else if (connection.type === 'E-mail' || connection.type === 'Website') control.setCustomValidity(validateCustomerField({key: 'description', label: connection.type, type: connection.type === 'E-mail' ? 'email' : 'url'}, connection))
+    for (const [control, message, companions = []] of problems) {
+      setProblem(control, message)
+      for (const companion of companions) markCompanion(companion, control, message)
     }
-    if (!form.reportValidity()) return
+    if (problems.length) {
+      problems[0][0].focus()
+      return
+    }
     const saved = structuredClone(draft)
     close()
     onSave(saved)

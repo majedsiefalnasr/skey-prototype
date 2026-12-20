@@ -2,10 +2,50 @@
 // already opened or closed it and moved focus; this is only the picture, so
 // nothing waits for it. The focus facility (dialog.js) calls both.
 const MODAL = '.dlg, .kbdsheet, .box[role="dialog"]'
+const DRAWER = 'aside[role="dialog"]'
+const SCRIM = '.drscrim, .customer-overlay, #collab-panel-scrim'
 const LEAVING = 'data-closing'
 
 const keyboard = root => root.hasAttribute('data-keyboard')
 const reduced = root => root.dataset.motion === 'reduced'
+
+/** The drawer's scrim is its parent in the assistant and customer drawers, and its previous sibling in the invoice and collaboration layouts. */
+const scrimOf = box => {
+  if (!box.matches(DRAWER)) return box.parentElement
+  if (box.parentElement?.matches(SCRIM)) return box.parentElement
+  return box.previousElementSibling?.matches(SCRIM) ? box.previousElementSibling : null
+}
+
+/** The side a drawer is pinned to: logical `end-0` follows the page, the customer drawers stay on the physical right. */
+function fromLeft(box, root) {
+  if (box.matches('.customer-unit-drawer')) return false
+  const style = getComputedStyle(box)
+  const left = style.left !== 'auto'
+  const right = style.right !== 'auto'
+  if (left !== right) return left
+  return root.dir === 'rtl'
+}
+
+/**
+ * The drawer transition (#210): the panel slides in from the inline end over
+ * a fading scrim, at the dialog pace (DESIGN.md, Motion). Reduced keeps the
+ * fade and drops the slide; a keyboard open or close has no picture at all.
+ * Only `transform` and `opacity` move. `fromLeft` is the side it slides from.
+ */
+export function drawerMotion({entering = true, reduced: still = false, keyboard: immediate = false, fromLeft: left = false} = {}) {
+  if (immediate) return null
+  const duration = still ? 100 : entering ? 250 : 200
+  const easing = entering ? 'ease-out' : 'ease-in'
+  const scrim = entering
+    ? {from: {opacity: 0}, to: {opacity: 1}}
+    : {from: {opacity: 1}, to: {opacity: 0}}
+  if (still) return {duration, easing, panel: null, scrim}
+  const shift = `translateX(${left ? '-' : ''}100%)`
+  const panel = entering
+    ? {from: {transform: shift}, to: {transform: 'none'}}
+    : {from: {transform: 'none'}, to: {transform: shift}}
+  return {duration, easing, panel, scrim}
+}
 
 export function createDialogMotion(document) {
   const root = document.documentElement
@@ -13,11 +53,22 @@ export function createDialogMotion(document) {
   const leaving = new Map() // scrim -> ends its exit now
   const visualExits = new WeakMap()
 
-  function play(scrim, box, entering, display) {
+  function play(scrim, box, entering, shown) {
     const still = reduced(root)
+    if (box.matches(DRAWER)) {
+      const spec = drawerMotion({entering, reduced: still, fromLeft: shown.left})
+      const timing = {duration: spec.duration, easing: spec.easing}
+      // The app has hidden a leaving drawer, so its picture holds `display`.
+      const frames = (part, display) =>
+        [part.from, part.to].map(frame => (entering ? frame : {...frame, display}))
+      const animations = [scrim.animate(frames(spec.scrim, shown.display), timing)]
+      if (spec.panel) animations.push(box.animate(frames(spec.panel, shown.panel), timing))
+      return animations
+    }
     const timing = {duration: still ? 100 : entering ? 250 : 200, easing: entering ? 'ease-out' : 'ease-in'}
     const between = (from, to) => (entering ? [from, to] : [to, from])
     // The app has hidden a leaving dialog, so its picture holds `display`.
+    const display = shown.display === 'none' ? 'flex' : shown.display
     const animations = [scrim.animate(between(0, 1).map(opacity => (entering ? {opacity} : {opacity, display})), timing)]
     if (!still) animations.push(box.animate(between('0.95', '1').map(scale => ({scale})), timing))
     return animations
@@ -26,10 +77,11 @@ export function createDialogMotion(document) {
   return {
     /** Returns what `exit` needs once the dialog is gone from view, or null for anything but a modal. */
     enter(box, redraw) {
-      const scrim = box.parentElement
+      const scrim = scrimOf(box)
       if (!scrim) return null
       leaving.get(scrim)?.()
-      if (!box.matches(MODAL)) return null
+      const drawer = box.matches(DRAWER)
+      if (!drawer && !box.matches(MODAL)) return null
       if (!redraw) {
         entrances.get(scrim)?.forEach(animation => animation.cancel())
         entrances.delete(scrim)
@@ -37,8 +89,15 @@ export function createDialogMotion(document) {
       const host = scrim.parentNode
       // A removed dialog still fading where this one opens would show twice.
       for (const [other, end] of leaving) if (other.dataset.closing === 'removed' && other.previousSibling === host) end()
-      const shown = {scrim, box, host, display: getComputedStyle(scrim).display}
-      if (!redraw && !keyboard(root)) entrances.set(scrim, play(scrim, box, true))
+      const shown = {
+        scrim,
+        box,
+        host,
+        display: getComputedStyle(scrim).display,
+        panel: drawer ? getComputedStyle(box).display : null,
+        left: drawer ? fromLeft(box, root) : false,
+      }
+      if (!redraw && !keyboard(root)) entrances.set(scrim, play(scrim, box, true, shown))
       return shown
     },
 
@@ -97,7 +156,7 @@ export function createDialogMotion(document) {
       if (removed) host.after(scrim)
       scrim.setAttribute(LEAVING, removed ? 'removed' : '')
       scrim.inert = true
-      const animations = play(scrim, box, false, shown.display === 'none' ? 'flex' : shown.display)
+      const animations = play(scrim, box, false, shown)
       const end = () => {
         if (!leaving.delete(scrim)) return
         for (const animation of animations) animation.cancel()

@@ -89,6 +89,24 @@ test('a number that becomes Ready is outlined, follows Automatic and Full motion
   await expect(page.locator('[data-customer-display-column="ready"] [data-new-ready]')).toHaveCount(0, {timeout: 12000})
 })
 
+test('Expressive retains the ordinary Ready animation on a reduced-motion device', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'})
+  await page.goto('/system/profile?section=appearance')
+  if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
+  await page.locator('[data-appearance-motion="expressive"]').click()
+  await openCustomerDisplay(page)
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full')
+  await expect(page.locator('html')).toHaveAttribute('data-motion-level', 'expressive')
+  await page.evaluate(async () => {
+    const store = await import('/concepts/app/pages/pos/orders-store.js')
+    const order = store.getOrderByNumber(1041)
+    for (const line of order.lines.filter(entry => entry.sent > 0)) store.setLineKitchenStatus(1041, store.lineKey(line), 'ready')
+  })
+  const tile = page.locator('[data-customer-display-column="ready"] [data-new-ready]')
+  await expect(tile).toHaveText('1041')
+  await expect.poll(() => tile.evaluate(element => getComputedStyle(element).animationName)).toBe('customer-display-fresh')
+})
+
 // The display shows the orders of the branch the shell is on, nothing else.
 const switchBranch = (page, name) => page.locator(`.branch-submenu [data-branch="${name}"]`).evaluate(button => button.click())
 const withNumber = (page, number) => columns(page).filter({hasText: String(number)})

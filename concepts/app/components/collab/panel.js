@@ -210,10 +210,10 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
        needs focus inside it. */
     panel.classList.add('open')
     scrim?.classList.add('open')
+    if (!wasOpen && modal) trapFocus(panel)
     applyMode()
     renderMenu(current.menu)
     closeMenu()
-    if (!wasOpen && modal) trapFocus(panel)
   }
 
   /**

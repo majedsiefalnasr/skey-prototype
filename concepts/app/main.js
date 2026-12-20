@@ -35,6 +35,8 @@ import {createPos} from './pages/pos/pos.js'
 import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createMotion} from './core/motion.js'
+import {setItemMotionController} from './core/item-motion.js'
+import {createCompletionWave} from './core/completion-wave.js'
 import {createPinStore} from './core/pin-store.js'
 import {createLock} from './shell/lock.js'
 import {getShifts} from './pages/pos/shift-store.js'
@@ -68,6 +70,7 @@ import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
 import {mountTooltips} from './shell/tooltips.js'
+import {mountTabIndicators} from './shell/tab-indicator.js'
 import {createInvoiceShortcuts} from './pages/invoices/shortcuts.js'
 import {createListRuntime} from './components/data-list/runtime.js'
 import {createPageListActions} from './pages/list-actions.js'
@@ -108,10 +111,10 @@ import {createCollabStore} from './core/collab-store.js'
 import {COLLAB_SEED, PROTOTYPE_NOW, CURRENT_USER_ID, COLLAB_USERS} from './prototype/fixtures/collaboration.js'
 import {createCollabPanel, createConfirm} from './components/collab/panel.js'
 import {createRelatedItems} from './components/related-items/related-items.js'
+import {bindExpandCollapseMotion} from './components/collapsible/bind.js'
 
 const locale = uiLocale
 const dialogFocus = createDialogFocus(document)
-const toast = createToast(document.getElementById('toasts'))
 /* One store for Notes, Activities, Events, Internal Mail and People Data:
    fixtures and the demo clock are injected so core/ never imports them. */
 const collabStore = createCollabStore({storage: sessionStorage, seed: COLLAB_SEED, now: () => PROTOTYPE_NOW})
@@ -164,6 +167,9 @@ function explainNoTour() {
 const savedPrototypeState = readPrototypeState(sessionStorage)
 const inputMode = createInputMode()
 const motion = createMotion()
+setItemMotionController(motion)
+const toast = createToast(document.getElementById('toasts'), {motion})
+const completionWave = createCompletionWave({motion})
 const pinStore = createPinStore({email: CURRENT_USER.email})
 // Wired before createPrototypeControls() restores the harness, so a saved
 // simulated device is replayed onto this listener.
@@ -354,7 +360,8 @@ const contentHost = createContentHost({
   renderGeoList: (...args) => pageListBindings.renderGeoList(...args),
   renderListA: (...args) => pageListBindings.renderListA(...args),
   renderNotifications: () => notificationsPage?.refresh?.(),
-  closeAdvancedSearch: (...args) => advancedSearch.closeAdvancedSearch(...args)
+  closeAdvancedSearch: (...args) => advancedSearch.closeAdvancedSearch(...args),
+  motion,
 })
 
 let showContentView = (...args) => contentHost.attachAndShowView(...args)
@@ -385,7 +392,8 @@ const sidebar = createSidebar({
   syncTopbarChrome: (...args) => topbar.syncTopbarChrome(...args),
   closeEmailView: (...args) => closeEmailView(...args),
   visibleDirtyDataListContext: (...args) => listGuard.visibleDirtyDataListContext(...args),
-  guardDataListLeave: (...args) => listGuard.guardDataListLeave(...args)
+  guardDataListLeave: (...args) => listGuard.guardDataListLeave(...args),
+  motion,
 })
 
 const openForYou = async app => {
@@ -510,7 +518,7 @@ const status = createStatus({
 
 const {drawer, renderCards, renderActivity, openDrawer, closeDrawer} = createInvoiceActivity({state,trapFocus,releaseFocus,closePop: (...args) => status.closePop(...args),closeAllMenus: (...args) => menus.closeAllMenus(...args)})
 
-const {pscrim, openPrintSettings, doPrint} = createInvoicePrint({state, trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), runWork, toast, clearInlineError: (...args) => clearInlineError(...args), showInlineError: (...args) => showInlineError(...args), applyState: () => applyState()})
+const {pscrim, openPrintSettings, doPrint, dispose: disposeInvoicePrint} = createInvoicePrint({state, trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), runWork, toast, clearInlineError: (...args) => clearInlineError(...args), showInlineError: (...args) => showInlineError(...args), applyState: () => applyState()})
 
 const search = createSearch({
   actionDialog: action => actionDialog(action),
@@ -541,7 +549,7 @@ const search = createSearch({
   openScreenParameters: () => screenParametersDialog.open('Sales Invoice')
 })
 
-const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}})
+const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
 
 const keyboard = createKeyboard({
   trapFocus,
@@ -609,6 +617,7 @@ async function beforeAction(button = document.activeElement) {
   if (trigger) trigger.disabled = true
   try {
     const ok = await work(trigger, t('Working…'), 150)
+    if (ok === null) return false
     if (!ok) toast({tone: 'bad', title: t('Action failed'), body: t('Nothing was changed. Please try again.'), avoid: trigger})
     return ok
   } finally {
@@ -638,7 +647,7 @@ const {openEmailView, closeEmailView} = email
 const notesPage = createNotes(collabDeps)
 const activitiesPage = createActivities({...collabDeps, openItem: (ref, options) => openCollabItem(ref, options), composeMailFor: ref => email.composeLinked(ref)})
 const eventsPage = createEvents(collabDeps)
-const peoplePage = createPeople({...collabDeps, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
+const peoplePage = createPeople({...collabDeps, completionWave, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
   customers: () => CUSTOMER_ROWS,
   openCustomer: (id, person, onSaved) => {
     customers.recordPage.openRecord(id || null, id ? 'view' : 'create', {CUSTOMER_SECTIONS,
@@ -664,7 +673,7 @@ collabEditors = {
 
 topbar.bind()
 
-const assistant = createAssistant({trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), toast})
+const assistant = createAssistant({trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), toast, motion, completionWave})
 
 const {closeAI} = assistant
 
@@ -684,7 +693,7 @@ const invoiceShortcuts = createInvoiceShortcuts({
 
 recordChrome.bind()
 
-const geography = createGeography({root: document.querySelector('.geo-record-view'), getList: () => listRuntime.dataListInstances.geo, t, dataListIcon: (...args) => listRuntime.dataListIcon(...args), trapFocus, releaseFocus, toast, showContentView: (...args) => showContentView(...args), renderGeoList: (...args) => pageListBindings.renderGeoList(...args), openNewDataListRecord: (...args) => pageListActions.openNewDataListRecord(...args), openPrintSettings, openAdvancedSearch: (...args) => advancedSearch.openAdvancedSearch(...args), openGeoStatusDialog: (row, options) => statusDialogs.openGeoStatusDialog(row, options), openScreenParameters: () => screenParametersDialog.open('Geographical Structure')})
+const geography = createGeography({root: document.querySelector('.geo-record-view'), getList: () => listRuntime.dataListInstances.geo, t, dataListIcon: (...args) => listRuntime.dataListIcon(...args), trapFocus, releaseFocus, toast, showContentView: (...args) => showContentView(...args), renderGeoList: (...args) => pageListBindings.renderGeoList(...args), openNewDataListRecord: (...args) => pageListActions.openNewDataListRecord(...args), openPrintSettings, openAdvancedSearch: (...args) => advancedSearch.openAdvancedSearch(...args), openGeoStatusDialog: (row, options) => statusDialogs.openGeoStatusDialog(row, options), openScreenParameters: () => screenParametersDialog.open('Geographical Structure'), completionWave})
 
 const {renderGeoRecord, openGeoRecord, closeGeoParentPicker, closeGeoHierarchyDialog} = geography
 
@@ -815,6 +824,7 @@ const customerDependencies = {
     openCustomerStatusDialog: (row, options) => statusDialogs.openCustomerStatusDialog(row, options),
     openScreenParameters: () => screenParametersDialog.open('Customer'),
     closeAllMenus: (...args) => menus.closeAllMenus(...args),
+    completionWave,
   },
 }
 
@@ -881,7 +891,7 @@ const forYou = createForYou({t})
 const customerDisplay = createCustomerDisplay({t, locale})
 const waiterDisplay = createWaiterDisplay({t, locale, listInstance: listRuntime.dataListInstances.posWaiter})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-const pos = createPos({t, locale, inputMode, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
+const pos = createPos({t, locale, inputMode, completionWave, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
 const deliveryOrders = createDeliveryOrders({t, locale, formatCurrency: formatLocaleCurrency, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.deliveryOrders})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posReservations})
@@ -1117,7 +1127,7 @@ const invoices = createInvoices({
     listFooter: document.getElementById('list-fnav'), listInstance: listRuntime.dataListInstances.invoice,
     recordRoots: [...document.querySelector('.page-content').children].filter(element => !element.matches('.email-view,.list-view,.customer-list-view,.customer-record-view,.geo-list-view,.geo-record-view,.profile-view,.organization-view,.foryou-view,.notes-view,.activities-view,.events-view,.people-view,.people-record-view')),
   }, state, operations: {applyState, applyMode, modeSel, requestLeave: requestInvoiceLeave},
-  record: {render: renderRecordA, dispose: () => { disposeRecordTabs(); disposeInvoiceLines(); disposeInvoicePayments(); disposeInvoiceAdjustments() }},
+  record: {render: renderRecordA, dispose: () => { disposeInvoiceOperations(); disposeInvoicePrint(); disposeRecordTabs(); disposeInvoiceLines(); disposeInvoicePayments(); disposeInvoiceAdjustments() }},
 })
 
 const pageRegistry = new Map([
@@ -1392,6 +1402,7 @@ const contextMenu = createContextMenu({
 
 if (savedPrototypeState['customer-mode']) customers.setMode(savedPrototypeState['customer-mode'])
 if (savedPrototypeState['customer-layout']) customers.setLayout(savedPrototypeState['customer-layout'])
+bindExpandCollapseMotion({document, root: document.documentElement})
 const controls = createPrototypeControls({
   root: document,
   settings: appearanceControls.appearance,
@@ -1568,3 +1579,5 @@ if (tourQuery) {
 
 // Every icon only button names itself with a tooltip.
 mountTooltips(document.body)
+// Shared sliding indicator on underline tablists (#233, Option B).
+mountTabIndicators(document)

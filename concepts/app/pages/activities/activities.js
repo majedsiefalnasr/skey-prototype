@@ -351,6 +351,11 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
         : []),
     ]
     renderBoard(body, {
+      motionSignature: [
+        state.query,
+        state.quick,
+        state.fieldFilters.map(filter => `${filter.key}=${filter.value}`).join('&'),
+      ].join('|'),
       columns: columns.map(([id, label]) => ({id, label, items: activities.filter(a => a.status === id)})),
       renderCard: cardMarkup,
       renderCardActions: cardActionsMarkup,

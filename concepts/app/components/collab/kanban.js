@@ -1,4 +1,5 @@
 import {uiLocale} from '../../core/locale.js'
+import {createItemMotionTracker, animateItemChanges} from '../../core/item-motion.js'
 const {t} = uiLocale
 // Kanban board shared by Notes and Activities. Columns are status buckets;
 // moving a card only reports (id, column) to the page, which changes that
@@ -13,6 +14,7 @@ const COLUMN_CLASS =
 const COLUMN_MIN_WIDTH = 320
 const COLUMN_GAP = 12
 const boardObservers = new WeakMap()
+const boardMotion = new WeakMap()
 function sizeColumns(host) {
   const board = host.querySelector('[data-board]')
   if (!board || !host.clientWidth) return
@@ -51,8 +53,24 @@ export const CARD_OPEN_CLASS =
  *   showMove?: boolean,
  * }} options
  */
-export function renderBoard(host, {columns, moveColumns = columns, renderCard, renderCardActions, titleOf, onOpen, onMove, onQuickAdd, onToggleColumn, emptyText = 'Nothing here yet.', showMove = true}) {
+export function renderBoard(host, {columns, moveColumns = columns, renderCard, renderCardActions, titleOf, onOpen, onMove, onQuickAdd, onToggleColumn, emptyText = 'Nothing here yet.', showMove = true, motionSignature = ''}) {
   const moveOptions = moveColumns.map(column => [column.id, column.label])
+  let tracker = boardMotion.get(host)
+  if (!tracker) {
+    tracker = createItemMotionTracker()
+    boardMotion.set(host, tracker)
+  }
+  const trackedItems = []
+  for (const column of columns) {
+    if (column.collapsed) continue
+    for (const item of column.items) trackedItems.push({id: item.id, columnId: column.id})
+  }
+  const signature = `${motionSignature}::${columns.map(column => `${column.id}:${column.collapsed ? 1 : 0}`).join('|')}`
+  const itemDelta = tracker.update(trackedItems, {
+    keyOf: entry => entry.id,
+    groupOf: entry => entry.columnId,
+    signature,
+  })
   host.innerHTML = `<div class="flex w-full min-w-0 items-start gap-3 overflow-visible pb-2" data-board>${columns
     .map(column => {
       const collapsed = Boolean(column.collapsed)
@@ -107,6 +125,12 @@ export function renderBoard(host, {columns, moveColumns = columns, renderCard, r
       </section>`
     })
     .join('')}</div>`
+  if (itemDelta.added.length || itemDelta.moved.length) {
+    animateItemChanges(host, itemDelta, {
+      selector: '[data-card-id]',
+      keyAttr: 'data-card-id',
+    })
+  }
   // Fit a whole number of columns; narrow screens show one complete column.
   // Keep the page's content scroller, with snapping only while a board exists.
   host.classList.add('kanban-scroll-host', '[&:has(>[data-board])]:[scroll-snap-type:x_mandatory]')

@@ -1,4 +1,6 @@
 import {normalizeHexColor, deriveAccentPair} from '../core/appearance.js'
+import {uiLocale} from '../core/locale.js'
+import {createFieldProblem} from '../core/state-fade.js'
 
 /** Owns appearance controls state and its DOM bindings.
  *
@@ -104,12 +106,14 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
   }
   applyFontFamily(preferences.font)
 
+  const accentProblem = createFieldProblem()
+
   function clearCustomAccentError() {
     const appearanceCustomHex = document.getElementById('appearance-custom-hex')
     const appearanceCustomError = document.getElementById('appearance-custom-error')
     if (!appearanceCustomHex || !appearanceCustomError) return
-    appearanceCustomHex.removeAttribute('aria-invalid')
     appearanceCustomError.textContent = ''
+    accentProblem(appearanceCustomHex, appearanceCustomError, '')
   }
 
   function commitCustomAccent(value) {
@@ -117,8 +121,11 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     const appearanceCustomError = document.getElementById('appearance-custom-error')
     const seed = normalizeHexColor(value)
     if (!seed) {
-      if (appearanceCustomHex) appearanceCustomHex.setAttribute('aria-invalid', 'true')
-      if (appearanceCustomError) appearanceCustomError.textContent = 'Enter a 3- or 6-digit hex color.'
+      if (appearanceCustomHex && appearanceCustomError) {
+        // The English text keys the fade, so a language switch does not replay it.
+        accentProblem(appearanceCustomHex, appearanceCustomError, 'Enter a 3- or 6-digit hex color.')
+        appearanceCustomError.textContent = uiLocale.t('Enter a 3- or 6-digit hex color.')
+      }
       return false
     }
     const pair = deriveAccentPair(seed)
@@ -219,6 +226,9 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     syncAppearanceChoices('[data-appearance-motion]', 'appearanceMotion', motion.preference)
     document.querySelectorAll('[data-automatic-motion]').forEach(note => {
       note.hidden = note.dataset.automaticMotion !== motion.automatic
+    })
+    document.querySelectorAll('[data-motion-fallback]').forEach(note => {
+      note.hidden = !motion.fallback
     })
   }
   motion?.subscribe(() => syncMotionControl())

@@ -1,4 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 import {maxWidthQuery} from '../../core/breakpoints.js'
 import {encodeHtml} from '../../core/locale.js'
 import {nextTab} from '../../core/tabs.js'
@@ -7,6 +9,8 @@ import {createGeographyHierarchy, enableFlowPan} from './hierarchy.js'
 import {createGeographyPickers} from './pickers.js'
 import {recordHead} from '../../components/record-head.js'
 import {bindContextMenu} from '../../components/context-menu/context-menu.js'
+import {createFieldProblem} from '../../core/state-fade.js'
+import {createRecordStatus} from '../../components/record-status.js'
 
 export function createGeography({
   root,
@@ -23,8 +27,13 @@ export function createGeography({
   openAdvancedSearch,
   openGeoStatusDialog,
   openScreenParameters,
+  completionWave = null,
 }) {
   const pageAbort = new AbortController()
+  const fieldProblem = createFieldProblem()
+  const recordStatus = createRecordStatus('data-geo-record-action')
+  let saved = false
+  let edited = false
 
   const geoParentPickerScrim = document.getElementById('geo-parent-picker-scrim')
   const geoHierarchyScrim = document.getElementById('geo-hierarchy-scrim')
@@ -71,7 +80,7 @@ export function createGeography({
       backHtml: `<button class="geo-back-list" type="button">${t('Geographical Structure')}</button>`,
       current: creating ? 'New' : 'All',
       title,
-      titleHtml: row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`,
+      titleHtml: `${row.active ? '' : `<span class="badge danger">${t('Inactive')}</span>`}<span data-geo-status-mount></span>`,
       actionsHtml: `<span class="recacts inline-flex items-center [gap:var(--ds-space-075)] flex-wrap">${actions}</span>`
     })}`
     const pageActionBar = document.querySelector('.page-action-bar')
@@ -83,6 +92,24 @@ export function createGeography({
       pageActionBar.append(actionBar)
       pageActionBar.hidden = false
     }
+    syncGeoStatus()
+  }
+
+  /* The badges follow the open record: errors on its fields, edits made since
+     Modify/New (`edited`) and the confirmation of its own save (`saved`). */
+  function syncGeoStatus() {
+    const editing = geoState.mode !== 'view'
+    recordStatus.sync(queryId('geo-record-chrome').querySelector('[data-geo-status-mount]'), {
+      errorCount: root.querySelectorAll('[aria-invalid="true"]').length,
+      editing,
+      dirty: editing && edited,
+      saved,
+    })
+  }
+
+  function clearGeoFieldProblems(fieldId = '') {
+    if (!fieldId || fieldId === 'geo-field-code') fieldProblem(queryId('geo-field-code'), queryId('geo-field-code-error'), '')
+    if (!fieldId || fieldId === 'geo-field-name') fieldProblem(queryId('geo-field-name'), queryId('geo-field-name-error'), '')
   }
 
   /* The rows the list shows right now (its filter and sort). Falls back to
@@ -155,6 +182,13 @@ export function createGeography({
         .join('')
   }
 
+  const geoRecordChanged = row =>
+    row.name !== queryId('geo-field-name').value.trim() ||
+    row.parentCode !== queryId('geo-field-parent').value ||
+    row.type !== queryId('geo-field-type').value ||
+    row.active !== (queryId('geo-field-status').value === 'Active') ||
+    row.remarks !== queryId('geo-field-remarks').value
+
   function saveGeoRecord() {
     const row = GEO_ROWS.find(item => item.code === geoState.code)
     if (!row) return
@@ -177,9 +211,11 @@ export function createGeography({
     cascadeLevel(row)
   }
 
-  function renderGeoRecord() {
+  function renderGeoRecord({keepSaved = false} = {}) {
     const creating = geoState.mode === 'create'
     const editing = geoState.mode !== 'view'
+    saved = keepSaved
+    edited = false
     const row = creating
       ? {
           code: '',
@@ -276,6 +312,17 @@ export function createGeography({
     },
     {signal: pageAbort.signal}
   )
+
+  // Any edit to a record field counts as a change and corrects its own message.
+  const geoEditFieldIds = ['geo-field-code', 'geo-field-name', 'geo-field-parent', 'geo-field-type', 'geo-field-status', 'geo-field-remarks']
+  function markGeoEdited(event) {
+    if (geoState.mode === 'view' || !geoEditFieldIds.includes(event.target.id)) return
+    if (event.target.id === 'geo-field-code' || event.target.id === 'geo-field-name') clearGeoFieldProblems(event.target.id)
+    edited = true
+    syncGeoStatus()
+  }
+  root.addEventListener('input', markGeoEdited, {signal: pageAbort.signal})
+  root.addEventListener('change', markGeoEdited, {signal: pageAbort.signal})
 
   document.addEventListener(
     'keydown',
@@ -616,18 +663,39 @@ export function createGeography({
       if (geoState.mode === 'create') {
         const code = queryId('geo-field-code').value.trim()
         const name = queryId('geo-field-name').value.trim()
-        if (!code || !name || GEO_ROWS.some(row => row.code === code)) {
-          toast({tone: 'bad', title: t('Enter a unique location code and a name', 'Enter a unique location code and a name')})
+        const codeInput = queryId('geo-field-code')
+        const nameInput = queryId('geo-field-name')
+        const codeError = queryId('geo-field-code-error')
+        const nameError = queryId('geo-field-name-error')
+        const duplicate = GEO_ROWS.some(row => row.code === code)
+        const codeMessage = !code ? t('Location Code is required.') : duplicate ? t('Location Code must be unique.') : ''
+        const nameMessage = !name ? t('Location Name is required.') : ''
+        fieldProblem(codeInput, codeError, codeMessage)
+        fieldProblem(nameInput, nameError, nameMessage)
+        if (codeMessage || nameMessage) {
+          if (codeMessage) codeInput.focus()
+          else nameInput.focus()
+          syncGeoStatus()
           return true
         }
         GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
         geoState.code = code
       }
+      const changed = geoState.mode === 'create' || geoRecordChanged(GEO_ROWS.find(item => item.code === geoState.code))
+      clearGeoFieldProblems()
+      saved = true
       saveGeoRecord()
       geoState.mode = 'view'
-      renderGeoRecord()
+      renderGeoRecord({keepSaved: true})
       toast({tone: 'ok', title: 'Location saved'})
+      if (saveWaveEligible({saved: true, changed})) {
+        const body = queryId('geo-field-code').closest('section')
+        completionWave?.play({}, body, () => recordSaveWave(body))
+      }
+    } else if (action === 'first-error') {
+      root.querySelector('[aria-invalid="true"]')?.focus()
     } else if (action === 'undo') {
+      clearGeoFieldProblems()
       geoState.mode = 'view'
       renderGeoRecord()
       toast({tone: 'ok', title: 'Changes discarded'})
