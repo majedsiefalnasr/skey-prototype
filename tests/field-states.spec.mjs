@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 import {blockJsDelivr, boot, settle} from './support/browser.mjs';
 import {preparePos, pointCard, openTableOrder, POS_PATH} from './support/pos.mjs';
 
@@ -470,4 +471,49 @@ test('sending mail with no recipient marks the To field and fades once', async (
   await to.fill('a');
   await expect(to).not.toHaveAttribute('aria-invalid');
   await expectFadeDurations(page);
+});
+
+// Sign-in (#211): the messages already mark their field; they now fade once per change.
+const ADMIN_EMAIL = readFileSync(new URL('../concepts/app/pages/signin/signin.js', import.meta.url), 'utf8').match(/ADMIN_EMAIL = '([^']+)'/)[1];
+
+async function openSignIn(page, info) {
+  await page.addInitScript(() => {
+    if (!window.sessionStorage.getItem('skey-proto-state')) {
+      window.sessionStorage.setItem('skey-proto-state', JSON.stringify({'signed-in': false, launchpad: true}));
+    }
+  });
+  await page.goto(BASE_URL);
+  await useRtl(page, info);
+  await settle(page);
+}
+
+test('a malformed sign-in email fades its message once', async ({page}, info) => {
+  await openSignIn(page, info);
+  const email = page.locator('#si-email');
+  await email.fill('not-an-email');
+  await page.locator('#si-to2').click();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAttribute('aria-describedby', /si-email-error/);
+  await expect.poll(() => fadeCount(page, 'si-email-error')).toBe(1);
+  await page.locator('#si-to2').click();
+  expect(await fadeCount(page, 'si-email-error')).toBe(1);
+  await email.fill('another-bad');
+  await page.locator('#si-to2').click();
+  await expect.poll(() => fadeCount(page, 'si-email-error')).toBe(2);
+  await expectFadeDurations(page);
+});
+
+test('a wrong sign-in password fades its message once', async ({page}, info) => {
+  await openSignIn(page, info);
+  await page.locator('#si-email').fill(ADMIN_EMAIL);
+  await page.locator('#si-to2').click();
+  const branchGo = page.locator('#si-branch-go');
+  if (await branchGo.isVisible()) await branchGo.click();
+  const pass = page.locator('#si-pass');
+  await pass.fill('wrong');
+  await page.locator('#si-signin').click();
+  await expect(pass).toHaveAttribute('aria-invalid', 'true');
+  await expect.poll(() => fadeCount(page, 'si-password-error')).toBe(1);
+  await page.locator('#si-signin').click();
+  await expect.poll(() => fadeCount(page, 'si-password-error'), {timeout: 3000}).toBe(2);
 });
