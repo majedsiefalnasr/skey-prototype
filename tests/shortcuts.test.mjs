@@ -25,7 +25,7 @@ test('shortcuts: key chips come from the same definition as the routing', () => 
   assert.deepEqual(keyLabels(bindingById('save'), 'mac'), ['⌘', 'S'])
   assert.deepEqual(keyLabels(bindingById('save'), 'windows'), ['Ctrl', 'S'])
   assert.deepEqual(keyLabels(bindingById('help'), 'windows'), ['F1'])
-  assert.deepEqual(keyLabels(bindingById('copy-value'), 'mac'), ['⌘', 'Shift', 'C'])
+  assert.deepEqual(keyLabels(bindingById('copy-value'), 'mac'), ['⌘', 'C'])
 })
 
 test('shortcuts: the commands that exist today keep their keys', () => {
@@ -33,6 +33,7 @@ test('shortcuts: the commands that exist today keep their keys', () => {
   const ids = [
     [press('KeyK', {ctrlKey: true}), 'search'],
     [press('KeyN', {ctrlKey: true}), 'new'],
+    [press('KeyN', {altKey: true}), 'new'],
     [press('KeyP', {ctrlKey: true}), 'print'],
     [press('F1'), 'help'],
   ]
@@ -101,6 +102,7 @@ test('shortcuts: Save, New and Print belong to an invoice record, not to every s
 test('shortcuts: F1 lists only the commands of the current screen, from the one table', () => {
   const ids = screen => bindingsForScreen(screen).map(b => b.id)
   assert.deepEqual(ids('shell'), ['search', 'copy-value', 'help'])
+  assert.equal(ids('invoice').filter(id => id === 'new').length, 1, 'the Ctrl+N alias is not listed twice')
   assert.deepEqual(ids('pos'), ['search', 'copy-value', 'help', 'pos-search', 'pay'])
   assert.ok(ids('invoice').includes('save') && !ids('invoice').includes('pay'))
 })

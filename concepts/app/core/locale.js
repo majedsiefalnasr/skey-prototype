@@ -455,8 +455,6 @@ export function createLocale() {
           'Search POS': 'بحث نقطة البيع',
           'Take payment': 'تحصيل الدفع',
           'Keyboard shortcuts on this screen': 'اختصارات لوحة المفاتيح في هذه الشاشة',
-          'Nothing to copy': 'لا شيء لنسخه',
-          'Focus a table cell, then press the shortcut again.': 'حدّد خلية في الجدول ثم اضغط الاختصار مرة أخرى.',
           'Value copied': 'تم نسخ القيمة',
           'Could not copy': 'تعذّر النسخ',
           'The browser blocked clipboard access.': 'منع المتصفح الوصول إلى الحافظة.',

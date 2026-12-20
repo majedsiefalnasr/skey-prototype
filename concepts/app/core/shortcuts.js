@@ -4,9 +4,12 @@
 export const BINDINGS = [
   {id: 'search', title: 'Search', icon: 'i-search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
   {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, screens: ['invoice']},
-  {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, screens: ['invoice']},
+  // Alt+N is the ERP convention (Dynamics 365): browsers keep Ctrl+N for a new window. Ctrl+N stays as an alias.
+  {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', alt: true, screens: ['invoice']},
+  {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, alias: true, screens: ['invoice']},
   {id: 'print', title: 'Print', icon: 'i-print', code: 'KeyP', command: true, screens: ['invoice']},
-  {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, shift: true, screens: '*'},
+  // Ctrl+C on a focused table cell with no text selected; anywhere else the browser's own copy runs.
+  {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, screens: '*'},
   {id: 'help', title: 'Show shortcuts', icon: 'i-gear', code: 'F1', screens: '*'},
   {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', screens: ['pos']},
   {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', screens: ['pos']},
@@ -24,7 +27,7 @@ export function currentScreen() {
 }
 
 export const bindingsForScreen = screen =>
-  BINDINGS.filter(binding => binding.screens === '*' || binding.screens.includes(screen))
+  BINDINGS.filter(binding => !binding.alias && (binding.screens === '*' || binding.screens.includes(screen)))
 
 const keyName = code => {
   const letter = /^(Key|Digit)(.)$/.exec(code)

@@ -91,4 +91,38 @@ test.describe('contextual shortcuts and F1 help (#215)', () => {
     await page.keyboard.press('Control+n')
     await expect(page.getByText('New invoice started')).toHaveCount(0)
   })
+
+  test('Arabic: F1 shows Arabic titles with Latin chips and stays inside the viewport', async ({page}) => {
+    await page.evaluate(() => {
+      const rtl = document.getElementById('rtl')
+      rtl.checked = true
+      rtl.dispatchEvent(new Event('change', {bubbles: true}))
+    })
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await page.keyboard.press('F1')
+    await expect(palette(page)).toBeVisible()
+    await expect(palette(page).locator('.sitem', {hasText: 'عرض الاختصارات'}).locator('.kbd')).toHaveText('F1')
+    const box = await palette(page).boundingBox()
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width)
+    await page.screenshot({path: `/tmp/f1/f1-${test.info().project.name}-rtl.png`})
+  })
+
+  test('the palette is readable in this colour mode', async ({page}) => {
+    await page.keyboard.press('F1')
+    await expect(palette(page)).toBeVisible()
+    await page.screenshot({path: `/tmp/f1/f1-${test.info().project.name}.png`})
+  })
+})
+
+test('phone 390px: the shortcut list opens without horizontal overflow', async ({page}) => {
+  test.skip(page.viewportSize().width >= 1024, 'phone only')
+  await boot(page, BASE)
+  await settle(page)
+  // A phone has no F1 key of its own; a paired keyboard sends it, and the palette must still fit.
+  await page.keyboard.press('F1')
+  await expect(palette(page)).toBeVisible()
+  const box = await palette(page).boundingBox()
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+  await page.screenshot({path: `/tmp/f1/f1-${test.info().project.name}-phone.png`})
 })

@@ -576,9 +576,12 @@ const keyboard = createKeyboard({
   isSearchOpen: () => !!document.querySelector('.spanel.open'),
   onBinding: binding => {
     if (binding.id === 'copy-value') {
-      const cell = document.activeElement?.closest?.('td[data-col]')
+      // Native copy keeps working: a text selection or a field wins over the cell.
+      const active = document.activeElement
+      if (window.getSelection()?.toString() || /^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName ?? '') || active?.isContentEditable) return false
+      const cell = active?.closest?.('td[data-col]')
       const text = cell && !cell.classList.contains('data-row-actions-cell') ? cell.textContent.replace(/[\u2066-\u2069\u200E\u200F]/g, '').trim() : ''
-      if (!text) toast({tone: 'info', title: 'Nothing to copy', body: 'Focus a table cell, then press the shortcut again.'})
+      if (!text) return false
       else {
         navigator.clipboard.writeText(text).then(
           () => toast({tone: 'ok', title: 'Value copied', body: text}),
