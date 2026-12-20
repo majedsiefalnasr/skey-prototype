@@ -693,7 +693,7 @@ const invoiceShortcuts = createInvoiceShortcuts({
 
 recordChrome.bind()
 
-const geography = createGeography({root: document.querySelector('.geo-record-view'), getList: () => listRuntime.dataListInstances.geo, t, dataListIcon: (...args) => listRuntime.dataListIcon(...args), trapFocus, releaseFocus, toast, showContentView: (...args) => showContentView(...args), renderGeoList: (...args) => pageListBindings.renderGeoList(...args), openNewDataListRecord: (...args) => pageListActions.openNewDataListRecord(...args), openPrintSettings, openAdvancedSearch: (...args) => advancedSearch.openAdvancedSearch(...args), openGeoStatusDialog: (row, options) => statusDialogs.openGeoStatusDialog(row, options), openScreenParameters: () => screenParametersDialog.open('Geographical Structure')})
+const geography = createGeography({root: document.querySelector('.geo-record-view'), getList: () => listRuntime.dataListInstances.geo, t, dataListIcon: (...args) => listRuntime.dataListIcon(...args), trapFocus, releaseFocus, toast, showContentView: (...args) => showContentView(...args), renderGeoList: (...args) => pageListBindings.renderGeoList(...args), openNewDataListRecord: (...args) => pageListActions.openNewDataListRecord(...args), openPrintSettings, openAdvancedSearch: (...args) => advancedSearch.openAdvancedSearch(...args), openGeoStatusDialog: (row, options) => statusDialogs.openGeoStatusDialog(row, options), openScreenParameters: () => screenParametersDialog.open('Geographical Structure'), completionWave})
 
 const {renderGeoRecord, openGeoRecord, closeGeoParentPicker, closeGeoHierarchyDialog} = geography
 

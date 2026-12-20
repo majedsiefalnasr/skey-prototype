@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {blockJsDelivr} from './support/browser.mjs'
+import {blockJsDelivr, boot, openSurface, settle} from './support/browser.mjs'
 
 async function openNewPerson(page, preference) {
   await blockJsDelivr(page)
@@ -169,4 +169,50 @@ test('People: focus stays outside the wave and the wave layer is removed', async
   expect(await page.evaluate(() => Boolean(document.activeElement?.closest('.completion-wave')))).toBe(false)
   await expect(page.locator('.people-record-view .completion-wave')).toHaveCount(0, {timeout: 3000})
   await expect(page.locator('.people-record-view .completion-wave-panel')).toHaveCount(0)
+})
+
+const GEO_URL = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
+
+async function openNewLocation(page, preference) {
+  await page.addInitScript(value => localStorage.setItem('skey-motion', value), preference)
+  await boot(page, GEO_URL)
+  await openSurface(page, 'geo-list')
+  await settle(page)
+  await page.locator('#geo-list-add').click()
+  await page.evaluate(() => {
+    window.saveWaves = 0
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node instanceof Element && node.matches('.completion-wave')) window.saveWaves++
+      }
+    }).observe(document.body, {childList: true, subtree: true})
+  })
+}
+
+const saveLocation = page => page.locator('#geo-record-chrome [data-geo-record-action="save"]').click()
+
+test('Geography: a confirmed new location plays one wave in Expressive', async ({page}) => {
+  await openNewLocation(page, 'expressive')
+  await page.locator('#geo-field-code').fill('WAVE-1')
+  await page.locator('#geo-field-name').fill('Wave Location')
+  await saveLocation(page)
+  await expect.poll(() => waves(page)).toBe(1)
+  await expect(page.locator('#geo-field-name')).toHaveValue('Wave Location')
+  await expect(page.locator('.completion-wave')).toHaveCount(0, {timeout: 3000})
+})
+
+test('Geography: an invalid new location never plays the wave', async ({page}) => {
+  await openNewLocation(page, 'expressive')
+  await saveLocation(page)
+  await expect(page.locator('#geo-field-code')).toHaveAttribute('aria-invalid', 'true')
+  expect(await waves(page)).toBe(0)
+})
+
+test('Geography: full motion saves a location without the wave', async ({page}) => {
+  await openNewLocation(page, 'full')
+  await page.locator('#geo-field-code').fill('WAVE-2')
+  await page.locator('#geo-field-name').fill('Quiet Location')
+  await saveLocation(page)
+  await expect(page.locator('#geo-field-name')).toHaveValue('Quiet Location')
+  expect(await waves(page)).toBe(0)
 })

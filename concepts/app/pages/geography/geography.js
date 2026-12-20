@@ -1,4 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
+import {saveWaveEligible} from '../../core/save-wave.js'
+import {recordSaveWave} from '../../core/record-save-wave.js'
 import {maxWidthQuery} from '../../core/breakpoints.js'
 import {encodeHtml} from '../../core/locale.js'
 import {nextTab} from '../../core/tabs.js'
@@ -25,6 +27,7 @@ export function createGeography({
   openAdvancedSearch,
   openGeoStatusDialog,
   openScreenParameters,
+  completionWave = null,
 }) {
   const pageAbort = new AbortController()
   const fieldProblem = createFieldProblem()
@@ -671,12 +674,17 @@ export function createGeography({
         GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
         geoState.code = code
       }
+      const changed = geoState.mode === 'create' || edited
       clearGeoFieldProblems()
       saved = true
       saveGeoRecord()
       geoState.mode = 'view'
       renderGeoRecord({keepSaved: true})
       toast({tone: 'ok', title: 'Location saved'})
+      if (saveWaveEligible({saved: true, changed})) {
+        const body = queryId('geo-field-code').closest('section')
+        completionWave?.play({}, body, () => recordSaveWave(body))
+      }
     } else if (action === 'first-error') {
       root.querySelector('[aria-invalid="true"]')?.focus()
     } else if (action === 'undo') {
