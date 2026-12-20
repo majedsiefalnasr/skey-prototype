@@ -78,16 +78,8 @@ function customerLookupMatches(value, query, mode) {
 export function createLookups({refs, deps}) {
   // A required-name message names its field and fades in once per change.
   const lookupProblem = createFieldProblem()
-  const refuseField = (input, error, message) => {
-    error.hidden = false
-    lookupProblem(input, error, message)
-    input.setAttribute('aria-describedby', error.id)
-  }
-  const clearField = (input, error) => {
-    lookupProblem(input, error, '')
-    error.hidden = true
-    input.removeAttribute('aria-describedby')
-  }
+  const refuseField = (input, error, message) => lookupProblem(input, error, uiLocale.t(message))
+  const clearField = (input, error) => lookupProblem(input, error, '')
   const {
     recordCanvas,
     lookupMenu,

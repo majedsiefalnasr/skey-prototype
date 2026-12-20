@@ -806,9 +806,15 @@ test('a corrected Geography field clears its message and the badge follows', asy
   const codeError = page.locator('#geo-field-code-error');
   const nameError = page.locator('#geo-field-name-error');
   const status = page.locator('#geo-record-chrome [data-record-status]');
-  await expect(codeError).toHaveText(/Location Code is required\.|رمز الموقع مطلوب\./);
-  await expect(nameError).toHaveText(/Location Name is required\.|اسم الموقع مطلوب\./);
+  await expect(codeError).toHaveText(text('Location Code is required.', 'رمز الموقع مطلوب.'));
+  await expect(nameError).toHaveText(text('Location Name is required.', 'اسم الموقع مطلوب.'));
   await expect(status).toContainText(/2 fields need attention|2 حقول تحتاج إلى مراجعة/);
+  // The attention badge moves focus to the first invalid field.
+  await name.focus();
+  await status.locator('[data-geo-record-action="first-error"]').click();
+  await expect(code).toBeFocused();
+  // A failed save keeps the heading on the new record, not the parent.
+  await expect(page.locator('#geo-record-chrome')).not.toContainText(/Inactive|غير نشط/);
   await code.fill('ZZ');
   await expect(code).not.toHaveAttribute('aria-invalid');
   await expect(codeError).toBeHidden();

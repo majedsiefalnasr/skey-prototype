@@ -4,7 +4,7 @@
 import {encodeHtml, uiLocale} from '../core/locale.js'
 import {fadeInMessage, reducedMotion} from '../core/state-fade.js'
 
-const BADGE = 'inline-flex items-center gap-1'
+const BADGE = 'inline-flex items-center gap-1 [text-transform:none] [letter-spacing:0]'
 const REGION = 'inline-flex items-center gap-1.5 flex-wrap'
 const icon = name => `<svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#${name}" /></svg>`
 

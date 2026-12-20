@@ -665,7 +665,7 @@ export function createGeography({
         if (codeMessage || nameMessage) {
           if (codeMessage) codeInput.focus()
           else nameInput.focus()
-          renderGeoRecordChrome(GEO_ROWS.find(item => item.code === geoState.code) || {})
+          syncGeoStatus()
           return true
         }
         GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
@@ -677,6 +677,8 @@ export function createGeography({
       geoState.mode = 'view'
       renderGeoRecord({keepSaved: true})
       toast({tone: 'ok', title: 'Location saved'})
+    } else if (action === 'first-error') {
+      root.querySelector('[aria-invalid="true"]')?.focus()
     } else if (action === 'undo') {
       clearGeoFieldProblems()
       geoState.mode = 'view'
