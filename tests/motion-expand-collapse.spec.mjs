@@ -90,6 +90,21 @@ test('Geography tree children fade in on open and leave at once on collapse', as
   await expect(node.locator('+ .geo-tree-children')).toHaveCount(0)
 })
 
+test('rapid Geography toggles leave expanded state and child visibility aligned', async ({page, baseURL}) => {
+  test.skip(test.info().project.use.hasTouch, 'The tree sits in the hierarchy dialog below 1200px, which is not covered here')
+  await start(page, baseURL, 'full', 'geo-record')
+  const branch = page.locator('[data-geo-toggle-branch][aria-expanded="false"]').first()
+  const code = await branch.getAttribute('data-geo-node')
+  const node = page.locator(`[data-geo-node="${code}"]`)
+  for (let index = 0; index < 5; index += 1) await node.click({delay: 0})
+  await page.waitForTimeout(300)
+  const state = await node.evaluate(element => [
+    element.getAttribute('aria-expanded'),
+    Boolean(element.nextElementSibling),
+  ])
+  expect(state[0] === 'true').toBe(state[1])
+})
+
 test('list chart card fades in on open', async ({page, baseURL}) => {
   await start(page, baseURL, 'full', 'list')
   await openListChart(page)
