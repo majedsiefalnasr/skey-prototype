@@ -27,7 +27,7 @@ export const menuGroupLabel = label =>
 /** The left-hand menu: quick filters, or the "+ Filter" field menu. */
 export const menuDetails = ({attr, iconName, label, items, end = false}) =>
   `<details class="data-menu${end ? ' end' : ''} relative" data-${attr}>
-    <summary class="${DATA_MENU_SUMMARY_CLASS}">${icon(iconName, 14)}<span>${escapeHtml(t(label))}</span>${icon('i-caret', 11)}</summary>
+    <summary class="${DATA_MENU_SUMMARY_CLASS}" data-testid="${attr}-summary">${icon(iconName, 14)}<span>${escapeHtml(t(label))}</span>${icon('i-caret', 11)}</summary>
     <div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${items}</div>
   </details>`
 
@@ -51,7 +51,7 @@ export const searchField = ({attr, label, value}) =>
 /** The right-hand "change view" menu — one icon + label + caret summary. */
 export const viewMenu = ({attr, label, iconName, options}) =>
   `<details class="data-menu end relative" data-${attr}>
-    <summary class="${DATA_MENU_SUMMARY_CLASS}">${icon(iconName, 14)}<span>${escapeHtml(t(label))}</span>${icon('i-caret', 11)}</summary>
+    <summary class="${DATA_MENU_SUMMARY_CLASS}" data-testid="${attr}-summary">${icon(iconName, 14)}<span>${escapeHtml(t(label))}</span>${icon('i-caret', 11)}</summary>
     <div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${options}</div>
   </details>`
 
