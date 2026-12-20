@@ -83,7 +83,15 @@ export const switchRow = ({id, label, checked = false} = {}) =>
     </span>
   </label>`
 
-const fadeFieldMessage = createMessageFade()
+const fieldMessageFades = new WeakMap()
+const fadeForFieldRoot = root => {
+  let fade = fieldMessageFades.get(root)
+  if (!fade) {
+    fade = createMessageFade()
+    fieldMessageFades.set(root, fade)
+  }
+  return fade
+}
 
 /** Show/clear an inline error under a field built with field(). A message fades in
     once; the same message set again, as a redraw does, stays still. */
@@ -103,7 +111,7 @@ export function setFieldError(root, id, message) {
     control.removeAttribute('aria-invalid')
     control.removeAttribute('aria-describedby')
   }
-  fadeFieldMessage(id, error, message)
+  fadeForFieldRoot(root)(id, error, message)
 }
 
 export const icon = (name, size = 14) =>

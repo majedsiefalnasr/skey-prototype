@@ -62,6 +62,7 @@ const recordPagers = new Map(
         if (state.mode !== 'record') return
         const row = LIST_ROWS[value - 1]
         if (!row) return
+        savedInvoiceNo = null
         state.docNo = String(row.no)
         state.docSeq = row.seq
         state.sourceInvoiceNo = String(row.no)
@@ -273,6 +274,42 @@ const recordPagers = new Map(
            check here, so an invalid cell can be marked and focused, not just
            reported as an abstract count. Item and Quantity are the two columns a
            line cannot be posted without. */
+        function markInvoiceLineError(field, message) {
+          field.setAttribute('aria-invalid', 'true')
+          field.setAttribute('aria-describedby', 'items-error-summary')
+          field.dataset.invoiceError = message
+        }
+
+        function clearInvoiceLineError(field) {
+          field.removeAttribute('aria-invalid')
+          field.removeAttribute('aria-describedby')
+          delete field.dataset.invoiceError
+        }
+
+        function currentInvoiceLineProblems() {
+          return [...document.querySelectorAll('#items-body [aria-invalid="true"]')]
+            .map(field => ({field, message: field.dataset.invoiceError || ''}))
+        }
+
+        function renderInvoiceLineSummary(problems) {
+          const summary = document.getElementById('items-error-summary')
+          if (!summary) return false
+          if (!problems.length) {
+            summary.hidden = true
+            summary.innerHTML = ''
+            return false
+          }
+          const appearing = summary.hidden
+          summary.hidden = false
+          const headline =
+            getLocale() === 'ar'
+              ? `${problems.length} ${t(problems.length === 1 ? 'required field needs attention' : 'required fields need attention')}`
+              : `${problems.length} required ${problems.length === 1 ? 'field needs' : 'fields need'} attention`
+          summary.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#i-warn"/></svg><span><b>${encodeHtml(headline)}</b><ul>${problems.map(p => `<li>${encodeHtml(p.message)}</li>`).join('')}</ul></span>`
+          if (appearing) fadeInMessage(summary, reducedMotion())
+          return true
+        }
+
         function validateInvoiceLines() {
           const rows = [...document.querySelectorAll('#items-body tr[data-item-row]')]
           const problems = []
@@ -285,9 +322,10 @@ const recordPagers = new Map(
             if (qtyField && (!qtyField.value || Number(qtyField.value) <= 0))
               rowInvalid.push([qtyField, t('Quantity is required.', 'Quantity is required.')])
             rowInvalid.forEach(([field, message]) => {
-              field.setAttribute('aria-invalid', 'true')
               const lineLabel = getLocale() === 'ar' ? `السطر ${index + 1}` : `Line ${index + 1}`
-              problems.push({field, message: `${lineLabel}: ${message}`})
+              const lineMessage = `${lineLabel}: ${message}`
+              markInvoiceLineError(field, lineMessage)
+              problems.push({field, message: lineMessage})
             })
           })
           return problems
@@ -296,7 +334,7 @@ const recordPagers = new Map(
         function clearInvoiceLineValidation() {
           document
             .querySelectorAll('#items-body [aria-invalid="true"]')
-            .forEach(field => field.removeAttribute('aria-invalid'))
+            .forEach(clearInvoiceLineError)
           const summary = document.getElementById('items-error-summary')
           if (summary) {
             summary.hidden = true
@@ -326,16 +364,7 @@ const recordPagers = new Map(
         }, {signal: pageAbort.signal})
 
         function showInvoiceLineErrors(problems) {
-          const summary = document.getElementById('items-error-summary')
-          if (!summary) return
-          const appearing = summary.hidden
-          summary.hidden = false
-          const headline =
-            getLocale() === 'ar'
-              ? `${problems.length} ${t(problems.length === 1 ? 'required field needs attention' : 'required fields need attention')}`
-              : `${problems.length} required ${problems.length === 1 ? 'field needs' : 'fields need'} attention`
-          summary.innerHTML = `<svg width="16" height="16" aria-hidden="true"><use href="#i-warn"/></svg><span><b>${encodeHtml(headline)}</b><ul>${problems.map(p => `<li>${encodeHtml(p.message)}</li>`).join('')}</ul></span>`
-          if (appearing) fadeInMessage(summary, reducedMotion())
+          renderInvoiceLineSummary(problems)
           syncInvoiceStatus()
           const first = problems[0].field
           first.scrollIntoView({block: 'center'})
@@ -352,10 +381,9 @@ const recordPagers = new Map(
               ? Number(field.value) > 0
               : Boolean(field.value.trim())
           if (!hasValue) return
-          field.removeAttribute('aria-invalid')
-          if (!document.querySelector('#items-body [aria-invalid="true"]'))
-            clearInvoiceLineValidation()
-          else syncInvoiceStatus()
+          clearInvoiceLineError(field)
+          renderInvoiceLineSummary(currentInvoiceLineProblems())
+          syncInvoiceStatus()
         }, {signal: pageAbort.signal})
 
         /* ================= the three operations that take time ================= */

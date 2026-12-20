@@ -22,6 +22,23 @@ test.beforeEach(async ({page}) => {
   });
 });
 
+// A focused invalid field keeps the danger colour: no blue ring beside the error (#211).
+async function expectDangerFocus(locator) {
+  await expect.poll(() => locator.evaluate(el => {
+    const probe = document.createElement('i');
+    probe.style.color = 'var(--danger)';
+    document.body.append(probe);
+    const danger = getComputedStyle(probe).color;
+    probe.remove();
+    const cs = getComputedStyle(el);
+    return {
+      border: cs.borderTopColor === danger,
+      shadow: cs.boxShadow.includes(danger),
+      outline: cs.outlineStyle === 'none' || cs.outlineWidth === '0px',
+    };
+  })).toEqual({border: true, shadow: true, outline: true});
+}
+
 const fadeCount = (page, key) => page.evaluate(k => window.__messageFades.filter(fade => fade.key === k).length, key);
 
 async function expectFadeDurations(page) {
@@ -119,6 +136,7 @@ test('customer record shows A+C field state badges across invalid, corrected, di
   await saveBtn(page).focus();
   await firstErrorBadge(page).click();
   await expect(nameField(page)).toBeFocused();
+  await expectDangerFocus(nameField(page));
 
   // Fix the field: error clears, unsaved remains, focus is preserved.
   await nameField(page).fill('Al Noor Updated');
@@ -164,6 +182,7 @@ test('invoice line errors, unsaved changes and Saved follow the same record stat
   await invoiceSave(page).click();
   await expect(invoiceItem(page)).toHaveAttribute('aria-invalid', 'true');
   await expect(invoiceItem(page)).toBeFocused();
+  await expectDangerFocus(invoiceItem(page));
   // The quiet edge: one danger line inside the cell, no outer ring.
   await expect.poll(() => invoiceItem(page).evaluate(el => getComputedStyle(el).boxShadow)).toMatch(/inset/);
   const errorBadge = page.locator('.design.active [data-invoice-action="first-error"]');
@@ -277,6 +296,8 @@ test('a collaboration form error fades once and clears when corrected', async ({
   await save.click();
   await expect(page.locator('#note-title')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#note-title-error')).toBeVisible();
+  await page.locator('#note-title').focus();
+  await expectDangerFocus(page.locator('#note-title'));
   await expect.poll(() => fadeCount(page, 'note-title-error')).toBe(1);
   await save.click();
   expect(await fadeCount(page, 'note-title-error')).toBe(1);

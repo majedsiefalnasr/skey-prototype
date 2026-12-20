@@ -1,4 +1,5 @@
 import {normalizeHexColor, deriveAccentPair} from '../core/appearance.js'
+import {uiLocale} from '../core/locale.js'
 import {createMessageFade} from '../core/state-fade.js'
 
 /** Owns appearance controls state and its DOM bindings.
@@ -105,7 +106,16 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
   }
   applyFontFamily(preferences.font)
 
-  const fadeAccentError = createMessageFade()
+  const accentErrorFades = new WeakMap()
+  const fadeAccentError = (node, message) => {
+    if (!node) return
+    let fade = accentErrorFades.get(node)
+    if (!fade) {
+      fade = createMessageFade()
+      accentErrorFades.set(node, fade)
+    }
+    fade('accent', node, message)
+  }
 
   function clearCustomAccentError() {
     const appearanceCustomHex = document.getElementById('appearance-custom-hex')
@@ -113,7 +123,7 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     if (!appearanceCustomHex || !appearanceCustomError) return
     appearanceCustomHex.removeAttribute('aria-invalid')
     appearanceCustomError.textContent = ''
-    fadeAccentError('accent', appearanceCustomError, '')
+    fadeAccentError(appearanceCustomError, '')
   }
 
   function commitCustomAccent(value) {
@@ -122,8 +132,10 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     const seed = normalizeHexColor(value)
     if (!seed) {
       if (appearanceCustomHex) appearanceCustomHex.setAttribute('aria-invalid', 'true')
-      if (appearanceCustomError) appearanceCustomError.textContent = 'Enter a 3- or 6-digit hex color.'
-      fadeAccentError('accent', appearanceCustomError, 'Enter a 3- or 6-digit hex color.')
+      if (appearanceCustomError) {
+        appearanceCustomError.textContent = uiLocale.t('Enter a 3- or 6-digit hex color.')
+        fadeAccentError(appearanceCustomError, 'Enter a 3- or 6-digit hex color.')
+      }
       return false
     }
     const pair = deriveAccentPair(seed)
