@@ -194,6 +194,13 @@ export function createInvoiceActivity({state, trapFocus, releaseFocus, closePop,
     {signal: pageAbort.signal}
   )
   document.addEventListener(
+    'keydown',
+    e => {
+      if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer()
+    },
+    {signal: pageAbort.signal}
+  )
+  document.addEventListener(
     'click',
     e => {
       const o = e.target.closest('.dr-open')

@@ -2,6 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readdirSync, readFileSync} from 'node:fs'
 import {createMotion} from '../concepts/app/core/motion.js'
+import {drawerMotion} from '../concepts/app/components/dialog/motion.js'
 
 function device({reduce = false, saved, blocked = false, frames} = {}) {
   const store = new Map(saved ? [['skey-motion', saved]] : [])
@@ -170,4 +171,58 @@ test('listeners learn when the device setting changes', () => {
     ['full', 'full'],
     ['full', 'reduced'],
   ])
+})
+
+// The drawer transition contract (#210): one slide from the inline end, the
+// scrim fading, the same paced 250/200 as a dialog, a fade only under Reduced,
+// and no picture at all for a keyboard open or close.
+
+const keys = spec =>
+  new Set(
+    [spec.panel, spec.scrim]
+      .filter(Boolean)
+      .flatMap(part => [...Object.keys(part.from), ...Object.keys(part.to)])
+  )
+
+test('a drawer slides from the inline end over a scrim at the dialog pace', () => {
+  const enter = drawerMotion({entering: true})
+  assert.equal(enter.duration, 250)
+  assert.equal(enter.easing, 'ease-out')
+  assert.deepEqual(enter.panel, {from: {transform: 'translateX(100%)'}, to: {transform: 'none'}})
+  assert.deepEqual(enter.scrim, {from: {opacity: 0}, to: {opacity: 1}})
+
+  const exit = drawerMotion({entering: false})
+  assert.equal(exit.duration, 200)
+  assert.equal(exit.easing, 'ease-in')
+  assert.deepEqual(exit.panel, {from: {transform: 'none'}, to: {transform: 'translateX(100%)'}})
+  assert.deepEqual(exit.scrim, {from: {opacity: 1}, to: {opacity: 0}})
+})
+
+test('the drawer slides from the left when it sits at the left edge', () => {
+  assert.deepEqual(drawerMotion({entering: true, fromLeft: true}).panel.from, {transform: 'translateX(-100%)'})
+  assert.deepEqual(drawerMotion({entering: false, fromLeft: true}).panel.to, {transform: 'translateX(-100%)'})
+})
+
+test('Reduced keeps the fade and drops the slide', () => {
+  for (const entering of [true, false]) {
+    const spec = drawerMotion({entering, reduced: true})
+    assert.equal(spec.duration, 100)
+    assert.equal(spec.panel, null)
+    assert.deepEqual(spec.scrim.from, {opacity: entering ? 0 : 1})
+    assert.deepEqual(spec.scrim.to, {opacity: entering ? 1 : 0})
+  }
+})
+
+test('a keyboard open or close has no picture', () => {
+  assert.equal(drawerMotion({entering: true, keyboard: true}), null)
+  assert.equal(drawerMotion({entering: false, keyboard: true}), null)
+})
+
+test('the drawer moves only transform and opacity, within the Full ceiling', () => {
+  for (const reduced of [false, true])
+    for (const entering of [true, false]) {
+      const spec = drawerMotion({entering, reduced, fromLeft: true})
+      assert.ok(spec.duration <= 600)
+      assert.deepEqual([...keys(spec)].sort(), reduced ? ['opacity'] : ['opacity', 'transform'])
+    }
 })
