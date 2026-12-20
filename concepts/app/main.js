@@ -109,6 +109,7 @@ import {createCollabStore} from './core/collab-store.js'
 import {COLLAB_SEED, PROTOTYPE_NOW, CURRENT_USER_ID, COLLAB_USERS} from './prototype/fixtures/collaboration.js'
 import {createCollabPanel, createConfirm} from './components/collab/panel.js'
 import {createRelatedItems} from './components/related-items/related-items.js'
+import {bindExpandCollapseMotion} from './components/collapsible/bind.js'
 
 const locale = uiLocale
 const dialogFocus = createDialogFocus(document)
@@ -1394,6 +1395,7 @@ const contextMenu = createContextMenu({
 
 if (savedPrototypeState['customer-mode']) customers.setMode(savedPrototypeState['customer-mode'])
 if (savedPrototypeState['customer-layout']) customers.setLayout(savedPrototypeState['customer-layout'])
+bindExpandCollapseMotion({document, root: document.documentElement})
 const controls = createPrototypeControls({
   root: document,
   settings: appearanceControls.appearance,
