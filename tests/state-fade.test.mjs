@@ -64,6 +64,7 @@ const fakeControl = () => {
   const attributes = new Map()
   return {
     attributes,
+    getAttribute: name => attributes.get(name) ?? null,
     setAttribute: (name, value) => attributes.set(name, value),
     removeAttribute: name => attributes.delete(name),
   }
@@ -104,4 +105,27 @@ test('two controls sharing one message fade it once', () => {
   problem(second, error, 'Too short.')
   assert.equal(fades.length, 1)
   assert.equal(second.attributes.get('aria-invalid'), 'true')
+})
+
+test('a field problem shows and describes the message, and clears both', () => {
+  const control = fakeControl()
+  const error = {id: 'pin-error', textContent: '', hidden: true, animate: () => {}}
+  const problem = createFieldProblem(() => false)
+  problem(control, error, 'Wrong PIN.')
+  assert.equal(error.hidden, false)
+  assert.equal(control.attributes.get('aria-describedby'), 'pin-error')
+  problem(control, error, '')
+  assert.equal(error.hidden, true)
+  assert.equal(control.attributes.has('aria-describedby'), false)
+})
+
+test('clearing a field problem leaves a different description alone', () => {
+  const control = fakeControl()
+  const error = {id: 'pin-error', textContent: '', hidden: true, animate: () => {}}
+  const problem = createFieldProblem(() => false)
+  problem(control, error, 'Wrong PIN.')
+  assert.equal(control.attributes.get('aria-describedby'), 'pin-error')
+  control.setAttribute('aria-describedby', 'helper-text')
+  problem(control, error, '')
+  assert.equal(control.attributes.get('aria-describedby'), 'helper-text')
 })

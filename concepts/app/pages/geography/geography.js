@@ -30,6 +30,7 @@ export function createGeography({
   const fieldProblem = createFieldProblem()
   const recordStatus = createRecordStatus('data-geo-record-action')
   let saved = false
+  let edited = false
 
   const geoParentPickerScrim = document.getElementById('geo-parent-picker-scrim')
   const geoHierarchyScrim = document.getElementById('geo-hierarchy-scrim')
@@ -88,12 +89,24 @@ export function createGeography({
       pageActionBar.append(actionBar)
       pageActionBar.hidden = false
     }
+    syncGeoStatus()
+  }
+
+  /* The badges follow the open record: errors on its fields, edits made since
+     Modify/New (`edited`) and the confirmation of its own save (`saved`). */
+  function syncGeoStatus() {
+    const editing = geoState.mode !== 'view'
     recordStatus.sync(queryId('geo-record-chrome').querySelector('[data-geo-status-mount]'), {
       errorCount: root.querySelectorAll('[aria-invalid="true"]').length,
       editing,
-      dirty: editing,
+      dirty: editing && edited,
       saved,
     })
+  }
+
+  function clearGeoFieldProblems(fieldId = '') {
+    if (!fieldId || fieldId === 'geo-field-code') fieldProblem(queryId('geo-field-code'), queryId('geo-field-code-error'), '')
+    if (!fieldId || fieldId === 'geo-field-name') fieldProblem(queryId('geo-field-name'), queryId('geo-field-name-error'), '')
   }
 
   /* The rows the list shows right now (its filter and sort). Falls back to
@@ -188,9 +201,11 @@ export function createGeography({
     cascadeLevel(row)
   }
 
-  function renderGeoRecord() {
+  function renderGeoRecord({keepSaved = false} = {}) {
     const creating = geoState.mode === 'create'
     const editing = geoState.mode !== 'view'
+    saved = keepSaved
+    edited = false
     const row = creating
       ? {
           code: '',
@@ -287,6 +302,17 @@ export function createGeography({
     },
     {signal: pageAbort.signal}
   )
+
+  // Any edit to a record field counts as a change and corrects its own message.
+  const geoEditFieldIds = ['geo-field-code', 'geo-field-name', 'geo-field-parent', 'geo-field-type', 'geo-field-status', 'geo-field-remarks']
+  function markGeoEdited(event) {
+    if (geoState.mode === 'view' || !geoEditFieldIds.includes(event.target.id)) return
+    if (event.target.id === 'geo-field-code' || event.target.id === 'geo-field-name') clearGeoFieldProblems(event.target.id)
+    edited = true
+    syncGeoStatus()
+  }
+  root.addEventListener('input', markGeoEdited, {signal: pageAbort.signal})
+  root.addEventListener('change', markGeoEdited, {signal: pageAbort.signal})
 
   document.addEventListener(
     'keydown',
@@ -636,12 +662,6 @@ export function createGeography({
         const nameMessage = !name ? t('Location Name is required.') : ''
         fieldProblem(codeInput, codeError, codeMessage)
         fieldProblem(nameInput, nameError, nameMessage)
-        codeError.hidden = !codeMessage
-        nameError.hidden = !nameMessage
-        if (codeMessage) codeInput.setAttribute('aria-describedby', codeError.id)
-        else codeInput.removeAttribute('aria-describedby')
-        if (nameMessage) nameInput.setAttribute('aria-describedby', nameError.id)
-        else nameInput.removeAttribute('aria-describedby')
         if (codeMessage || nameMessage) {
           if (codeMessage) codeInput.focus()
           else nameInput.focus()
@@ -651,28 +671,14 @@ export function createGeography({
         GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
         geoState.code = code
       }
-      queryId('geo-field-code-error').textContent = ''
-      queryId('geo-field-name-error').textContent = ''
-      queryId('geo-field-code-error').hidden = true
-      queryId('geo-field-name-error').hidden = true
-      queryId('geo-field-code').removeAttribute('aria-invalid')
-      queryId('geo-field-name').removeAttribute('aria-invalid')
-      queryId('geo-field-code').removeAttribute('aria-describedby')
-      queryId('geo-field-name').removeAttribute('aria-describedby')
+      clearGeoFieldProblems()
       saved = true
       saveGeoRecord()
       geoState.mode = 'view'
-      renderGeoRecord()
+      renderGeoRecord({keepSaved: true})
       toast({tone: 'ok', title: 'Location saved'})
     } else if (action === 'undo') {
-      queryId('geo-field-code-error').textContent = ''
-      queryId('geo-field-name-error').textContent = ''
-      queryId('geo-field-code-error').hidden = true
-      queryId('geo-field-name-error').hidden = true
-      queryId('geo-field-code').removeAttribute('aria-invalid')
-      queryId('geo-field-name').removeAttribute('aria-invalid')
-      queryId('geo-field-code').removeAttribute('aria-describedby')
-      queryId('geo-field-name').removeAttribute('aria-describedby')
+      clearGeoFieldProblems()
       geoState.mode = 'view'
       renderGeoRecord()
       toast({tone: 'ok', title: 'Changes discarded'})

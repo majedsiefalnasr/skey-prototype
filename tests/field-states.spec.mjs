@@ -760,3 +760,62 @@ test('a new Geography location marks code and name errors and shows a status bad
   await expect.poll(() => fadeCount(page, 'geo-field-code-error')).toBe(1);
   await expect.poll(() => fadeCount(page, 'geo-field-name-error')).toBe(1);
 });
+
+test('a Geography saved badge belongs to the location that was saved and clears on real changes', async ({page}, info) => {
+  const rtl = Boolean(info.project.use.rtl);
+  const text = (en, ar) => (rtl ? ar : en);
+  await boot(page, BASE_URL);
+  await useRtl(page, info);
+  await openSurface(page, 'geo-list');
+  await settle(page);
+  const status = page.locator('#geo-record-chrome [data-record-status]');
+  await page.locator('[data-list-open-record="CAI"]').click();
+  await expect(page.locator('#geo-field-code')).toBeVisible();
+  // Modify alone is not a change.
+  await page.locator('.geo-record-view [data-geo-record-action="modify"]').last().evaluate(el => el.click());
+  await expect(status).toHaveCount(0);
+  await page.locator('#geo-field-name').fill('Cairo Governorate X');
+  await expect(status).toContainText(text('Unsaved changes', 'تغييرات غير محفوظة'));
+  await page.locator('#geo-record-chrome [data-geo-record-action="save"]').click();
+  await expect(status).toContainText(text('Saved', 'تم الحفظ'));
+  // Another location was not saved, so it must not carry the badge.
+  await page.locator('.geo-record-footer .pg-n').click();
+  await expect(page.locator('#geo-field-code')).not.toHaveValue('CAI');
+  await expect(status).toHaveCount(0);
+  // Modify with no edit stays quiet; an edit shows unsaved; Undo clears both.
+  await page.locator('.geo-record-view [data-geo-record-action="modify"]').last().evaluate(el => el.click());
+  await expect(status).toHaveCount(0);
+  await page.locator('#geo-field-name').fill('Another name');
+  await expect(status).toContainText(text('Unsaved changes', 'تغييرات غير محفوظة'));
+  await page.locator('#geo-record-chrome [data-geo-record-action="undo"]').click();
+  await expect(status).toHaveCount(0);
+  await expect(status).toHaveCount(0);
+});
+
+test('a corrected Geography field clears its message and the badge follows', async ({page}, info) => {
+  const rtl = Boolean(info.project.use.rtl);
+  const text = (en, ar) => (rtl ? ar : en);
+  await boot(page, BASE_URL);
+  await useRtl(page, info);
+  await openSurface(page, 'geo-list');
+  await settle(page);
+  await page.locator('#geo-list-add').click();
+  await page.locator('#geo-record-chrome [data-geo-record-action="save"]').click();
+  const code = page.locator('#geo-field-code');
+  const name = page.locator('#geo-field-name');
+  const codeError = page.locator('#geo-field-code-error');
+  const nameError = page.locator('#geo-field-name-error');
+  const status = page.locator('#geo-record-chrome [data-record-status]');
+  await expect(codeError).toHaveText(/Location Code is required\.|رمز الموقع مطلوب\./);
+  await expect(nameError).toHaveText(/Location Name is required\.|اسم الموقع مطلوب\./);
+  await expect(status).toContainText(/2 fields need attention|2 حقول تحتاج إلى مراجعة/);
+  await code.fill('ZZ');
+  await expect(code).not.toHaveAttribute('aria-invalid');
+  await expect(codeError).toBeHidden();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(status).toContainText(text('1 field needs attention', 'حقل واحد يحتاج إلى مراجعة'));
+  await name.fill('Zed');
+  await expect(name).not.toHaveAttribute('aria-invalid');
+  await expect(nameError).toBeHidden();
+  await expect(status).toContainText(/Unsaved changes|تغييرات غير محفوظة/);
+});
