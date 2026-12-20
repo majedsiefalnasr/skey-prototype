@@ -1,7 +1,7 @@
 import {uiLocale} from '../../core/locale.js'
 import {createAiFace} from './ai-face.js'
 
-export function createAssistant({trapFocus, releaseFocus, closeAllMenus, toast}) {
+export function createAssistant({trapFocus, releaseFocus, closeAllMenus, toast, motion}) {
 const pageAbort = new AbortController()
 const timers = new Set()
 const faces = []
@@ -105,8 +105,27 @@ const schedule = (callback, delay) => { const timer = setTimeout(() => {timers.d
    this wiring runs, so a ".gtop .right" selector would silently match nothing */
         document.querySelectorAll('.right button.ai-btn').forEach(b => {
           b.addEventListener('click', openAI, {signal: pageAbort.signal})
+          b.addEventListener('click', () => {
+            if (document.documentElement.dataset.motionLevel !== 'expressive') return
+            const face = b.querySelector('.face').getBoundingClientRect()
+            const box = b.getBoundingClientRect()
+            b.style.setProperty('--ai-wave-x', `${(face.left + face.width / 2 - box.left).toFixed(1)}px`)
+            b.dataset.aiWave = 'active'
+            clearTimeout(b._aiWaveTimer)
+            b._aiWaveTimer = setTimeout(() => delete b.dataset.aiWave, 600)
+          }, {signal: pageAbort.signal})
+          b.addEventListener('pointermove', event => {
+            if (event.pointerType !== 'mouse' || document.documentElement.dataset.motionLevel !== 'expressive') return
+            const box = b.getBoundingClientRect()
+            const x = Math.max(0, Math.min(box.width, event.clientX - box.left))
+            const y = Math.max(0, Math.min(box.height, event.clientY - box.top))
+            b.style.setProperty('--ai-spot-x', `${(x - box.width / 2).toFixed(1)}px`)
+            b.style.setProperty('--ai-spot-y', `${(y - box.height / 2).toFixed(1)}px`)
+          }, {signal: pageAbort.signal, passive: true})
           faces.push(createAiFace(b))
         })
+        const stopAdvancedMotion = motion?.watchAdvancedMotion?.() ?? (() => {})
+        pageAbort.signal.addEventListener('abort', stopAdvancedMotion, {once: true})
         const mark = aiscrim.querySelector('.ai-mark')
         if (mark) faces.push(createAiFace(mark, {rest: 'listening'}))
         /* "/" reuses the same suggestions as the chips above the thread — one list, two entry points */
