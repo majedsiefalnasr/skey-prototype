@@ -8,6 +8,10 @@ const BADGE = 'inline-flex items-center gap-1'
 const REGION = 'inline-flex items-center gap-1.5 flex-wrap'
 const icon = name => `<svg width="14" height="14" aria-hidden="true" class="flex-none"><use href="#${name}" /></svg>`
 
+export function recordStatusStateKey({errorCount, editing, dirty, saved}) {
+  return [errorCount, editing, dirty, saved].join('|')
+}
+
 export function recordStatusMarkup({errorCount, editing, dirty, saved, action}) {
   const {t} = uiLocale
   const parts = []
@@ -25,7 +29,7 @@ export function recordStatusMarkup({errorCount, editing, dirty, saved, action}) 
 /** One screen's status region. It remembers what it last showed, so only a real
     change fades in; a redraw of the same state stays still. */
 export function createRecordStatus(action) {
-  let shown = ''
+  let shownStateKey = ''
   const markup = state => recordStatusMarkup({...state, action})
   return {
     /** Region markup for a heading that is drawn whole. */
@@ -36,8 +40,9 @@ export function createRecordStatus(action) {
     /** Brings the region in `host` up to date, fading it only when the state changed. */
     sync(host, state) {
       const inner = markup(state)
-      const changed = inner !== shown
-      shown = inner
+      const stateKey = recordStatusStateKey(state)
+      const changed = stateKey !== shownStateKey
+      shownStateKey = stateKey
       if (!host) return
       let region = host.querySelector('[data-record-status]')
       if (!inner) return region?.remove()
