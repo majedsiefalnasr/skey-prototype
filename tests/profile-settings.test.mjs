@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as profileFixtures from '../concepts/app/prototype/fixtures/profile.js'
 import {PROFILE_SECTION_ORDER} from '../concepts/app/pages/profile/fields.js'
 import {renderProfileSections} from '../concepts/app/pages/profile/sections.js'
-import {PROFILE_SETTINGS, matchProfileSettings, findProfileSetting} from '../concepts/app/pages/profile/settings.js'
+import {PROFILE_SETTINGS, matchProfileSettings, findProfileSetting} from '../concepts/app/core/profile-settings.js'
 import {createLocale} from '../concepts/app/core/locale.js'
 import {parse, format} from '../concepts/app/core/routes.js'
 

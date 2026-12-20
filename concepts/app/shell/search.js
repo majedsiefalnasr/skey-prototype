@@ -1,6 +1,6 @@
 import {SCREENS, RECORDS, ACTIONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
-import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../pages/profile/settings.js'
+import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
 
 /** Owns search state and its DOM bindings. */
 export function createSearch({actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {

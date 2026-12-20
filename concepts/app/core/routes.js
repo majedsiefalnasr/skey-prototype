@@ -8,7 +8,7 @@
 // inner screens nest under their owning app, shell screens live under
 // /system, and no record ids appear in URLs.
 
-import {findProfileSetting} from '../pages/profile/settings.js'
+import {findProfileSetting} from './profile-settings.js'
 
 /** App label -> its base path (parse/format both sides). Explicit table:
  *  slugs are dash-case of the label, exact (label typo included). */
