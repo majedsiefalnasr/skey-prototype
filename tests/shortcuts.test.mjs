@@ -82,3 +82,12 @@ test('guards: a barcode scanner burst is not a shortcut', () => {
   assert.equal(isGuarded(digit, {target: target('BODY'), scanning: true}), true)
   assert.equal(isGuarded(press('F12'), {target: target('BODY'), scanning: true}), false)
 })
+
+test('shortcuts: search keeps accepting both ⌘K and Ctrl+K, as it always has', () => {
+  for (const platform of ['mac', 'windows']) {
+    const ctx = {platform, screen: 'invoices'}
+    assert.equal(resolveBinding(press('KeyK', {metaKey: true}), ctx)?.id, 'search')
+    assert.equal(resolveBinding(press('KeyK', {ctrlKey: true}), ctx)?.id, 'search')
+  }
+  assert.equal(resolveBinding(press('KeyK', {metaKey: true, ctrlKey: true}), {platform: 'mac', screen: 'x'}), null)
+})

@@ -448,6 +448,9 @@ export function createLocale() {
           // Sidebar "Account" rail group — the shell screens that are not apps
           Account: 'الحساب',
           Profile: 'الملف الشخصي',
+          'Keyboard navigation': 'التنقل بلوحة المفاتيح',
+          'Letter shortcuts': 'اختصارات الحروف',
+          'Use two-letter sequences such as G then C to move between screens.': 'استخدم تسلسلات من حرفين مثل G ثم C للتنقل بين الشاشات.',
           'Organization Center': 'مركز المؤسسة',
           // Data list toolbar / pagination / grouping
           'Clear all filters': 'إزالة كل الفلاتر',

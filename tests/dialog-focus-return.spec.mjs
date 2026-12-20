@@ -20,12 +20,12 @@ test.beforeEach(async ({page}) => {
   await boot(page, BASE_URL)
 })
 
-test('a dialog opened from the account menu returns focus to the menu button', async ({page}) => {
+test('the shortcuts palette opened from the account menu returns focus to the menu button', async ({page}) => {
   await page.locator('.avatar-btn').click()
   await visible(page, '.help-kbd').click()
-  await expect(page.locator('#kscrim .kbdsheet')).toBeVisible()
+  await expect(page.locator('.spanel.open')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('#kscrim .kbdsheet')).toBeHidden()
+  await expect(page.locator('.spanel.open')).toHaveCount(0)
   await expect(page.locator('.avatar-btn')).toBeFocused()
 })
 

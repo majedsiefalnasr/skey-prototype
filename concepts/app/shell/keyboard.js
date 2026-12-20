@@ -1,32 +1,20 @@
-
-
 /** Owns keyboard state and its DOM bindings. */
-export function createKeyboard({trapFocus, releaseFocus, hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, openSearch, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI} = {}) {
-  const kscrim = document.getElementById('kscrim')
+import {resolveBinding, isGuarded} from '../core/shortcuts.js'
+import {createSequences} from '../core/shortcut-sequences.js'
+import {readSequencesEnabled} from '../core/shortcut-preferences.js'
 
+const platform = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'mac' : 'windows')
+
+export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence} = {}) {
+  const sequences = createSequences({enabled: () => readSequencesEnabled()})
+  // F1 and the Help menu items open the search palette on its Actions scope.
   const openKbd = () => {
-    kscrim.classList.add('open')
-    trapFocus(kscrim.querySelector('.kbdsheet'))
+    closeAllMenus()
+    openActions()
   }
-
-  const closeKbd = () => {
-    if (kscrim.classList.contains('open')) {
-      kscrim.classList.remove('open')
-      releaseFocus()
-    }
-  }
-
-  kscrim.addEventListener('click', e => {
-    if (e.target === kscrim || e.target.closest('.k-close')) closeKbd()
-  })
-
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-act="Help"]')) {
-      closeAllMenus()
-      openKbd()
-    }
+    if (e.target.closest('[data-act="Help"]')) openKbd()
   })
-
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       const switcher = document.querySelector('.lp-view[data-mode="switcher"]:not([hidden])')
@@ -40,7 +28,6 @@ export function createKeyboard({trapFocus, releaseFocus, hideLaunchpad, closeAll
       closeDrawer()
       closeSearch()
       closeRDlg()
-      closeKbd()
       closeCustomize()
       closeAI()
       if (getPscrim().classList.contains('open')) {
@@ -49,11 +36,26 @@ export function createKeyboard({trapFocus, releaseFocus, hideLaunchpad, closeAll
       }
       if (getGscrim().classList.contains('open')) document.getElementById('g-stay').click()
     }
-    if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+    const sequence = sequences.handle(e, {target: e.target})
+    if (sequence?.id) {
+      e.preventDefault()
+      onSequence?.(sequence.id)
+      return
+    }
+    if (sequence?.pending) return
+    const binding = resolveBinding(e, {platform: platform(), screen: 'shell'})
+    if (!binding || isGuarded(e, {target: e.target})) return
+    if (onBinding?.(binding, e)) {
+      e.preventDefault()
+      return
+    }
+    if (binding.id === 'search') {
       e.preventDefault()
       openSearch()
+    } else if (binding.id === 'help') {
+      e.preventDefault()
+      openKbd()
     }
   })
-
   return {openKbd}
 }

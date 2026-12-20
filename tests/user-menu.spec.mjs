@@ -269,14 +269,14 @@ test.describe('user menu', () => {
     await expect(page.locator('.avatar-btn')).toHaveAttribute('aria-label', 'Majed Sief Alnasr');
 
     // Keyboard shortcuts row carries the keyboard icon like its siblings
-    // and raises the shared dialog; Escape dismisses.
+    // and opens the shortcuts palette (the search, on Actions); Escape dismisses.
     await expect(page.locator('.user-pop .help-kbd use[href="#i-kbd"]')).toHaveCount(1);
     await page.locator('.user-pop .help-kbd').click();
     await settle(page);
-    await expect(page.locator('#kscrim')).toHaveClass(/open/);
+    await expect(page.locator('.spanel.open')).toBeVisible();
     await page.keyboard.press('Escape');
     await settle(page);
-    await expect(page.locator('#kscrim')).not.toHaveClass(/open/);
+    await expect(page.locator('.spanel.open')).toHaveCount(0);
 
     // The card itself navigates to the profile surface.
     await openMenu(page);

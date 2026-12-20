@@ -2,7 +2,7 @@
 // ProTip eligibility all read BINDINGS; nothing else lists a key.
 // Keys are matched by physical key (event.code), so an Arabic layout works.
 export const BINDINGS = [
-  {id: 'search', code: 'KeyK', command: true, screens: '*'},
+  {id: 'search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
   {id: 'save', code: 'KeyS', command: true, screens: '*'},
   {id: 'new', code: 'KeyN', command: true, screens: '*'},
   {id: 'print', code: 'KeyP', command: true, screens: '*'},
@@ -28,6 +28,9 @@ export function keyLabels(binding, platform) {
 }
 
 const modifiersMatch = (binding, event, platform) => {
+  if (binding.eitherCommandKey) {
+    return event.metaKey !== event.ctrlKey && !event.altKey && !event.shiftKey
+  }
   const commandDown = platform === 'mac' ? event.metaKey : event.ctrlKey
   const strayCommand = platform === 'mac' ? event.ctrlKey : event.metaKey
   return (

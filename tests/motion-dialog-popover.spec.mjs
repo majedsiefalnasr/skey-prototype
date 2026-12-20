@@ -40,11 +40,11 @@ const finishAnimations = locator => locator.evaluate(element => element.getAnima
 
 const onScreen = locator => locator.evaluate(element => element.getClientRects().length > 0)
 
-const help = page => page.locator('button[aria-label="Help"]')
+const help = page => page.locator('.avatar-btn')
 const helpMenu = page => help(page).locator('+ .mlist')
-const shortcutsItem = page => helpMenu(page).locator('[data-act="Help"]')
-const scrim = page => page.locator('#kscrim')
-const sheet = page => page.locator('#kscrim .kbdsheet')
+const shortcutsItem = page => helpMenu(page).locator('.logout-menu')
+const scrim = page => page.locator('#loscrim')
+const sheet = page => page.locator('#loscrim .dlg')
 
 // Full on a device that asks for less motion, Reduced on one that does not: the saved choice decides.
 const MODES = [
@@ -111,7 +111,7 @@ for (const {device, motion} of MODES) {
     await page.keyboard.press('Enter')
     expect(await running(scrim(page))).toEqual({})
     expect(await running(sheet(page))).toEqual({})
-    await expect(sheet(page).locator('.k-close')).toBeFocused()
+    await expect(sheet(page).locator('.dhd .c-close')).toBeFocused()
     await page.keyboard.press('Escape')
     expect(await onScreen(sheet(page))).toBe(false)
     await expect(help(page)).toBeFocused()

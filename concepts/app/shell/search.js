@@ -3,7 +3,7 @@ import {uiLocale} from '../core/locale.js'
 import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
 
 /** Owns search state and its DOM bindings. */
-export function createSearch({actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
+export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
   let sScope = 'all',
     sSel = 0,
     sRows = [],
@@ -169,19 +169,13 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     }
     if (it.kind === 'action') {
       /* runAction only knows the invoice verbs; the palette also offers
-         Save and Help, which have their own homes in the UI — say so
+         Save, which has its own home in the UI — say so
          instead of closing as if the command had run */
       if (it.t === 'Save')
         toast({
           tone: 'info',
           title: 'Save from the record',
           body: 'Use the Save button in the invoice action row — it is live as soon as something changes.',
-        })
-      else if (it.t === 'Help')
-        toast({
-          tone: 'info',
-          title: 'Keyboard shortcuts',
-          body: 'Press F1 anywhere to open the shortcut sheet.',
         })
       else runAction(it.t)
     }
@@ -210,7 +204,7 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     else openPlaceholder(it.t, 'Inventory Systems Management')
   }
 
-  const openSearch = (screensOnly = true) => {
+  const openSearch = (screensOnly = true, scope) => {
     document.querySelectorAll('.search-typing-label').forEach(label => {
       stopSearchTyping(label.closest('.lp-view, .gtop'))
     })
@@ -220,7 +214,7 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     p.closest('.swrap').classList.add('open')
     document.getElementById('sscrim').classList.add('open')
     activeInput().value = ''
-    sScope = screensOnly ? 'screens' : 'all'
+    sScope = scope ?? (screensOnly ? 'screens' : 'all')
     sScreensLocked = screensOnly
     p.querySelectorAll('.sscope button').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.scope === sScope))
@@ -230,6 +224,10 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
   }
 
   const closeSearch = () => {
+    if (focusTrapped) {
+      focusTrapped = false
+      queueMicrotask(releaseFocus)
+    }
     document.querySelectorAll('.spanel.open').forEach(p => {
       p.classList.remove('open')
       p.closest('.swrap').classList.remove('open')
@@ -310,5 +308,12 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     })
   )
 
-  return {renderSearch, openSearch, closeSearch}
+  /* F1: the commands of this screen, in the same palette as the search */
+  let focusTrapped = false
+  const openActions = () => {
+    openSearch(false, 'actions')
+    trapFocus(activePanel())
+    focusTrapped = true
+  }
+  return {renderSearch, openSearch, closeSearch, openActions}
 }

@@ -19,7 +19,7 @@
 // returnFocus() applies the same fallback for overlays that keep their own
 // focus handling, such as the collaboration confirm.
 //
-// Escape closes the topmost trapped modal (.dlg or .kbdsheet) when nothing
+// Escape closes the topmost trapped modal (.dlg) when nothing
 // else handled the key: its handler did not close it, call preventDefault()
 // or stop the event. It presses the single close button in the dialog
 // header, or clicks the backdrop of a dialog without one (the unsaved-changes
@@ -36,7 +36,7 @@ import {createDialogMotion} from './motion.js'
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
 const MENU = '[role="menu"], .mlist'
-const ESCAPE_CLOSES = '.dlg, .kbdsheet'
+const ESCAPE_CLOSES = '.dlg'
 const OPEN_POPUP = '[aria-haspopup]:not([aria-haspopup="dialog"])[aria-expanded="true"], details.data-menu[open], .mlist.open'
 
 // A dialog still fading out is closed already.

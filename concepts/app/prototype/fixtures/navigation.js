@@ -679,6 +679,5 @@ export const ACTIONS = [
   {t: 'Documents Flow', icon: 'i-flow', run: 'activity'},
   {t: 'Lock Screen', icon: 'i-lock'},
   {t: 'Screen Parameters', icon: 'i-gear'},
-  {t: 'Help', kbd: 'F1', icon: 'i-help'},
   {t: 'Add to Favorites', icon: 'i-spark', run: 'favorite'},
 ]

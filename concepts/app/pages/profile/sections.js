@@ -472,7 +472,11 @@ export function renderProfileSections({
     profile: renderProfileSection(currentUser, encodeHtml, language),
     employee: renderEmployeeSection(employeeDetails, encodeHtml),
     contact: renderContactSection(contactDetails, encodeHtml),
-    appearance: renderAppearanceSectionFields(),
+    appearance: renderAppearanceSectionFields() + renderCard(
+      'Keyboard navigation',
+      `<label class="flex items-center justify-between gap-5"><span><strong class="block text-body-lg text-ink" data-i18n="Letter shortcuts">Letter shortcuts</strong><small class="block text-xs text-muted" data-i18n="Use two-letter sequences such as G then C to move between screens.">Use two-letter sequences such as G then C to move between screens.</small></span><input type="checkbox" class="toggle" data-shortcut-sequences /></label>`,
+      'appearance-group-shortcuts'
+    ),
     security: renderSecuritySection(),
     sessions: renderSessionsSection(activityRows, encodeHtml),
   }

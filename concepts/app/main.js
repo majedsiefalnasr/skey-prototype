@@ -65,6 +65,7 @@ import {createPagers} from './components/record-pager/mount.js'
 import {createStatus} from './pages/invoices/status.js'
 import {createSearch} from './shell/search.js'
 import {createKeyboard} from './shell/keyboard.js'
+import {saveSequencesEnabled} from './core/shortcut-preferences.js'
 import {createCustomize} from './shell/customize.js'
 import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
@@ -523,6 +524,8 @@ const {drawer, renderCards, renderActivity, openDrawer, closeDrawer} = createInv
 const {pscrim, openPrintSettings, doPrint, dispose: disposeInvoicePrint} = createInvoicePrint({state, trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), runWork, toast, clearInlineError: (...args) => clearInlineError(...args), showInlineError: (...args) => showInlineError(...args), applyState: () => applyState()})
 
 const search = createSearch({
+  trapFocus,
+  releaseFocus,
   actionDialog: action => actionDialog(action),
   toast,
   getState: () => state,
@@ -558,7 +561,6 @@ const search = createSearch({
 const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
 
 const keyboard = createKeyboard({
-  trapFocus,
   releaseFocus,
   hideLaunchpad: (...args) => hideLaunchpad(...args),
   closeAllMenus: (...args) => menus.closeAllMenus(...args),
@@ -566,11 +568,42 @@ const keyboard = createKeyboard({
   closeDrawer: (...args) => closeDrawer(...args),
   getPscrim: () => pscrim,
   openSearch: (...args) => search.openSearch(...args),
+  openActions: (...args) => search.openActions(...args),
   closeSearch: (...args) => search.closeSearch(...args),
   closeRDlg: (...args) => closeRDlg(...args),
   getGscrim: () => gscrim,
   closeCustomize: (...args) => customize.closeCustomize(...args),
-  closeAI: (...args) => closeAI(...args)
+  closeAI: (...args) => closeAI(...args),
+  onBinding: binding => {
+    if (document.querySelector('.pos-view:not([hidden])')) return false
+    if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false
+    if (binding.id === 'save') {
+      const b = [...document.querySelectorAll('.design.active [data-act="Save"]')].find(button => !button.disabled)
+      if (b) doSave(b)
+      else toast({tone: 'info', title: 'Nothing to save', body: blocked('Save') || 'There are no unsaved changes on this invoice.'})
+      return true
+    }
+    if (binding.id === 'print') {
+      const why = blocked('Print')
+      if (why) toast({tone: 'info', title: 'Print is not available', body: why})
+      else openPrintSettings()
+      return true
+    }
+    if (binding.id === 'new') {
+      if (atRisk()) askGuard(null, 'start another invoice')
+      else {
+        modeSel.value = 'create'
+        applyMode('create')
+        toast({tone: 'ok', title: 'New invoice started'})
+      }
+      return true
+    }
+    return false
+  },
+  onSequence: id => {
+    const screens = {'go-customers': 'Customers', 'go-invoices': 'Invoices', 'go-pos': 'Point of Sale'}
+    if (screens[id]) sidebar.openScreen(screens[id])
+  }
 })
 
 const customize = createCustomize({
@@ -684,17 +717,8 @@ const assistant = createAssistant({trapFocus, releaseFocus, closeAllMenus: (...a
 const {closeAI} = assistant
 
 const invoiceShortcuts = createInvoiceShortcuts({
-  toast,
   getState: () => state,
-  blocked,
-  renderActivity: (...args) => renderActivity(...args),
-  openPrintSettings,
-  doSave: (...args) => doSave(...args),
-  atRisk: (...args) => atRisk(...args),
-  askGuard: (...args) => askGuard(...args),
-  getModeSel: () => modeSel,
-  applyMode,
-  openKbd: (...args) => keyboard.openKbd(...args)
+  renderActivity: (...args) => renderActivity(...args)
 })
 
 recordChrome.bind()

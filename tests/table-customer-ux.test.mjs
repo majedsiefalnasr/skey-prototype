@@ -232,8 +232,8 @@ test('operation-unit drawers retain their primary and nested widths', async () =
 test('global search defaults to screens-only mode while retaining other search implementations', async () => {
   const search = await readFile(new URL('../concepts/app/shell/search.js', import.meta.url), 'utf8')
 
-  assert.match(search, /const openSearch = \(screensOnly = true\)/)
-  assert.match(search, /sScope = screensOnly \? 'screens' : 'all'/)
+  assert.match(search, /const openSearch = \(screensOnly = true, scope\)/)
+  assert.match(search, /sScope = scope \?\? \(screensOnly \? 'screens' : 'all'\)/)
   assert.match(search, /if \(sScope === 'all' \|\| sScope === 'actions'\)/)
   assert.match(search, /if \(sScope === 'all' \|\| sScope === 'records'\)/)
 })

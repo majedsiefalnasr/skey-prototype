@@ -17,6 +17,14 @@ Draft and Archive are fixed note groups whose names, visibility, and positions c
 
 ### App
 
+**Contextual shortcut**:
+A keyboard command shown and enabled for the current screen or record. The same binding definition supplies its routing, F1 help entry, and shortcut hint; it is not a second command system.
+_Avoid_: Global shortcut, hidden hotkey
+
+**Letter shortcut sequence**:
+An opt-in two-key navigation command, such as `G` then `C` for Customers. It has a 1-second timeout and resets on Escape or a non-matching key.
+_Avoid_: Chord, key combo
+
 **Full screen**:
 Hiding the app shell around the order screen and the Chef display, so only the selling area is left. A person chooses it with a visible button, it is kept per device, and it is never switched on automatically. It does not hide the browser's own bars.
 _Avoid_: Kiosk mode, Focus mode, Presentation mode
