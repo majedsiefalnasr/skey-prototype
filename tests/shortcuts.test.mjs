@@ -162,11 +162,56 @@ test('shortcuts: currentScreen treats an open Launchpad as shell even above a re
 
 test('shortcuts: F1 lists only the commands of the current screen, from the one table', () => {
   const ids = screen => bindingsForScreen(screen).map(b => b.id)
-  assert.deepEqual(ids('shell'), ['search', 'copy-value', 'help'])
+  assert.deepEqual(ids('shell'), ['search', 'help'])
+  assert.deepEqual(ids('list'), ['search', 'copy-value', 'help'], 'Copy is listed only where a copyable data-list table shows')
   assert.equal(ids('invoice').filter(id => id === 'new').length, 1, 'the Ctrl+N alias is not listed twice')
-  assert.deepEqual(ids('pos-order'), ['search', 'copy-value', 'help', 'pos-search', 'pay'])
-  assert.deepEqual(ids('pos'), ['search', 'copy-value', 'help'])
+  assert.deepEqual(ids('pos-order'), ['search', 'help', 'pos-search', 'pay'])
+  assert.deepEqual(ids('pos'), ['search', 'help'])
   assert.ok(ids('invoice').includes('save') && !ids('invoice').includes('pay'))
+})
+
+function fakeDoc({launchpad = false, posScreen = null, record = false, tables = []} = {}) {
+  const tableHosts = tables.map(({context, visible = true}) => ({
+    dataset: {dataList: context},
+    querySelector: sel => (sel === 'table' ? {checkVisibility: () => visible} : null),
+  }))
+  const posView = posScreen
+    ? {
+        dataset: {screen: posScreen},
+        querySelector: () => null,
+        querySelectorAll: sel => (sel === '[data-data-list]' ? tableHosts : []),
+      }
+    : null
+  return {
+    querySelector: sel => {
+      if (sel === '.lp-view:not([hidden])') return launchpad ? {} : null
+      if (sel === '.pos-view:not([hidden])') return posView
+      if (sel === '.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])') return record ? {} : null
+      return null
+    },
+    querySelectorAll: sel => (sel === '[data-data-list]' ? tableHosts : []),
+  }
+}
+
+test('shortcuts: currentScreen reports list only when a copyable data-list table is actually visible', () => {
+  assert.equal(currentScreen(fakeDoc({tables: [{context: 'invoice', visible: true}]})), 'list')
+  assert.equal(currentScreen(fakeDoc({tables: [{context: 'customer', visible: true}]})), 'list')
+  assert.equal(currentScreen(fakeDoc({tables: [{context: 'people', visible: true}]})), 'shell', 'non-copyable list')
+  assert.equal(currentScreen(fakeDoc({tables: [{context: 'invoice', visible: false}]})), 'shell', 'hidden table')
+  assert.equal(
+    currentScreen(fakeDoc({launchpad: true, tables: [{context: 'invoice', visible: true}]})),
+    'shell',
+    'launchpad covering an underlying list stays shell',
+  )
+  assert.equal(currentScreen(fakeDoc({record: true, tables: [{context: 'invoice', visible: true}]})), 'invoice')
+  assert.equal(currentScreen(fakeDoc({posScreen: 'order'})), 'pos-order')
+  assert.equal(currentScreen(fakeDoc({posScreen: 'tables'})), 'pos')
+  assert.equal(currentScreen(fakeDoc({posScreen: 'points', tables: []})), 'pos', 'POS cards view has no table')
+  assert.equal(
+    currentScreen(fakeDoc({posScreen: 'points', tables: [{context: 'pos', visible: true}]})),
+    'list',
+    'POS table view enables copy-value',
+  )
 })
 
 test('shortcuts: every sequence goes to a navigation row that exists', async () => {

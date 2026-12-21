@@ -33,6 +33,7 @@ import {dockPager, undockPager} from './footer.js'
 import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE_QUERY} from './model.js'
 import {createListChart} from './charts.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
+import {CELL_SELECTOR, placeCellStops, setCellStop, stepCellFocus} from './cell-focus.js'
 export {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS}
 
 /* Shared literal utility strings for data-list toolbar/menu markup repeated
@@ -614,6 +615,7 @@ export function renderDataList(
   const selectAll = canvas.querySelector('[data-list-select-all]')
   if (selectAll) selectAll.indeterminate = selectedVisible > 0 && !allSelected
   wireDataList(canvas, context, listState, config, deps)
+  placeCellStops(canvas, listState)
   observeResponsiveDataList(canvas, context, listState, deps)
   if (listState.view === 'list') deps.applyFrozenDataListColumns(canvas, visibleColumns, listState)
   if (focusSearch) restoreDataListSearchFocus(canvas)
@@ -684,6 +686,35 @@ export function wireDataList(canvas, context, listState, config, deps) {
     },
     {signal}
   )
+  // Focused table cells (#236): one Tab stop per table; arrows move cell to cell; Enter opens the record.
+  canvas.addEventListener(
+    'focusin',
+    event => {
+      if (!event.target.matches?.(CELL_SELECTOR) || (event.target.tabIndex === 0 && listState.cellStop)) return
+      setCellStop(event.target.closest('table'), event.target, listState)
+    },
+    {signal}
+  )
+  canvas.addEventListener(
+    'keydown',
+    event => {
+      if (event.isComposing || !event.target.matches?.(CELL_SELECTOR) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const cell = event.target
+      if (event.key === 'Enter') {
+        const key = cell.closest('.data-list-record-row[data-list-row-key]')?.dataset.listRowKey
+        if (!key) return
+        event.preventDefault()
+        deps.openDataListRecord(context, key, 'view')
+        return
+      }
+      const target = stepCellFocus(cell, event.key, {rtl: document.documentElement.dir === 'rtl', listState})
+      if (!target) return
+      event.preventDefault()
+      target.focus({preventScroll: true})
+      target.scrollIntoView({block: 'nearest', inline: 'nearest'})
+    },
+    {signal}
+  )
   canvas.addEventListener(
     'dblclick',
     event => {
@@ -716,6 +747,7 @@ export function wireDataList(canvas, context, listState, config, deps) {
       const search = event.target.closest('[data-list-search]')
       if (!search) return
       listState.search = search.value
+      listState.searchError = null
       listState.selected.clear()
       listState.page = 1
       deps.rerender({focusSearch: true})

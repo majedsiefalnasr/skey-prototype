@@ -47,6 +47,8 @@
 @source inline("relative inline-flex min-w-[30px] min-h-[30px] items-center justify-center rounded-md border border-line bg-surface disabled:cursor-not-allowed disabled:text-muted disabled:opacity-55 hover:enabled:bg-[var(--line-2)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus)]");
 /* Dynamic utilities: DATA_SORT_BUTTON_CLASS (concepts/app/components/data-list/views.js). */
 @source inline("data-sort-button inline-flex items-center gap-1 p-0 border-0 text-inherit bg-transparent font-[inherit] cursor-pointer hover:text-ink");
+/* Dynamic utilities: DATA_CELL_FOCUS_CLASS (concepts/app/components/data-list/views.js). */
+@source inline("focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus)] focus-visible:rounded-none");
 /* Dynamic utilities: DATA_KANBAN_IDENTITY_CLASS (concepts/app/pages/invoices/kanban.js). */
 @source inline("data-record-card-identity flex min-w-0 flex-1 cursor-pointer items-start gap-2 overflow-hidden rounded border-0 bg-transparent p-0 text-start font-[inherit] text-inherit focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent [&>div]:min-w-0 [&_span]:block [&_span]:truncate [&_span]:text-small [&_span]:text-muted [&_strong]:block [&_strong]:truncate [&_strong]:text-dense [&_strong]:text-ink hover:[&_strong]:text-accent hover:[&_strong]:underline");
 /* Dynamic utilities: DATA_RECORD_CARD_CLASS (concepts/app/pages/list-cards.js). */

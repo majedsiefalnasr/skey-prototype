@@ -1,33 +1,15 @@
 import {uiLocale} from '../../core/locale.js'
 import {encodeHtml} from '../../core/locale.js'
 import {DATA_LIST_CONFIG} from './columns.js'
+import {DATA_LIST_COPY_ANY, copyableValueFromElement, copyValueToClipboard} from './cell-focus.js'
 import {renderDataListColumnHeaderMenu as renderSharedDataListColumnHeaderMenu, applyDataListColumnHeaderAction as applySharedDataListColumnHeaderAction} from './menus.js'
 
 /** Owns context menu state and its DOM bindings. */
 export function createContextMenu({t, toast, renderDataListSelectionActions, computeDataListLayoutDirty, applyDataListRowAction, applyDataListToolbarCommand, getDataListState, dataListIcon, rowMenuItems, refreshDataListForContext} = {}) {
   const dataListContextMenu = document.getElementById('data-list-context-menu')
 
-  const DATA_LIST_COPYABLE_COLUMNS = {
-    invoice: ['no', 'seq', 'total'],
-    customer: ['customerNo'],
-    geo: ['code'],
-  }
-
-  // The POS lists copy any value, in the table or on a card: many of their records have no other action.
-  const DATA_LIST_COPY_ANY = new Set(['pos', 'posOrders', 'kitchen', 'deliveryOrders', 'posInvoices', 'posReturns', 'posCashReceipts', 'posCashPayments', 'posRefunds', 'posReservations', 'posClearance', 'posWaiter'])
-
   // The text "Copy value" takes from the clicked cell or card field, or ''.
-  function copyableValue(context, target) {
-    const cell = target.closest('td[data-col]')
-    if (!DATA_LIST_COPY_ANY.has(context))
-      return cell && (DATA_LIST_COPYABLE_COLUMNS[context] || []).includes(cell.dataset.col) ? cell.textContent.trim() : ''
-    const field = cell || target.closest('dd, strong, strong + span, h2, h3, p')
-    // A picker's text is its whole option list, and an action column holds buttons.
-    if (!field || field.classList.contains('data-row-actions-cell') || field.querySelector('.rec-field')) return ''
-    // Without the direction marks that wrap amounts in Arabic.
-    const text = field.textContent.replace(/[\u2066-\u2069\u200E\u200F]/g, '').trim()
-    return text === '—' ? '' : text
-  }
+  const copyableValue = (context, target) => copyableValueFromElement(context, target, {allowCardFields: true})
 
   function closeDataListContextMenu() {
     dataListContextMenu.hidden = true
@@ -58,21 +40,7 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
       ?.focus({preventScroll: true})
   }
 
-  function copyTextToClipboard(text) {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(text).catch(() => {})
-    } else {
-      const helper = document.createElement('textarea')
-      helper.value = text
-      helper.style.position = 'fixed'
-      helper.style.opacity = '0'
-      document.body.appendChild(helper)
-      helper.select()
-      document.execCommand('copy')
-      helper.remove()
-    }
-    toast({tone: 'ok', title: uiLocale.t("Copied \"{v0}\"").replace('{v0}', () => uiLocale.t(String(text)))})
-  }
+  const copyTextToClipboard = text => copyValueToClipboard(text, {toast, locale: uiLocale})
 
   const sharedMenuDeps = {t, encodeHtml, dataListIcon}
 

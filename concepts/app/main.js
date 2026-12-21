@@ -5,6 +5,7 @@ import {dueReminders, eventInstant, DEFAULT_EVENT_ZONE} from './core/event-sched
 import {createAssistant} from './components/assistant/assistant.js'
 import {createEmail} from './pages/email/email.js'
 import {createNotifications} from './components/notifications/notifications.js'
+import {notificationItems} from './components/notifications/state.js'
 import {createNotificationsPage} from './pages/notifications/notifications.js'
 import {createHome} from './pages/home/home.js'
 import {createInvoiceOperations} from './pages/invoices/operations.js'
@@ -105,6 +106,7 @@ import {createWork} from './core/work.js'
 import {createDialogFocus} from './components/dialog/dialog.js'
 import {redrawOpenDialogs} from './components/dialog/locale-redraw.js'
 import {createToast} from './components/toast/toast.js'
+import {dispatchCopyFocusedValue} from './components/data-list/cell-focus.js'
 import {createLoading} from './components/loading/loading.js'
 import {createSpotlight} from './components/spotlight/spotlight.js'
 import {tourStepsFor} from './components/spotlight/tour.js'
@@ -569,6 +571,15 @@ const search = createSearch({
   runAction: (...args) => runAction(...args),
   openScreen: (...args) => sidebar.openScreen(...args),
   openApp: app => openForYou(app),
+  getMail: () => collabStore.listEntities('mail').filter(m => m.folder !== 'trash'),
+  getNotifications: notificationItems,
+  getCustomers: () => CUSTOMER_ROWS,
+  getInvoices: () => LIST_ROWS,
+  canSearchRecords: () => !document.body.classList.contains('signed-out') && !lock.locked,
+  openMail: id => openEmailView(id),
+  openNotification: async id => {
+    if (await navigation.navigate('notifications')) notificationsPage.openNotification(id)
+  },
   openCustomer: no => pageListActions.openCustomerRecord(no, 'view'),
   /* An invoice the prototype holds opens as its record: a list row, or the
      record already loaded in the invoice view. Anything else is not here. */
@@ -607,23 +618,10 @@ const keyboard = createKeyboard({
   closeAI: (...args) => closeAI(...args),
   isSearchOpen: () => !!document.querySelector('.spanel.open'),
   onBinding: (binding, event) => {
+    // Copy runs before the POS dispatch: a POS list's focused cell copies like any other list (#236).
+    if (binding.id === 'copy-value') return dispatchCopyFocusedValue({toast, locale})
     if (document.querySelector('.pos-view:not([hidden])')) {
       return pos.handleShortcut?.(binding, event) ?? false
-    }
-    if (binding.id === 'copy-value') {
-      // Native copy keeps working: a text selection or a field wins over the cell.
-      const active = document.activeElement
-      if (window.getSelection()?.toString() || /^(INPUT|TEXTAREA|SELECT)$/.test(active?.tagName ?? '') || active?.isContentEditable) return false
-      const cell = active?.closest?.('td[data-col]')
-      const text = cell && !cell.classList.contains('data-row-actions-cell') ? cell.textContent.replace(/[\u2066-\u2069\u200E\u200F]/g, '').trim() : ''
-      if (!text) return false
-      else {
-        navigator.clipboard.writeText(text).then(
-          () => toast({tone: 'ok', title: 'Value copied', body: text}),
-          () => toast({tone: 'warn', title: 'Could not copy', body: 'The browser blocked clipboard access.'}),
-        )
-      }
-      return true
     }
     if (binding.id === 'save') return runKeyboardSave()
     if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false

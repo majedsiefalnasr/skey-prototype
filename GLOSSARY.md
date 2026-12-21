@@ -21,6 +21,10 @@ Draft and Archive are fixed note groups whose names, visibility, and positions c
 A keyboard command shown and enabled for the current screen or record. The same binding definition supplies its routing, F1 help entry, and shortcut hint; it is not a second command system.
 _Avoid_: Global shortcut, hidden hotkey
 
+**Search qualifier**:
+A stable `key:value` term that narrows search results, such as `screen:mail` or `is:unread`. Qualifiers combine with text and structured filters.
+_Avoid_: Search operator (in user-facing text)
+
 **Letter shortcut sequence**:
 An opt-in two-key navigation command, such as `G` then `C` for Customers. It has a 1-second timeout and resets on Escape or a non-matching key.
 _Avoid_: Chord, key combo

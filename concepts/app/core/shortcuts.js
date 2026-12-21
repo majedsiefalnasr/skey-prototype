@@ -1,6 +1,8 @@
 // The one definition of the app's keyboard commands. Routing, F1 help and
 // ProTip eligibility all read BINDINGS; nothing else lists a key.
 // Keys are matched by physical key (event.code), so an Arabic layout works.
+import {hasVisibleCopyableTable} from '../components/data-list/cell-focus.js'
+
 export const BINDINGS = [
   {id: 'search', title: 'Search', icon: 'i-search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
   {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, commandInFields: true, allowRepeat: false, screens: ['invoice', 'record']},
@@ -8,8 +10,8 @@ export const BINDINGS = [
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', alt: true, screens: ['invoice']},
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, alias: true, screens: ['invoice']},
   {id: 'print', title: 'Print', icon: 'i-print', code: 'KeyP', command: true, screens: ['invoice']},
-  // Ctrl+C on a focused table cell with no text selected; anywhere else the browser's own copy runs.
-  {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, screens: '*'},
+  // Ctrl+C on a focused data-list cell with no text selected; anywhere else the browser's own copy runs.
+  {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, screens: ['list']},
   {id: 'help', title: 'Show shortcuts', icon: 'i-gear', code: 'F1', screens: '*'},
   {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', inFields: true, screens: ['pos-order']},
   {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', inFields: true, screens: ['pos-order']},
@@ -19,18 +21,19 @@ export const detectPlatform = () => (/Mac|iPhone|iPad/.test(globalThis.navigator
 
 export const isVisible = element => Boolean(element && (element.checkVisibility?.() ?? element.offsetParent !== null))
 
-/** The screen a command is judged against: 'pos', 'invoice' (record action row showing), 'record' or 'shell'. */
-export function currentScreen() {
-  if (document.querySelector('.pos-view:not([hidden])')) {
-    return document.querySelector('.pos-view:not([hidden])')?.dataset.screen === 'order' ? 'pos-order' : 'pos'
+/** The screen a command is judged against: POS, invoice, record, list, or shell. */
+export function currentScreen(root = document) {
+  if (root.querySelector('.lp-view:not([hidden])')) return 'shell'
+  const posView = root.querySelector('.pos-view:not([hidden])')
+  if (posView) {
+    if (posView.dataset.screen === 'order') return 'pos-order'
+    return hasVisibleCopyableTable(posView) ? 'list' : 'pos'
   }
-  if (document.querySelector('.lp-view:not([hidden])')) return 'shell'
-  if (document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) {
-    return 'invoice'
-  }
-  const recordSurface = [...document.querySelectorAll('.customer-record-view, #geo-record-chrome, .people-record-view')]
+  if (root.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return 'invoice'
+  const recordSurface = [...root.querySelectorAll('.customer-record-view, #geo-record-chrome, .people-record-view')]
     .some(isVisible)
-  return recordSurface ? 'record' : 'shell'
+  if (recordSurface) return 'record'
+  return hasVisibleCopyableTable(root) ? 'list' : 'shell'
 }
 
 export const bindingsForScreen = screen =>
