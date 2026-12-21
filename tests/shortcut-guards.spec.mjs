@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {boot, openSurface, settle} from './support/browser.mjs'
-import {preparePos, openTableOrder} from './support/pos.mjs'
+import {preparePos, openTableOrder, openShift} from './support/pos.mjs'
 
 // #215: real-browser proof for the guards, the POS F2/F12 routing and the Profile opt-in.
 const BASE = process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
@@ -43,6 +43,13 @@ test.describe('commands stay out of editable fields', () => {
 })
 
 test.describe('POS order: F2 and F12 run once, on the order screen only', () => {
+  const openOrder = async page => {
+    await openTableOrder(page, 'A3')
+    // The closing table dialog stays visible for its exit motion. Shortcuts
+    // are deliberately guarded until it has finished closing.
+    await expect(page.locator('[aria-modal="true"]:visible')).toHaveCount(0)
+    await expect(page.locator('.pos-view[data-screen="order"]')).toBeVisible()
+  }
   test.beforeEach(async ({page}) => {
     await preparePos(page)
     await page.goto('/pos-system-management/point-of-sale')
@@ -58,17 +65,96 @@ test.describe('POS order: F2 and F12 run once, on the order screen only', () => 
   })
 
   test('on the order screen F2 focuses the item search and F12 goes to payment, Ctrl+F12 does not', async ({page}) => {
-    await openTableOrder(page, 'A3')
+    await openOrder(page)
     await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
+    const search = page.locator('#pos-item-search')
+    await page.locator('#pos-guests').focus()
+    await expect(page.locator('#pos-guests')).toBeFocused()
     await page.keyboard.press('F2')
-    await expect(page.locator('#pos-item-search')).toBeFocused()
-    await page.keyboard.type('x')
-    await page.keyboard.press('Control+F12')
+    await expect(search).toBeFocused()
+    await search.fill('x')
+    await expect(search).toHaveValue('x')
+    await search.press('Control+F12')
     await expect(page.locator('.pos-view[data-screen="order"]')).toHaveCount(1)
-    await page.keyboard.press('F12')
+    await expect(search).toBeFocused()
+    await search.press('F12')
     // One press, one step: the order did not run on to the done screen.
     await expect(page.locator('.pos-view[data-screen="payment"]')).toHaveCount(1)
   })
+
+  for (const fieldId of ['pos-customer', 'pos-table', 'pos-guests']) {
+    test(`F2 and F12 work from ${fieldId} without completing payment`, async ({page}) => {
+      await openOrder(page)
+      const field = page.locator(`#${fieldId}`)
+      await field.focus()
+      await expect(field).toBeFocused()
+      await field.press('F2')
+      await expect(page.locator('#pos-item-search')).toBeFocused()
+      await field.press('F12')
+      await expect(page.locator('.pos-view[data-screen="payment"]')).toHaveCount(1)
+    })
+  }
+
+  test('F2 and F12 do not escape an item-edit dialog', async ({page}) => {
+    await openOrder(page)
+    await page.locator('.pos-view [data-action="item"]:not([disabled])').first().click()
+    await page.locator('[data-action="edit-line"]').first().click()
+    const dialog = page.locator('[data-pos-dialog] [role="dialog"]')
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('F2')
+    await page.keyboard.press('F12')
+    await expect(dialog).toBeVisible()
+    await expect(page.locator('#pos-item-search')).not.toBeFocused()
+    await expect(page.locator('.pos-view[data-screen="order"]')).toHaveCount(1)
+  })
+
+  test('F12 keeps an invalid dine-in order on the order screen and explains why', async ({page}) => {
+    await openOrder(page)
+    const table = page.locator('#pos-table')
+    await table.selectOption('')
+    await table.press('F12')
+    await expect(page.locator('.pos-view[data-screen="order"]')).toHaveCount(1)
+    await expect(page.getByText('Choose a table before payment.', {exact: true})).toBeVisible()
+  })
+})
+
+test('a pending barcode in retail item search cannot trigger payment', async ({page}) => {
+  await preparePos(page)
+  await page.goto('/pos-system-management/point-of-sale')
+  await openShift(page, 'clothing-store')
+  await expect(page.locator('[aria-modal="true"]:visible')).toHaveCount(0)
+  const search = page.locator('#pos-item-search')
+  await search.press('F12')
+  await expect(page.locator('.pos-view[data-screen="order"]')).toHaveCount(1)
+  await expect(page.locator('.toast').filter({hasText: 'No items yet'})).toBeVisible()
+  await search.fill('6221001001011')
+  await search.press('Enter')
+  await expect(page.locator('[data-pos-line]').first()).toBeVisible()
+  await search.fill('62210010')
+  await search.press('F12')
+  await expect(page.locator('.pos-view[data-screen="order"]')).toHaveCount(1)
+  await expect(search).toHaveValue('62210010')
+  await expect(search).toBeFocused()
+  await search.press('F2')
+  await expect(search).toHaveValue('62210010')
+  await search.fill('6221001001011')
+  await search.press('Enter')
+  await expect(search).toHaveValue('')
+  await search.fill('3')
+  await search.press('F12')
+  await expect(page.locator('.pos-view[data-screen="payment"]')).toHaveCount(1)
+})
+
+test('holding F12 on an empty order shows one notice, not a stack', async ({page}) => {
+  await preparePos(page)
+  await page.goto('/pos-system-management/point-of-sale')
+  await openShift(page, 'clothing-store')
+  await expect(page.locator('[aria-modal="true"]:visible')).toHaveCount(0)
+  const search = page.locator('#pos-item-search')
+  await search.focus()
+  for (let i = 0; i < 3; i++) await page.keyboard.down('F12')
+  await page.keyboard.up('F12')
+  await expect(page.locator('.toast').filter({hasText: 'No items yet'})).toHaveCount(1)
 })
 
 test('the letter shortcut preference is kept from Profile, across a reload', async ({page}) => {

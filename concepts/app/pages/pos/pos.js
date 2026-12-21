@@ -3956,12 +3956,18 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
 
   function handleShortcut(binding, event) {
     if (!mounted || state.screen !== 'order' || state.dialog || event.metaKey || event.ctrlKey || event.altKey) return false
+    // The scanner is a keyboard wedge in retail item search. A numeric buffer
+    // may be an unfinished barcode; leave it intact until Enter or clearing it.
+    if (retail() && event.target.id === 'pos-item-search' && /^\d{8,}$/.test(event.target.value.trim())) return true
     if (binding.id === 'pos-search') {
       root.querySelector('#pos-item-search')?.focus()
       return true
     }
     if (binding.id === 'pay') {
-      goToPayment()
+      const current = order()
+      if (!(current?.lines.length || current?.returned?.length)) {
+        if (!event.repeat) toast({tone: 'info', title: 'No items yet'})
+      } else goToPayment()
       return true
     }
     return false
