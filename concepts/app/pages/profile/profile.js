@@ -7,6 +7,7 @@ import {uiLocale} from '../../core/locale.js'
 
 import {PROFILE_SECTION_ORDER, PROFILE_SECTIONS} from './fields.js'
 import {createProfileScrollNavigator, renderProfileScrollNav} from './layout.js'
+import {readSequencesEnabled, saveSequencesEnabled} from '../../core/shortcut-preferences.js'
 import {renderProfileSections} from './sections.js'
 import {renderLoginLogTable} from './devices.js'
 import {createSecurityDialogs} from './security-dialogs.js'
@@ -189,6 +190,11 @@ export function createProfile({root, encodeHtml, currentUser, employeeDetails, c
 
     bindAppearanceSection?.()
     syncAppearanceControls?.()
+    const sequenceToggle = contentMount.querySelector('[data-shortcut-sequences]')
+    if (sequenceToggle) {
+      sequenceToggle.checked = readSequencesEnabled()
+      sequenceToggle.addEventListener('change', () => saveSequencesEnabled(sequenceToggle.checked))
+    }
   }
 
   // `silent`: the caller already owns the URL (a search result's section and

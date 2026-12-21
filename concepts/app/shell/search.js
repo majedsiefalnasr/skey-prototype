@@ -1,9 +1,14 @@
 import {SCREENS, RECORDS, ACTIONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
 import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
+import {bindingsForScreen, currentScreen, detectPlatform, formatKeys} from '../core/shortcuts.js'
+
+// An invoice command shows the chip of the shared binding it runs, never its own.
+const ACTION_BINDINGS = {Save: 'save', New: 'new', Print: 'print', Search: 'search'}
+const bindingFor = id => bindingsForScreen('invoice').find(b => b.id === id)
 
 /** Owns search state and its DOM bindings. */
-export function createSearch({actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
+export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
   let sScope = 'all',
     sSel = 0,
     sRows = [],
@@ -72,16 +77,28 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
       return true
     }
     const groups = []
+    const screen = currentScreen()
+    const platform = detectPlatform()
     if (sScope === 'all' || sScope === 'actions') {
-      const acts = ACTIONS.filter(m)
+      const acts = (sScope === 'actions' && screen !== 'invoice' ? [] : ACTIONS)
+        .filter(m)
         .filter(inMode)
-        .map(a => ({...a, kind: 'action', off: blocked(a.t)}))
-      const on = acts.filter(a => !a.off),
-        off = acts.filter(a => a.off)
+        .map(a => {
+          const binding = bindingFor(ACTION_BINDINGS[a.t])
+          return {...a, kind: 'action', off: blocked(a.t), ...(binding && {kbd: formatKeys(binding, platform)})}
+        })
+      // F1 is a discovery surface for commands that can run now, not a list of disabled controls.
+      const on = acts.filter(a => !a.off)
       if (on.length)
         groups.push({g: 'Do on this invoice', items: on.slice(0, sScope === 'all' ? 5 : 99)})
-      if (off.length && (q || sScope === 'actions'))
-        groups.push({g: 'Unavailable right now', items: off, dim: true})
+    }
+    if (sScope === 'actions') {
+      const shown = new Set(screen === 'invoice' ? Object.values(ACTION_BINDINGS) : [])
+      const it = bindingsForScreen(screen)
+        .filter(b => !shown.has(b.id))
+        .map(b => ({t: b.title, icon: b.icon, kbd: formatKeys(b, platform), kind: 'shortcut', id: b.id}))
+        .filter(m)
+      if (it.length) groups.push({g: 'Keyboard shortcuts on this screen', items: it})
     }
     if (sScope === 'all' || sScope === 'screens') {
       const it = SCREENS.filter(m).map(x => ({...x, kind: 'screen'}))
@@ -121,7 +138,7 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
   <span class="ic flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-[var(--line-2)] text-muted"><svg width="14" height="14"><use href="#${it.icon}"/></svg></span>
   <span class="tx min-w-0 flex-1"><span class="t block truncate text-body [.strow_&]:font-semibold [.strow_&]:[font-size:13px] [.strow_&]:flex [.strow_&]:items-center [.strow_&]:[gap:var(--ds-space-075)] [.strow_&]:flex-wrap [.strow.off_&]:text-muted [.dcard_&]:font-semibold [.dcard_&]:[font-size:13px] [.dcard_&]:flex [.dcard_&]:items-center [.dcard_&]:gap-1.5 [.dcard_&]:flex-wrap">${hi(uiLocale.t(it.t), q)}</span>
   ${gr.dim ? `<span class="why block text-xs italic text-faint">${it.off}</span>` : it.s ? `<span class="s mt-0 block text-xs text-muted">${hi(uiLocale.t(it.s), q)}</span>` : ''}</span>
-  ${it.kbd && !gr.dim ? `<span class="kbd rounded border border-line bg-[var(--line-2)] px-1.5 py-0 font-mono text-caption text-muted">${it.kbd}</span>` : ''}</button>`
+  ${it.kbd && !gr.dim ? `<span dir="ltr" class="kbd rounded border border-line bg-[var(--line-2)] px-1.5 py-0 font-mono text-caption text-muted">${it.kbd}</span>` : ''}</button>`
           })
           .join('')
         return `<div class="sgrp flex items-center gap-2 px-3 pb-0.5 pt-2 text-xs uppercase tracking-[0.04em] text-faint">${esc(uiLocale.t(gr.g))}<span class="c rounded-full bg-[var(--line-2)] px-1.5 text-xs">${gr.items.length}</span></div>${rows}`
@@ -151,6 +168,10 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
       openProfileSetting(it.key)
       return
     }
+    if (it.kind === 'shortcut') {
+      if (it.id === 'search') openSearch()
+      return
+    }
     if (it.run === 'print') {
       openPrintSettings()
       return
@@ -169,19 +190,13 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     }
     if (it.kind === 'action') {
       /* runAction only knows the invoice verbs; the palette also offers
-         Save and Help, which have their own homes in the UI — say so
+         Save, which has its own home in the UI — say so
          instead of closing as if the command had run */
       if (it.t === 'Save')
         toast({
           tone: 'info',
           title: 'Save from the record',
           body: 'Use the Save button in the invoice action row — it is live as soon as something changes.',
-        })
-      else if (it.t === 'Help')
-        toast({
-          tone: 'info',
-          title: 'Keyboard shortcuts',
-          body: 'Press F1 anywhere to open the shortcut sheet.',
         })
       else runAction(it.t)
     }
@@ -210,7 +225,7 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     else openPlaceholder(it.t, 'Inventory Systems Management')
   }
 
-  const openSearch = (screensOnly = true) => {
+  const openSearch = (screensOnly = true, scope, {focus = true} = {}) => {
     document.querySelectorAll('.search-typing-label').forEach(label => {
       stopSearchTyping(label.closest('.lp-view, .gtop'))
     })
@@ -220,16 +235,20 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     p.closest('.swrap').classList.add('open')
     document.getElementById('sscrim').classList.add('open')
     activeInput().value = ''
-    sScope = screensOnly ? 'screens' : 'all'
+    sScope = scope ?? (screensOnly ? 'screens' : 'all')
     sScreensLocked = screensOnly
     p.querySelectorAll('.sscope button').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.scope === sScope))
     )
     renderSearch()
-    activeInput().focus()
+    if (focus) activeInput().focus()
   }
 
   const closeSearch = () => {
+    if (focusTrapped) {
+      focusTrapped = false
+      queueMicrotask(releaseFocus)
+    }
     document.querySelectorAll('.spanel.open').forEach(p => {
       p.classList.remove('open')
       p.closest('.swrap').classList.remove('open')
@@ -310,5 +329,14 @@ export function createSearch({actionDialog,toast, getState, blocked, stopSearchT
     })
   )
 
-  return {renderSearch, openSearch, closeSearch}
+  /* F1: the commands of this screen, in the same palette as the search */
+  let focusTrapped = false
+  const openActions = () => {
+    // The trap records the focused control to return to, so it runs before the input takes focus.
+    openSearch(false, 'actions', {focus: false})
+    trapFocus(activePanel())
+    activeInput().focus()
+    focusTrapped = true
+  }
+  return {renderSearch, openSearch, closeSearch, openActions}
 }

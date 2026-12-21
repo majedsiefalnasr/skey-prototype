@@ -3326,6 +3326,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   function render({focus} = {}) {
     if (!mounted) return
     const previous = focusKeyOf(document.activeElement)
+    root.dataset.screen = state.screen
     root.classList.toggle('pos-fullscreen', state.fullscreen)
     coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
@@ -3953,7 +3954,28 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     gesture.line.querySelector(gesture.shown > 0 ? '[data-action="edit-line"]' : '[data-action="remove"]')?.click()
   }
 
+  function handleShortcut(binding, event) {
+    if (!mounted || state.screen !== 'order' || state.dialog || event.metaKey || event.ctrlKey || event.altKey) return false
+    // The scanner is a keyboard wedge in retail item search. A numeric buffer
+    // may be an unfinished barcode; leave it intact until Enter or clearing it.
+    if (retail() && event.target.id === 'pos-item-search' && /^\d{8,}$/.test(event.target.value.trim())) return true
+    if (binding.id === 'pos-search') {
+      root.querySelector('#pos-item-search')?.focus()
+      return true
+    }
+    if (binding.id === 'pay') {
+      const current = order()
+      if (!(current?.lines.length || current?.returned?.length)) {
+        if (!event.repeat) toast({tone: 'info', title: 'No items yet'})
+      } else goToPayment()
+      return true
+    }
+    return false
+  }
+
   function onKeydown(event) {
+    // The shared shortcut route already ran this key (F2, F12): it must not run again on the next screen.
+    if (event.defaultPrevented && ['F2', 'F12'].includes(event.key)) return
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
       return saveReservation()
@@ -4002,13 +4024,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     }
     if (state.screen === 'order') {
       if (lineShortcut(event)) return
-      if (event.key === 'F2') {
-        event.preventDefault()
-        root.querySelector('#pos-item-search')?.focus()
-      } else if (event.key === 'F12') {
-        event.preventDefault()
-        goToPayment()
-      } else if (event.key === 'Enter' && event.target.id === 'pos-item-search') {
+      if (event.key === 'Enter' && event.target.id === 'pos-item-search') {
         event.preventDefault()
         const code = event.target.value.trim()
         if (retail() && /^\d{8,}$/.test(code)) return scanBarcode(code)
@@ -4169,6 +4185,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   })
 
   return {
+    handleShortcut,
     id: 'pos',
     get roots() {
       return mounted ? [root] : []

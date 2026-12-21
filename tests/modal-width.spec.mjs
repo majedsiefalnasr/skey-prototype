@@ -23,7 +23,7 @@ test('every sized modal renders at an ADS width at 1440px, including the wide st
       return width
     }
     const rows = []
-    for (const element of document.querySelectorAll('.dlg, .kbdsheet')) {
+    for (const element of document.querySelectorAll('.dlg')) {
       const name = element.getAttribute('aria-label') || element.id || element.className.split(' ').slice(0, 2).join(' ')
       rows.push([name, measure(element)])
       if (/\bdlg-w-medium\b/.test(element.className)) {
@@ -49,7 +49,7 @@ test('every sized modal fills the screen below 480px', async ({page}) => {
   await expect(page.locator('.skeleton-overlay')).toBeHidden()
   const boxes = await page.evaluate(() => {
     const rows = []
-    for (const element of document.querySelectorAll('.dlg, .kbdsheet')) {
+    for (const element of document.querySelectorAll('.dlg')) {
       let scrim = element.parentElement
       while (getComputedStyle(scrim).position !== 'fixed') scrim = scrim.parentElement
       const forced = []
@@ -61,7 +61,7 @@ test('every sized modal fills the screen below 480px', async ({page}) => {
         if (getComputedStyle(node).display === 'none') force(node, 'block')
       }
       force(scrim, 'flex')
-      for (const sibling of scrim.querySelectorAll('.dlg, .kbdsheet')) if (sibling !== element) force(sibling, 'none')
+      for (const sibling of scrim.querySelectorAll('.dlg')) if (sibling !== element) force(sibling, 'none')
       if (getComputedStyle(element).display === 'none') force(element, 'flex')
       const box = element.getBoundingClientRect()
       const name = element.getAttribute('aria-label') || element.querySelector('h2, h3')?.textContent.trim() || element.id

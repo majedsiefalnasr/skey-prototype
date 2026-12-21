@@ -1,0 +1,129 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {BINDINGS, SEQUENCES, bindingsForScreen, resolveBinding, keyLabels, isGuarded} from '../concepts/app/core/shortcuts.js'
+
+const bindingById = id => BINDINGS.find(b => b.id === id)
+
+const press = (code, extra = {}) => ({code, key: '', metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...extra})
+
+test('shortcuts: Save resolves by physical key, so an Arabic layout works', () => {
+  // On an Arabic layout the S key types "س": only event.code stays "KeyS".
+  const arabicS = press('KeyS', {key: 'س', ctrlKey: true})
+  assert.equal(resolveBinding(arabicS, {platform: 'windows', screen: 'invoice'})?.id, 'save')
+})
+
+test('shortcuts: the command key is ⌘ on macOS and Ctrl elsewhere, never both', () => {
+  const mac = {platform: 'mac', screen: 'invoice'}
+  const win = {platform: 'windows', screen: 'invoice'}
+  assert.equal(resolveBinding(press('KeyS', {metaKey: true}), mac)?.id, 'save')
+  assert.equal(resolveBinding(press('KeyS', {ctrlKey: true}), mac), null)
+  assert.equal(resolveBinding(press('KeyS', {ctrlKey: true}), win)?.id, 'save')
+  assert.equal(resolveBinding(press('KeyS', {metaKey: true}), win), null)
+})
+
+test('shortcuts: key chips come from the same definition as the routing', () => {
+  assert.deepEqual(keyLabels(bindingById('save'), 'mac'), ['⌘', 'S'])
+  assert.deepEqual(keyLabels(bindingById('save'), 'windows'), ['Ctrl', 'S'])
+  assert.deepEqual(keyLabels(bindingById('help'), 'windows'), ['F1'])
+  assert.deepEqual(keyLabels(bindingById('copy-value'), 'mac'), ['⌘', 'C'])
+})
+
+test('shortcuts: the commands that exist today keep their keys', () => {
+  const win = {platform: 'windows', screen: 'invoice'}
+  const ids = [
+    [press('KeyK', {ctrlKey: true}), 'search'],
+    [press('KeyN', {ctrlKey: true}), 'new'],
+    [press('KeyN', {altKey: true}), 'new'],
+    [press('KeyP', {ctrlKey: true}), 'print'],
+    [press('F1'), 'help'],
+  ]
+  for (const [event, id] of ids) assert.equal(resolveBinding(event, win)?.id, id)
+  assert.equal(resolveBinding(press('F12'), {platform: 'windows', screen: 'pos-order'})?.id, 'pay')
+  assert.equal(resolveBinding(press('F12'), win), null, 'F12 is a POS command only')
+})
+
+test('shortcuts: no two commands share a key on the same screen', () => {
+  const seen = new Map()
+  for (const b of BINDINGS) {
+    const screens = b.screens === '*' ? ['*'] : b.screens
+    for (const screen of screens) {
+      const chord = [b.code, b.command, b.alt, b.shift].join('|')
+      const clash = seen.get(`${screen}|${chord}`) ?? (seen.get(`*|${chord}`) && '*')
+      assert.equal(clash, undefined, `${b.id} clashes on ${screen}`)
+      seen.set(`${screen}|${chord}`, b.id)
+    }
+  }
+})
+
+const target = (tag, extra = {}) => ({tagName: tag, isContentEditable: false, ...extra})
+
+test('guards: letters and sequences never run while the user is typing', () => {
+  const key = press('KeyG', {key: 'g'})
+  assert.equal(isGuarded(key, {target: target('INPUT')}), true)
+  assert.equal(isGuarded(key, {target: target('TEXTAREA')}), true)
+  assert.equal(isGuarded(key, {target: target('DIV', {isContentEditable: true})}), true)
+  assert.equal(isGuarded(key, {target: target('BODY')}), false)
+})
+
+test('guards: commands stay out of editable fields, including Ctrl and function keys', () => {
+  const save = press('KeyS', {key: 's', ctrlKey: true})
+  assert.equal(isGuarded(save, {target: target('INPUT')}), true)
+  assert.equal(isGuarded(press('F1'), {target: target('INPUT')}), true)
+  assert.equal(isGuarded(press('F12'), {target: target('INPUT')}), true)
+})
+
+test('guards: a POS function key still works from the item search field, a chord does not', () => {
+  const f12 = bindingById('pay')
+  assert.equal(isGuarded(press('F12'), {target: target('INPUT'), binding: f12}), false)
+  assert.equal(isGuarded(press('F12', {ctrlKey: true}), {target: target('INPUT'), binding: f12}), true)
+  assert.equal(isGuarded(press('F1'), {target: target('INPUT'), binding: bindingById('help')}), true)
+})
+
+test('guards: text composition and modal context block everything', () => {
+  const save = press('KeyS', {key: 's', ctrlKey: true})
+  assert.equal(isGuarded({...save, isComposing: true}, {target: target('BODY')}), true)
+  assert.equal(isGuarded(save, {target: target('BODY'), modalOpen: true}), true)
+  assert.equal(isGuarded(press('F1'), {target: target('BODY'), modalOpen: true}), false, 'F1 help stays reachable')
+})
+
+test('guards: a barcode scanner burst is not a shortcut', () => {
+  const digit = press('Digit4', {key: '4'})
+  assert.equal(isGuarded(digit, {target: target('BODY'), scanning: true}), true)
+  assert.equal(isGuarded(press('F12'), {target: target('BODY'), scanning: true}), true)
+})
+
+test('shortcuts: search keeps accepting both ⌘K and Ctrl+K, as it always has', () => {
+  for (const platform of ['mac', 'windows']) {
+    const ctx = {platform, screen: 'invoice'}
+    assert.equal(resolveBinding(press('KeyK', {metaKey: true}), ctx)?.id, 'search')
+    assert.equal(resolveBinding(press('KeyK', {ctrlKey: true}), ctx)?.id, 'search')
+  }
+  assert.equal(resolveBinding(press('KeyK', {metaKey: true, ctrlKey: true}), {platform: 'mac', screen: 'x'}), null)
+})
+
+test('shortcuts: Save, New and Print belong to an invoice record, not to every screen', () => {
+  const ctrlS = press('KeyS', {ctrlKey: true})
+  assert.equal(resolveBinding(ctrlS, {platform: 'windows', screen: 'shell'}), null)
+  assert.equal(resolveBinding(ctrlS, {platform: 'windows', screen: 'invoice'})?.id, 'save')
+})
+
+test('shortcuts: F1 lists only the commands of the current screen, from the one table', () => {
+  const ids = screen => bindingsForScreen(screen).map(b => b.id)
+  assert.deepEqual(ids('shell'), ['search', 'copy-value', 'help'])
+  assert.equal(ids('invoice').filter(id => id === 'new').length, 1, 'the Ctrl+N alias is not listed twice')
+  assert.deepEqual(ids('pos-order'), ['search', 'copy-value', 'help', 'pos-search', 'pay'])
+  assert.deepEqual(ids('pos'), ['search', 'copy-value', 'help'])
+  assert.ok(ids('invoice').includes('save') && !ids('invoice').includes('pay'))
+})
+
+test('shortcuts: every sequence goes to a navigation row that exists', async () => {
+  const {readFile} = await import('node:fs/promises')
+  const sidebar = await readFile(new URL('../concepts/app/shell/sidebar.js', import.meta.url), 'utf8')
+  const main = await readFile(new URL('../concepts/app/main.js', import.meta.url), 'utf8')
+  const map = /\{'go-customers'[^}]*\}/.exec(main)?.[0] ?? ''
+  for (const {id} of SEQUENCES) {
+    const label = new RegExp(`'${id}': '([^']+)'`).exec(map)?.[1]
+    assert.ok(label, `${id} has a target`)
+    assert.ok(sidebar.includes(`'${label}'`) || sidebar.includes(`${label}:`), `${label} is a nav label`)
+  }
+})

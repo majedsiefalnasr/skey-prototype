@@ -353,7 +353,7 @@
      .ibtn/.lbtn/.tip are consumed by ~120 usages across dialogs and pages owned by
      every task in this plan (shell, assistant, data-list, record-pager, toast,
      dialog, invoices, customers, geography, email) -- including shell's own dialog
-     fragments (appearance-dialog.html, sidebar-dialog.html, keyboard-dialog.html,
+     fragments (appearance-dialog.html, sidebar-dialog.html,
      shared-overlays.html). Converting only this task's own call sites would still
      leave every other consumer needing this rule, so shell (the shared-atom owner)
      keeps it as a compatibility rule rather than literal per-usage utilities. */
@@ -798,58 +798,6 @@
     margin-bottom: var(--ds-space-025);
   }
 
-  /* ---- keyboard shortcuts sheet (concepts/app/shell/shell-6.css) ---- */
-  .kbdsheet {
-    width: min(600px, 94vw);
-    background: var(--surface);
-    border-radius: 12px;
-    box-shadow: var(--shadow-2);
-    overflow: hidden;
-  }
-  .kbdsheet .kh {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-100);
-    padding: var(--ds-space-150) var(--ds-space-200);
-    border-bottom: 1px solid var(--line);
-  }
-  .kbdsheet .kh h3 {
-    font-size: 15px;
-  }
-  .kbdsheet .kb {
-    padding: var(--ds-space-100) var(--ds-space-200) var(--ds-space-200);
-  }
-  .kbdsheet dl {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--ds-space-025) var(--ds-space-200);
-    align-items: center;
-  }
-  .kbdsheet dt {
-    font-size: 13px;
-    padding: var(--ds-space-075) 0;
-    border-bottom: 1px solid var(--line-2);
-  }
-  .kbdsheet dd {
-    margin: 0;
-    padding: var(--ds-space-075) 0;
-    border-bottom: 1px solid var(--line-2);
-    text-align: end;
-  }
-  .kbdsheet dl > :nth-last-child(-n + 2) {
-    border-bottom: none;
-  }
-  .kbdsheet kbd {
-    font:
-      11px ui-monospace,
-      monospace;
-    background: var(--line-2);
-    border: 1px solid var(--line);
-    border-radius: 5px;
-    padding: var(--ds-space-025) var(--ds-space-075);
-    color: var(--ink);
-  }
-
   /* ---- shared advanced-search overlay (concepts/app/shell/shell-7.css) ----
      Same scrim + centered panel pattern as this file's own .sscrim/.spanel search,
      adapted with invoice-relevant example filters instead of the whole-app command
@@ -1066,10 +1014,10 @@
     }
   }
   @media (width < theme(--breakpoint-xs)) {
-    :is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]):has(.dlg, .kbdsheet) {
+    :is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]):has(.dlg) {
       padding: 0;
     }
-    :is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]) :is(.dlg, .kbdsheet) {
+    :is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]) :is(.dlg) {
       width: 100%;
       height: 100%;
       max-width: none;
@@ -1080,7 +1028,7 @@
     .dlg-inner > .dbody {
       flex: 1 1 auto;
     }
-    body:has(:is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]):is(.open, :not(.hidden)) :is(.dlg, .kbdsheet)) #kit-pill {
+    body:has(:is(.dscrim, .customer-overlay, .notification-modal, [data-mail-filter-dialog]):is(.open, :not(.hidden)) :is(.dlg)) #kit-pill {
       visibility: hidden;
     }
   }
