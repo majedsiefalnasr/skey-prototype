@@ -3,6 +3,7 @@ import {dueReminders, eventInstant, DEFAULT_EVENT_ZONE} from './core/event-sched
 import {createAssistant} from './components/assistant/assistant.js'
 import {createEmail} from './pages/email/email.js'
 import {createNotifications} from './components/notifications/notifications.js'
+import {notificationItems} from './components/notifications/state.js'
 import {createNotificationsPage} from './pages/notifications/notifications.js'
 import {createHome} from './pages/home/home.js'
 import {createInvoiceOperations} from './pages/invoices/operations.js'
@@ -537,6 +538,15 @@ const search = createSearch({
   runAction: (...args) => runAction(...args),
   openScreen: (...args) => sidebar.openScreen(...args),
   openApp: app => openForYou(app),
+  getMail: () => collabStore.listEntities('mail').filter(m => m.folder !== 'trash'),
+  getNotifications: notificationItems,
+  getCustomers: () => CUSTOMER_ROWS,
+  getInvoices: () => LIST_ROWS,
+  canSearchRecords: () => !document.body.classList.contains('signed-out') && !lock.locked,
+  openMail: id => openEmailView(id),
+  openNotification: async id => {
+    if (await navigation.navigate('notifications')) notificationsPage.openNotification(id)
+  },
   openCustomer: no => pageListActions.openCustomerRecord(no, 'view'),
   /* An invoice the prototype holds opens as its record: a list row, or the
      record already loaded in the invoice view. Anything else is not here. */

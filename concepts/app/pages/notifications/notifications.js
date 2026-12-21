@@ -306,6 +306,7 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
 
   return {
     id: 'notifications',
+    openNotification,
     roots: {root: document.querySelector('.notifications-list-view')},
     activate() {
       bind()

@@ -1,5 +1,7 @@
 import {SCREENS, RECORDS, ACTIONS} from '../prototype/fixtures/navigation.js'
 import {uiLocale} from '../core/locale.js'
+import {filterSearchResults, parseSearchQualifiers, qualifierErrorMessage} from '../core/search-qualifiers.js'
+import {searchText, titleOf} from '../components/collab/meta.js'
 import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
 import {bindingsForScreen, currentScreen, detectPlatform, formatKeys} from '../core/shortcuts.js'
 
@@ -8,7 +10,7 @@ const ACTION_BINDINGS = {Save: 'save', New: 'new', Print: 'print', Search: 'sear
 const bindingFor = id => bindingsForScreen('invoice').find(b => b.id === id)
 
 /** Owns search state and its DOM bindings. */
-export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
+export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, getMail, getNotifications, getCustomers, getInvoices, canSearchRecords, openMail, openNotification, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
   let sScope = 'all',
     sSel = 0,
     sRows = [],
@@ -62,9 +64,31 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     })
   }
 
-  const renderSearch = () => {
-    renderInvoiceContext()
-    const q = activeInput().value.trim().toLowerCase()
+  const qualifiedGroups = parsed => {
+    const groups = [
+      {screen: 'invoices', g: 'Sales Invoice', items: getInvoices().map(row => ({
+        kind: 'invoice', id: row.no, icon: 'i-doc', t: `${row.seq} · ${uiLocale.tr('Sales Invoice {no}', {no: row.no})}`,
+        s: row.custName, text: `${row.no} ${row.seq} ${row.custNo} ${row.custName} Sales Invoice ${row.no}`,
+      }))},
+      {screen: 'customers', g: 'Customers', items: getCustomers().map(row => ({
+        kind: 'customer', id: row.customerNo, icon: 'i-user', t: `${row.customerNo} · ${row.customerName}`,
+        s: 'Customer', text: `${row.customerNo} ${row.customerName}`,
+      }))},
+      {screen: 'mail', g: 'Internal Mail', items: getMail().map(row => ({
+        kind: 'mail', id: row.id, icon: 'i-mail', t: titleOf(row), s: row.from?.name, unread: row.unread, text: searchText(row),
+      }))},
+      {screen: 'notifications', g: 'Notifications', items: getNotifications().map(row => ({
+        kind: 'notification', id: row.id, icon: 'i-bell', t: row.what, s: row.source, unread: row.unread, text: `${row.what} ${row.who ?? ''} ${row.source ?? ''}`,
+      }))},
+    ]
+    return groups.map(group => ({...group, items: filterSearchResults(group.items, parsed, {
+      screenOf: () => group.screen,
+      textOf: item => `${item.text} ${uiLocale.t(item.t)} ${uiLocale.t(item.s || '')}`,
+      accessible: canSearchRecords,
+    }).rows})).filter(group => group.items.length)
+  }
+
+  const paletteGroups = q => {
     const m = x =>
       !q || [x.t, x.s, uiLocale.t(x.t), x.s && uiLocale.t(x.s)].some(text => (text || '').toLowerCase().includes(q))
     /* the command row doesn't grey these out, it removes them — the palette matches:
@@ -123,8 +147,25 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
       if (it.length)
         groups.push({g: 'Open record', items: it.slice(0, sScope === 'all' ? 4 : 99)})
     }
-    sRows = []
+    return groups
+  }
+
+  const renderSearch = () => {
+    renderInvoiceContext()
+    const query = activeInput().value.trim()
+    // Ctrl+K and the top bar default to Screens with the scope controls hidden.
+    // A qualifier targets records there, but never overrides an explicit scope.
+    const allowRecords = sScreensLocked || sScope === 'all' || sScope === 'records'
+    const parsed = parseSearchQualifiers(query, 'global')
+    const qualified = allowRecords && (parsed.screen || parsed.unread || parsed.error)
+    const q = (qualified ? parsed.text : query).toLowerCase()
     const list = activeList()
+    sRows = []
+    if (qualified && parsed.error) {
+      list.innerHTML = `<div class="sempty px-4 py-8 text-center text-body text-muted" role="alert">${esc(uiLocale.t(qualifierErrorMessage(parsed.error)))}</div>`
+      return
+    }
+    const groups = qualified ? qualifiedGroups(parsed) : paletteGroups(q)
     if (!groups.length) {
       list.innerHTML = `<div class="sempty px-4 py-8 text-center text-body text-muted"><b class="mb-1 block text-ink">${esc(uiLocale.t('Nothing matches “{query}”').replace('{query}', activeInput().value))}</b>${esc(uiLocale.t('Try a document number, a customer name, or an action such as “Posting”.'))}</div>`
       return
@@ -164,6 +205,13 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     if (!el) return
     const it = sRows[+el.dataset.i]
     closeSearch()
+    if (it.kind === 'mail') return openMail(it.id)
+    if (it.kind === 'notification') return openNotification(it.id)
+    if (it.kind === 'invoice') {
+      if (!openInvoice(it.id)) openPlaceholder(it.t, 'Sales Systems Management')
+      return
+    }
+    if (it.kind === 'customer') return openCustomer(it.id)
     if (it.kind === 'setting') {
       openProfileSetting(it.key)
       return

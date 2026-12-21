@@ -479,6 +479,10 @@ Decided and applied on 2026-12-20 in #215 (parent spec #208). The shared binding
 
 Conventions checked against the common ERPs on 2026-12-21 (Dynamics 365 Finance and Operations, Odoo; the SAP Fiori and NetSuite keys were not confirmed from their own pages). Both avoid the keys a browser keeps, and use Alt shortcuts. So: New is **Alt+N** (Dynamics 365); Ctrl+N stays as an alias because the page already used it, but Chrome opens a window for it and a page cannot stop that. Save stays Ctrl+S (Dynamics 365 accepts it as an alternative to Alt+S). Copy value is plain Ctrl+C / ⌘C on a focused table cell with nothing selected; with a selection or inside a field the browser's own copy runs and nothing is announced. Ctrl+Shift+C was dropped: Chrome, Edge and Firefox open Inspect with it. F1 stays the help key. Key chips are always left to right and use Latin letters, also in Arabic.
 
+### Search qualifiers
+
+Decided and applied on 2026-12-21 in #216 (parent spec #208). Global, Internal Mail and Notifications search accept `screen:invoices`, `screen:customers`, `screen:mail` and `screen:notifications`; local search accepts only its own screen value. `is:unread` applies to Mail and Notifications. Qualifiers combine with typed text and structured filters using AND. Malformed, unknown, duplicate and unsupported qualifiers show an announced error; valid queries with no matches keep the ordinary empty state.
+
 ### POS order: keyboard
 
 Decided and applied on 2026-12-09. Besides F2 (search), Enter (add the first match) and F12 (pay): with a pointer, the arrow that points toward the next panel moves between the categories column, the items and the order lines (mirrored in right to left). An order line is a Tab stop of its own; on it, the up and down arrows, Home and End move between lines, E edits, Delete or Backspace removes (a line already sent still asks why), + and - change the quantity, and Escape returns to the item search. The same keys work on a button inside the line. Nothing on screen changes; the keys are listed in `aria-keyshortcuts` on the line.

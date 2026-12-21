@@ -24,6 +24,7 @@
 // scaffolding that calls them.
 
 import {uiLocale} from '../../core/locale.js'
+import {qualifierErrorMessage} from '../../core/search-qualifiers.js'
 import {DATA_MENU_POPOVER_CLASS, DATA_MENU_SUMMARY_CLASS} from './list.js'
 
 const DATA_SORT_BUTTON_CLASS =
@@ -212,11 +213,17 @@ export function renderDataListGroupedBody(rows, tableContext, deps, depth = 0, p
     .join('')
 }
 
+function emptyListMessage(config, listState) {
+  return listState?.searchError
+    ? uiLocale.t(qualifierErrorMessage(listState.searchError))
+    : uiLocale.tr('No {noun} match this view.', {noun: uiLocale.t(config.label)})
+}
+
 export function renderDataListBody(rows, tableContext, deps) {
   const {encodeHtml} = deps
-  const {config, visibleColumns} = tableContext
+  const {config, visibleColumns, listState} = tableContext
   if (!rows.length)
-    return `<tr><td colspan="${visibleColumns.length + 2}"><div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(uiLocale.tr('No {noun} match this view.', {noun: uiLocale.t(config.label)}))}</div></td></tr>`
+    return `<tr><td colspan="${visibleColumns.length + 2}"><div${listState?.searchError ? ' role="alert"' : ''} class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(emptyListMessage(config, listState))}</div></td></tr>`
   return renderDataListGroupedBody(rows, tableContext, deps)
 }
 
@@ -230,7 +237,7 @@ export function renderDataListBody(rows, tableContext, deps) {
 export function renderDataListCards(context, rows, config, listState, deps) {
   const {encodeHtml, renderCard} = deps
   if (!rows.length)
-    return `<div class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(uiLocale.tr('No {noun} match this view.', {noun: uiLocale.t(config.label)}))}</div>`
+    return `<div${listState?.searchError ? ' role="alert"' : ''} class="customer-lookup-empty [padding:var(--ds-space-300)_var(--ds-space-200)] text-muted text-center">${encodeHtml(emptyListMessage(config, listState))}</div>`
   return `<div class="data-card-grid grid grid-cols-3 gap-3 rounded-xl bg-bg p-3 max-lg:grid-cols-2 max-sm:grid-cols-1" role="list" aria-label="${encodeHtml(uiLocale.tr('{noun} cards', {noun: uiLocale.t(config.label)}))}">${rows
     .map(row => renderCard(context, row, config, listState))
     .join('')}</div>`
@@ -266,16 +273,17 @@ function renderDataAdaptiveFieldRow(context, row, column, deps) {
 export function renderDataListAdaptiveRecord(context, row, config, listState, filteredCount, deps) {
   const {t, encodeHtml, dataListIcon} = deps
   if (!row) {
-    const message = filteredCount
-      ? t('No record at this position.', 'No record at this position.')
-      : t('No records match this view.', 'No records match this view.')
-    const hint = filteredCount
-      ? t('Try First or Last.', 'Try First or Last.')
-      : t(
-          'Clear the search or filter to see records again.',
-          'Clear the search or filter to see records again.'
-        )
-    return `<div class="data-adaptive-empty [padding:var(--ds-space-500)_var(--ds-space-250)] [border:1px_dashed_var(--line)] rounded-lg text-center [&_p]:[margin:0]!"><p>${encodeHtml(message)}</p><p class="data-adaptive-empty-hint mt-1.5! text-muted [font-size:12.5px]">${encodeHtml(hint)}</p></div>`
+    const message = listState?.searchError
+      ? t(qualifierErrorMessage(listState.searchError))
+      : filteredCount
+        ? t('No record at this position.', 'No record at this position.')
+        : t('No records match this view.', 'No records match this view.')
+    const hint = listState?.searchError
+      ? ''
+      : filteredCount
+        ? t('Try First or Last.', 'Try First or Last.')
+        : t('Clear the search or filter to see records again.', 'Clear the search or filter to see records again.')
+    return `<div${listState?.searchError ? ' role="alert"' : ''} class="data-adaptive-empty [padding:var(--ds-space-500)_var(--ds-space-250)] [border:1px_dashed_var(--line)] rounded-lg text-center [&_p]:[margin:0]!"><p>${encodeHtml(message)}</p>${hint ? `<p class="data-adaptive-empty-hint mt-1.5! text-muted [font-size:12.5px]">${encodeHtml(hint)}</p>` : ''}</div>`
   }
   const fields = config.columns.filter(column => column.key !== 'avatar')
   const hasGroups = fields.some(column => column.group)
