@@ -42,6 +42,8 @@
 import {DATA_LIST_STATISTICS_CONCEPT_OPTIONS} from './columns.js'
 import {belowQuery, maxWidthQuery} from '../../core/breakpoints.js'
 import {rowMatchesFieldFilter} from './filters.js'
+import {uiLocale} from '../../core/locale.js'
+import {filterSearchResults} from '../../core/search-qualifiers.js'
 
 /**
  * @typedef {Object} ListModelState
@@ -55,6 +57,7 @@ import {rowMatchesFieldFilter} from './filters.js'
  * @property {Set<string>} collapsedGroups
  * @property {Set<string|number>} expandedRows
  * @property {string} search
+ * @property {string|null} searchError
  * @property {string} filter
  * @property {string} filterMode
  * @property {string} sortKey
@@ -226,6 +229,7 @@ function createInitialState(config, rows, storage, context) {
     collapsedGroups: new Set(),
     expandedRows: new Set(),
     search: '',
+    searchError: null,
     filter: 'all',
     filterMode: 'inline',
     // config.defaultSortKey lets a context sort by something other than
@@ -298,7 +302,7 @@ export function createListModel({config, rows, storage, context = config.singula
     const query = state.search.trim().toLowerCase()
     let filteredRows = state.sourceRows.filter(row => {
       if (
-        query &&
+        context !== 'notifications' && query &&
         !config.columns.some(column =>
           String(row[column.key] ?? '')
             .toLowerCase()
@@ -332,6 +336,17 @@ export function createListModel({config, rows, storage, context = config.singula
         rowMatchesFieldFilter(row, filter, config.filterFields.find(field => field.key === filter.key))
       )
     })
+    if (context === 'notifications') {
+      const result = filterSearchResults(filteredRows, state.search, {
+        surface: context, screenOf: () => context,
+        textOf: row => config.columns.map(column => {
+          const value = row[column.key]
+          return column.key === 'source' && value ? `${value} ${uiLocale.t(String(value))}` : String(value ?? '')
+        }).join('\n'),
+      })
+      filteredRows = result.rows
+      state.searchError = result.error
+    }
     const direction = state.sortDirection === 'asc' ? 1 : -1
     filteredRows = [...filteredRows].sort(
       (a, b) =>

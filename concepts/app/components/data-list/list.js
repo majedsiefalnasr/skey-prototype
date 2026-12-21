@@ -747,6 +747,7 @@ export function wireDataList(canvas, context, listState, config, deps) {
       const search = event.target.closest('[data-list-search]')
       if (!search) return
       listState.search = search.value
+      listState.searchError = null
       listState.selected.clear()
       listState.page = 1
       deps.rerender({focusSearch: true})
