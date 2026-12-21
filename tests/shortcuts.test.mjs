@@ -81,6 +81,7 @@ test('guards: Save works from ordinary record fields but respects composition an
   assert.equal(isGuarded(macChord, {target: recordField('INPUT', '.customer-record-view'), binding: save}), false)
   assert.equal(isGuarded(chord, {target: recordField('TEXTAREA', '.geo-record-view .geo-form'), binding: save}), false)
   assert.equal(isGuarded(chord, {target: recordField('SELECT', '.people-record-view'), binding: save}), false)
+  assert.equal(isGuarded(chord, {target: recordField('TEXTAREA', '#email-reading'), binding: save}), false)
   assert.equal(isGuarded(chord, {target: recordField('INPUT', '#geo-tree-search'), binding: save}), true)
   assert.equal(isGuarded(chord, {target: target('INPUT'), binding: save}), true)
   assert.equal(isGuarded(chord, {target: target('DIV', {isContentEditable: true}), binding: save}), true)
@@ -192,6 +193,16 @@ function fakeDoc({launchpad = false, posScreen = null, record = false, tables = 
     querySelectorAll: sel => (sel === '[data-data-list]' ? tableHosts : []),
   }
 }
+
+test('shortcuts: the active email composer has the Save binding', () => {
+  const emailRoot = {
+    querySelector: selector => selector === '.email-view:not([hidden])' ? {} : null,
+    querySelectorAll: () => [],
+  }
+  assert.equal(currentScreen(emailRoot), 'email')
+  assert.ok(bindingsForScreen('email').some(binding => binding.id === 'save'))
+  assert.equal(resolveBinding(press('KeyS', {ctrlKey: true}), {platform: 'windows', screen: 'email'})?.id, 'save')
+})
 
 test('shortcuts: currentScreen reports list only when a copyable data-list table is actually visible', () => {
   assert.equal(currentScreen(fakeDoc({tables: [{context: 'invoice', visible: true}]})), 'list')

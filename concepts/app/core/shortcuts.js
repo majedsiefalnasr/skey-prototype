@@ -5,7 +5,7 @@ import {hasVisibleCopyableTable} from '../components/data-list/cell-focus.js'
 
 export const BINDINGS = [
   {id: 'search', title: 'Search', icon: 'i-search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
-  {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, commandInFields: true, allowRepeat: false, screens: ['invoice', 'record']},
+  {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, commandInFields: true, allowRepeat: false, screens: ['invoice', 'record', 'email']},
   // Alt+N is the ERP convention (Dynamics 365): browsers keep Ctrl+N for a new window. Ctrl+N stays as an alias.
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', alt: true, screens: ['invoice']},
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, alias: true, screens: ['invoice']},
@@ -30,6 +30,7 @@ export function currentScreen(root = document) {
     return hasVisibleCopyableTable(posView) ? 'list' : 'pos'
   }
   if (root.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return 'invoice'
+  if (root.querySelector('.email-view:not([hidden])')) return 'email'
   const recordSurface = [...root.querySelectorAll('.customer-record-view, #geo-record-chrome, .people-record-view')]
     .some(isVisible)
   if (recordSurface) return 'record'
@@ -107,7 +108,7 @@ export function isGuarded(event, {target, modalOpen = false, scanning = false, b
     !event.altKey &&
     !event.shiftKey &&
     !target?.isContentEditable &&
-    target?.closest?.('#canvas-root, .customer-record-view, .geo-record-view .geo-form, .people-record-view')
+    target?.closest?.('#canvas-root, .customer-record-view, .geo-record-view .geo-form, .people-record-view, #email-reading')
   ) return false
   // The POS order screen is built around its item search field: F2 and F12 work from it (never with a chord).
   if (binding?.inFields && !event.metaKey && !event.ctrlKey && !event.altKey) return false

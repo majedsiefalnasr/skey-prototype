@@ -1,5 +1,5 @@
 import {createNavigation} from './core/navigation.js'
-import {isVisible} from './core/shortcuts.js'
+import {currentScreen, isVisible} from './core/shortcuts.js'
 import {isKeyboardModalOpen} from './shell/keyboard.js'
 import {dueReminders, eventInstant, DEFAULT_EVENT_ZONE} from './core/event-scheduling.js'
 import {createAssistant} from './components/assistant/assistant.js'
@@ -544,18 +544,28 @@ function activeKeyboardSaver({ignoreSearch = false} = {}) {
   return null
 }
 
+// A Save draft click already running keeps its own pending guard;
+// the keyboard chord must not commit the same draft a second time.
+function emailDraftSaveable() {
+  return !collaborationWorking && email.canSavePendingDraft()
+}
+
 function runKeyboardSave() {
+  if (currentScreen() === 'email') return !collaborationWorking && email.savePendingDraft()
   const target = activeKeyboardSaver()
   if (!target?.eligible || target.pending) return false
   target.save(target.button)
   return true
 }
 
+function keyboardSaveAvailable() {
+  if (currentScreen() === 'email') return emailDraftSaveable()
+  const target = activeKeyboardSaver({ignoreSearch: true})
+  return Boolean(target?.eligible && !target.pending)
+}
+
 const search = createSearch({
-  canKeyboardSave: () => {
-    const target = activeKeyboardSaver({ignoreSearch: true})
-    return Boolean(target?.eligible && !target.pending)
-  },
+  canKeyboardSave: keyboardSaveAvailable,
   runKeyboardSave,
   trapFocus,
   releaseFocus,

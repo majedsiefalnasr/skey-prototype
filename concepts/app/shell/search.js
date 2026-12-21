@@ -118,7 +118,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
       if (on.length)
         groups.push({g: 'Do on this invoice', items: on.slice(0, sScope === 'all' ? 5 : 99)})
     }
-    if (sScope === 'actions' || (sScope === 'all' && screen === 'record')) {
+    if (sScope === 'actions' || (sScope === 'all' && ['record', 'email'].includes(screen))) {
       const shown = new Set(screen === 'invoice' ? Object.values(ACTION_BINDINGS) : [])
       const it = bindingsForScreen(screen)
         .filter(b => !shown.has(b.id) && (sScope === 'actions' ? b.id !== 'save' || (!isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()) : b.id === 'save' && !isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()))
