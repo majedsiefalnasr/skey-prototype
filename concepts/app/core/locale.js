@@ -455,7 +455,6 @@ export function createLocale() {
           'Search POS': 'بحث نقطة البيع',
           'Take payment': 'تحصيل الدفع',
           'Keyboard shortcuts on this screen': 'اختصارات لوحة المفاتيح في هذه الشاشة',
-          'Value copied': 'تم نسخ القيمة',
           'Could not copy': 'تعذّر النسخ',
           'The browser blocked clipboard access.': 'منع المتصفح الوصول إلى الحافظة.',
           'Use two-letter sequences such as G then C to move between screens.': 'استخدم تسلسلات من حرفين مثل G ثم C للتنقل بين الشاشات.',

@@ -28,6 +28,9 @@ import {DATA_MENU_POPOVER_CLASS, DATA_MENU_SUMMARY_CLASS} from './list.js'
 
 const DATA_SORT_BUTTON_CLASS =
   'data-sort-button inline-flex items-center gap-1 p-0 border-0 text-inherit bg-transparent font-[inherit] cursor-pointer hover:text-ink'
+// #236: a focused data cell shows a 2px inset ring, keyboard focus only.
+const DATA_CELL_FOCUS_CLASS =
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus)] focus-visible:rounded-none'
 
 /**
  * Shared by the left-click "..." row menu AND the right-click context menu.
@@ -163,7 +166,8 @@ export function renderDataListRecordRows(row, tableContext, deps) {
         index === 0 && leadingExpand
           ? `<span class="inline-flex items-center gap-1.5 min-w-0">${leadingExpand}<span class="min-w-0 truncate">${content}</span></span>`
           : content
-      return `<td${column.actionColumn ? ' class="data-row-actions-cell"' : ''} data-col="${encodeHtml(column.key)}"${column.wrap ? ' data-wrap' : ''}${title}>${cellContent}</td>`
+      const cellClass = column.actionColumn ? 'data-row-actions-cell' : DATA_CELL_FOCUS_CLASS
+      return `<td class="${cellClass}" data-col="${encodeHtml(column.key)}"${column.wrap ? ' data-wrap' : ''}${title}>${cellContent}</td>`
     })
     .join('')
   // Rows with nothing to act on (config.noRowActions — e.g. Screen
