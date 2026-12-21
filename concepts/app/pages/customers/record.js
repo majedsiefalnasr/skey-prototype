@@ -151,6 +151,7 @@ export function createCustomerRecord({root, deps}) {
     customerReference
   )
   let customerSavedSnapshot = structuredClone(customerData)
+  const hasCustomerChanges = () => JSON.stringify(customerData) !== JSON.stringify(customerSavedSnapshot)
 
   let imagePreview = null
   let lookups = null
@@ -594,8 +595,7 @@ export function createCustomerRecord({root, deps}) {
       statusDate: customerData.deactivationFrom, photo: customerData.photo,
       recordData: structuredClone(customerData),
     })
-    const changed = customerState.mode === 'create' ||
-      JSON.stringify(customerData) !== JSON.stringify(customerSavedSnapshot)
+    const changed = customerState.mode === 'create' || hasCustomerChanges()
     customerState.customerNo = row.customerNo
     customerSavedSnapshot = structuredClone(customerData)
     justSaved =
@@ -1206,6 +1206,7 @@ export function createCustomerRecord({root, deps}) {
     setLayout,
     openRecord,
     saveCustomer,
+    canKeyboardSave: () => customerState.mode === 'create' || (customerState.mode === 'edit' && hasCustomerChanges()),
     undoCustomer,
     askGuard,
     closeGuard,

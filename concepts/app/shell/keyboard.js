@@ -1,15 +1,25 @@
 /** Owns keyboard state and its DOM bindings. */
-import {resolveBinding, isGuarded, detectPlatform, currentScreen} from '../core/shortcuts.js'
+import {allowsRepeat, isVisible, resolveBinding, isGuarded, detectPlatform, currentScreen} from '../core/shortcuts.js'
 import {createSequences} from '../core/shortcut-sequences.js'
 import {readSequencesEnabled} from '../core/shortcut-preferences.js'
 
 // Any dialog, drawer or palette the user is working in: commands wait until it closes.
-const isModalOpen = () =>
-  Boolean(document.querySelector('.dscrim.open .dlg, .notification-modal.open, .spanel.open')) ||
-  [...document.querySelectorAll('[aria-modal="true"]')].some(el => el.checkVisibility?.() ?? el.offsetParent !== null)
+export const isKeyboardModalOpen = ({ignoreSearch = false} = {}) =>
+  Boolean(document.querySelector(ignoreSearch ? '.dscrim.open .dlg, .notification-modal.open' : '.dscrim.open .dlg, .notification-modal.open, .spanel.open')) ||
+  [...document.querySelectorAll('[aria-modal="true"]')].some(isVisible)
+
+/** Dispatch a resolved binding and cancel the browser default only when handled. */
+export function dispatchBinding(binding, event, onBinding) {
+  const handled = onBinding?.(binding, event)
+  if (handled) event.preventDefault()
+  return Boolean(handled)
+}
 
 export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence, isSearchOpen} = {}) {
   const sequences = createSequences({enabled: () => readSequencesEnabled()})
+  const handledRepeats = new Set()
+  document.addEventListener('keyup', e => handledRepeats.delete(e.code))
+  window.addEventListener('blur', () => handledRepeats.clear())
   // F1 and the Help menu items open the search palette on its Actions scope.
   const openKbd = () => {
     closeAllMenus()
@@ -39,7 +49,15 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       }
       if (getGscrim().classList.contains('open')) document.getElementById('g-stay').click()
     }
-    const modalOpen = isModalOpen()
+    if (!e.repeat) handledRepeats.delete(e.code)
+    if (e.repeat && handledRepeats.has(e.code)) {
+      if ((e.metaKey || e.ctrlKey) && !(e.metaKey && e.ctrlKey) && !e.altKey && !e.shiftKey) {
+        e.preventDefault()
+        return
+      }
+      handledRepeats.delete(e.code)
+    }
+    const modalOpen = isKeyboardModalOpen()
     const sequence = sequences.handle(e, {target: e.target, modalOpen})
     if (sequence?.id) {
       e.preventDefault()
@@ -56,10 +74,9 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       return
     }
     if (isGuarded(e, {target: e.target, modalOpen, binding})) return
-    if (onBinding?.(binding, e)) {
-      e.preventDefault()
-      return
-    }
+    const handled = dispatchBinding(binding, e, onBinding)
+    if (handled && !allowsRepeat(binding)) handledRepeats.add(binding.code)
+    if (handled) return
     if (binding.id === 'search') {
       e.preventDefault()
       openSearch()

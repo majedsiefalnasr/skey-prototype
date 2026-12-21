@@ -1,4 +1,6 @@
 import {createNavigation} from './core/navigation.js'
+import {isVisible} from './core/shortcuts.js'
+import {isKeyboardModalOpen} from './shell/keyboard.js'
 import {dueReminders, eventInstant, DEFAULT_EVENT_ZONE} from './core/event-scheduling.js'
 import {createAssistant} from './components/assistant/assistant.js'
 import {createEmail} from './pages/email/email.js'
@@ -522,7 +524,37 @@ const {drawer, renderCards, renderActivity, openDrawer, closeDrawer} = createInv
 
 const {pscrim, openPrintSettings, doPrint, dispose: disposeInvoicePrint} = createInvoicePrint({state, trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), runWork, toast, clearInlineError: (...args) => clearInlineError(...args), showInlineError: (...args) => showInlineError(...args), applyState: () => applyState()})
 
+const RECORD_SAVERS = [
+  {selector: '.design.active .content .lbtn[data-act="Save"]', eligible: () => canInvoiceKeyboardSave(), pending: () => isInvoiceSaving(), save: button => doSave(button)},
+  {selector: '.customer-record-view [data-customer-action="save"]', eligible: () => customers.recordPage.canKeyboardSave(), pending: () => false, save: button => button.click()},
+  {selector: '#geo-record-chrome [data-geo-record-action="save"]', eligible: () => geography.canKeyboardSave(), pending: () => false, save: button => button.click()},
+  {selector: '.people-record-view [data-person-save]', eligible: () => peoplePage.canKeyboardSave(), pending: () => Boolean(document.querySelector('.people-record-view [aria-busy="true"]')), save: button => button.click()},
+]
+
+function activeKeyboardSaver({ignoreSearch = false} = {}) {
+  if (document.querySelector('.lp-view:not([hidden]), .pos-view:not([hidden])')) return null
+  if (isKeyboardModalOpen({ignoreSearch})) return null
+  for (const entry of RECORD_SAVERS) {
+    const button = [...document.querySelectorAll(entry.selector)]
+      .find(isVisible)
+    if (button) return {button, save: entry.save, eligible: entry.eligible(), pending: entry.pending()}
+  }
+  return null
+}
+
+function runKeyboardSave() {
+  const target = activeKeyboardSaver()
+  if (!target?.eligible || target.pending) return false
+  target.save(target.button)
+  return true
+}
+
 const search = createSearch({
+  canKeyboardSave: () => {
+    const target = activeKeyboardSaver({ignoreSearch: true})
+    return Boolean(target?.eligible && !target.pending)
+  },
+  runKeyboardSave,
   trapFocus,
   releaseFocus,
   actionDialog: action => actionDialog(action),
@@ -557,7 +589,7 @@ const search = createSearch({
   },
 })
 
-const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
+const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, canKeyboardSave: canInvoiceKeyboardSave, isSaving: isInvoiceSaving, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
 
 const keyboard = createKeyboard({
   releaseFocus,
@@ -593,14 +625,8 @@ const keyboard = createKeyboard({
       }
       return true
     }
-    if (document.querySelector('.pos-view:not([hidden])')) return false
+    if (binding.id === 'save') return runKeyboardSave()
     if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false
-    if (binding.id === 'save') {
-      const b = [...document.querySelectorAll('.design.active [data-act="Save"]')].find(button => !button.disabled)
-      if (b) doSave(b)
-      else toast({tone: 'info', title: 'Nothing to save', body: blocked('Save') || 'There are no unsaved changes on this invoice.'})
-      return true
-    }
     if (binding.id === 'print') {
       const why = blocked('Print')
       if (why) toast({tone: 'info', title: 'Print is not available', body: why})

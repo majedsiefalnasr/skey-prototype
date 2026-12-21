@@ -3,7 +3,7 @@
 // Keys are matched by physical key (event.code), so an Arabic layout works.
 export const BINDINGS = [
   {id: 'search', title: 'Search', icon: 'i-search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
-  {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, screens: ['invoice']},
+  {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, commandInFields: true, allowRepeat: false, screens: ['invoice', 'record']},
   // Alt+N is the ERP convention (Dynamics 365): browsers keep Ctrl+N for a new window. Ctrl+N stays as an alias.
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', alt: true, screens: ['invoice']},
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, alias: true, screens: ['invoice']},
@@ -17,15 +17,20 @@ export const BINDINGS = [
 
 export const detectPlatform = () => (/Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? 'mac' : 'windows')
 
-/** The screen a command is judged against: 'pos', 'invoice' (record action row showing) or 'shell'. */
+export const isVisible = element => Boolean(element && (element.checkVisibility?.() ?? element.offsetParent !== null))
+
+/** The screen a command is judged against: 'pos', 'invoice' (record action row showing), 'record' or 'shell'. */
 export function currentScreen() {
   if (document.querySelector('.pos-view:not([hidden])')) {
     return document.querySelector('.pos-view:not([hidden])')?.dataset.screen === 'order' ? 'pos-order' : 'pos'
   }
-  const onRecord =
-    !document.querySelector('.lp-view:not([hidden])') &&
-    document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')
-  return onRecord ? 'invoice' : 'shell'
+  if (document.querySelector('.lp-view:not([hidden])')) return 'shell'
+  if (document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) {
+    return 'invoice'
+  }
+  const recordSurface = [...document.querySelectorAll('.customer-record-view, #geo-record-chrome, .people-record-view')]
+    .some(isVisible)
+  return recordSurface ? 'record' : 'shell'
 }
 
 export const bindingsForScreen = screen =>
@@ -77,6 +82,9 @@ export function resolveBinding(event, {platform, screen}) {
   )
 }
 
+/** One-shot commands declare allowRepeat: false so a held key cannot dispatch again while running. */
+export const allowsRepeat = binding => binding?.allowRepeat !== false
+
 const TYPING_TAGS = /^(INPUT|TEXTAREA|SELECT)$/
 
 /**
@@ -89,6 +97,15 @@ export function isGuarded(event, {target, modalOpen = false, scanning = false, b
   const isHelp = event.code === 'F1'
   if (modalOpen && !isHelp) return true
   if (scanning) return true
+  // Save is an app action inside ordinary record fields. Other fields and contenteditable editors keep their native command.
+  if (
+    binding?.commandInFields &&
+    (event.metaKey || event.ctrlKey) &&
+    !event.altKey &&
+    !event.shiftKey &&
+    !target?.isContentEditable &&
+    target?.closest?.('#canvas-root, .customer-record-view, .geo-record-view .geo-form, .people-record-view')
+  ) return false
   // The POS order screen is built around its item search field: F2 and F12 work from it (never with a chord).
   if (binding?.inFields && !event.metaKey && !event.ctrlKey && !event.altKey) return false
   // Native fields and editors own every key, including chords and function keys.
