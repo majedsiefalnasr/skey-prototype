@@ -574,7 +574,10 @@ const keyboard = createKeyboard({
   closeCustomize: (...args) => customize.closeCustomize(...args),
   closeAI: (...args) => closeAI(...args),
   isSearchOpen: () => !!document.querySelector('.spanel.open'),
-  onBinding: binding => {
+  onBinding: (binding, event) => {
+    if (document.querySelector('.pos-view:not([hidden])')) {
+      return pos.handleShortcut?.(binding, event) ?? false
+    }
     if (binding.id === 'copy-value') {
       // Native copy keeps working: a text selection or a field wins over the cell.
       const active = document.activeElement

@@ -11,15 +11,17 @@ export const BINDINGS = [
   // Ctrl+C on a focused table cell with no text selected; anywhere else the browser's own copy runs.
   {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, screens: '*'},
   {id: 'help', title: 'Show shortcuts', icon: 'i-gear', code: 'F1', screens: '*'},
-  {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', screens: ['pos']},
-  {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', screens: ['pos']},
+  {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', screens: ['pos-order']},
+  {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', screens: ['pos-order']},
 ]
 
 export const detectPlatform = () => (/Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? 'mac' : 'windows')
 
 /** The screen a command is judged against: 'pos', 'invoice' (record action row showing) or 'shell'. */
 export function currentScreen() {
-  if (document.querySelector('.pos-view:not([hidden])')) return 'pos'
+  if (document.querySelector('.pos-view:not([hidden])')) {
+    return document.querySelector('.pos-view:not([hidden])')?.dataset.screen === 'order' ? 'pos-order' : 'pos'
+  }
   const onRecord =
     !document.querySelector('.lp-view:not([hidden])') &&
     document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')
@@ -86,10 +88,9 @@ export function isGuarded(event, {target, modalOpen = false, scanning = false}) 
   if (event.isComposing) return true
   const isHelp = event.code === 'F1'
   if (modalOpen && !isHelp) return true
-  const isFunctionKey = /^F\d+$/.test(event.code)
-  const isChord = event.metaKey || event.ctrlKey
-  if (isFunctionKey || isChord) return false
   if (scanning) return true
+  // Native fields and editors own every key, including chords and function keys.
+  // This also protects POS scanner input from a global command stealing a burst.
   return TYPING_TAGS.test(target?.tagName ?? '') || Boolean(target?.isContentEditable)
 }
 

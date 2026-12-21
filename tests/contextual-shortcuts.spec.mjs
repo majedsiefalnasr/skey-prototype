@@ -28,13 +28,16 @@ test.describe('contextual shortcuts and F1 help (#215)', () => {
   })
 
   test('F1 again, or Escape, closes it and returns focus', async ({page}) => {
-    await page.keyboard.press('F1')
-    await expect(palette(page)).toBeVisible()
-    await page.keyboard.press('F1')
-    await expect(palette(page)).toHaveCount(0)
+    const opener = page.locator('.s-open:visible').first()
+    await opener.focus()
     await page.keyboard.press('F1')
     await expect(palette(page)).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(palette(page)).toHaveCount(0)
+    await expect(opener).toBeFocused()
+    await page.keyboard.press('F1')
+    await expect(palette(page)).toBeVisible()
+    await page.keyboard.press('F1')
     await expect(palette(page)).toHaveCount(0)
   })
 
@@ -65,13 +68,13 @@ test.describe('contextual shortcuts and F1 help (#215)', () => {
     await expect(page.locator('.side .current').first()).toContainText(/Sales Invoice/)
   })
 
-  test('on the POS screen F1 offers the POS commands and Ctrl+S is not an invoice Save', async ({page}) => {
+  test('on the POS point chooser F1 omits order-only commands and Save', async ({page}) => {
     await page.evaluate(() => localStorage.setItem('skey-shortcut-sequences', 'on'))
     await page.keyboard.press('g')
     await page.keyboard.press('p')
     await expect(page.locator('.pos-view:not([hidden])')).toHaveCount(1)
     await page.keyboard.press('F1')
-    await expect(palette(page).locator('.sitem', {hasText: 'Take payment'}).locator('.kbd')).toHaveText('F12')
+    await expect(palette(page).locator('.sitem', {hasText: 'Take payment'})).toHaveCount(0)
     await expect(palette(page).locator('.sitem', {hasText: 'Save'})).toHaveCount(0)
   })
 

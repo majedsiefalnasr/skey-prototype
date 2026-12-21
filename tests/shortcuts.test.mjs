@@ -38,7 +38,7 @@ test('shortcuts: the commands that exist today keep their keys', () => {
     [press('F1'), 'help'],
   ]
   for (const [event, id] of ids) assert.equal(resolveBinding(event, win)?.id, id)
-  assert.equal(resolveBinding(press('F12'), {platform: 'windows', screen: 'pos'})?.id, 'pay')
+  assert.equal(resolveBinding(press('F12'), {platform: 'windows', screen: 'pos-order'})?.id, 'pay')
   assert.equal(resolveBinding(press('F12'), win), null, 'F12 is a POS command only')
 })
 
@@ -65,10 +65,11 @@ test('guards: letters and sequences never run while the user is typing', () => {
   assert.equal(isGuarded(key, {target: target('BODY')}), false)
 })
 
-test('guards: a command with ⌘/Ctrl still runs in a field, plain keys do not', () => {
+test('guards: commands stay out of editable fields, including Ctrl and function keys', () => {
   const save = press('KeyS', {key: 's', ctrlKey: true})
-  assert.equal(isGuarded(save, {target: target('INPUT')}), false)
-  assert.equal(isGuarded(press('F1'), {target: target('INPUT')}), false)
+  assert.equal(isGuarded(save, {target: target('INPUT')}), true)
+  assert.equal(isGuarded(press('F1'), {target: target('INPUT')}), true)
+  assert.equal(isGuarded(press('F12'), {target: target('INPUT')}), true)
 })
 
 test('guards: text composition and modal context block everything', () => {
@@ -81,7 +82,7 @@ test('guards: text composition and modal context block everything', () => {
 test('guards: a barcode scanner burst is not a shortcut', () => {
   const digit = press('Digit4', {key: '4'})
   assert.equal(isGuarded(digit, {target: target('BODY'), scanning: true}), true)
-  assert.equal(isGuarded(press('F12'), {target: target('BODY'), scanning: true}), false)
+  assert.equal(isGuarded(press('F12'), {target: target('BODY'), scanning: true}), true)
 })
 
 test('shortcuts: search keeps accepting both ⌘K and Ctrl+K, as it always has', () => {
@@ -103,7 +104,8 @@ test('shortcuts: F1 lists only the commands of the current screen, from the one 
   const ids = screen => bindingsForScreen(screen).map(b => b.id)
   assert.deepEqual(ids('shell'), ['search', 'copy-value', 'help'])
   assert.equal(ids('invoice').filter(id => id === 'new').length, 1, 'the Ctrl+N alias is not listed twice')
-  assert.deepEqual(ids('pos'), ['search', 'copy-value', 'help', 'pos-search', 'pay'])
+  assert.deepEqual(ids('pos-order'), ['search', 'copy-value', 'help', 'pos-search', 'pay'])
+  assert.deepEqual(ids('pos'), ['search', 'copy-value', 'help'])
   assert.ok(ids('invoice').includes('save') && !ids('invoice').includes('pay'))
 })
 

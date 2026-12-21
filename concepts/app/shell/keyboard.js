@@ -48,7 +48,14 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
     }
     if (sequence?.pending) return
     const binding = resolveBinding(e, {platform: detectPlatform(), screen: currentScreen()})
-    if (!binding || isGuarded(e, {target: e.target, modalOpen})) return
+    if (!binding) return
+    // F1 is the escape hatch for the palette itself, even while its input owns focus.
+    if (binding.id === 'help' && isSearchOpen?.()) {
+      e.preventDefault()
+      closeSearch()
+      return
+    }
+    if (isGuarded(e, {target: e.target, modalOpen})) return
     if (onBinding?.(binding, e)) {
       e.preventDefault()
       return

@@ -3326,6 +3326,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   function render({focus} = {}) {
     if (!mounted) return
     const previous = focusKeyOf(document.activeElement)
+    root.dataset.screen = state.screen
     root.classList.toggle('pos-fullscreen', state.fullscreen)
     coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
@@ -3953,6 +3954,19 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     gesture.line.querySelector(gesture.shown > 0 ? '[data-action="edit-line"]' : '[data-action="remove"]')?.click()
   }
 
+  function handleShortcut(binding, event) {
+    if (!mounted || state.screen !== 'order' || state.dialog || event.metaKey || event.ctrlKey || event.altKey) return false
+    if (binding.id === 'pos-search') {
+      root.querySelector('#pos-item-search')?.focus()
+      return true
+    }
+    if (binding.id === 'pay') {
+      goToPayment()
+      return true
+    }
+    return false
+  }
+
   function onKeydown(event) {
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
@@ -4002,13 +4016,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     }
     if (state.screen === 'order') {
       if (lineShortcut(event)) return
-      if (event.key === 'F2') {
-        event.preventDefault()
-        root.querySelector('#pos-item-search')?.focus()
-      } else if (event.key === 'F12') {
-        event.preventDefault()
-        goToPayment()
-      } else if (event.key === 'Enter' && event.target.id === 'pos-item-search') {
+      if (event.key === 'Enter' && event.target.id === 'pos-item-search') {
         event.preventDefault()
         const code = event.target.value.trim()
         if (retail() && /^\d{8,}$/.test(code)) return scanBarcode(code)
@@ -4169,6 +4177,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   })
 
   return {
+    handleShortcut,
     id: 'pos',
     get roots() {
       return mounted ? [root] : []

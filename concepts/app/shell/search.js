@@ -87,12 +87,10 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
           const binding = bindingFor(ACTION_BINDINGS[a.t])
           return {...a, kind: 'action', off: blocked(a.t), ...(binding && {kbd: formatKeys(binding, platform)})}
         })
-      const on = acts.filter(a => !a.off),
-        off = acts.filter(a => a.off)
+      // F1 is a discovery surface for commands that can run now, not a list of disabled controls.
+      const on = acts.filter(a => !a.off)
       if (on.length)
         groups.push({g: 'Do on this invoice', items: on.slice(0, sScope === 'all' ? 5 : 99)})
-      if (off.length && (q || sScope === 'actions'))
-        groups.push({g: 'Unavailable right now', items: off, dim: true})
     }
     if (sScope === 'actions') {
       const shown = new Set(screen === 'invoice' ? Object.values(ACTION_BINDINGS) : [])
