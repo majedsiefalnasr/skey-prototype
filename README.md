@@ -54,8 +54,8 @@ npm run test:browser   # Playwright — *.spec.mjs, 7 projects (full run, about 
 ```
 
 `test:quick` is what CI runs on every pull request (`quick-browser` job, against a
-served `dist/` on port 4183). The tests tagged `@quick` (in four spec files; add the tag to a test to put it in this check) cover routing, the invoice and customer
-journeys and navigation honesty. They do not cover geo, email, messaging, lifecycle,
+served `dist/` on port 4183). The tests tagged `@quick` (in six spec files; add the tag to a test to put it in this check) cover routing, the invoice and customer
+journeys, navigation honesty, profile setting search and copying a focused list cell. They do not cover geo, email, messaging, lifecycle,
 components, accessibility, dark, high-contrast or mobile RTL. Locally it took about
 90 seconds with 132 passed and 2 skipped. The job uploads
 `test-results/report.json` in the `quick-browser-results` artifact.
