@@ -350,6 +350,9 @@ export function createCollabPanel({trapFocus, releaseFocus, confirm, root, foote
     refresh,
     requestLeave,
     isOpen: () => Boolean(current),
+    canKeyboardSave: () =>
+      Boolean(current) && mode === 'edit' && form.getAttribute('aria-busy') !== 'true' &&
+      (!current.ref || (current.isChanged ? current.isChanged(body) : formSnapshot(body) !== snapshot)),
     currentRef: () => current?.ref ?? null,
     refreshRelated: renderRelated,
     setTitle: title => {

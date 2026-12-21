@@ -1,6 +1,6 @@
 import {test, expect} from '@playwright/test';
 import {COLLAB_SEED} from '../concepts/app/prototype/fixtures/collaboration.js';
-import {blockJsDelivr} from './support/browser.mjs';
+import {blockJsDelivr, keyboardModifier} from './support/browser.mjs';
 
 async function boot(page, info) {
   await page.addInitScript(() => {
@@ -84,6 +84,124 @@ for (const exit of ['reload', 'another page']) {
     expect(await page.evaluate(ids => JSON.parse(sessionStorage.getItem('skey-proto-collab')).entities.mail.filter(m => ids.includes(m.id)), seededDrafts.map(m => m.id))).toEqual(seededDrafts);
   });
 }
+
+const composeSubject = page => page.getByRole('textbox', {name: /^(Subject|الموضوع)$/});
+const composeBody = page => page.getByRole('textbox', {name: /^(Message|الرسالة)$/});
+const draftSavedToast = page => page.getByRole('status').filter({hasText: /Draft saved|تم حفظ المسودة/});
+
+test('Ctrl/Cmd+S saves the latest compose edits without sending the draft', async ({page}, info) => {
+  await boot(page, info);
+  await page.getByRole('button', {name: /^(Compose|إنشاء رسالة)$/}).click();
+  await pauseAutosave(page);
+  await page.getByRole('combobox', {name: /^(To|إلى)$/}).fill('reader@example.com');
+  await composeSubject(page).fill('Saved by shortcut');
+  await composeBody(page).fill('Keep this draft');
+  const pending = await drafts(page);
+  expect(pending).toHaveLength(1);
+  const id = pending[0].id;
+  expect(pending[0].subject).toBe('');
+
+  const modifier = await keyboardModifier(page);
+  await page.evaluate(() => document.addEventListener('keydown', event => {
+    if (event.code === 'KeyS') window.saveShortcutPrevented = event.defaultPrevented;
+  }));
+  await composeBody(page).press(`${modifier}+s`);
+
+  const saved = await drafts(page);
+  expect(await page.evaluate(() => window.saveShortcutPrevented)).toBe(true);
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject({id, folder: 'drafts', toInput: 'reader@example.com', subject: 'Saved by shortcut', body: ['Keep this draft']});
+  expect(saved[0].sentAt).toBeFalsy();
+  await expect(draftSavedToast(page)).toHaveCount(1);
+  await expect(composeBody(page)).toHaveValue('Keep this draft');
+  await expect(page.getByRole('button', {name: /^(Send|إرسال)$/})).toBeVisible();
+});
+
+test('Ctrl/Cmd+S keeps native fallback while the Save draft action is working', async ({page}, info) => {
+  await boot(page, info);
+  await page.getByRole('button', {name: /^(Compose|إنشاء رسالة)$/}).click();
+  await pauseAutosave(page);
+  await composeSubject(page).fill('Saved once while working');
+  const saveDraft = page.getByRole('button', {name: /^(Save draft|حفظ المسودة)$/});
+  await saveDraft.click();
+  await expect(page.getByRole('button', {name: /^(Working…|جار التنفيذ…)$/})).toHaveAttribute('aria-busy', 'true');
+
+  const modifier = await keyboardModifier(page);
+  await page.evaluate(() => document.addEventListener('keydown', event => {
+    if (event.code === 'KeyS') window.saveShortcutPrevented = event.defaultPrevented;
+  }));
+  await composeSubject(page).press(`${modifier}+s`);
+
+  expect(await page.evaluate(() => window.saveShortcutPrevented)).toBe(false);
+  expect((await drafts(page))[0].subject).toBe('');
+  await expect(draftSavedToast(page)).toHaveCount(0);
+  await page.clock.runFor(250);
+  expect((await drafts(page))[0].subject).toBe('Saved once while working');
+  await expect(draftSavedToast(page)).toHaveCount(1);
+});
+
+test('Ctrl/Cmd+S is not consumed while the Launchpad covers the composer', async ({page}, info) => {
+  await boot(page, info);
+  await page.getByRole('button', {name: /^(Compose|إنشاء رسالة)$/}).click();
+  await pauseAutosave(page);
+  await composeSubject(page).fill('Hidden behind launchpad');
+  expect((await drafts(page))[0].subject).toBe('');
+
+  const modifier = await keyboardModifier(page);
+  const switchApp = page.getByRole('button', {name: /^(Switch app|تبديل التطبيق)$/});
+  await switchApp.click();
+  await expect(page.getByRole('img', {name: 'Skey ERP'})).toBeVisible();
+  await page.evaluate(() => document.addEventListener('keydown', event => {
+    if (event.code === 'KeyS') window.saveShortcutPrevented = event.defaultPrevented;
+  }));
+  await page.locator('body').press(`${modifier}+s`);
+
+  expect(await page.evaluate(() => window.saveShortcutPrevented)).toBe(false);
+  const afterLeave = await drafts(page);
+  expect(afterLeave).toHaveLength(1);
+  expect(afterLeave[0].subject).toBe('Hidden behind launchpad');
+  await page.keyboard.press('Escape');
+});
+
+test('Email: F1 offers Save for a pending draft and the palette saves it', async ({page}, info) => {
+  await boot(page, info);
+  await page.getByRole('button', {name: /^(Compose|إنشاء رسالة)$/}).click();
+  await pauseAutosave(page);
+  await composeSubject(page).fill('F1 saves this draft');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('F1');
+  const palette = page.getByRole('dialog', {name: /Search|بحث/});
+  const saveOption = palette.getByRole('option', {name: /Save|حفظ/});
+  await expect(saveOption).toHaveCount(1);
+  await saveOption.click();
+  const saved = await drafts(page);
+  expect(saved[0]).toMatchObject({subject: 'F1 saves this draft', folder: 'drafts'});
+  expect(saved[0].sentAt).toBeFalsy();
+  await expect(draftSavedToast(page)).toHaveCount(1);
+});
+
+test('Ctrl/Cmd+S keeps native fallback in the quick reply, which has no Save action', async ({page}, info) => {
+  // Phones open the full composer (which has a Save action) from Reply.
+  test.skip(info.project.use.isMobile, 'the quick reply exists only on wide layouts');
+  await boot(page, info);
+  await page.getByRole('option').first().click();
+  const quickReply = page.getByRole('textbox', {name: /^(Reply to|الرد على)/});
+  await pauseAutosave(page);
+  await quickReply.fill('Quick reply text');
+  const pending = await drafts(page);
+  expect(pending).toHaveLength(1);
+  expect(pending[0].body).toEqual(['']);
+
+  const modifier = await keyboardModifier(page);
+  await page.evaluate(() => document.addEventListener('keydown', event => {
+    if (event.code === 'KeyS') window.saveShortcutPrevented = event.defaultPrevented;
+  }));
+  await quickReply.press(`${modifier}+s`);
+
+  expect(await page.evaluate(() => window.saveShortcutPrevented)).toBe(false);
+  expect((await drafts(page))[0].body).toEqual(['']);
+  await expect(draftSavedToast(page)).toHaveCount(0);
+});
 
 test('latest reply edit survives reload before autosave without duplicating a draft', async ({page}, info) => {
   await boot(page, info);

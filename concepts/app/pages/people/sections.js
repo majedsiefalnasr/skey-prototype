@@ -120,12 +120,12 @@ export function createBlankPerson() {
  */
 export function readContacts(body) {
   return [...body.querySelectorAll('[data-contact-row]')]
-    .map((row, index) => ({
+    .map(row => ({
       kind: row.querySelector('[data-contact-kind]').value,
       value: row.querySelector('[data-contact-value]').value.trim(),
-      primary: index === 0,
     }))
     .filter(contact => contact.value)
+    .map((contact, index) => ({...contact, primary: index === 0}))
 }
 
 /**

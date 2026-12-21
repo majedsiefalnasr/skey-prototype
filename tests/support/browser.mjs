@@ -10,6 +10,9 @@ import {expect, test} from '@playwright/test';
 /** @typedef {import('@playwright/test').Page} Page */
 /** @typedef {import('@playwright/test').Locator} Locator */
 
+export const keyboardModifier = page =>
+  page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform) ? 'Meta' : 'Control'));
+
 /**
  * Block a jsDelivr request pattern without changing other routes on the page.
  * @param {Page} page

@@ -4,13 +4,14 @@ import {filterSearchResults, parseSearchQualifiers, qualifierErrorMessage} from 
 import {searchText, titleOf} from '../components/collab/meta.js'
 import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
 import {bindingsForScreen, currentScreen, detectPlatform, formatKeys} from '../core/shortcuts.js'
+import {isKeyboardModalOpen} from './keyboard.js'
 
 // An invoice command shows the chip of the shared binding it runs, never its own.
 const ACTION_BINDINGS = {Save: 'save', New: 'new', Print: 'print', Search: 'search'}
 const bindingFor = id => bindingsForScreen('invoice').find(b => b.id === id)
 
 /** Owns search state and its DOM bindings. */
-export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, getMail, getNotifications, getCustomers, getInvoices, canSearchRecords, openMail, openNotification, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting} = {}) {
+export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, getMail, getNotifications, getCustomers, getInvoices, canSearchRecords, openMail, openNotification, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting, canKeyboardSave = () => true, runKeyboardSave = () => false} = {}) {
   let sScope = 'all',
     sSel = 0,
     sRows = [],
@@ -96,7 +97,8 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     const showSave = getState().mode === 'create' || getState().mode === 'edit'
     const inMode = x => {
       if (x.t === 'Modify') return !showSave
-      if (x.t === 'Save' || x.t === 'Undo') return showSave
+      if (x.t === 'Save') return currentScreen() !== 'invoice' || showSave
+      if (x.t === 'Undo') return showSave
       if (x.t === 'Delete') return getState().mode !== 'create'
       return true
     }
@@ -112,14 +114,14 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
           return {...a, kind: 'action', off: blocked(a.t), ...(binding && {kbd: formatKeys(binding, platform)})}
         })
       // F1 is a discovery surface for commands that can run now, not a list of disabled controls.
-      const on = acts.filter(a => !a.off)
+      const on = acts.filter(a => !a.off && (a.t !== 'Save' || (screen === 'invoice' && !isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave())))
       if (on.length)
         groups.push({g: 'Do on this invoice', items: on.slice(0, sScope === 'all' ? 5 : 99)})
     }
-    if (sScope === 'actions') {
+    if (sScope === 'actions' || (sScope === 'all' && ['record', 'email'].includes(screen))) {
       const shown = new Set(screen === 'invoice' ? Object.values(ACTION_BINDINGS) : [])
       const it = bindingsForScreen(screen)
-        .filter(b => !shown.has(b.id))
+        .filter(b => !shown.has(b.id) && (sScope === 'actions' ? b.id !== 'save' || (!isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()) : b.id === 'save' && !isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()))
         .map(b => ({t: b.title, icon: b.icon, kbd: formatKeys(b, platform), kind: 'shortcut', id: b.id}))
         .filter(m)
       if (it.length) groups.push({g: 'Keyboard shortcuts on this screen', items: it})
@@ -199,6 +201,18 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     items[sSel]?.scrollIntoView({block: 'nearest'})
   }
 
+  const showSaveGuidance = () =>
+    toast({
+      tone: 'info',
+      title: 'Save from the record',
+      body: 'Press the Save shortcut while editing an eligible record, or choose Save.',
+    })
+
+  const runPaletteSave = () => queueMicrotask(() => {
+    if (!isKeyboardModalOpen({ignoreSearch: true}) && !runKeyboardSave()) showSaveGuidance()
+  })
+
+
   const runSearch = () => {
     const items = [...activeList().querySelectorAll('.sitem:not(:disabled)')]
     const el = items[sSel]
@@ -218,6 +232,9 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     }
     if (it.kind === 'shortcut') {
       if (it.id === 'search') openSearch()
+      else if (it.id === 'save') {
+        runPaletteSave()
+      }
       return
     }
     if (it.run === 'print') {
@@ -238,15 +255,11 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     }
     if (it.kind === 'action') {
       /* runAction only knows the invoice verbs; the palette also offers
-         Save, which has its own home in the UI — say so
-         instead of closing as if the command had run */
-      if (it.t === 'Save')
-        toast({
-          tone: 'info',
-          title: 'Save from the record',
-          body: 'Use the Save button in the invoice action row — it is live as soon as something changes.',
-        })
-      else runAction(it.t)
+         Save, which runs the active eligible record save or explains how
+         to save from the record when invoked away from it */
+      if (it.t === 'Save') {
+        runPaletteSave()
+      } else runAction(it.t)
     }
     else if (it.kind === 'screen') openScreenResult(it)
     else openRecordResult(it)

@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {boot, openSurface, settle} from './support/browser.mjs'
+import {boot, keyboardModifier, openSurface, settle} from './support/browser.mjs'
 import {preparePos, openTableOrder, openShift} from './support/pos.mjs'
 
 // #215: real-browser proof for the guards, the POS F2/F12 routing and the Profile opt-in.
@@ -33,11 +33,15 @@ test.describe('commands stay out of editable fields', () => {
     await expect(field).toBeFocused()
   })
 
-  test('Ctrl+S and Ctrl+N inside a text field do not save or start an invoice', async ({page}) => {
-    await editableField(page)
-    await page.keyboard.press('Control+s')
-    await page.keyboard.press('Control+n')
-    await expect(page.getByText('Nothing to save')).toHaveCount(0)
+  test('Save on an invalid invoice reports validation and New inside a text field does not start an invoice', async ({page}) => {
+    const item = page.getByRole('textbox', {name: 'Item'}).first()
+    await item.fill('')
+    await item.focus()
+    const modifier = await keyboardModifier(page)
+    await page.keyboard.press(`${modifier}+s`)
+    await expect(item).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByText('Could not save the invoice', {exact: true})).toBeVisible()
+    await page.keyboard.press(`${modifier}+n`)
     await expect(page.getByText('New invoice started')).toHaveCount(0)
   })
 })

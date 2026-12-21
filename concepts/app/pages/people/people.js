@@ -496,6 +496,8 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
     const websiteError = website && !isHttpUrl(website) ? 'Enter a valid website.' : ''
     setFieldError(body, 'person-website', websiteError)
     if (websiteError && !firstInvalid) firstInvalid = body.querySelector('#person-website')
+    const details = firstInvalid?.closest('details')
+    if (details) details.open = true
     firstInvalid?.focus()
     return !firstInvalid
   }
@@ -521,6 +523,14 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
     currentPersonId = existing?.id || null
     scrollState.activeSection = 'identity'
     const person = existing ? personData(existing) : createBlankPerson()
+    const savedPerson = {
+      ...person,
+      contacts: [
+        ['phone', person.phone],
+        ['email', person.email],
+        ['mobile', person.mobile],
+      ].filter(([, value]) => value).map(([kind, value], index) => ({kind, value, primary: index === 0})),
+    }
     let draft = person
     const ref = existing ? {type: 'person', id: existing.id} : null
     let savedId = id
@@ -549,11 +559,15 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
         body.innerHTML = viewMarkup(person)
         trackSections(false)
       },
+      isChanged: body => {
+        const values = readEditor(body)
+        return Object.keys(values).some(key => JSON.stringify(values[key]) !== JSON.stringify(savedPerson[key])) || draft.photo !== savedPerson.photo
+      },
       save: body => {
         const values = {...readEditor(body), lifecycle: person.lifecycle, photo: draft.photo}
         if (!validate(body, values)) return false
         if (existing) {
-          savedChanged = Object.keys(values).some(key => JSON.stringify(values[key]) !== JSON.stringify(person[key]))
+          savedChanged = Object.keys(values).some(key => JSON.stringify(values[key]) !== JSON.stringify(savedPerson[key]))
           store.updateEntity('person', existing.id, values)
           toast({tone: 'ok', title: 'Person saved', body: values.nameEn})
         } else {
@@ -689,6 +703,7 @@ export function createPeople({store, toast, panel: conversionPanel, confirm, goH
 
   return {
     id: 'people',
+    canKeyboardSave: () => panel.canKeyboardSave(),
     refreshLocale() {
       if (built) { buildToolbar(); renderBody() }
       if (!recordRoot.hidden && panel.isOpen()) {

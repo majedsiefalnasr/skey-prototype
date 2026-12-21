@@ -183,11 +183,14 @@ export function createGeography({
   }
 
   const geoRecordChanged = row =>
-    row.name !== queryId('geo-field-name').value.trim() ||
-    row.parentCode !== queryId('geo-field-parent').value ||
-    row.type !== queryId('geo-field-type').value ||
-    row.active !== (queryId('geo-field-status').value === 'Active') ||
-    row.remarks !== queryId('geo-field-remarks').value
+    Boolean(row) && (
+      row.name !== queryId('geo-field-name').value.trim() ||
+      row.parentCode !== queryId('geo-field-parent').value ||
+      row.type !== queryId('geo-field-type').value ||
+      row.active !== (queryId('geo-field-status').value === 'Active') ||
+      row.remarks !== queryId('geo-field-remarks').value
+    )
+
 
   function saveGeoRecord() {
     const row = GEO_ROWS.find(item => item.code === geoState.code)
@@ -660,27 +663,37 @@ export function createGeography({
       renderGeoRecord()
     } else if (action === 'new') openNewDataListRecord('geo')
     else if (action === 'save') {
-      if (geoState.mode === 'create') {
-        const code = queryId('geo-field-code').value.trim()
-        const name = queryId('geo-field-name').value.trim()
-        const codeInput = queryId('geo-field-code')
-        const nameInput = queryId('geo-field-name')
-        const codeError = queryId('geo-field-code-error')
-        const nameError = queryId('geo-field-name-error')
-        const duplicate = GEO_ROWS.some(row => row.code === code)
-        const codeMessage = !code ? t('Location Code is required.') : duplicate ? t('Location Code must be unique.') : ''
-        const nameMessage = !name ? t('Location Name is required.') : ''
-        fieldProblem(codeInput, codeError, codeMessage)
-        fieldProblem(nameInput, nameError, nameMessage)
-        if (codeMessage || nameMessage) {
-          if (codeMessage) codeInput.focus()
-          else nameInput.focus()
-          syncGeoStatus()
-          return true
+        if (geoState.mode === 'create') {
+          const code = queryId('geo-field-code').value.trim()
+          const name = queryId('geo-field-name').value.trim()
+          const codeInput = queryId('geo-field-code')
+          const nameInput = queryId('geo-field-name')
+          const codeError = queryId('geo-field-code-error')
+          const nameError = queryId('geo-field-name-error')
+          const duplicate = GEO_ROWS.some(row => row.code === code)
+          const codeMessage = !code ? t('Location Code is required.') : duplicate ? t('Location Code must be unique.') : ''
+          const nameMessage = !name ? t('Location Name is required.') : ''
+          fieldProblem(codeInput, codeError, codeMessage)
+          fieldProblem(nameInput, nameError, nameMessage)
+          if (codeMessage || nameMessage) {
+            if (codeMessage) codeInput.focus()
+            else nameInput.focus()
+            syncGeoStatus()
+            return true
+          }
+          GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
+          geoState.code = code
+        } else {
+          const nameInput = queryId('geo-field-name')
+          const nameError = queryId('geo-field-name-error')
+          const nameMessage = nameInput.value.trim() ? '' : t('Location Name is required.')
+          fieldProblem(nameInput, nameError, nameMessage)
+          if (nameMessage) {
+            nameInput.focus()
+            syncGeoStatus()
+            return true
+          }
         }
-        GEO_ROWS.push({code, name, parentCode: '', parent: '', level: 1, type: '', active: true, remarks: ''})
-        geoState.code = code
-      }
       const changed = geoState.mode === 'create' || geoRecordChanged(GEO_ROWS.find(item => item.code === geoState.code))
       clearGeoFieldProblems()
       saved = true
@@ -828,6 +841,7 @@ export function createGeography({
     recordPage,
     dispose: () => pageAbort.abort(),
     renderGeoRecord,
+    canKeyboardSave: () => geoState.mode === 'create' || (geoState.mode === 'edit' && geoRecordChanged(GEO_ROWS.find(row => row.code === geoState.code))),
     openGeoRecord,
     closeGeoParentPicker,
     closeGeoHierarchyDialog,

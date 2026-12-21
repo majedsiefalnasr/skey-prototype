@@ -429,8 +429,9 @@ const recordPagers = new Map(
         }
 
         /* Save — the moment a draft becomes a record with a number */
+        let saving = false
         const doSave = async (btn, after) => {
-          if (blocked('Save')) return
+          if (saving || blocked('Save')) return
           const creating = state.mode === 'create'
           const lineProblems = document.getElementById('items-body') ? validateInvoiceLines() : []
           if (lineProblems.length) {
@@ -444,7 +445,13 @@ const recordPagers = new Map(
           }
           clearInvoiceLineValidation()
           const changed = invoiceHasChanged(creating)
-          const ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
+          saving = true
+          let ok = null
+          try {
+            ok = await runWork(btn, creating ? 'Saving…' : 'Saving…', 900, {signal: pageAbort.signal})
+          } finally {
+            saving = false
+          }
           if (ok === null) return
           if (!ok) {
             toast({
@@ -1247,5 +1254,8 @@ function requestLeave() {
     askGuard(() => finish(true), 'leave this invoice')
   })
 }
-return {actionDialog: action => ACT_DLG[action], dispose: () => { pageAbort.abort(); recordPagers.forEach(pager => pager.dispose()) }, requestLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode}
+const canKeyboardSave = () =>
+  editable(state) && !saving && !blocked('Save') && (state.mode === 'create' || (state.mode === 'edit' && invoiceHasChanged(false)))
+
+return {actionDialog: action => ACT_DLG[action], dispose: () => { pageAbort.abort(); recordPagers.forEach(pager => pager.dispose()) }, requestLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, canKeyboardSave, isSaving: () => saving, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode}
 }

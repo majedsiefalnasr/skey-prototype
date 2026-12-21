@@ -1111,9 +1111,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     })
     pane.querySelector('[data-save-draft]').addEventListener('click', async () => {
       if (!(await beforeAction())) return
-      ensureDraft()
-      saveNow(readCompose)
-      toast({tone: 'ok', title: 'Draft saved', body: 'Find it in Drafts.'})
+      commitComposeDraft()
     })
     pane.querySelector('[data-discard-draft]').addEventListener('click', discardDraft)
   }
@@ -1128,6 +1126,15 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       subject: pane.querySelector('#email-compose-subject')?.value ?? '',
       body: (pane.querySelector('#email-compose-body')?.value ?? '').split(/\n{2,}/),
     }
+  }
+
+  // The keyboard Save action belongs to the full composer, where a Save
+  // action exists; the quick reply has none and keeps its native command.
+  const composeOpen = () => Boolean(root.querySelector('#email-compose-body'))
+  function commitComposeDraft() {
+    ensureDraft()
+    saveNow(readCompose)
+    toast({tone: 'ok', title: 'Draft saved', body: 'Find it in Drafts.'})
   }
 
   function bindRecipients(pane, kind) {
@@ -1603,6 +1610,12 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     },
     openEmailView,
     closeEmailView,
+    canSavePendingDraft: () => Boolean(composeOpen() && pendingRead && state.draftId),
+    savePendingDraft() {
+      if (!composeOpen() || !pendingRead || !state.draftId) return false
+      commitComposeDraft()
+      return true
+    },
     /** Open the composer with a new draft already linked to `ref`. */
     composeLinked(ref) {
       const source = store.getEntity(ref.type, ref.id)
