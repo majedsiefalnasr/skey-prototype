@@ -72,6 +72,13 @@ test('guards: commands stay out of editable fields, including Ctrl and function 
   assert.equal(isGuarded(press('F12'), {target: target('INPUT')}), true)
 })
 
+test('guards: a POS function key still works from the item search field, a chord does not', () => {
+  const f12 = bindingById('pay')
+  assert.equal(isGuarded(press('F12'), {target: target('INPUT'), binding: f12}), false)
+  assert.equal(isGuarded(press('F12', {ctrlKey: true}), {target: target('INPUT'), binding: f12}), true)
+  assert.equal(isGuarded(press('F1'), {target: target('INPUT'), binding: bindingById('help')}), true)
+})
+
 test('guards: text composition and modal context block everything', () => {
   const save = press('KeyS', {key: 's', ctrlKey: true})
   assert.equal(isGuarded({...save, isComposing: true}, {target: target('BODY')}), true)

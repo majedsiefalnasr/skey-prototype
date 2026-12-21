@@ -60,10 +60,9 @@ test.describe('POS order: F2 and F12 run once, on the order screen only', () => 
   test('on the order screen F2 focuses the item search and F12 goes to payment, Ctrl+F12 does not', async ({page}) => {
     await openTableOrder(page, 'A3')
     await expect(page.locator('[data-fk="pay"]:visible')).toBeVisible()
-    await page.locator('.pos-view h1, .pos-view [data-pos-strip]').first().click({trial: true}).catch(() => {})
     await page.keyboard.press('F2')
     await expect(page.locator('#pos-item-search')).toBeFocused()
-    await page.locator('#pos-item-search').blur()
+    await page.keyboard.type('x')
     await page.keyboard.press('Control+F12')
     await expect(page.locator('.pos-view[data-screen="order"]')).toHaveCount(1)
     await page.keyboard.press('F12')

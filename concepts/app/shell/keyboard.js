@@ -55,7 +55,7 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       closeSearch()
       return
     }
-    if (isGuarded(e, {target: e.target, modalOpen})) return
+    if (isGuarded(e, {target: e.target, modalOpen, binding})) return
     if (onBinding?.(binding, e)) {
       e.preventDefault()
       return

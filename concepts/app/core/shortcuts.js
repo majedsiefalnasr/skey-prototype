@@ -11,8 +11,8 @@ export const BINDINGS = [
   // Ctrl+C on a focused table cell with no text selected; anywhere else the browser's own copy runs.
   {id: 'copy-value', title: 'Copy focused value', icon: 'i-doc', code: 'KeyC', command: true, screens: '*'},
   {id: 'help', title: 'Show shortcuts', icon: 'i-gear', code: 'F1', screens: '*'},
-  {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', screens: ['pos-order']},
-  {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', screens: ['pos-order']},
+  {id: 'pos-search', title: 'Search POS', icon: 'i-search', code: 'F2', inFields: true, screens: ['pos-order']},
+  {id: 'pay', title: 'Take payment', icon: 'i-doc', code: 'F12', inFields: true, screens: ['pos-order']},
 ]
 
 export const detectPlatform = () => (/Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? '') ? 'mac' : 'windows')
@@ -84,11 +84,13 @@ const TYPING_TAGS = /^(INPUT|TEXTAREA|SELECT)$/
  * the user types or a scanner is sending; ⌘/Ctrl and function keys are not.
  * Composition and an open modal block every command except help.
  */
-export function isGuarded(event, {target, modalOpen = false, scanning = false}) {
+export function isGuarded(event, {target, modalOpen = false, scanning = false, binding = null}) {
   if (event.isComposing) return true
   const isHelp = event.code === 'F1'
   if (modalOpen && !isHelp) return true
   if (scanning) return true
+  // The POS order screen is built around its item search field: F2 and F12 work from it (never with a chord).
+  if (binding?.inFields && !event.metaKey && !event.ctrlKey && !event.altKey) return false
   // Native fields and editors own every key, including chords and function keys.
   // This also protects POS scanner input from a global command stealing a burst.
   return TYPING_TAGS.test(target?.tagName ?? '') || Boolean(target?.isContentEditable)
