@@ -3968,6 +3968,8 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   }
 
   function onKeydown(event) {
+    // The shared shortcut route already ran this key (F2, F12): it must not run again on the next screen.
+    if (event.defaultPrevented && ['F2', 'F12'].includes(event.key)) return
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
       return saveReservation()
