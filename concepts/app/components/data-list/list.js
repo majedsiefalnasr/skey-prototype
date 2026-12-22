@@ -34,6 +34,7 @@ import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE
 import {createListChart} from './charts.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
 import {CELL_SELECTOR, placeCellStops, setCellStop, stepCellFocus} from './cell-focus.js'
+import {eligibleSelectionKeys} from './actions.js'
 export {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS}
 
 /* Shared literal utility strings for data-list toolbar/menu markup repeated
@@ -161,9 +162,14 @@ export function renderDataListSelectionActions(config, listState, deps, {phone =
   const {t, dataListIcon, encodeHtml: encode = value => value} = deps
   const selectedCount = listState.selected.size
   if (!selectedCount) return ''
-  if (config.selectionActions) return (typeof config.selectionActions === 'function' ? config.selectionActions(listState) : config.selectionActions).map(action =>
-    `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
-  ).join('')
+  if (config.selectionActions) {
+    return config.selectionActions
+      .filter(action => eligibleSelectionKeys(config, listState, action).length > 0)
+      .map(action =>
+        `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
+      )
+      .join('')
+  }
   const singleRecordActions =
     selectedCount === 1
       ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="display">${dataListIcon('i-eye')} ${t('Display', 'Display')}</button><button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button>`

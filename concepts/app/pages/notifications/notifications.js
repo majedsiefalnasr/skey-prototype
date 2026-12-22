@@ -4,6 +4,11 @@ import {NOTIFICATION_DETAILS} from '../../prototype/fixtures/messages.js'
 import {notificationItems, saveNotificationState} from '../../components/notifications/state.js'
 import {notificationActionButtons} from '../../components/notifications/actions.js'
 
+const BULK_READ_ACTIONS = {
+  'mark-read': {unread: false, status: 'Marked as read'},
+  'mark-unread': {unread: true, status: 'Marked as unread'},
+}
+
 // Right-click: the two buttons the row already has (components/notifications/actions.js).
 function rowMenu(row) {
   return [
@@ -29,9 +34,7 @@ function money(value) {
 /** Owns the Notifications page: the shared data-list plus the detail modal. */
 export function createNotificationsPage({t, listInstance, detailList, dialogs}) {
   const rows = notificationRows()
-  const selectionActions = [{command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell'}]
-  DATA_LIST_CONFIG.notifications.selectionActions = state =>
-    rows.some(row => state.selected.has(String(row.id)) && !row.unread) ? selectionActions : []
+  DATA_LIST_CONFIG.notifications.rows = rows
   let modal = null
   let showUnreadOnly = false
   let activeId = null
@@ -222,31 +225,30 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
       showUnreadOnly = event.target.checked
       syncRows()
     })
-    function handleAction(event) {
-      const bulk = event.target.closest('[data-list-action]')
-      if (bulk && bulk.dataset.listAction === 'mark-unread') {
-        event.preventDefault()
-        event.stopPropagation()
-        const state = listInstance.getState()
-        for (const row of rows) {
-          if (!state.selected.has(String(row.id))) continue
-          row.unread = true
-          saveNotificationState(row)
-        }
-        const count = state.selected.size
-        state.selected.clear()
-        syncRows()
-        let status = document.getElementById('notifications-bulk-status')
-        if (!status) {
-          status = document.createElement('div')
-          status.id = 'notifications-bulk-status'
-          status.className = 'sr-only'
-          status.setAttribute('role', 'status')
-          document.getElementById('notifications-list-canvas').after(status)
-        }
-        status.textContent = `${count} ${t('notifications')}: ${t('Marked as unread')}`
-        return
+    function applyBulkAction(command, keys) {
+      const spec = BULK_READ_ACTIONS[command]
+      if (!spec) return
+      const targetKeys = new Set(keys.map(String))
+      let count = 0
+      for (const row of rows) {
+        if (!targetKeys.has(String(row.id))) continue
+        row.unread = spec.unread
+        saveNotificationState(row)
+        count++
       }
+      listInstance.getState().selected.clear()
+      syncRows()
+      let status = document.getElementById('notifications-bulk-status')
+      if (!status) {
+        status = document.createElement('div')
+        status.id = 'notifications-bulk-status'
+        status.className = 'sr-only'
+        status.setAttribute('role', 'status')
+        document.getElementById('notifications-list-canvas').after(status)
+      }
+      status.textContent = `${count} ${t(count === 1 ? 'notification' : 'notifications')}: ${t(spec.status)}`
+    }
+    function handleAction(event) {
       const button = event.target.closest('[data-notification-action]')
       if (!button) return
       event.preventDefault()
@@ -265,6 +267,7 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
     })
     document.addEventListener('notifications:open', event => openNotification(event.detail?.id))
     document.addEventListener('notifications:row-action', ({detail}) => updateNotification(detail.key, detail.command))
+    document.addEventListener('notifications:bulk-action', ({detail}) => applyBulkAction(detail.command, detail.keys))
     // Render action hints outside table/dialog scrollports so sticky cells cannot clip them.
     const tooltip = document.createElement('div')
     tooltip.id = 'notification-action-tooltip'
