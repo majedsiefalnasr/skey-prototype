@@ -567,4 +567,65 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(search).toBeFocused()
     await expect(search).toHaveClass(/driver-active-element/)
   })
+
+  async function openNotes(page, role = 'administrator') {
+    await boot(page, baseURL())
+    await setControl(page, '#active-role', role)
+    await page.goto(`${baseURL()}/help-screens/notes`)
+    await settle(page)
+  }
+
+  test('Notes tour walks capture, group quick-add and search for Administrator and Manager', async ({page}) => {
+    for (const role of ['administrator', 'manager']) {
+      await openNotes(page, role)
+      const help = await startFromHelp(page)
+      const title = page.locator('.driver-popover-title')
+      const target = page.locator('.driver-active-element')
+      await expect(title).toHaveText(localized('Start a new note', 'ابدأ ملاحظة جديدة'))
+      await expect(target).toHaveAttribute('data-collab-new', '')
+      await next(page)
+      await expect(title).toHaveText(localized('Add it to a group', 'أضفها إلى مجموعة'))
+      await expect(target).toHaveAttribute('data-quick-add', 'draft')
+      await next(page)
+      await expect(title).toHaveText(localized('Find it again', 'اعثر عليها مجددًا'))
+      await expect(target).toHaveAttribute('data-collab-search', '')
+      await page.locator('.driver-popover-prev-btn').click()
+      await expect(target).toHaveAttribute('data-quick-add', 'draft')
+      await next(page)
+      await next(page)
+      await expect(page.locator('.driver-popover')).toHaveCount(0)
+      await expect(help).toBeFocused()
+
+      // The task the tour teaches works with the keyboard.
+      const quickAdd = page.locator('.notes-view [data-quick-add="draft"]')
+      await quickAdd.fill(`Call the ${role} courier`)
+      await quickAdd.press('Enter')
+      await page.locator('.notes-view [data-collab-search]').fill(`${role} courier`)
+      await expect(page.locator('.notes-view [data-card-id]')).toHaveCount(1)
+    }
+  })
+
+  test('Notes tour points at the view menu in list view; Draft stays fixed', async ({page}) => {
+    await openNotes(page)
+    const viewMenu = page.locator('.notes-view [data-view-menu] summary')
+    await viewMenu.click()
+    await page.locator('.notes-view [data-view-select="list"]').click()
+    await startFromHelp(page)
+    await next(page)
+    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Add from the board', 'أضف من اللوحة'))
+    await expect(page.locator('.driver-active-element')).toHaveAttribute('data-testid', 'view-menu-summary')
+    await page.keyboard.press('Escape')
+
+    // Draft cannot be hidden or renamed, so its quick-add is always there on the board.
+    await page.locator('.notes-view [data-manage-columns]').click()
+    await expect(page.locator('[data-stage-id="draft"] [data-stage-hidden]')).toBeDisabled()
+    await expect(page.locator('[data-stage-id="draft"] [data-stage-label]')).toHaveAttribute('readonly', '')
+  })
+
+  test('User cannot reach Notes and gets the Profile tour instead', async ({page}) => {
+    await openNotes(page, 'user')
+    await expect(page).toHaveURL(/\/system\/profile/)
+    await startFromHelp(page)
+    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Jump between sections', 'تنقل بين الأقسام'))
+  })
 })
