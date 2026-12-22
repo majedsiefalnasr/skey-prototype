@@ -102,9 +102,28 @@ test('bulk notification actions show eligible commands and update only eligible 
   await expect(canvas(page).locator('[data-list-action="mark-read"]')).toBeVisible()
   await expect(canvas(page).locator('[data-list-action="mark-unread"]')).toHaveCount(0)
   await canvas(page).locator('[data-list-action="mark-read"]').click()
+  await expect(page.locator('#notifications-bulk-status')).toHaveText('2 notifications: Marked as read')
   await expect(unread.locator('[data-notification-action="read"]')).toBeVisible()
   await expect(read.locator('[data-notification-action="read"]')).toBeVisible()
   await expect(canvas(page).locator('.data-selection-toolbar')).toHaveCount(0)
+
+  await page.reload()
+  await expect(unread.locator('[data-notification-action="read"]')).toBeVisible()
+  await expect(read.locator('[data-notification-action="read"]')).toBeVisible()
+
+  const secondUnread = canvas(page).locator('[data-list-row-key="direct-1"]')
+  await secondUnread.locator('[data-list-row-select]').check()
+  await read.locator('[data-list-row-select]').check()
+  await expect(canvas(page).locator('[data-list-action="mark-read"]')).toBeVisible()
+  await expect(canvas(page).locator('[data-list-action="mark-unread"]')).toBeVisible()
+  await canvas(page).locator('[data-list-action="mark-read"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#notifications-bulk-status')).toHaveText('1 notification: Marked as read')
+  await expect(secondUnread.locator('[data-notification-action="read"]')).toBeVisible()
+  await expect(read.locator('[data-notification-action="read"]')).toBeVisible()
+  await expect(canvas(page).locator('.data-selection-toolbar')).toHaveCount(0)
+  await page.reload()
+  await expect(secondUnread.locator('[data-notification-action="read"]')).toBeVisible()
 })
 
 test('bulk notification selection persists read state in table and cards without changing pins', async ({page}) => {
@@ -216,12 +235,18 @@ test('switching to Arabic on the page translates the list (#109)', async ({page}
     element.checked = true
     element.dispatchEvent(new Event('change', {bubbles: true}))
   })
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('.notifications-list-view h1')).toHaveText('الإشعارات')
   await expect(canvas(page).locator('[data-notification-action="pin"]').first()).toHaveAttribute('aria-label', 'تثبيت الإشعار')
   await expect(canvas(page).locator('td[data-col="source"]').first()).toHaveText('المبيعات')
   await expect(canvas(page).locator('#notifications-page-unread-only')).toHaveAttribute('aria-label', 'عرض غير المقروءة فقط')
-  await canvas(page).locator('[data-list-row-select]').first().check()
+  await canvas(page).locator('[data-list-row-select]').nth(0).check()
+  await canvas(page).locator('[data-list-row-select]').nth(2).check()
   await expect(canvas(page).locator('[data-list-action="mark-read"]')).toHaveText(/تعليم كمقروء/)
+  await expect(canvas(page).locator('[data-list-action="mark-unread"]')).toHaveText(/تعليم كغير مقروء/)
+  await canvas(page).locator('[data-list-action="mark-read"]').click()
+  await expect(page.locator('#notifications-bulk-status')).toHaveText('1 إشعار: تم التعليم كمقروء')
+  await expect(canvas(page).locator('[data-list-row-key="direct-0"] [data-notification-action="read"]')).toHaveAttribute('aria-label', 'تعليم كغير مقروء')
 })
 
 // The read-state contract (#231): opening a notice on this page reads it, and the

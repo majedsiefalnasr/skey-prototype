@@ -7,6 +7,7 @@ import {
   renderDataListToolbar,
   renderDataListViewMenu,
 } from '../concepts/app/components/data-list/list.js'
+import {applyDataListToolbarCommand} from '../concepts/app/components/data-list/actions.js'
 import {renderDataListGroupTrigger} from '../concepts/app/components/data-list/statistics.js'
 import {DATA_LIST_VALID_VIEWS} from '../concepts/app/components/data-list/model.js'
 
@@ -19,6 +20,7 @@ const deps = {
 test('shared selection actions show only commands eligible for selected rows', () => {
   const config = {
     key: 'id',
+    rows: [],
     selectionActions: [
       {command: 'mark-read', label: 'Mark as read', icon: 'i-check', eligible: row => row.unread},
       {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell', eligible: row => !row.unread},
@@ -40,6 +42,43 @@ test('shared selection actions show only commands eligible for selected rows', (
   state.selected = new Set(['unread', 'read'])
   assert.match(render(), /data-list-action="mark-read"/)
   assert.match(render(), /data-list-action="mark-unread"/)
+})
+
+test('shared toolbar command dispatches custom selection actions with eligible keys only', () => {
+  const config = {
+    key: 'id',
+    rows: [],
+    selectionActions: [
+      {command: 'mark-read', label: 'Mark as read', icon: 'i-check', eligible: row => row.unread},
+      {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell', eligible: row => !row.unread},
+    ],
+  }
+  const state = {
+    sourceRows: [
+      {id: 'u1', unread: true},
+      {id: 'r1', unread: false},
+      {id: 'u2', unread: true},
+    ],
+    selected: new Set(['u1', 'r1', 'u2']),
+  }
+  const calls = []
+  const actions = {
+    run: (command, keys) => {
+      calls.push({command, keys})
+      return true
+    },
+  }
+
+  assert.equal(applyDataListToolbarCommand('notifications', 'mark-read', 'u1', state, config, {actions}), true)
+  assert.deepEqual(calls, [{command: 'mark-read', keys: ['u1', 'u2']}])
+
+  assert.equal(applyDataListToolbarCommand('notifications', 'mark-unread', 'u1', state, config, {actions}), true)
+  assert.deepEqual(calls[1], {command: 'mark-unread', keys: ['r1']})
+
+  state.selected = new Set(['r1'])
+  assert.equal(applyDataListToolbarCommand('notifications', 'mark-read', 'r1', state, config, {actions}), false)
+  assert.equal(calls.length, 2)
+  assert.equal(applyDataListToolbarCommand('notifications', 'unknown', 'r1', state, config, {actions}), false)
 })
 
 test('selection actions use selected rows even when a filter hides them', () => {

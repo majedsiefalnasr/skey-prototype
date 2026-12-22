@@ -34,6 +34,7 @@ import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE
 import {createListChart} from './charts.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
 import {CELL_SELECTOR, placeCellStops, setCellStop, stepCellFocus} from './cell-focus.js'
+import {eligibleSelectionKeys} from './actions.js'
 export {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS}
 
 /* Shared literal utility strings for data-list toolbar/menu markup repeated
@@ -162,10 +163,8 @@ export function renderDataListSelectionActions(config, listState, deps, {phone =
   const selectedCount = listState.selected.size
   if (!selectedCount) return ''
   if (config.selectionActions) {
-    const actions = typeof config.selectionActions === 'function' ? config.selectionActions(listState) : config.selectionActions
-    const selectedRows = (config.rows || listState.sourceRows || []).filter(row => listState.selected.has(String(row[config.key])))
-    return actions
-      .filter(action => typeof action.eligible !== 'function' || selectedRows.some(row => action.eligible(row, listState)))
+    return config.selectionActions
+      .filter(action => eligibleSelectionKeys(config, listState, action).length > 0)
       .map(action =>
         `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
       )

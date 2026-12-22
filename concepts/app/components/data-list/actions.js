@@ -164,6 +164,14 @@ export function applyDataListRowAction(context, rowAction, config, deps) {
   return true
 }
 
+export function eligibleSelectionKeys(config, listState, action) {
+  if (typeof action?.eligible !== 'function') return [...listState.selected].map(String)
+  const rows = config.rows?.length ? config.rows : listState.sourceRows || []
+  return rows
+    .filter(row => listState.selected.has(String(row[config.key])) && action.eligible(row))
+    .map(row => String(row[config.key]))
+}
+
 export function applyDataListToolbarCommand(context, command, selectedKey, listState, config, deps) {
   if (['display', 'modify'].includes(command) && selectedKey) {
     deps.actions.openRecord(selectedKey, command === 'display' ? 'view' : 'edit')
@@ -204,6 +212,12 @@ export function applyDataListToolbarCommand(context, command, selectedKey, listS
       const label = config.label
       deps.openPrintSettings(`${label[0].toUpperCase() + label.slice(1)} list`)
     }
+  } else if (config.selectionActions && listState.selected.size) {
+    const action = config.selectionActions.find(item => item.command === command)
+    if (!action) return false
+    const keys = eligibleSelectionKeys(config, listState, action)
+    if (!keys.length) return false
+    return Boolean(deps.actions.run(command, keys))
   } else return false
   return true
 }
