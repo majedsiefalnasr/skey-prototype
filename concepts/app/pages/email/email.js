@@ -1,5 +1,6 @@
 import {uiLocale} from '../../core/locale.js'
 import {belowQuery} from '../../core/breakpoints.js'
+import {filterSearchResults, qualifierErrorMessage} from '../../core/search-qualifiers.js'
 const {t} = uiLocale
 // Internal Mail — mailboxes (Inbox, Starred, Sent, Drafts, Archive,
 // Trash) plus the folders the user creates, a message list, and a reading /
@@ -426,17 +427,18 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       ? `To: ${(m.to || []).map(p => p.name).join(', ') || '(no recipients)'}`
       : m.from?.name || ''
 
-  function visibleMessages() {
-    const query = state.query.trim().toLowerCase()
+  function searchMessages() {
     const source = mailFilters.all ? allMail().filter(m => m.folder !== 'trash').sort((a, b) => stampOf(b).localeCompare(stampOf(a))) : folderMail(state.folder)
-    return source.filter(m => {
+    const messages = source.filter(m => {
       const date = stampOf(m).slice(0, 10)
       const people = [m.from, ...(m.to || []), ...(m.cc || [])].filter(Boolean).map(person => `${person.name || ''} ${person.email || ''}`).join(' ').toLowerCase()
-      return (!state.unreadOnly || m.unread) && (!query || searchText(m).includes(query)) &&
-        (!mailFilters.person.trim() || people.includes(mailFilters.person.trim().toLowerCase())) &&
+      return (!mailFilters.person.trim() || people.includes(mailFilters.person.trim().toLowerCase())) &&
         (!mailFilters.from || date >= mailFilters.from) && (!mailFilters.to || date <= mailFilters.to) &&
         (!mailFilters.attachments || Boolean(m.attachments?.length)) &&
         (!mailFilters.linked || store.getRelatedItems('mail', m.id).length > 0)
+    })
+    return filterSearchResults(messages, state.query, {
+      surface: 'mail', screenOf: () => 'mail', textOf: searchText, structured: {unread: state.unreadOnly},
     })
   }
 
@@ -444,10 +446,10 @@ export function createEmail({root, store, toast, related, confirm, users, curren
    *  of them is in the selection — flipping it picks them all up or drops
    *  them all. The count and Clear live in the reading pane's Selection
    *  actions toolbar. */
-  function syncSelectAll() {
+  function syncSelectAll(messages) {
     const box = root.querySelector('[data-mail-select-all]')
     if (!box) return
-    const ids = visibleMessages().map(m => m.id)
+    const ids = messages.map(m => m.id)
     const picked = ids.filter(id => state.selectedIds.has(id)).length
     box.checked = ids.length > 0 && picked === ids.length
   }
@@ -463,11 +465,12 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     filterButton.setAttribute('aria-label', t('Search filters') + (active.length ? ` (${active.length})` : ''))
     queryId('email-search-input').placeholder = t(mailFilters.all ? 'Search all mail…' : 'Search this mailbox…')
     const scroll = queryId('email-list-scroll')
-    const messages = visibleMessages()
-    syncSelectAll()
+    const {rows: messages, error} = searchMessages()
+    syncSelectAll(messages)
     if (!messages.length) {
-      scroll.innerHTML = `<div class="notif-empty flex flex-col items-center gap-2 px-6 py-10 text-center text-faint">${icon(state.query.trim() ? 'i-search' : 'i-mail', 28)}<p class="text-body text-muted"></p></div>`
-      scroll.querySelector('p').textContent = active.length ? t('No messages match these filters.') : state.query.trim()
+      scroll.innerHTML = `<div class="notif-empty flex flex-col items-center gap-2 px-6 py-10 text-center text-faint">${icon(state.query.trim() ? 'i-search' : 'i-mail', 28)}<p${error ? ' role="alert"' : ''} class="text-body text-muted"></p></div>`
+      scroll.querySelector('p').textContent = error ? t(qualifierErrorMessage(error))
+        : active.length ? t('No messages match these filters.') : state.query.trim()
         ? uiLocale.tr('No messages match “{query}”.', {query: state.query.trim()})
         : state.unreadOnly
           ? uiLocale.tr('No unread messages in {folder}.', {folder: folderLabel(state.folder)})
@@ -578,7 +581,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   /* Shift+click (or Shift+Arrow) fills the list range between the anchor
      and the target; without a live anchor it falls back to a toggle. */
   function extendSelection(id) {
-    const ids = visibleMessages().map(m => m.id)
+    const ids = searchMessages().rows.map(m => m.id)
     const anchor = ids.indexOf(state.selectionAnchor)
     const at = ids.indexOf(id)
     if (anchor < 0 || at < 0) {
@@ -1108,9 +1111,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     })
     pane.querySelector('[data-save-draft]').addEventListener('click', async () => {
       if (!(await beforeAction())) return
-      ensureDraft()
-      saveNow(readCompose)
-      toast({tone: 'ok', title: 'Draft saved', body: 'Find it in Drafts.'})
+      commitComposeDraft()
     })
     pane.querySelector('[data-discard-draft]').addEventListener('click', discardDraft)
   }
@@ -1125,6 +1126,15 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       subject: pane.querySelector('#email-compose-subject')?.value ?? '',
       body: (pane.querySelector('#email-compose-body')?.value ?? '').split(/\n{2,}/),
     }
+  }
+
+  // The keyboard Save action belongs to the full composer, where a Save
+  // action exists; the quick reply has none and keeps its native command.
+  const composeOpen = () => Boolean(root.querySelector('#email-compose-body'))
+  function commitComposeDraft() {
+    ensureDraft()
+    saveNow(readCompose)
+    toast({tone: 'ok', title: 'Draft saved', body: 'Find it in Drafts.'})
   }
 
   function bindRecipients(pane, kind) {
@@ -1543,7 +1553,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   }, {signal})
   root.querySelector('[data-mail-select-all]').addEventListener('change', event => {
     const box = event.currentTarget
-    const ids = visibleMessages().map(m => m.id)
+    const ids = searchMessages().rows.map(m => m.id)
     if (box.checked) ids.forEach(id => state.selectedIds.add(id))
     else ids.forEach(id => state.selectedIds.delete(id))
     renderList()
@@ -1600,6 +1610,12 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     },
     openEmailView,
     closeEmailView,
+    canSavePendingDraft: () => Boolean(composeOpen() && pendingRead && state.draftId),
+    savePendingDraft() {
+      if (!composeOpen() || !pendingRead || !state.draftId) return false
+      commitComposeDraft()
+      return true
+    },
     /** Open the composer with a new draft already linked to `ref`. */
     composeLinked(ref) {
       const source = store.getEntity(ref.type, ref.id)

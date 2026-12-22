@@ -660,15 +660,15 @@ export const RECORDS = [
 ]
 export const ACTIONS = [
   /* this record's own actions first, in the same order as the command row */
-  {t: 'Save', kbd: 'Ctrl+S', icon: 'i-save'},
+  {t: 'Save', icon: 'i-save'},
   {t: 'Undo', icon: 'i-undo'},
   {t: 'Modify', icon: 'i-edit'},
-  {t: 'New', kbd: 'Ctrl+N', icon: 'i-plus'},
+  {t: 'New', icon: 'i-plus'},
   {t: 'Delete', icon: 'i-trash'},
   /* general actions after */
-  {t: 'Print', kbd: 'Ctrl+P', icon: 'i-print', run: 'print'},
+  {t: 'Print', icon: 'i-print', run: 'print'},
   {t: 'Add From', icon: 'i-doc'},
-  {t: 'Search', kbd: 'Ctrl+F', icon: 'i-search'},
+  {t: 'Search', icon: 'i-search'},
   {t: 'Posting', icon: 'i-post'},
   {t: 'Display Journal Entry', icon: 'i-doc'},
   {t: 'Cancel Document', icon: 'i-x'},
@@ -679,6 +679,5 @@ export const ACTIONS = [
   {t: 'Documents Flow', icon: 'i-flow', run: 'activity'},
   {t: 'Lock Screen', icon: 'i-lock'},
   {t: 'Screen Parameters', icon: 'i-gear'},
-  {t: 'Help', kbd: 'F1', icon: 'i-help'},
   {t: 'Add to Favorites', icon: 'i-spark', run: 'favorite'},
 ]

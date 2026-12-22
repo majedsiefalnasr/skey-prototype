@@ -1,7 +1,7 @@
 // How a modal dialog arrives and leaves (DESIGN.md, Motion). The app has
 // already opened or closed it and moved focus; this is only the picture, so
 // nothing waits for it. The focus facility (dialog.js) calls both.
-const MODAL = '.dlg, .kbdsheet, .box[role="dialog"]'
+const MODAL = '.dlg, .box[role="dialog"]'
 const DRAWER = 'aside[role="dialog"]'
 const SCRIM = '.drscrim, .customer-overlay, #collab-panel-scrim'
 const LEAVING = 'data-closing'

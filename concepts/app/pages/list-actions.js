@@ -127,9 +127,13 @@ export function createPageListActions({getShowContentView, getState, applyState,
         return true
       },
       newRecord: () => {},
-      // The right-click menu's commands (`contextMenu` in components/data-list/columns.js).
-      run: (command, [key]) => {
-        document.dispatchEvent(new CustomEvent('notifications:row-action', {detail: {command, key}}))
+      // Row-menu commands (`contextMenu`) and bulk selection commands (`selectionActions`).
+      run: (command, keys) => {
+        if (['mark-read', 'mark-unread'].includes(command)) {
+          document.dispatchEvent(new CustomEvent('notifications:bulk-action', {detail: {command, keys}}))
+          return true
+        }
+        document.dispatchEvent(new CustomEvent('notifications:row-action', {detail: {command, key: keys[0]}}))
         return true
       },
     }),

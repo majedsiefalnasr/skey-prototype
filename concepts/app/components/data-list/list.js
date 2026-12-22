@@ -33,6 +33,8 @@ import {dockPager, undockPager} from './footer.js'
 import {createListModel, DATA_LIST_VALID_VIEWS, isDataListPhone, DATA_LIST_PHONE_QUERY} from './model.js'
 import {createListChart} from './charts.js'
 import {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS} from './menu-classes.js'
+import {CELL_SELECTOR, placeCellStops, setCellStop, stepCellFocus} from './cell-focus.js'
+import {eligibleSelectionKeys} from './actions.js'
 export {DATA_MENU_SUMMARY_CLASS, DATA_MENU_POPOVER_CLASS}
 
 /* Shared literal utility strings for data-list toolbar/menu markup repeated
@@ -160,9 +162,14 @@ export function renderDataListSelectionActions(config, listState, deps, {phone =
   const {t, dataListIcon, encodeHtml: encode = value => value} = deps
   const selectedCount = listState.selected.size
   if (!selectedCount) return ''
-  if (config.selectionActions) return (typeof config.selectionActions === 'function' ? config.selectionActions(listState) : config.selectionActions).map(action =>
-    `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
-  ).join('')
+  if (config.selectionActions) {
+    return config.selectionActions
+      .filter(action => eligibleSelectionKeys(config, listState, action).length > 0)
+      .map(action =>
+        `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
+      )
+      .join('')
+  }
   const singleRecordActions =
     selectedCount === 1
       ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="display">${dataListIcon('i-eye')} ${t('Display', 'Display')}</button><button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button>`
@@ -221,7 +228,7 @@ export function renderDataListViewMenu(context, config, listState, deps, {nested
     validViews.includes(view)
       ? `<button type="button" role="menuitemradio" data-list-view="${view}" aria-checked="${listState.view === view}"${view === 'kanban' && !config.supportsKanban ? ' hidden' : ''}>${dataListIcon(icon)} ${t(label)}${listState.view === view ? dataListIcon('i-check', 13) : ''}</button>`
       : ''
-  return `<details class="${nested ? 'data-menu relative' : 'data-menu end relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5'}" data-list-view-switcher><summary class="${DATA_MENU_SUMMARY_CLASS}">${dataListIcon(current.icon)}<span class="data-toolbar-label-text max-legacy-620:sr-only">${t(current.label)}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${option('list', 'i-grid', 'List view')}${option('responsive', 'i-panel', 'Compact view')}${option('adaptive', 'i-panel', 'Adaptive view')}${option('cards', 'i-panel', 'Cards view')}${config.supportsKanban ? option('kanban', 'i-flow', 'Kanban view') : ''}</div></details>`
+  return `<details class="${nested ? 'data-menu relative' : 'data-menu end relative [.rfoot_&]:ms-auto! [.rfoot_&]:flex [.rfoot_&]:gap-2 [.jbar_&]:ms-auto! [.guard_.gf_&]:ms-auto! [.guard_.gf_&]:flex [.guard_.gf_&]:flex-wrap [.guard_.gf_&]:justify-end [.guard_.gf_&]:gap-2 [.d2_.crow_&]:ms-auto! [.d2_.crow_&]:flex [.d2_.crow_&]:items-center [.d2_.crow_&]:gap-2 [.d3_.fbar_&]:ms-auto! [.d3_.fbar_&]:flex [.d3_.fbar_&]:gap-2 [.d4_.top_&]:ms-auto! [.d4_.top_&]:flex [.d4_.top_&]:items-center [.d4_.top_&]:gap-2 [.customer-record-footer_&]:ms-auto! [.customer-record-footer_&]:flex [.customer-record-footer_&]:gap-1.5'}" data-list-view-switcher><summary class="${DATA_MENU_SUMMARY_CLASS}" data-testid="list-view-summary">${dataListIcon(current.icon)}<span class="data-toolbar-label-text max-legacy-620:sr-only">${t(current.label)}</span>${dataListIcon('i-caret', 11)}</summary><div class="${DATA_MENU_POPOVER_CLASS}" role="menu">${option('list', 'i-grid', 'List view')}${option('responsive', 'i-panel', 'Compact view')}${option('adaptive', 'i-panel', 'Adaptive view')}${option('cards', 'i-panel', 'Cards view')}${config.supportsKanban ? option('kanban', 'i-flow', 'Kanban view') : ''}</div></details>`
 }
 
 export function renderDataListToolbar(context, config, listState, deps) {
@@ -614,6 +621,7 @@ export function renderDataList(
   const selectAll = canvas.querySelector('[data-list-select-all]')
   if (selectAll) selectAll.indeterminate = selectedVisible > 0 && !allSelected
   wireDataList(canvas, context, listState, config, deps)
+  placeCellStops(canvas, listState)
   observeResponsiveDataList(canvas, context, listState, deps)
   if (listState.view === 'list') deps.applyFrozenDataListColumns(canvas, visibleColumns, listState)
   if (focusSearch) restoreDataListSearchFocus(canvas)
@@ -684,6 +692,35 @@ export function wireDataList(canvas, context, listState, config, deps) {
     },
     {signal}
   )
+  // Focused table cells (#236): one Tab stop per table; arrows move cell to cell; Enter opens the record.
+  canvas.addEventListener(
+    'focusin',
+    event => {
+      if (!event.target.matches?.(CELL_SELECTOR) || (event.target.tabIndex === 0 && listState.cellStop)) return
+      setCellStop(event.target.closest('table'), event.target, listState)
+    },
+    {signal}
+  )
+  canvas.addEventListener(
+    'keydown',
+    event => {
+      if (event.isComposing || !event.target.matches?.(CELL_SELECTOR) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+      const cell = event.target
+      if (event.key === 'Enter') {
+        const key = cell.closest('.data-list-record-row[data-list-row-key]')?.dataset.listRowKey
+        if (!key) return
+        event.preventDefault()
+        deps.openDataListRecord(context, key, 'view')
+        return
+      }
+      const target = stepCellFocus(cell, event.key, {rtl: document.documentElement.dir === 'rtl', listState})
+      if (!target) return
+      event.preventDefault()
+      target.focus({preventScroll: true})
+      target.scrollIntoView({block: 'nearest', inline: 'nearest'})
+    },
+    {signal}
+  )
   canvas.addEventListener(
     'dblclick',
     event => {
@@ -716,6 +753,7 @@ export function wireDataList(canvas, context, listState, config, deps) {
       const search = event.target.closest('[data-list-search]')
       if (!search) return
       listState.search = search.value
+      listState.searchError = null
       listState.selected.clear()
       listState.page = 1
       deps.rerender({focusSearch: true})

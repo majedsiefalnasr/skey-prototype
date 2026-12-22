@@ -1,8 +1,11 @@
 import {createNavigation} from './core/navigation.js'
+import {currentScreen, isVisible} from './core/shortcuts.js'
+import {isKeyboardModalOpen} from './shell/keyboard.js'
 import {dueReminders, eventInstant, DEFAULT_EVENT_ZONE} from './core/event-scheduling.js'
 import {createAssistant} from './components/assistant/assistant.js'
 import {createEmail} from './pages/email/email.js'
 import {createNotifications} from './components/notifications/notifications.js'
+import {notificationItems} from './components/notifications/state.js'
 import {createNotificationsPage} from './pages/notifications/notifications.js'
 import {createHome} from './pages/home/home.js'
 import {createInvoiceOperations} from './pages/invoices/operations.js'
@@ -35,6 +38,7 @@ import {createPos} from './pages/pos/pos.js'
 import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createMotion} from './core/motion.js'
+import {createProTips} from './core/protips.js'
 import {setItemMotionController} from './core/item-motion.js'
 import {createCompletionWave} from './core/completion-wave.js'
 import {createPinStore} from './core/pin-store.js'
@@ -70,6 +74,7 @@ import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
 import {mountTooltips} from './shell/tooltips.js'
+import {createProTipPresenter} from './components/protip.js'
 import {mountTabIndicators} from './shell/tab-indicator.js'
 import {createInvoiceShortcuts} from './pages/invoices/shortcuts.js'
 import {createListRuntime} from './components/data-list/runtime.js'
@@ -103,10 +108,12 @@ import {createWork} from './core/work.js'
 import {createDialogFocus} from './components/dialog/dialog.js'
 import {redrawOpenDialogs} from './components/dialog/locale-redraw.js'
 import {createToast} from './components/toast/toast.js'
+import {dispatchCopyFocusedValue} from './components/data-list/cell-focus.js'
 import {createLoading} from './components/loading/loading.js'
 import {createSpotlight} from './components/spotlight/spotlight.js'
 import {tourStepsFor} from './components/spotlight/tour.js'
 import {readPrototypeState, createPrototypeControls} from './prototype/controls.js'
+import {findProfileSetting} from './core/profile-settings.js'
 import {createCollabStore} from './core/collab-store.js'
 import {COLLAB_SEED, PROTOTYPE_NOW, CURRENT_USER_ID, COLLAB_USERS} from './prototype/fixtures/collaboration.js'
 import {createCollabPanel, createConfirm} from './components/collab/panel.js'
@@ -171,6 +178,7 @@ setItemMotionController(motion)
 const toast = createToast(document.getElementById('toasts'), {motion})
 const completionWave = createCompletionWave({motion})
 const pinStore = createPinStore({email: CURRENT_USER.email})
+const proTips = createProTips()
 // Wired before createPrototypeControls() restores the harness, so a saved
 // simulated device is replayed onto this listener.
 const inputDeviceControl = document.getElementById('input-device')
@@ -421,6 +429,18 @@ const {buildNavLaunchpad, restoreLaunchpadActions, stopSearchTyping, startSearch
 // The typed search label follows a change of motion while the screen is open.
 motion.subscribe(() => document.querySelectorAll('.search-typing-label').forEach(followSearchMotion))
 
+const navigateToProfileSection = (section, setting) => {
+  navigation.navigate('profile', setting ? {section, setting} : {section})
+  // Mirrors sidebar.js's setNavCurrent: the launchpad overlay's visibility
+  // isn't tracked by navigation.js's currentId (the app boots with
+  // currentContentViewName === 'record' while the launchpad still shows
+  // on top by default), so any navigation trigger outside the sidebar
+  // must dismiss it explicitly the same way, or it's left covering the
+  // page and intercepting clicks.
+  const frame = document.querySelector('.frame')
+  const lp = frame && frame.querySelector('.lp-view')
+  if (lp && !lp.hidden) hideLaunchpad(frame)
+}
 const topbar = createTopbar({
   toast,
   t,
@@ -447,18 +467,7 @@ const topbar = createTopbar({
     if (NAV_ITEM_LABEL_BY_ID[view]) return NAV_ITEM_LABEL_BY_ID[view]
     return sidebar.getNavCurrentLabel()
   },
-  navigateToProfileSection: section => {
-    navigation.navigate('profile', {section})
-    // Mirrors sidebar.js's setNavCurrent: the launchpad overlay's visibility
-    // isn't tracked by navigation.js's currentId (the app boots with
-    // currentContentViewName === 'record' while the launchpad still shows
-    // on top by default), so any navigation trigger outside the sidebar
-    // must dismiss it explicitly the same way, or it's left covering the
-    // page and intercepting clicks.
-    const frame = document.querySelector('.frame')
-    const lp = frame && frame.querySelector('.lp-view')
-    if (lp && !lp.hidden) hideLaunchpad(frame)
-  },
+  navigateToProfileSection,
   navigateToOrganizationSection: section => {
     navigation.navigate('organization', {section})
     const frame = document.querySelector('.frame')
@@ -520,7 +529,49 @@ const {drawer, renderCards, renderActivity, openDrawer, closeDrawer} = createInv
 
 const {pscrim, openPrintSettings, doPrint, dispose: disposeInvoicePrint} = createInvoicePrint({state, trapFocus, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), runWork, toast, clearInlineError: (...args) => clearInlineError(...args), showInlineError: (...args) => showInlineError(...args), applyState: () => applyState()})
 
+const RECORD_SAVERS = [
+  {selector: '.design.active .content .lbtn[data-act="Save"]', eligible: () => canInvoiceKeyboardSave(), pending: () => isInvoiceSaving(), save: button => doSave(button)},
+  {selector: '.customer-record-view [data-customer-action="save"]', eligible: () => customers.recordPage.canKeyboardSave(), pending: () => false, save: button => button.click()},
+  {selector: '#geo-record-chrome [data-geo-record-action="save"]', eligible: () => geography.canKeyboardSave(), pending: () => false, save: button => button.click()},
+  {selector: '.people-record-view [data-person-save]', eligible: () => peoplePage.canKeyboardSave(), pending: () => Boolean(document.querySelector('.people-record-view [aria-busy="true"]')), save: button => button.click()},
+]
+
+function activeKeyboardSaver({ignoreSearch = false} = {}) {
+  if (document.querySelector('.lp-view:not([hidden]), .pos-view:not([hidden])')) return null
+  if (isKeyboardModalOpen({ignoreSearch})) return null
+  for (const entry of RECORD_SAVERS) {
+    const button = [...document.querySelectorAll(entry.selector)]
+      .find(isVisible)
+    if (button) return {button, save: entry.save, eligible: entry.eligible(), pending: entry.pending()}
+  }
+  return null
+}
+
+// A Save draft click already running keeps its own pending guard;
+// the keyboard chord must not commit the same draft a second time.
+function emailDraftSaveable() {
+  return !collaborationWorking && email.canSavePendingDraft()
+}
+
+function runKeyboardSave() {
+  if (currentScreen() === 'email') return !collaborationWorking && email.savePendingDraft()
+  const target = activeKeyboardSaver()
+  if (!target?.eligible || target.pending) return false
+  target.save(target.button)
+  return true
+}
+
+function keyboardSaveAvailable() {
+  if (currentScreen() === 'email') return emailDraftSaveable()
+  const target = activeKeyboardSaver({ignoreSearch: true})
+  return Boolean(target?.eligible && !target.pending)
+}
+
 const search = createSearch({
+  canKeyboardSave: keyboardSaveAvailable,
+  runKeyboardSave,
+  trapFocus,
+  releaseFocus,
   actionDialog: action => actionDialog(action),
   toast,
   getState: () => state,
@@ -533,6 +584,15 @@ const search = createSearch({
   runAction: (...args) => runAction(...args),
   openScreen: (...args) => sidebar.openScreen(...args),
   openApp: app => openForYou(app),
+  getMail: () => collabStore.listEntities('mail').filter(m => m.folder !== 'trash'),
+  getNotifications: notificationItems,
+  getCustomers: () => CUSTOMER_ROWS,
+  getInvoices: () => LIST_ROWS,
+  canSearchRecords: () => !document.body.classList.contains('signed-out') && !lock.locked,
+  openMail: id => openEmailView(id),
+  openNotification: async id => {
+    if (await navigation.navigate('notifications')) notificationsPage.openNotification(id)
+  },
   openCustomer: no => pageListActions.openCustomerRecord(no, 'view'),
   /* An invoice the prototype holds opens as its record: a list row, or the
      record already loaded in the invoice view. Anything else is not here. */
@@ -546,25 +606,64 @@ const search = createSearch({
     return true
   },
   openPlaceholder: (label, app) => showContentView('placeholder', {label, app}),
-  openScreenParameters: () => screenParametersDialog.open('Sales Invoice')
+  openScreenParameters: () => screenParametersDialog.open('Sales Invoice'),
+  openProfileSetting: key => {
+    const setting = findProfileSetting(key)
+    if (setting) navigateToProfileSection(setting.section, setting.key)
+  },
 })
 
-const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
+const {actionDialog, requestLeave: requestInvoiceLeave, rscrim, openRDlg, closeRDlg, showInlineError, clearInlineError, doSave, canKeyboardSave: canInvoiceKeyboardSave, isSaving: isInvoiceSaving, runAction, applyState, gscrim, atRisk, askGuard, runGuarded, modeSel, applyMode, dispose: disposeInvoiceOperations} = createInvoiceOperations({t, trapFocus, state, releaseFocus, closeAllMenus: (...args) => menus.closeAllMenus(...args), closeSearch: (...args) => search.closeSearch(...args), getLocale, encodeHtml, blocked, toast, runWork, doPrint, openSearch: (...args) => search.openSearch(...args), STATUSES, CHAIN, reached: (...args) => status.reached(...args), editable, LOCK_COPY, pop: status.pop, renderPop: (...args) => status.renderPop(...args), drawer, renderCards, renderSearch: (...args) => search.renderSearch(...args), openScreenParameters: () => screenParametersDialog.open('Sales Invoice'), journalEntryTable: {activate: (...args) => journalEntryTable.activate(...args), deactivate: (...args) => journalEntryTable.deactivate(...args)}, completionWave})
 
+let pos
 const keyboard = createKeyboard({
-  trapFocus,
   releaseFocus,
+  isBarcodeActive: event => pos?.isBarcodeScanActive?.(event) ?? false,
+  onBarcodeScan: code => pos?.handleBarcodeScan?.(code),
+  onBarcodeCandidateKey: event => pos?.handleBarcodeCandidate?.(event),
+  onBarcodeCandidateAbort: () => pos?.handleBarcodeCandidateAbort?.(),
   hideLaunchpad: (...args) => hideLaunchpad(...args),
   closeAllMenus: (...args) => menus.closeAllMenus(...args),
   closePop: (...args) => status.closePop(...args),
   closeDrawer: (...args) => closeDrawer(...args),
   getPscrim: () => pscrim,
   openSearch: (...args) => search.openSearch(...args),
+  openActions: (...args) => search.openActions(...args),
   closeSearch: (...args) => search.closeSearch(...args),
   closeRDlg: (...args) => closeRDlg(...args),
   getGscrim: () => gscrim,
   closeCustomize: (...args) => customize.closeCustomize(...args),
-  closeAI: (...args) => closeAI(...args)
+  closeAI: (...args) => closeAI(...args),
+  isSearchOpen: () => !!document.querySelector('.spanel.open'),
+  onBinding: (binding, event) => {
+    // Copy runs before the POS dispatch: a POS list's focused cell copies like any other list (#236).
+    if (binding.id === 'copy-value') return dispatchCopyFocusedValue({toast, locale})
+    if (document.querySelector('.pos-view:not([hidden])')) {
+      return pos.handleShortcut?.(binding, event) ?? false
+    }
+    if (binding.id === 'save') return runKeyboardSave()
+    if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false
+    if (binding.id === 'print') {
+      const why = blocked('Print')
+      if (why) toast({tone: 'info', title: 'Print is not available', body: why})
+      else openPrintSettings()
+      return true
+    }
+    if (binding.id === 'new') {
+      if (atRisk()) askGuard(null, 'start another invoice')
+      else {
+        modeSel.value = 'create'
+        applyMode('create')
+        toast({tone: 'ok', title: 'New invoice started'})
+      }
+      return true
+    }
+    return false
+  },
+  onSequence: id => {
+    const screens = {'go-customers': 'Customers', 'go-invoices': 'Sales Invoice', 'go-pos': 'Point of Sale'}
+    if (screens[id]) sidebar.openScreen(screens[id])
+  }
 })
 
 const customize = createCustomize({
@@ -678,17 +777,8 @@ const assistant = createAssistant({trapFocus, releaseFocus, closeAllMenus: (...a
 const {closeAI} = assistant
 
 const invoiceShortcuts = createInvoiceShortcuts({
-  toast,
   getState: () => state,
-  blocked,
-  renderActivity: (...args) => renderActivity(...args),
-  openPrintSettings,
-  doSave: (...args) => doSave(...args),
-  atRisk: (...args) => atRisk(...args),
-  askGuard: (...args) => askGuard(...args),
-  getModeSel: () => modeSel,
-  applyMode,
-  openKbd: (...args) => keyboard.openKbd(...args)
+  renderActivity: (...args) => renderActivity(...args)
 })
 
 recordChrome.bind()
@@ -843,6 +933,7 @@ const profile = createProfile({
   trapFocus: dialogFocus.trapFocus,
   releaseFocus: dialogFocus.releaseFocus,
   pinStore,
+  proTips,
   syncAppearanceControls: () => appearanceControls.syncAppearanceControls(),
   bindAppearanceSection: () => appearanceControls.bindAppearanceSection(),
   applyDataI18n: () => localeControls.applyDataI18n(),
@@ -891,7 +982,7 @@ const forYou = createForYou({t})
 const customerDisplay = createCustomerDisplay({t, locale})
 const waiterDisplay = createWaiterDisplay({t, locale, listInstance: listRuntime.dataListInstances.posWaiter})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-const pos = createPos({t, locale, inputMode, completionWave, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
+pos = createPos({t, locale, inputMode, completionWave, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
 const deliveryOrders = createDeliveryOrders({t, locale, formatCurrency: formatLocaleCurrency, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.deliveryOrders})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posReservations})
@@ -1281,6 +1372,12 @@ if (signedOutAtBoot) {
   // above puts their shared Account group on the sidebar rail. (Internal Mail
   // no longer lands here: it resolves through NAV_ITEM_LABEL_BY_ID above, so
   // its own Help Screens row stays the group on screen.)
+  // A deep link with an unknown or mismatched setting is rewritten to its
+  // canonical address so the URL matches what is revealed.
+  const bootPath = formatRouteUrl(bootPlan.id, bootPlan.data)
+  if (routingEnabled && bootPath && bootPath !== location.pathname + location.search) {
+    history.replaceState(history.state, '', bootPath)
+  }
   navigation.navigate(bootPlan.id, bootPlan.data)
 }
 
@@ -1313,11 +1410,16 @@ const applyRoutePlan = async plan => {
   }
   const overlayFrame = document.querySelector('.lp-view:not([hidden])')?.closest('.frame')
   if (overlayFrame) hideLaunchpad(overlayFrame)
+  const canonicalPath = formatRouteUrl(plan.id, plan.data)
+  if (canonicalPath && canonicalPath !== location.pathname + location.search) {
+    history.replaceState(history.state, '', canonicalPath)
+  }
   const label = NAV_ITEM_LABEL_BY_ID[plan.id]
   if (label) sidebar.applyNavCurrent(document.querySelector('.side'), label)
   const sameView =
     navigation.current() === plan.id &&
     (lastNavData?.section ?? undefined) === (plan.data?.section ?? undefined) &&
+    (lastNavData?.setting ?? undefined) === (plan.data?.setting ?? undefined) &&
     (plan.id !== 'foryou' || (lastNavData?.app ?? undefined) === (plan.data?.app ?? undefined)) &&
     (plan.id !== 'placeholder' ||
       ((lastNavData?.app ?? undefined) === (plan.data?.app ?? undefined) &&
@@ -1579,5 +1681,16 @@ if (tourQuery) {
 
 // Every icon only button names itself with a tooltip.
 mountTooltips(document.body)
+createProTipPresenter({
+  document,
+  t,
+  locale,
+  inputMode,
+  motion,
+  proTips,
+  getScreen: () => contentHost.getCurrentContentViewName(),
+  trapFocus,
+  releaseFocus,
+}).start()
 // Shared sliding indicator on underline tablists (#233, Option B).
 mountTabIndicators(document)

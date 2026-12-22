@@ -24,6 +24,7 @@
 // stick to the bottom. On a phone only the pay bar sticks, and it holds
 // the one Pay.
 import {paymentWave} from './payment-wave.js'
+import {normalizeBarcode} from '../../core/barcode-scanner.js'
 import {animateKanbanDropRefusal} from '../../core/item-motion.js'
 import {
   POS_BRANCHES,
@@ -553,12 +554,102 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   // options dialog. The search clears so the next scan starts fresh. A code
   // that cannot be added says why under the search, where the cashier looks,
   // instead of an error flag that stays over Pay until it is closed.
+  let scanSession = null
+  const restorePaymentScanSnapshot = () => {
+    if (scanSession?.payment !== state.payment) return
+    state.payment.entry = scanSession.amount
+    state.payment.fresh = scanSession.fresh
+    const amountInput = root.querySelector('#pos-pay-amount')
+    if (amountInput) amountInput.value = scanSession.amount
+    if (!refunding()) syncEntry()
+  }
+  function handleBarcodeCandidate(event) {
+    if (!scanSession) scanSession = {
+      payment: state.payment,
+      amount: state.payment?.entry,
+      fresh: state.payment?.fresh,
+      creditCode: state.payment?.credit?.code ?? '',
+      target: event.target,
+      events: [],
+    }
+    if (scanSession.target === event.target) scanSession.events.push(event)
+  }
+  function handleBarcodeCandidateAbort() {
+    const candidate = scanSession
+    scanSession = null
+    if (!candidate || candidate.target !== document.activeElement) return
+    const text = candidate.events.map(event => event.key).join('')
+    if (!text) return
+    if (candidate.target.matches?.('input, textarea')) {
+      // On a fresh payment amount, the first digit replaces the whole pre-filled value.
+      if (candidate.target.id === 'pos-pay-amount' && candidate.payment === state.payment && state.payment?.fresh && /^[0-9٠-٩.٫]/.test(text)) {
+        candidate.target.value = text
+        candidate.target.dispatchEvent(new Event('input', {bubbles: true}))
+        return
+      }
+      try {
+        const start = candidate.target.selectionStart ?? candidate.target.value.length
+        const end = candidate.target.selectionEnd ?? start
+        candidate.target.setRangeText(text, start, end, 'end')
+      } catch {
+        candidate.target.value += text
+      }
+      candidate.target.dispatchEvent(new Event('input', {bubbles: true}))
+      return
+    }
+    for (const event of candidate.events) {
+      const replay = new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: event.key,
+        code: event.code,
+        shiftKey: event.shiftKey,
+        ctrlKey: event.ctrlKey,
+        altKey: event.altKey,
+        metaKey: event.metaKey,
+      })
+      Object.defineProperty(replay, '__barcodeReplay', {value: true})
+      candidate.target.dispatchEvent(replay)
+    }
+  }
+  function handleBarcodeScan(code) {
+    if (!mounted || state.dialog || document.querySelector('#collab-confirm.open')) {
+      scanSession = null
+      return
+    }
+    if (state.screen === 'order' && retail()) {
+      scanSession = null
+      scanBarcode(code)
+      return
+    }
+    if (state.screen === 'payment' && state.payment?.credit && getCreditReceipt(code)) {
+      scanSession = null
+      setCreditCode(code)
+      checkCredit()
+      render({focus: paymentFocus()})
+      return
+    }
+    if (state.screen === 'payment' && state.payment) {
+      if (state.payment.credit && scanSession?.payment === state.payment) {
+        state.payment.credit.code = scanSession.creditCode
+        state.payment.credit.found = null
+        state.payment.credit.error = ''
+      }
+      restorePaymentScanSnapshot()
+      scanSession = null
+      state.payment.error = t('Finish payment or return to the order before scanning a barcode.')
+      render({focus: paymentFocus()})
+    }
+  }
+
+
   function scanBarcode(code) {
-    const match = barcodes.get(code)
+    const normalized = normalizeBarcode(code)
+    const match = barcodes.get(normalized)
     state.query = ''
     state.scanError = ''
     if (!match) {
-      state.scanError = tr('No product has the code {code}.', {code})
+      state.scanError = tr('No product has the code {code}.', {code: normalized})
       return renderWork({focus: searchFocus()})
     }
     const item = itemById(match.itemId)
@@ -3136,6 +3227,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
               <div class="grid gap-2"><span class="${SECTION_TITLE_CLASS} mb-0!">${esc(t('Refund to'))}</span><ul class="m-0 grid list-none gap-2 p-0">${rows}</ul>${orderNote}</div>`
             : `<p class="m-0 text-body text-muted">${esc(t('No money changes hands: the new items cost what the returned ones did.'))}</p>`
         }
+        ${state.payment.error ? `<p class="m-0 rounded-md bg-[var(--danger-soft-bg)] p-2 text-body text-[color:var(--danger)]" role="alert" data-pos-pay-error>${esc(state.payment.error)}</p>` : ''}
         ${blocked ? `<p class="m-0 rounded-md bg-[var(--danger-soft-bg)] p-2 text-body text-[color:var(--danger)]" id="pos-offline-reason">${esc(t('Money cannot go back to a card, e-wallet or receipt while offline. Give a new credit receipt, or refund when you are back online.'))}</p>` : ''}
         <div class="flex gap-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:-mb-4 max-md:rounded-b-lg max-md:border-t max-md:border-line max-md:bg-surface max-md:p-4" data-pos-end-bar>
           <button type="button" class="lbtn out min-h-12 justify-center" data-action="back-order" data-fk="back-order">${BACK_ICON}${esc(t(state.payment.board ? 'Back to orders' : 'Back to order'))}</button>
@@ -3254,7 +3346,11 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     if (!target || target.disabled) return
     target.focus()
     // A code that was refused is replaced by the next one typed or scanned.
-    if (target.id === 'pos-credit-code') return target.select()
+    if (target.id === 'pos-credit-code') {
+      if (state.payment?.credit?.error) target.select()
+      else target.setSelectionRange(target.value.length, target.value.length)
+      return
+    }
     if (target.id !== 'pos-pay-amount') return
     if (state.payment?.fresh) target.select()
     else target.setSelectionRange(target.value.length, target.value.length)
@@ -3326,6 +3422,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   function render({focus} = {}) {
     if (!mounted) return
     const previous = focusKeyOf(document.activeElement)
+    root.dataset.screen = state.screen
     root.classList.toggle('pos-fullscreen', state.fullscreen)
     coverShell(state.fullscreen)
     root.classList.toggle('pos-fit', state.screen === 'order')
@@ -3953,7 +4050,28 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     gesture.line.querySelector(gesture.shown > 0 ? '[data-action="edit-line"]' : '[data-action="remove"]')?.click()
   }
 
+  function handleShortcut(binding, event) {
+    if (!mounted || state.screen !== 'order' || state.dialog || event.metaKey || event.ctrlKey || event.altKey) return false
+    // The scanner is a keyboard wedge in retail item search. A numeric buffer
+    // may be an unfinished barcode; leave it intact until Enter or clearing it.
+    if (retail() && event.target.id === 'pos-item-search' && /^\d{8,}$/.test(event.target.value.trim())) return true
+    if (binding.id === 'pos-search') {
+      root.querySelector('#pos-item-search')?.focus()
+      return true
+    }
+    if (binding.id === 'pay') {
+      const current = order()
+      if (!(current?.lines.length || current?.returned?.length)) {
+        if (!event.repeat) toast({tone: 'info', title: 'No items yet'})
+      } else goToPayment()
+      return true
+    }
+    return false
+  }
+
   function onKeydown(event) {
+    // The shared shortcut route already ran this key (F2, F12): it must not run again on the next screen.
+    if (event.defaultPrevented && ['F2', 'F12'].includes(event.key)) return
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
       event.preventDefault()
       return saveReservation()
@@ -3976,6 +4094,8 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     }
     if (!mounted || state.dialog || document.querySelector('#collab-confirm.open')) return
     if (event.target.closest?.('.dscrim, [role="dialog"]') && !root.contains(event.target)) return
+    // Barcode detection and candidate key handling are owned by the shell keyboard.
+    if (event.defaultPrevented) return
     // An open menu owns its own keys (shell/menus.js).
     if (event.target.closest?.('.menu')) return
     const tab = event.target.closest?.('[data-pos-sections] [role="tab"]')
@@ -4002,15 +4122,9 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     }
     if (state.screen === 'order') {
       if (lineShortcut(event)) return
-      if (event.key === 'F2') {
+      if (event.key === 'Enter' && event.target.id === 'pos-item-search') {
         event.preventDefault()
-        root.querySelector('#pos-item-search')?.focus()
-      } else if (event.key === 'F12') {
-        event.preventDefault()
-        goToPayment()
-      } else if (event.key === 'Enter' && event.target.id === 'pos-item-search') {
-        event.preventDefault()
-        const code = event.target.value.trim()
+        const code = normalizeBarcode(event.target.value)
         if (retail() && /^\d{8,}$/.test(code)) return scanBarcode(code)
         const first = visibleItems().find(item => !unavailable(item))
         if (!first) return
@@ -4024,7 +4138,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     if (event.repeat && ['payment', 'done'].includes(state.screen) && ['Enter', 'F12'].includes(event.key))
       return event.preventDefault()
     if (state.screen === 'payment' && state.payment.credit && !refunding()) return creditKey(event)
-    if (state.screen !== 'payment' || (typing && !typingAmount)) return
+    if (state.screen !== 'payment' || (typing && !typingAmount && event.target.id !== 'pos-credit-code')) return
     if (refunding()) {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -4169,6 +4283,12 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   })
 
   return {
+    handleShortcut,
+    isBarcodeScanActive: event => mounted && !state.dialog && ((state.screen === 'order' || state.screen === 'payment') && retail())
+      && !event?.target?.matches?.('select'),
+    handleBarcodeCandidate,
+    handleBarcodeCandidateAbort,
+    handleBarcodeScan,
     id: 'pos',
     get roots() {
       return mounted ? [root] : []
@@ -4196,6 +4316,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
       })
     },
     deactivate() {
+      scanSession = null
       unsubscribeLocale?.()
       unsubscribeLocale = null
       keyAbort?.abort()

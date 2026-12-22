@@ -97,7 +97,7 @@ export function renderBoard(host, {columns, moveColumns = columns, renderCard, r
               ? column.items
                   .map(item => {
                     const title = titleOf(item)
-                    return `<article class="${CARD_CLASS}" draggable="true" data-card-id="${escapeHtml(item.id)}">
+                    return `<article class="${CARD_CLASS}" draggable="true" data-card-id="${escapeHtml(item.id)}" data-testid="collab-card-${escapeHtml(item.id)}">
                 <button type="button" class="${CARD_OPEN_CLASS}" data-card-open="${escapeHtml(item.id)}">${renderCard(item)}</button>
                 ${
                   renderCardActions

@@ -253,8 +253,8 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
   function cardMarkup(note) {
     const excerpt = String(note.body || '').replace(/\s+/g, ' ').trim()
     const count = relatedCount(note)
-    return `<span class="flex items-start gap-1.5">
-        ${note.pinned ? `<span class="mt-0.5 text-accent">${icon('i-spark', 12)}<span class="sr-only">${t("Pinned.")} </span></span>` : ''}
+    return `<span class="flex items-start gap-1.5 pe-10">
+        ${note.pinned ? `<span data-testid="note-pinned-${escapeHtml(note.id)}" class="mt-0.5 text-accent">${icon('i-spark', 12)}<span class="sr-only">${t("Pinned.")} </span></span>` : ''}
         <span class="card-title min-w-0 flex-1 text-body font-semibold text-ink [overflow-wrap:anywhere]" dir="auto">${escapeHtml(titleOf(note))}</span>
       </span>
       ${excerpt ? `<span class="mt-1 line-clamp-2 block text-xs text-muted" dir="auto">${escapeHtml(excerpt)}</span>` : ''}
@@ -263,6 +263,43 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
         ${count ? `<span class="inline-flex items-center gap-1">${icon('i-flow', 11)}${count} ${t('related')}</span>` : ''}
         <span class="ms-auto">${escapeHtml(updatedLabel(note))}</span>
       </span>`
+  }
+
+  /** Kebab markup for a card, the Activities pattern: the shell's shared
+   *  .menu/.mlist handles open, outside click, Escape and arrow keys. */
+  const cardActionsMarkup = note => {
+    const id = escapeHtml(note.id)
+    const pinLabel = t(note.pinned ? 'Unpin note' : 'Pin note')
+    return `<div class="menu">
+      <button type="button" class="text-muted hover:text-ink" data-card-menu-btn="${id}" data-testid="note-card-menu-${id}" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(uiLocale.tr('Actions for {name}', {name: titleOf(note)}))}">${icon('i-dots', 14)}</button>
+      <div class="mlist mend" role="menu" aria-label="${escapeHtml(t('Card actions'))}">
+        <button type="button" role="menuitem" data-card-action="pin" data-testid="note-card-pin-${id}">${icon('i-spark', 14)}<span>${escapeHtml(pinLabel)}</span></button>
+      </div>
+    </div>`
+  }
+
+  function bindCardActions(root) {
+    root.querySelectorAll('[data-card-action="pin"]').forEach(item =>
+      item.addEventListener('click', event => {
+        const id = item.closest('[data-card-id]')?.dataset.cardId
+        if (!id) return
+        closeOwnedMenu(event.currentTarget)
+        togglePin(id)
+      })
+    )
+  }
+
+  async function togglePin(id) {
+    const note = store.getEntity('note', id)
+    if (!note || !(await beforeAction())) return
+    const pinned = !note.pinned
+    store.updateEntity('note', id, {pinned})
+    toast({tone: 'ok', title: pinned ? 'Note pinned' : 'Note unpinned', body: titleOf(note)})
+    // The store change redraws the board. Restore the card trigger when it remains visible;
+    // otherwise return focus to the quick-filter control after a card disappears.
+    const trigger = view().querySelector(`[data-card-menu-btn="${CSS.escape(id)}"]`)
+    const focusTarget = trigger || view().querySelector('[data-quick-menu] summary')
+    focusTarget?.focus({preventScroll: true})
   }
 
   function buildToolbar() {
@@ -377,6 +414,7 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
           quickAdd: column.id === 'archived' ? '' : '+ Add note',
         })),
         renderCard: cardMarkup,
+        renderCardActions: cardActionsMarkup,
         titleOf,
         emptyText: filtering ? 'No matching notes.' : 'No notes here.',
         onOpen: id => openNote(id),
@@ -388,11 +426,12 @@ export function createNotes({store, toast, panel, related, confirm, goHome, befo
           body.querySelector('[data-toggle-column]')?.focus()
         },
       })
+      bindCardActions(body)
       body.scrollLeft = boardScroll
       scroller.scrollTop = bodyScroll
       return
     }
-    const rows = state.quick === 'archived' ? notes : notes.filter(note => note.groupId !== 'archived')
+    const rows = ['archived', 'pinned'].includes(state.quick) ? notes : notes.filter(note => note.groupId !== 'archived')
     if (!rows.length) {
       /* Name the filter that actually emptied the list: the search text,
          an applied field filter, or the quick filter — never a generic
