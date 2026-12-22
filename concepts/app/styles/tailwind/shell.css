@@ -1061,6 +1061,9 @@
   .appearance-group-motion {
     order: 8;
   }
+  .appearance-group-protips {
+    order: 9;
+  }
   .appearance-theme-grid {
     align-items: stretch;
   }

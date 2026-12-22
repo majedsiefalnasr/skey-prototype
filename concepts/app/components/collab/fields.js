@@ -8,6 +8,9 @@ import {createMessageFade} from '../../core/state-fade.js'
 
 export const escapeHtml = encodeHtml
 
+// The keyboard-shortcut chip used by search and ProTips.
+export const KEY_CHIP_CLASS = 'rounded-sm border border-line bg-[var(--line-2)] px-1.5 py-0 font-mono text-caption text-muted'
+
 export const FIELD_CLASS = 'rec-field'
 
 export const GRID_CLASS = 'grid grid-cols-1 gap-3 sm:grid-cols-2'

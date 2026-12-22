@@ -8,6 +8,7 @@ import {uiLocale} from '../../core/locale.js'
 import {PROFILE_SECTION_ORDER, PROFILE_SECTIONS} from './fields.js'
 import {createProfileScrollNavigator, renderProfileScrollNav} from './layout.js'
 import {readSequencesEnabled, saveSequencesEnabled} from '../../core/shortcut-preferences.js'
+import {createProTips} from '../../core/protips.js'
 import {renderProfileSections} from './sections.js'
 import {renderLoginLogTable} from './devices.js'
 import {createSecurityDialogs} from './security-dialogs.js'
@@ -68,7 +69,7 @@ function readSavedFields(storage, storageKey, editableFields) {
   }
 }
 
-export function createProfile({root, encodeHtml, currentUser, employeeDetails, contactDetails, loginLogRows, activityRows = [], storage, toast, trapFocus, releaseFocus, pinStore, syncAppearanceControls, bindAppearanceSection, languageControls, applyDataI18n, onSectionChange}) {
+export function createProfile({root, encodeHtml, currentUser, employeeDetails, contactDetails, loginLogRows, activityRows = [], storage, toast, trapFocus, releaseFocus, pinStore, proTips = createProTips(), syncAppearanceControls, bindAppearanceSection, languageControls, applyDataI18n, onSectionChange}) {
   const navMount = root.querySelector('#profile-scroll-nav-mount')
   const contentMount = root.querySelector('#profile-scroll-content')
   const canvas = root.querySelector('#profile-canvas')
@@ -157,6 +158,11 @@ export function createProfile({root, encodeHtml, currentUser, employeeDetails, c
     bindEditableTab('contact', savedContactDetails)
   }
 
+  function syncProTipsToggle() {
+    const tipsToggle = contentMount.querySelector('[data-protips-enabled]')
+    if (tipsToggle) tipsToggle.checked = proTips.isEnabled()
+  }
+
   function render() {
     profileState.activeSection = initialSection
     navMount.innerHTML = renderProfileScrollNav(PROFILE_SECTION_ORDER, PROFILE_SECTIONS, profileState.activeSection, encodeHtml)
@@ -195,6 +201,15 @@ export function createProfile({root, encodeHtml, currentUser, employeeDetails, c
       sequenceToggle.checked = readSequencesEnabled()
       sequenceToggle.addEventListener('change', () => saveSequencesEnabled(sequenceToggle.checked))
     }
+    const tipsToggle = contentMount.querySelector('[data-protips-enabled]')
+    syncProTipsToggle()
+    tipsToggle?.addEventListener('change', () => proTips.setEnabled(tipsToggle.checked))
+    const restoreTips = contentMount.querySelector('[data-protips-restore]')
+    restoreTips?.addEventListener('click', () => {
+      proTips.reset()
+      syncProTipsToggle()
+      toast({tone: 'ok', title: uiLocale.t('ProTips are on again.')})
+    })
   }
 
   // `silent`: the caller already owns the URL (a search result's section and
@@ -239,6 +254,7 @@ export function createProfile({root, encodeHtml, currentUser, employeeDetails, c
     // activate — including re-activations after the language changed while
     // this view was detached (applyLocale's document walk can't see it).
     applyDataI18n?.()
+    syncProTipsToggle()
     if (setting) revealSetting(setting)
     // Same detachment caveat for the Language select: while detached,
     // localeControls' syncLanguageControls can't reach it, so re-sync the
