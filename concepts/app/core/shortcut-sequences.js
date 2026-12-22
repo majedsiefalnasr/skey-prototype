@@ -15,6 +15,10 @@ export function createSequences({enabled = () => false, now = () => Date.now(), 
     return {pending: true}
   }
   return {
+    reset() {
+      first = null
+      startedAt = 0
+    },
     /** Returns {id} when a sequence completes, {pending: true} after its first key, else null. */
     handle(event, {target, modalOpen = false}) {
       const wasPending = first !== null && now() - startedAt <= SEQUENCE_TIMEOUT_MS
