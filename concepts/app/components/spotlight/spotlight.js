@@ -78,7 +78,12 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
 
   ensureStyle()
 
-  const isActive = () => active
+  // driver.js skips onDestroyed when torn down mid-transition, so ask it
+  // before trusting our own flag: a stale flag would hold the keyboard.
+  const isActive = () => {
+    if (active && driverObj?.isActive?.() === false) released()
+    return active
+  }
   const isEnabled = () => enabled
 
   function ensureStyle() {
@@ -112,6 +117,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     const [side, align = 'center'] = placement.split('-')
     return {
       element: resolveElement(step),
+      ...(step.disableActiveInteraction ? {disableActiveInteraction: true} : {}),
       popover: {
         title: t(step.headline),
         description: t(step.body),
@@ -121,8 +127,25 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     }
   }
 
+  // Driver-initiated destroys (overlay click, Esc, Done) funnel here since
+  // dismiss() wasn't called. Idempotent with dismiss(): flags are already
+  // clear, and focusing the same element twice is a visual no-op.
+  function released() {
+    motionObserver?.disconnect()
+    motionObserver = undefined
+    active = false
+    driverObj = null
+    const returnTo = invokerEl
+    invokerEl = null
+    if (returnTo && doc.contains?.(returnTo)) {
+      setTimeout(() => {
+        if (doc.contains?.(returnTo)) returnTo.focus?.()
+      }, 0)
+    }
+  }
+
   function start(nextSteps, invoker, {showProgress = true} = {}) {
-    if (!enabled || active || !Array.isArray(nextSteps) || !nextSteps.length) return false
+    if (!enabled || isActive() || !Array.isArray(nextSteps) || !nextSteps.length) return false
     const driverSteps = nextSteps.map(toDriverStep).filter(step => step.element)
     if (!driverSteps.length) return false
     invokerEl = invoker || doc.activeElement || null
@@ -145,23 +168,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       progressText: `{{current}} ${t('of')} {{total}}`,
       popoverClass: SPOTLIGHT_POPOVER_CLASS,
       steps: driverSteps,
-      onDestroyed: () => {
-        // Backup path: driver-initiated destroys (overlay click, Esc,
-        // Done) funnel here since dismiss() wasn't called. Idempotent
-        // with dismiss() — flags are already clear and focus may schedule
-        // twice on the same element, which is a visual no-op.
-        motionObserver?.disconnect()
-        motionObserver = undefined
-        active = false
-        driverObj = null
-        const returnTo = invokerEl
-        invokerEl = null
-        if (returnTo && doc.contains?.(returnTo)) {
-          setTimeout(() => {
-            if (doc.contains?.(returnTo)) returnTo.focus?.()
-          }, 0)
-        }
-      },
+      onDestroyed: released,
     })
     active = true
     driverObj.drive()
