@@ -123,6 +123,72 @@ test.describe('guided tours teach reachable actions', () => {
     }
   })
 
+  // A notification opens its message; on phone that hides the list, so go back to the Inbox.
+  async function openInbox(page) {
+    await openSurface(page, 'email')
+    await settle(page)
+    const back = page.getByRole('button', {name: localized('Back', 'رجوع'), exact: true})
+    if (await back.isVisible()) await back.click()
+    await expect(page.getByRole('searchbox', {name: localized('Search this mailbox', 'البحث في صندوق البريد')})).toBeVisible()
+  }
+
+  test('Internal Mail tour teaches search, open and compose for every role', async ({page}) => {
+    await boot(page, baseURL())
+    const rows = page.getByRole('listbox').getByRole('option')
+    for (const role of ['administrator', 'manager', 'user']) {
+      // Changing role can leave the page (User lands on Profile), so reopen the mailbox.
+      await setControl(page, '#active-role', role)
+      await openInbox(page)
+      const count = await rows.count()
+      // Running it twice proves replay.
+      for (let run = 0; run < 2; run++) {
+        const help = await startFromHelp(page)
+        const title = page.locator('.driver-popover-title')
+        await expect(title).toHaveText(localized('Find a message', 'اعثر على رسالة'))
+        await next(page)
+        await expect(title).toHaveText(localized('Open a message', 'افتح رسالة'))
+        await next(page)
+        await expect(title).toHaveText(localized('Start a message', 'ابدأ رسالة'))
+        await next(page)
+        await expect(page.locator('.driver-popover')).toHaveCount(0)
+        await expect(help).toBeFocused()
+      }
+      expect(await rows.count()).toBe(count)
+    }
+  })
+
+  test('Internal Mail compose and drafts work for every role without sending', async ({page}) => {
+    await boot(page, baseURL())
+    for (const role of ['administrator', 'manager', 'user']) {
+      await setControl(page, '#active-role', role)
+      await openInbox(page)
+      await page.getByRole('button', {name: localized('Compose', 'إنشاء رسالة'), exact: true}).click()
+      await page.getByRole('button', {name: localized('Send', 'إرسال'), exact: true}).click()
+      await expect(page.getByText(localized('Add at least one recipient.', 'أضف مستلمًا واحدًا على الأقل.'))).toBeVisible()
+      await page.locator('#email-compose-to').fill('reader@example.com')
+      await page.locator('#email-compose-subject').fill(`Draft as ${role}`)
+      await page.locator('#email-compose-body').fill('Saved from the tour check.')
+      await page.getByRole('button', {name: localized('Save draft', 'حفظ المسودة'), exact: true}).click()
+      await expect.poll(async () =>
+        page.evaluate(() =>
+          JSON.parse(sessionStorage.getItem('skey-proto-collab'))
+            .entities.mail.filter(m => m.folder === 'drafts')
+            .map(m => m.subject)
+        )
+      ).toContain(`Draft as ${role}`)
+    }
+  })
+
+  test('Internal Mail tour skips the open step when no message is listed', async ({page}) => {
+    await boot(page, baseURL())
+    await openInbox(page)
+    await page.getByRole('searchbox', {name: localized('Search this mailbox', 'البحث في صندوق البريد')}).fill('no-such-message')
+    await expect(page.getByRole('listbox').getByRole('option')).toHaveCount(0)
+    await startFromHelp(page)
+    await next(page)
+    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Start a message', 'ابدأ رسالة'))
+  })
+
   test('User is routed away from Organization and gets Profile tour instead', async ({page}) => {
     await boot(page, baseURL())
     await setControl(page, '#active-role', 'user')
