@@ -411,7 +411,7 @@ test('a deferred step waits for its screen; an opening step drives the app there
   assert.equal(drivers[0].movedPrev, 1);
 });
 
-test('an opening step with nothing to open ends the tour', () => {
+test('an opening step with nothing to open stays put so Back still works', () => {
   const targets = {'.search': [fakeEl('input')]};
   const drivers = [];
   const spotlight = createSpotlight({document: fakeDocument({targets}), createDriver: fakeDriverFactory(drivers)});
@@ -420,5 +420,36 @@ test('an opening step with nothing to open ends the tour', () => {
     {id: 'open', target: '.open', headline: 'c', body: 'd', opensNext: true, deferred: true},
   ]);
   drivers[0].config.steps[1].popover.onNextClick();
-  assert.equal(spotlight.isActive(), false);
+  assert.equal(spotlight.isActive(), true);
+  assert.equal(drivers[0].movedNext, 0);
+});
+
+test('closing a tour removes the pending click listener', () => {
+  const opener = fakeEl('button');
+  const listeners = new Set();
+  opener.addEventListener = (type, listener) => listeners.add(listener);
+  opener.removeEventListener = (type, listener) => listeners.delete(listener);
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument({targets: {'.open': [opener]}}), createDriver: fakeDriverFactory(drivers)});
+  const steps = [{id: 'open', target: '.open', headline: 'a', body: 'b', opensNext: true}];
+
+  for (const close of [() => spotlight.dismiss(), () => drivers.at(-1).destroy()]) {
+    spotlight.start(steps);
+    drivers.at(-1).config.steps[0].onHighlightStarted(opener);
+    assert.equal(listeners.size, 1);
+    close();
+    assert.equal(listeners.size, 0);
+  }
+  spotlight.start(steps);
+  const [step] = drivers.at(-1).config.steps;
+  step.onHighlightStarted(opener);
+  step.onDeselected();
+  assert.equal(listeners.size, 0, 'leaving the step removes it too');
+});
+
+test('a tour whose first deferred target is not on screen does not start', () => {
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument(), createDriver: fakeDriverFactory(drivers)});
+  assert.equal(spotlight.start([{id: 'search', target: '.search', headline: 'a', body: 'b', deferred: true}]), false);
+  assert.equal(drivers.length, 0);
 });

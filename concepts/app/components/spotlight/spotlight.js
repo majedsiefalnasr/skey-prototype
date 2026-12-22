@@ -19,7 +19,9 @@
 //
 // Nothing ever auto-starts: a tour only runs after an explicit start().
 // Steps whose target has no VISIBLE element are filtered up front —
-// driver.js would otherwise render those as center-screen modals.
+// driver.js would otherwise render those as center-screen modals. A
+// `deferred` step is looked up when entered instead, so only the first one
+// is checked at start.
 
 import {driver as createDriverJs} from '../../third-party/driver.js/driver.js.mjs'
 import {DRIVER_BASE_CSS, ATLASSIAN_SPOTLIGHT_CSS} from './driver-style.js'
@@ -74,6 +76,12 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   let driverObj = null
   let invokerEl = null
   let motionObserver
+  // Removes the click listener of the opening step now on screen, if any.
+  let unbindOpener
+  const releaseOpener = () => {
+    unbindOpener?.()
+    unbindOpener = undefined
+  }
   const animateTour = () => doc.documentElement?.dataset?.motion !== 'reduced'
 
   ensureStyle()
@@ -120,9 +128,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // click on the target does, and that click advances the tour.
     if (step.opensNext) {
       popover.onNextClick = () => {
-        const target = resolveElement(step)
-        if (target) target.click()
-        else dismiss()
+        // Nothing listed: stay, so Back can return to the search.
+        resolveElement(step)?.click()
       }
     }
     if (step.backTarget) {
@@ -135,15 +142,23 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       }
     }
     // Advance after the app's own click handlers have shown the next screen.
-    const advance = () =>
+    const advance = () => {
+      const running = driverObj
       setTimeout(() => {
-        driverObj?.moveNext()
+        // The tour may have been closed, or replaced, since the click.
+        if (running && driverObj === running) running.moveNext()
       }, 0)
+    }
+    const listen = target => {
+      releaseOpener()
+      target?.addEventListener('click', advance, {once: true})
+      unbindOpener = () => target?.removeEventListener?.('click', advance)
+    }
     return {
       // Deferred targets are looked up when the step is entered: they live on
       // a screen an earlier step opens, or in rows that re-render.
       element: step.deferred ? () => resolveElement(step) : resolveElement(step),
-      ...(step.opensNext && {onHighlightStarted: target => target?.addEventListener('click', advance, {once: true})}),
+      ...(step.opensNext && {onHighlightStarted: listen, onDeselected: releaseOpener}),
       popover,
     }
   }
@@ -152,6 +167,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     if (!enabled || active || !Array.isArray(nextSteps) || !nextSteps.length) return false
     const driverSteps = nextSteps.map(toDriverStep).filter(step => step.element)
     if (!driverSteps.length) return false
+    // Deferred steps pass the filter unseen, so check the opening screen here.
+    const first = nextSteps.find(step => step.deferred || resolveElement(step))
+    if (first.deferred && !resolveElement(first)) return false
     invokerEl = invoker || doc.activeElement || null
     const animate = animateTour()
     driverObj = makeDriver({
@@ -177,6 +195,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
         // Done) funnel here since dismiss() wasn't called. Idempotent
         // with dismiss() — flags are already clear and focus may schedule
         // twice on the same element, which is a visual no-op.
+        releaseOpener()
         motionObserver?.disconnect()
         motionObserver = undefined
         active = false
@@ -237,6 +256,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // so the kill switch must never depend on the hook firing.
     const obj = driverObj
     const returnTo = invokerEl
+    releaseOpener()
     motionObserver?.disconnect()
     motionObserver = undefined
     driverObj = null

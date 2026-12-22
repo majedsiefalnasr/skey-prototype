@@ -95,7 +95,7 @@ const TOURS = {
       id: 'open',
       targets: ['.geo-list-view button[data-list-open-record="AIN"]', '.geo-list-view button[data-list-open-record]'],
       headline: 'Open a location',
-      body: 'Select a location code to see its details.',
+      body: 'Select a location code. None listed? Go Back and change the search.',
       placement: 'bottom',
       deferred: true,
       opensNext: true,

@@ -263,7 +263,8 @@ export function createLocale() {
           // Invoice list tour
           'Search by location code or name to narrow the list.': 'ابحث برمز الموقع أو اسمه لتضييق القائمة.',
           'Open a location': 'افتح موقعًا',
-          'Select a location code to see its details.': 'اختر رمز موقع لعرض تفاصيله.',
+          'Select a location code. None listed? Go Back and change the search.':
+            'اختر رمز موقع. لا توجد نتائج؟ ارجع وغيّر البحث.',
           'Check the parent': 'تحقق من الموقع الرئيسي',
           'Parent Location shows where it sits. Choose Modify to change it.': 'يوضح الموقع الرئيسي مكانه. اختر «تعديل» لتغييره.',
           'Pick the location this one sits under.': 'اختر الموقع الذي يندرج تحته هذا الموقع.',
