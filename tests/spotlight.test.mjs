@@ -178,7 +178,7 @@ test('tour contexts expose only reachable actions and organization sections', ()
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['launchpad', 'list', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['email', 'launchpad', 'list', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -356,3 +356,13 @@ test('RTL flips physical sides before handing to driver.js', () => {
     ['right', 'start']
   );
 });
+
+test('internal mail tour teaches search, open and compose in three steps', () => {
+  const steps = tourStepsFor('email')
+  assert.deepEqual(
+    steps.map(step => step.id),
+    ['search', 'open', 'compose']
+  )
+  assert.equal(steps.length, 3)
+  assert.equal(steps.at(-1).primary, 'Done')
+})

@@ -137,6 +137,33 @@ const TOURS = {
       primary: 'Done',
     },
   ],
+  // Internal Mail (Inbox): find a message, open it, start a message or draft.
+  email: [
+    {
+      id: 'search',
+      target: '#email-search-input',
+      headline: 'Find a message',
+      body: 'Search this mailbox as you type.',
+      placement: 'bottom',
+      primary: 'Next',
+    },
+    {
+      id: 'open',
+      target: '.email-list-row',
+      headline: 'Open a message',
+      body: 'Select a message to read it.',
+      placement: 'right',
+      primary: 'Next',
+    },
+    {
+      id: 'compose',
+      target: '.email-compose',
+      headline: 'Start a message',
+      body: 'Compose a new message. Saved drafts stay in Drafts.',
+      placement: 'bottom',
+      primary: 'Done',
+    },
+  ],
   // Launchpad (app launcher overlay): search, tiles, quick lists.
   launchpad: [
     {
