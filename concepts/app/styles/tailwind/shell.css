@@ -4769,7 +4769,7 @@
       display: none;
     }
     .lp-actions .right > .menu:nth-of-type(2) {
-      display: none;
+      display: inline-flex;
     }
     .lp-chrome button {
       min-width: 44px;

@@ -163,9 +163,16 @@ function currentTourSurface() {
   // long after module evaluation finished.
   return contentHost.getCurrentContentViewName()
 }
+function currentTourContext(surface) {
+  if (surface === 'record') return {invoiceMode: state.mode, invoiceStatus: state.status}
+  if (surface === 'list') return {rowCount: listRuntime.dataListRows('invoice').length}
+  if (surface === 'organization') return {role: activeRole, section: organization.currentSection()}
+  return {}
+}
 function startTourForSurface(surface, invoker) {
-  const steps = tourStepsFor(surface ?? currentTourSurface())
-  if (!steps) return false
+  const resolvedSurface = surface ?? currentTourSurface()
+  const steps = tourStepsFor(resolvedSurface, currentTourContext(resolvedSurface))
+  if (!steps?.length) return false
   return spotlight.start(steps, invoker)
 }
 function explainNoTour() {
@@ -474,7 +481,7 @@ const topbar = createTopbar({
     const lp = frame && frame.querySelector('.lp-view')
     if (lp && !lp.hidden) hideLaunchpad(frame)
   },
-  onTakeTour: () => startTourForSurface(undefined, document.activeElement),
+  onTakeTour: invoker => startTourForSurface(undefined, invoker || document.activeElement),
   onLock: () => lock.lock(),
   onSignOut: () => {
     const toggle = document.getElementById('signed-in')

@@ -116,6 +116,67 @@ test('tour definition is a 3-step, single-screen onboarding tour', () => {
   assert.notEqual(shellTourSteps(), shellTourSteps());
 });
 
+test('pager tour skips a page-size select inside a closed details menu', () => {
+  const pages = tourStepsFor('list', {rowCount: 25})[2]
+  const hiddenSize = fakeEl('select')
+  hiddenSize.closest = selector =>
+    selector === 'details:not([open])' ? {querySelector: () => fakeEl('summary')} : null
+  const moreSummary = fakeEl('summary')
+  const doc = fakeDocument({targets: {
+    '#list-fnav [data-list-page-size]': [hiddenSize],
+    '#list-fnav .data-pagination-more > summary': [moreSummary],
+    '#list-fnav [data-list-page]:not(:disabled)': [],
+    '#list-fnav [data-list-record]:not(:disabled)': [],
+  }})
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  assert.equal(tour.start([pages]), true)
+  assert.equal(drivers[0].config.steps[0].element, moreSummary)
+})
+
+test('pager tour chooses a usable page-size or page control', () => {
+  const pages = tourStepsFor('list', {rowCount: 25})[2]
+  const doc = fakeDocument({targets: {
+    '#list-fnav [data-list-page-size]': [],
+    '#list-fnav [data-list-page]:not(:disabled)': [fakeEl('button')],
+    '#list-fnav [data-list-record]:not(:disabled)': [],
+  }})
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  assert.equal(tour.start([pages]), true)
+  assert.equal(drivers[0].config.steps[0].element, doc.querySelectorAll('#list-fnav [data-list-page]:not(:disabled)')[0])
+})
+
+test('tour contexts expose only reachable actions and organization sections', () => {
+  const posted = tourStepsFor('record', {invoiceMode: 'record', invoiceStatus: 'posted'})
+  assert.equal(posted[2].headline, 'Change status')
+  assert.deepEqual(posted[2].targets, ['[data-act="Change status"]'])
+  assert.equal(posted[2].body, 'Change this posted invoice\u2019s status or undo the posting before editing.')
+  const draft = tourStepsFor('record', {invoiceMode: 'record', invoiceStatus: 'draft'})
+  assert.deepEqual(draft[2].targets, ['[data-act="Modify"]'])
+  const editing = tourStepsFor('record', {invoiceMode: 'edit', invoiceStatus: 'draft'})
+  assert.equal(editing[2].headline, 'Save your changes')
+  assert.deepEqual(editing[2].targets, ['[data-act="Save"]:not(:disabled)', '[data-act="Undo"]:not(:disabled)'])
+  for (const status of ['canceled', 'inactive']) {
+    const locked = tourStepsFor('record', {invoiceMode: 'record', invoiceStatus: status})
+    assert.deepEqual(locked.map(s => s.id), ['pager', 'status'], `${status} teaches no disabled action`)
+  }
+
+  for (const [role, sections] of [
+    ['administrator', ['overview', 'settings', 'users', 'application-sessions', 'database-sessions']],
+    ['manager', ['overview', 'settings', 'users', 'application-sessions']],
+    ['user', []],
+  ]) {
+    for (const section of [...sections, 'overview']) {
+      const steps = tourStepsFor('organization', {role, section})
+      assert.deepEqual(steps.map(step => step.id), sections.length && sections.includes(section)
+        ? ['areas', 'role', 'section']
+        : [])
+      if (steps[2]) assert.equal(steps[2].targets[0], `#organization-section-${section}`)
+    }
+  }
+})
+
 test('every registered surface tour obeys the 1–3 step rule', () => {
   assert.deepEqual([...TOUR_SURFACES].sort(), ['launchpad', 'list', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
@@ -214,6 +275,18 @@ test('trigger runs a single step without progress', () => {
   assert.equal(drivers[0].config.showProgress, false);
   assert.equal(tour.trigger(STEPS()[0]), false, 'no second tour while active');
 });
+
+test('dismiss returns focus to the invoker rather than to the dismissed menu item', async () => {
+  const invoker = fakeEl('button')
+  const doc = fakeDocument({targets: visibleTargets()})
+  doc.body.appendChild(invoker)
+  const drivers = []
+  const tour = createSpotlight({document: doc, t: k => k, createDriver: fakeDriverFactory(drivers)})
+  tour.start(STEPS(), invoker)
+  tour.dismiss()
+  await tick()
+  assert.equal(invoker.focused, true)
+})
 
 test('dismiss clears state even when the driver skips onDestroyed', async () => {
   // Regression: driver.js skips onDestroyed when destroyed mid-transition

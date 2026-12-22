@@ -44,6 +44,13 @@ export function flipPlacementForRtl(placement) {
 function isVisible(el) {
   if (!el || typeof el.getBoundingClientRect !== 'function') return false
   if (el.hidden || el.getAttribute?.('aria-hidden') === 'true') return false
+  if (typeof el.closest === 'function') {
+    const closedDetails = el.closest('details:not([open])')
+    if (closedDetails) {
+      const summary = closedDetails.querySelector?.(':scope > summary')
+      if (!summary || (el !== summary && !summary.contains?.(el))) return false
+    }
+  }
   const r = el.getBoundingClientRect()
   return r.width > 0 && r.height > 0
 }

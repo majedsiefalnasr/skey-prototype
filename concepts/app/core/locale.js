@@ -252,18 +252,24 @@ export function createLocale() {
           'Status is always named here, including Draft.':
             'الحالة ظاهرة هنا دائماً، بما فيها المسودة.',
           'Modify, then save': 'عدّل ثم احفظ',
+          'Change status': 'تغيير الحالة',
+          'Save your changes': 'احفظ تغييراتك',
           'Modify to edit, then Save or Undo your changes.':
             'عدّل للتحرير، ثم احفظ أو تراجع عن التغييرات.',
+          'Save or Undo your changes.':
+            'احفظ تغييراتك أو تراجع عنها.',
+          'Change this posted invoice’s status or undo the posting before editing.':
+            'غيّر حالة هذه الفاتورة المُرحّلة أو ألغِ ترحيلها قبل تعديلها.',
           // Invoice list tour
           'Search this list': 'ابحث في هذه القائمة',
           'Filter these invoices as you type.':
             'رشّح هذه الفواتير أثناء الكتابة.',
           'Open a record': 'افتح سجلاً',
-          'Double-click a row — or its number — to open it.':
-            'نقرة مزدوجة على أي صف — أو رقمه — لفتحه.',
+          'Click a row’s number to open it.':
+            'انقر رقم الصف لفتحه.',
           'Page through results': 'تنقل بين الصفحات',
-          'Move across pages without losing filters.':
-            'تنقل بين الصفحات دون فقدان الفلاتر.',
+          'Change the number of rows, or page across results without losing filters.':
+            'غيّر عدد الصفوف أو تنقل بين الصفحات دون فقدان عوامل التصفية.',
           // Profile tour
           'Jump between sections': 'تنقل بين الأقسام',
           'Profile, security, and sessions live here.':
@@ -276,13 +282,12 @@ export function createLocale() {
             'بدّل التطبيق كله إلى العربية من هنا.',
           // Organization tour
           'Switch admin areas': 'تنقل بين مناطق الإدارة',
-          'Users, sessions, and audits live here.':
-            'المستخدمون والجلسات والتدقيق هنا.',
+          'Users and sessions live here.': 'المستخدمون والجلسات هنا.',
           'Your access level': 'مستوى صلاحيتك',
           'Menus follow this role.': 'القوائم تتبع هذا الدور.',
-          'Take action here': 'نفّذ إجراءً من هنا',
-          'Open users, sessions, and health.':
-            'افتح المستخدمين والجلسات والحالة.',
+          'Work in this area': 'اعمل في هذه المنطقة',
+          'Use the actions available in the section you opened.':
+            'استخدم الإجراءات المتاحة في القسم المفتوح.',
           // Launchpad tour
           'Find anything': 'اعثر على أي شيء',
           'Apps and screens are one search away.':
