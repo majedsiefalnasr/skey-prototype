@@ -363,6 +363,5 @@ test('internal mail tour teaches search, open and compose in three steps', () =>
     steps.map(step => step.id),
     ['search', 'open', 'compose']
   )
-  assert.equal(steps.length, 3)
   assert.equal(steps.at(-1).primary, 'Done')
 })

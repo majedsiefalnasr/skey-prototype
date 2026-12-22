@@ -290,9 +290,9 @@ export function createLocale() {
             'استخدم الإجراءات المتاحة في القسم المفتوح.',
           // Internal Mail tour
           'Find a message': 'اعثر على رسالة',
-          'Search this mailbox as you type.': 'ابحث في هذا الصندوق أثناء الكتابة.',
+          'Search your messages as you type.': 'ابحث في رسائلك أثناء الكتابة.',
           'Open a message': 'افتح رسالة',
-          'Select a message to read it.': 'اختر رسالة لقراءتها.',
+          'Select a message to open it.': 'اختر رسالة لفتحها.',
           'Start a message': 'ابدأ رسالة',
           'Compose a new message. Saved drafts stay in Drafts.': 'أنشئ رسالة جديدة. المسودات المحفوظة تبقى في «المسودات».',
           // Launchpad tour

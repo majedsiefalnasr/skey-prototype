@@ -132,7 +132,7 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(page.getByRole('searchbox', {name: localized('Search this mailbox', 'البحث في صندوق البريد')})).toBeVisible()
   }
 
-  test('Internal Mail tour teaches search, open and compose for every role without sending', async ({page}) => {
+  test('Internal Mail tour teaches search, open and compose for every role', async ({page}) => {
     await boot(page, baseURL())
     const rows = page.getByRole('listbox').getByRole('option')
     for (const role of ['administrator', 'manager', 'user']) {
@@ -155,10 +155,28 @@ test.describe('guided tours teach reachable actions', () => {
       }
       expect(await rows.count()).toBe(count)
     }
+  })
 
-    await page.getByRole('button', {name: localized('Compose', 'إنشاء رسالة'), exact: true}).click()
-    await page.getByRole('button', {name: localized('Send', 'إرسال'), exact: true}).click()
-    await expect(page.getByText(localized('Add at least one recipient.', 'أضف مستلمًا واحدًا على الأقل.'))).toBeVisible()
+  test('Internal Mail compose and drafts work for every role without sending', async ({page}) => {
+    await boot(page, baseURL())
+    for (const role of ['administrator', 'manager', 'user']) {
+      await setControl(page, '#active-role', role)
+      await openInbox(page)
+      await page.getByRole('button', {name: localized('Compose', 'إنشاء رسالة'), exact: true}).click()
+      await page.getByRole('button', {name: localized('Send', 'إرسال'), exact: true}).click()
+      await expect(page.getByText(localized('Add at least one recipient.', 'أضف مستلمًا واحدًا على الأقل.'))).toBeVisible()
+      await page.locator('#email-compose-to').fill('reader@example.com')
+      await page.locator('#email-compose-subject').fill(`Draft as ${role}`)
+      await page.locator('#email-compose-body').fill('Saved from the tour check.')
+      await page.getByRole('button', {name: localized('Save draft', 'حفظ المسودة'), exact: true}).click()
+      await expect.poll(async () =>
+        page.evaluate(() =>
+          JSON.parse(sessionStorage.getItem('skey-proto-collab'))
+            .entities.mail.filter(m => m.folder === 'drafts')
+            .map(m => m.subject)
+        )
+      ).toContain(`Draft as ${role}`)
+    }
   })
 
   test('Internal Mail tour skips the open step when no message is listed', async ({page}) => {
