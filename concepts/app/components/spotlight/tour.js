@@ -10,6 +10,8 @@
 // visible on their own section. The engine skips hidden targets, so a
 // tour degrades to its visible steps instead of pointing at nothing.
 
+import {organizationSectionsForRole} from '../../pages/organization/access.js'
+
 export const SHELL_TOUR_ID = 'invoice-shell-onboarding'
 
 const TOURS = {
@@ -56,19 +58,23 @@ const TOURS = {
     },
     {
       id: 'open',
-      // The whole row is too wide for a clean highlight (full table
-      // width, often scrolled) — point at its Doc No. button instead.
-      target: '#list-canvas tbody tr td button',
+      // The stable action is shared by table rows, cards and board views.
+      target: 'button[data-list-open-record]',
       headline: 'Open a record',
-      body: 'Double-click a row — or its number — to open it.',
+      body: 'Click a row\u2019s number to open it.',
       placement: 'top',
       primary: 'Next',
     },
     {
       id: 'pages',
-      target: '#list-fnav',
+      targets: [
+        '#list-fnav [data-list-page-size]',
+        '#list-fnav .data-pagination-more > summary',
+        '#list-fnav [data-list-page]:not(:disabled)',
+        '#list-fnav [data-list-record]:not(:disabled)',
+      ],
       headline: 'Page through results',
-      body: 'Move across pages without losing filters.',
+      body: 'Change the number of rows, or page across results without losing filters.',
       placement: 'top',
       primary: 'Done',
     },
@@ -101,13 +107,14 @@ const TOURS = {
       primary: 'Done',
     },
   ],
-  // Organization Center: areas, role, actions.
+  // Organization Center: areas, role, actions. Steps that depend on the
+  // active section or role are filtered by tourStepsFor(context).
   organization: [
     {
       id: 'areas',
       target: '#organization-nav-mount button',
       headline: 'Switch admin areas',
-      body: 'Users, sessions, and audits live here.',
+      body: 'Users and sessions live here.',
       placement: 'right',
       primary: 'Next',
     },
@@ -120,11 +127,12 @@ const TOURS = {
       primary: 'Next',
     },
     {
-      id: 'actions',
-      // Overview section content; skipped on other sections.
-      target: '#organization-content button',
-      headline: 'Take action here',
-      body: 'Open users, sessions, and health.',
+      id: 'section',
+      // The visible section panel; tourStepsFor narrows this to the
+      // section the person has open.
+      targets: ['#organization-section-overview', '#organization-section-settings', '#organization-section-users', '#organization-section-application-sessions', '#organization-section-database-sessions'],
+      headline: 'Work in this area',
+      body: 'Use the actions available in the section you opened.',
       placement: 'bottom',
       primary: 'Done',
     },
@@ -160,16 +168,78 @@ const TOURS = {
 
 export const TOUR_SURFACES = Object.keys(TOURS)
 
+const MIN_LIST_PAGE_SIZE = 10
+
+function cloneStep(step) {
+  return {...step, targets: Array.isArray(step.targets) ? [...step.targets] : step.targets}
+}
+
+function listSteps(context) {
+  const pageable = typeof context.rowCount !== 'number' || context.rowCount > MIN_LIST_PAGE_SIZE
+  const steps = TOURS.list.filter(step => step.id !== 'pages' || pageable).map(cloneStep)
+  steps.at(-1).primary = 'Done'
+  return steps
+}
+
+function organizationSteps(context) {
+  const sections = organizationSectionsForRole(context.role)
+  const section = context.section || 'overview'
+  if (!sections.includes(section)) return []
+  return TOURS.organization.map(step =>
+    step.id === 'section'
+      ? {...cloneStep(step), targets: [`#organization-section-${section}`]}
+      : cloneStep(step)
+  )
+}
+
+// The last record step teaches the one action this invoice allows. Save is
+// disabled until something changed, so editing points at whichever of Save
+// or Undo is enabled; a canceled or deactivated invoice has no action at all.
+function recordSaveStep(context) {
+  const step = TOURS.record.find(s => s.id === 'save')
+  if (context.invoiceMode === 'edit' || context.invoiceMode === 'create') {
+    return {
+      ...step,
+      headline: 'Save your changes',
+      targets: ['[data-act="Save"]:not(:disabled)', '[data-act="Undo"]:not(:disabled)'],
+      body: 'Save or Undo your changes.',
+    }
+  }
+  if (context.invoiceStatus === 'canceled' || context.invoiceStatus === 'inactive') return null
+  if (context.invoiceStatus === 'posted') {
+    return {
+      ...step,
+      headline: 'Change status',
+      targets: ['[data-act="Change status"]'],
+      body: 'Change this posted invoice\u2019s status or undo the posting before editing.',
+    }
+  }
+  return {...step, targets: ['[data-act="Modify"]'], body: 'Modify to edit, then Save or Undo your changes.'}
+}
+
+function recordSteps(context) {
+  const steps = TOURS.record.filter(step => step.id !== 'save').map(cloneStep)
+  const save = recordSaveStep(context)
+  return save ? [...steps, save] : steps
+}
+
 /**
  * Fresh copy of a surface's steps (the engine never mutates the
  * registry). Returns null for unknown surfaces — callers treat that as
  * "no tour here" (e.g. Help shows a toast instead of starting).
+ *
+ * Context filters steps whose target is not reachable on the current
+ * screen or role: a posted invoice cannot be edited, so the save step
+ * teaches Change status instead; a User has no Organization section.
  * @param {string} surface
+ * @param {{invoiceMode?: string, invoiceStatus?: string, role?: string, section?: string}} [context]
  */
-export function tourStepsFor(surface) {
-  const steps = TOURS[surface]
-  if (!steps) return null
-  return steps.map(step => ({
+export function tourStepsFor(surface, context = {}) {
+  if (!TOURS[surface]) return null
+  if (surface === 'organization') return organizationSteps(context)
+  if (surface === 'record') return recordSteps(context)
+  if (surface === 'list') return listSteps(context)
+  return TOURS[surface].map(step => ({
     ...step,
     targets: Array.isArray(step.targets) ? [...step.targets] : step.targets,
   }))

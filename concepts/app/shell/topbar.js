@@ -149,8 +149,9 @@ export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, c
      callback reports false and a Flag-style toast explains instead. */
   document.querySelectorAll('.tour-menu').forEach(b =>
     b.addEventListener('click', () => {
+      const menuTrigger = b.closest('.menu')?.querySelector(':scope > button')
       closeAllMenus()
-      if (onTakeTour?.() === false) toast({tone: 'info', title: t('No guided tour for this page yet')})
+      if (onTakeTour?.(menuTrigger) === false) toast({tone: 'info', title: t('No guided tour for this page yet')})
     })
   )
 
@@ -261,7 +262,7 @@ export function createTopbar({toast, t, getSideCollapsed, getLaunchpadEnabled, c
     list.addEventListener('click', e => {
       if (
         e.target.closest('button[role="menuitem"]') &&
-        !e.target.closest('.help-kbd, .side-customize-menu, .fav-toggle-menu, .profile-menu, .organization-menu')
+        !e.target.closest('.help-kbd, .tour-menu, .side-customize-menu, .fav-toggle-menu, .profile-menu, .organization-menu')
       )
         closeAllMenus()
     })
