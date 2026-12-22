@@ -458,6 +458,27 @@ export function createLocale() {
           'Could not copy': 'تعذّر النسخ',
           'The browser blocked clipboard access.': 'منع المتصفح الوصول إلى الحافظة.',
           'Use two-letter sequences such as G then C to move between screens.': 'استخدم تسلسلات من حرفين مثل G ثم C للتنقل بين الشاشات.',
+          // ProTips (#220)
+          'Press {keys} to copy the value of the focused cell.': 'اضغط {keys} لنسخ قيمة الخلية المحددة.',
+          'Use {control} to create a new one.': 'استخدم {control} لإنشاء عنصر جديد.',
+          'Press {keys} to see every shortcut on this screen.': 'اضغط {keys} لعرض كل الاختصارات في هذه الشاشة.',
+          'Tap the record link to open it.': 'اضغط على رابط السجل لفتحه.',
+          'Double-tap a row to open it.': 'اضغط مرتين على صف لفتحه.',
+          'Tap {control} to create a new one.': 'اضغط {control} لإنشاء عنصر جديد.',
+          'Try Expressive motion in Profile to add more movement to screens.': 'جرّب الحركة التعبيرية من الملف الشخصي لإضافة مزيد من الحركة إلى الشاشات.',
+          'Dismiss tip': 'إغلاق النصيحة',
+          'Turn off ProTips everywhere?': 'هل تريد إيقاف النصائح في كل مكان؟',
+          'ProTips stay hidden on every screen on this device. You can show them again from Profile.':
+            'تظل النصائح مخفية في كل الشاشات على هذا الجهاز. يمكنك إظهارها مرة أخرى من الملف الشخصي.',
+          "Don't ask again": 'لا تسألني مرة أخرى',
+          'Keep ProTips': 'الإبقاء على النصائح',
+          'Turn off ProTips': 'إيقاف النصائح',
+          'Contextual tips': 'نصائح حسب السياق',
+          ProTips: 'النصائح',
+          'Short tips below lists and empty screens teach the actions this screen offers.':
+            'نصائح قصيرة أسفل القوائم والشاشات الفارغة تشرح الإجراءات المتاحة في هذه الشاشة.',
+          'Show tips again': 'إظهار النصائح مرة أخرى',
+          'ProTips are on again.': 'تم تشغيل النصائح مرة أخرى.',
           'Organization Center': 'مركز المؤسسة',
           // Data list toolbar / pagination / grouping
           'Clear all filters': 'إزالة كل الفلاتر',

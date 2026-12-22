@@ -21,6 +21,10 @@ Draft and Archive are fixed note groups whose names, visibility, and positions c
 A keyboard command shown and enabled for the current screen or record. The same binding definition supplies its routing, F1 help entry, and shortcut hint; it is not a second command system.
 _Avoid_: Global shortcut, hidden hotkey
 
+**ProTip**:
+A short contextual hint below a list or empty state. It names a keyboard command or visible action available on that screen, or gives a one-time feature-discovery hint that points to a setting in Profile. A person can dismiss it for the current visit.
+_Avoid_: Tutorial, tooltip, onboarding tour
+
 **Search qualifier**:
 A stable `key:value` term that narrows search results, such as `screen:mail` or `is:unread`. Qualifiers combine with text and structured filters.
 _Avoid_: Search operator (in user-facing text)

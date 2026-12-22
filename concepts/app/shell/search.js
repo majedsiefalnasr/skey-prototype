@@ -5,6 +5,7 @@ import {searchText, titleOf} from '../components/collab/meta.js'
 import {matchProfileSettings, PROFILE_SETTING_SECTION_TITLES, canReachProfileSetting} from '../core/profile-settings.js'
 import {bindingsForScreen, currentScreen, detectPlatform, formatKeys} from '../core/shortcuts.js'
 import {isKeyboardModalOpen} from './keyboard.js'
+import {KEY_CHIP_CLASS} from '../components/collab/fields.js'
 
 // An invoice command shows the chip of the shared binding it runs, never its own.
 const ACTION_BINDINGS = {Save: 'save', New: 'new', Print: 'print', Search: 'search'}
@@ -181,7 +182,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
   <span class="ic flex size-[26px] shrink-0 items-center justify-center rounded-lg bg-[var(--line-2)] text-muted"><svg width="14" height="14"><use href="#${it.icon}"/></svg></span>
   <span class="tx min-w-0 flex-1"><span class="t block truncate text-body [.strow_&]:font-semibold [.strow_&]:[font-size:13px] [.strow_&]:flex [.strow_&]:items-center [.strow_&]:[gap:var(--ds-space-075)] [.strow_&]:flex-wrap [.strow.off_&]:text-muted [.dcard_&]:font-semibold [.dcard_&]:[font-size:13px] [.dcard_&]:flex [.dcard_&]:items-center [.dcard_&]:gap-1.5 [.dcard_&]:flex-wrap">${hi(uiLocale.t(it.t), q)}</span>
   ${gr.dim ? `<span class="why block text-xs italic text-faint">${it.off}</span>` : it.s ? `<span class="s mt-0 block text-xs text-muted">${hi(uiLocale.t(it.s), q)}</span>` : ''}</span>
-  ${it.kbd && !gr.dim ? `<span dir="ltr" class="kbd rounded border border-line bg-[var(--line-2)] px-1.5 py-0 font-mono text-caption text-muted">${it.kbd}</span>` : ''}</button>`
+  ${it.kbd && !gr.dim ? `<span dir="ltr" class="kbd ${KEY_CHIP_CLASS}">${it.kbd}</span>` : ''}</button>`
           })
           .join('')
         return `<div class="sgrp flex items-center gap-2 px-3 pb-0.5 pt-2 text-xs uppercase tracking-[0.04em] text-faint">${esc(uiLocale.t(gr.g))}<span class="c rounded-full bg-[var(--line-2)] px-1.5 text-xs">${gr.items.length}</span></div>${rows}`

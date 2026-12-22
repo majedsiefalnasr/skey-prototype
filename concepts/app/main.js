@@ -38,6 +38,7 @@ import {createPos} from './pages/pos/pos.js'
 import {createPosListStatistics} from './pages/pos/list-statistics.js'
 import {createInputMode} from './core/input-mode.js'
 import {createMotion} from './core/motion.js'
+import {createProTips} from './core/protips.js'
 import {setItemMotionController} from './core/item-motion.js'
 import {createCompletionWave} from './core/completion-wave.js'
 import {createPinStore} from './core/pin-store.js'
@@ -73,6 +74,7 @@ import {createAppearanceControls} from './shell/appearance.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
 import {mountTooltips} from './shell/tooltips.js'
+import {createProTipPresenter} from './components/protip.js'
 import {mountTabIndicators} from './shell/tab-indicator.js'
 import {createInvoiceShortcuts} from './pages/invoices/shortcuts.js'
 import {createListRuntime} from './components/data-list/runtime.js'
@@ -176,6 +178,7 @@ setItemMotionController(motion)
 const toast = createToast(document.getElementById('toasts'), {motion})
 const completionWave = createCompletionWave({motion})
 const pinStore = createPinStore({email: CURRENT_USER.email})
+const proTips = createProTips()
 // Wired before createPrototypeControls() restores the harness, so a saved
 // simulated device is replayed onto this listener.
 const inputDeviceControl = document.getElementById('input-device')
@@ -925,6 +928,7 @@ const profile = createProfile({
   trapFocus: dialogFocus.trapFocus,
   releaseFocus: dialogFocus.releaseFocus,
   pinStore,
+  proTips,
   syncAppearanceControls: () => appearanceControls.syncAppearanceControls(),
   bindAppearanceSection: () => appearanceControls.bindAppearanceSection(),
   applyDataI18n: () => localeControls.applyDataI18n(),
@@ -1672,5 +1676,16 @@ if (tourQuery) {
 
 // Every icon only button names itself with a tooltip.
 mountTooltips(document.body)
+createProTipPresenter({
+  document,
+  t,
+  locale,
+  inputMode,
+  motion,
+  proTips,
+  getScreen: () => contentHost.getCurrentContentViewName(),
+  trapFocus,
+  releaseFocus,
+}).start()
 // Shared sliding indicator on underline tablists (#233, Option B).
 mountTabIndicators(document)

@@ -11,6 +11,7 @@
 
 import {PROFILE_SECTIONS} from './fields.js'
 import {LANGUAGES} from '../../core/locale.js'
+import {renderToggle} from '../../components/toggle.js'
 
 // Exported so profile.js's refreshAccountAndSecurity (targeted re-render of
 // a single section after a dialog closes) can rebuild the exact same
@@ -476,6 +477,10 @@ export function renderProfileSections({
       'Keyboard navigation',
       `<label class="flex items-center justify-between gap-5"><span><strong class="block text-body-lg text-ink" data-i18n="Letter shortcuts">Letter shortcuts</strong><small class="block text-xs text-muted" data-i18n="Use two-letter sequences such as G then C to move between screens.">Use two-letter sequences such as G then C to move between screens.</small></span><input type="checkbox" class="toggle" data-shortcut-sequences /></label>`,
       'appearance-group-shortcuts'
+    ) + renderCard(
+      'ProTips',
+      `<div class="flex flex-col gap-3"><div>${renderToggle({id: 'protips-enabled', label: 'Contextual tips', labelAttributes: 'data-i18n="Contextual tips"', attributes: 'data-protips-enabled'})}</div><small class="block text-xs text-muted" data-i18n="Short tips below lists and empty screens teach the actions this screen offers.">Short tips below lists and empty screens teach the actions this screen offers.</small><div><button type="button" class="lbtn out" data-protips-restore data-i18n="Show tips again">Show tips again</button></div></div>`,
+      'appearance-group-protips'
     ),
     security: renderSecuritySection(),
     sessions: renderSessionsSection(activityRows, encodeHtml),
