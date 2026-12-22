@@ -839,6 +839,7 @@ export function createGeography({
   return {
     listPage,
     recordPage,
+    isEditing: () => geoState.mode !== 'view',
     dispose: () => pageAbort.abort(),
     renderGeoRecord,
     canKeyboardSave: () => geoState.mode === 'create' || (geoState.mode === 'edit' && geoRecordChanged(GEO_ROWS.find(row => row.code === geoState.code))),
