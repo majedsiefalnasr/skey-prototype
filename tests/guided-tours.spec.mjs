@@ -132,4 +132,70 @@ test.describe('guided tours teach reachable actions', () => {
     await startFromHelp(page)
     await expect(page.locator('.driver-popover-title')).toHaveText(localized('Jump between sections', 'تنقل بين الأقسام'))
   })
+
+  for (const role of ['administrator', 'manager', 'user']) {
+    test(`Geographical Structure tour walks from the list to the parent as ${role}`, async ({page}) => {
+      const errors = []
+      page.on('pageerror', error => errors.push(error.message))
+      await boot(page, baseURL())
+      await setControl(page, '#active-role', role)
+      await openSurface(page, 'geo-list')
+      await settle(page)
+      const title = page.locator('.driver-popover-title')
+      const active = page.locator('.driver-active-element')
+
+      const help = await startFromHelp(page)
+      await expect(title).toHaveText(localized('Find a location', 'ابحث عن موقع'))
+      await next(page)
+      await expect(title).toHaveText(localized('Open a location', 'افتح موقعًا'))
+      await expect(active).toHaveAttribute('data-list-open-record', /.+/)
+      await next(page)
+      await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      await expect(active).toHaveAttribute('id', 'geo-field-parent')
+      await expect(page.locator('#geo-field-parent')).toBeDisabled()
+
+      await page.locator('.driver-popover-prev-btn').click()
+      await expect(title).toHaveText(localized('Open a location', 'افتح موقعًا'))
+      await expect(page.locator('.geo-list-view')).toBeVisible()
+
+      // The person's own click advances exactly one step.
+      await active.click()
+      await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      await next(page)
+      await expect(page.locator('.driver-popover')).toHaveCount(0)
+      await expect(help).toBeFocused()
+
+      // Replay from the open record teaches only what is left.
+      await startFromHelp(page)
+      await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('Geographical Structure tour searches the seeded code and works by keyboard', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'Keyboard path on one desktop project.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    await page.locator('.geo-list-view .data-list-toolbar input[type="search"]').fill('AIN')
+    await next(page)
+    await expect(page.locator('.driver-active-element')).toHaveAttribute('data-list-open-record', 'AIN')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('#geo-field-code')).toHaveValue('AIN')
+    await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour ends safely when the search matches nothing', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'One project proves the fallback.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    await page.locator('.geo-list-view .data-list-toolbar input[type="search"]').fill('no-such-location')
+    await next(page)
+    await next(page)
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+    await expect(page.locator('.geo-list-view')).toBeVisible()
+  })
 })

@@ -178,7 +178,7 @@ test('tour contexts expose only reachable actions and organization sections', ()
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['launchpad', 'list', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -355,4 +355,70 @@ test('RTL flips physical sides before handing to driver.js', () => {
     [drivers[0].config.steps[0].popover.side, drivers[0].config.steps[0].popover.align],
     ['right', 'start']
   );
+});
+
+test('geography list tour finds a location, opens it and inspects its parent', () => {
+  const [search, open, parent] = tourStepsFor('geo-list');
+  assert.deepEqual([search.id, open.id, parent.id], ['search', 'open', 'parent']);
+  assert.deepEqual(open.targets, [
+    '.geo-list-view button[data-list-open-record="AIN"]',
+    '.geo-list-view button[data-list-open-record]',
+  ], 'falls back to any listed location when the seeded one is absent');
+  assert.equal(open.opensNext, true);
+  assert.equal(parent.deferred, true);
+  assert.equal(parent.backTarget, '.geo-back-list');
+});
+
+test('geography record tour only explains the parent and matches the record mode', () => {
+  const view = tourStepsFor('geo-record');
+  const edit = tourStepsFor('geo-record', {geoEditing: true});
+  assert.deepEqual(view.map(step => step.id), ['parent']);
+  assert.match(view[0].body, /Modify/);
+  assert.doesNotMatch(edit[0].body, /Modify/);
+  assert.equal(view[0].deferred, undefined);
+  assert.equal(view[0].backTarget, undefined);
+});
+
+test('a deferred step waits for its screen; an opening step drives the app there', async () => {
+  const opener = fakeEl('button');
+  let returned = 0;
+  let clicked;
+  opener.addEventListener = (type, listener) => { if (type === 'click') clicked = listener; };
+  opener.click = () => clicked();
+  const back = fakeEl('button');
+  back.click = () => { returned += 1; };
+  const targets = {'.open': [opener], '.back': [back]};
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument({targets}), createDriver: fakeDriverFactory(drivers)});
+
+  spotlight.start([
+    {id: 'open', target: '.open', headline: 'a', body: 'b', opensNext: true},
+    {id: 'parent', target: '.parent', headline: 'c', body: 'd', deferred: true, backTarget: '.back'},
+  ]);
+
+  const [openStep, parentStep] = drivers[0].config.steps;
+  openStep.onHighlightStarted(opener);
+  openStep.popover.onNextClick();
+  await tick();
+  assert.equal(drivers[0].movedNext, 1, 'the click itself advances the tour, once');
+
+  const parent = fakeEl('select');
+  targets['.parent'] = [parent];
+  assert.equal(parentStep.element(), parent);
+  parentStep.popover.onPrevClick();
+  await tick();
+  assert.equal(returned, 1);
+  assert.equal(drivers[0].movedPrev, 1);
+});
+
+test('an opening step with nothing to open ends the tour', () => {
+  const targets = {'.search': [fakeEl('input')]};
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument({targets}), createDriver: fakeDriverFactory(drivers)});
+  spotlight.start([
+    {id: 'search', target: '.search', headline: 'a', body: 'b'},
+    {id: 'open', target: '.open', headline: 'c', body: 'd', opensNext: true, deferred: true},
+  ]);
+  drivers[0].config.steps[1].popover.onNextClick();
+  assert.equal(spotlight.isActive(), false);
 });

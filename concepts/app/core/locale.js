@@ -261,6 +261,12 @@ export function createLocale() {
           'Change this posted invoice’s status or undo the posting before editing.':
             'غيّر حالة هذه الفاتورة المُرحّلة أو ألغِ ترحيلها قبل تعديلها.',
           // Invoice list tour
+          'Search by location code or name to narrow the list.': 'ابحث برمز الموقع أو اسمه لتضييق القائمة.',
+          'Open a location': 'افتح موقعًا',
+          'Select a location code to see its details.': 'اختر رمز موقع لعرض تفاصيله.',
+          'Check the parent': 'تحقق من الموقع الرئيسي',
+          'Parent Location shows where it sits. Choose Modify to change it.': 'يوضح الموقع الرئيسي مكانه. اختر «تعديل» لتغييره.',
+          'Pick the location this one sits under.': 'اختر الموقع الذي يندرج تحته هذا الموقع.',
           'Search this list': 'ابحث في هذه القائمة',
           'Filter these invoices as you type.':
             'رشّح هذه الفواتير أثناء الكتابة.',

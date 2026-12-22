@@ -79,6 +79,50 @@ const TOURS = {
       primary: 'Done',
     },
   ],
+  // Geographical Structure: find a location in the list, open it, then read
+  // its parent on the record. The tour follows the person across both.
+  'geo-list': [
+    {
+      id: 'search',
+      target: '.geo-list-view .data-list-toolbar input[type="search"]',
+      headline: 'Find a location',
+      body: 'Search by location code or name to narrow the list.',
+      placement: 'bottom',
+      deferred: true,
+      primary: 'Next',
+    },
+    {
+      id: 'open',
+      targets: ['.geo-list-view button[data-list-open-record="AIN"]', '.geo-list-view button[data-list-open-record]'],
+      headline: 'Open a location',
+      body: 'Select a location code to see its details.',
+      placement: 'bottom',
+      deferred: true,
+      opensNext: true,
+      primary: 'Next',
+    },
+    {
+      id: 'parent',
+      target: '#geo-field-parent',
+      headline: 'Check the parent',
+      body: 'Parent Location shows where it sits. Choose Modify to change it.',
+      placement: 'bottom',
+      deferred: true,
+      backTarget: '.geo-back-list',
+      primary: 'Done',
+    },
+  ],
+  // A location already open: only the parent is left to teach.
+  'geo-record': [
+    {
+      id: 'parent',
+      target: '#geo-field-parent',
+      headline: 'Check the parent',
+      body: 'Parent Location shows where it sits. Choose Modify to change it.',
+      placement: 'bottom',
+      primary: 'Done',
+    },
+  ],
   // Profile (settings): sections, fields, language.
   profile: [
     {
@@ -223,6 +267,13 @@ function recordSteps(context) {
   return save ? [...steps, save] : steps
 }
 
+function geoRecordSteps(context) {
+  return TOURS['geo-record'].map(step => ({
+    ...cloneStep(step),
+    ...(context.geoEditing && {body: 'Pick the location this one sits under.'}),
+  }))
+}
+
 /**
  * Fresh copy of a surface's steps (the engine never mutates the
  * registry). Returns null for unknown surfaces — callers treat that as
@@ -232,13 +283,14 @@ function recordSteps(context) {
  * screen or role: a posted invoice cannot be edited, so the save step
  * teaches Change status instead; a User has no Organization section.
  * @param {string} surface
- * @param {{invoiceMode?: string, invoiceStatus?: string, role?: string, section?: string}} [context]
+ * @param {{invoiceMode?: string, invoiceStatus?: string, role?: string, section?: string, geoEditing?: boolean}} [context]
  */
 export function tourStepsFor(surface, context = {}) {
   if (!TOURS[surface]) return null
   if (surface === 'organization') return organizationSteps(context)
   if (surface === 'record') return recordSteps(context)
   if (surface === 'list') return listSteps(context)
+  if (surface === 'geo-record') return geoRecordSteps(context)
   return TOURS[surface].map(step => ({
     ...step,
     targets: Array.isArray(step.targets) ? [...step.targets] : step.targets,

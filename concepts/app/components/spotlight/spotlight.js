@@ -110,14 +110,41 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   function toDriverStep(step) {
     const placement = dir() === 'rtl' ? flipPlacementForRtl(step.placement || 'bottom') : step.placement || 'bottom'
     const [side, align = 'center'] = placement.split('-')
+    const popover = {
+      title: t(step.headline),
+      description: t(step.body),
+      side,
+      align,
+    }
+    // A step that leads to the next screen: Next does what the person's own
+    // click on the target does, and that click advances the tour.
+    if (step.opensNext) {
+      popover.onNextClick = () => {
+        const target = resolveElement(step)
+        if (target) target.click()
+        else dismiss()
+      }
+    }
+    if (step.backTarget) {
+      popover.onPrevClick = () => {
+        resolveElement({target: step.backTarget})?.click()
+        // Let the earlier screen render before its target is looked up.
+        setTimeout(() => {
+          driverObj?.movePrevious()
+        }, 0)
+      }
+    }
+    // Advance after the app's own click handlers have shown the next screen.
+    const advance = () =>
+      setTimeout(() => {
+        driverObj?.moveNext()
+      }, 0)
     return {
-      element: resolveElement(step),
-      popover: {
-        title: t(step.headline),
-        description: t(step.body),
-        side,
-        align,
-      },
+      // Deferred targets are looked up when the step is entered: they live on
+      // a screen an earlier step opens, or in rows that re-render.
+      element: step.deferred ? () => resolveElement(step) : resolveElement(step),
+      ...(step.opensNext && {onHighlightStarted: target => target?.addEventListener('click', advance, {once: true})}),
+      popover,
     }
   }
 
