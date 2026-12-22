@@ -168,6 +168,14 @@ test.describe('guided tours teach reachable actions', () => {
       // Replay from the open record teaches only what is left.
       await startFromHelp(page)
       await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      await next(page)
+
+      // While editing, the copy no longer points at Modify or New.
+      await page.locator('[data-geo-record-action="modify"]').filter({visible: true}).first().click()
+      await startFromHelp(page)
+      await expect(page.locator('.driver-popover-description')).toHaveText(
+        localized('Pick the location this one sits under.', 'اختر الموقع الذي يندرج تحته هذا الموقع.')
+      )
       expect(errors).toEqual([])
     })
   }
@@ -219,5 +227,36 @@ test.describe('guided tours teach reachable actions', () => {
     await next(page)
     await next(page)
     await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour follows the location row when the screen is resized', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'One project resizes to the phone width.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    await next(page)
+    const active = page.locator('.driver-active-element')
+    await expect(active).toHaveAttribute('data-list-open-record', 'AIN')
+
+    await page.setViewportSize({width: 390, height: 844})
+    await expect(active).toHaveAttribute('data-list-open-record', 'AIN')
+    await expect(active).toBeVisible()
+    await active.click()
+    await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour keeps the person typing in the location search', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop' && info.project.name !== 'desktop-reduced-motion', 'Typing with and without motion.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    const search = page.locator('.geo-list-view .data-list-toolbar input[type="search"]')
+    await search.click()
+    await page.keyboard.type('ain', {delay: 60})
+    await expect(search).toHaveValue('ain')
+    await expect(search).toBeFocused()
+    await expect(search).toHaveClass(/driver-active-element/)
   })
 })

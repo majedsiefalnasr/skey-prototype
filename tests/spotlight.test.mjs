@@ -373,7 +373,7 @@ test('geography record tour only explains the parent and matches the record mode
   const view = tourStepsFor('geo-record');
   const edit = tourStepsFor('geo-record', {geoEditing: true});
   assert.deepEqual(view.map(step => step.id), ['parent']);
-  assert.match(view[0].body, /Modify/);
+  assert.match(view[0].body, /Modify changes it; New adds another/);
   assert.doesNotMatch(edit[0].body, /Modify/);
   assert.equal(view[0].deferred, undefined);
   assert.equal(view[0].backTarget, undefined);
@@ -452,4 +452,35 @@ test('a tour whose first deferred target is not on screen does not start', () =>
   const spotlight = createSpotlight({document: fakeDocument(), createDriver: fakeDriverFactory(drivers)});
   assert.equal(spotlight.start([{id: 'search', target: '.search', headline: 'a', body: 'b', deferred: true}]), false);
   assert.equal(drivers.length, 0);
+});
+
+test('a deferred step follows its target when the screen redraws it', () => {
+  const first = fakeEl('button');
+  const targets = {'.open': [first]};
+  const observers = [];
+  const doc = fakeDocument({targets});
+  doc.defaultView = {MutationObserver: class {
+    constructor(callback) { observers.push(callback); }
+    observe() {}
+    disconnect() {}
+  }};
+  const moves = [];
+  const drivers = [];
+  const factory = fakeDriverFactory(drivers);
+  const spotlight = createSpotlight({document: doc, createDriver: config => Object.assign(factory(config), {
+    getConfig: () => ({animate: true}),
+    getActiveIndex: () => 0,
+    moveTo: index => moves.push(index),
+  })});
+  spotlight.start([{id: 'open', target: '.open', headline: 'a', body: 'b', deferred: true}]);
+  drivers[0].config.steps[0].onHighlightStarted(first);
+
+  const redraw = () => observers.forEach(callback => callback([]));
+  redraw();
+  assert.deepEqual(moves, [], 'an unchanged target is left alone');
+
+  first.getBoundingClientRect = () => ({width: 0, height: 0});
+  targets['.open'] = [fakeEl('button')];
+  redraw();
+  assert.deepEqual(moves, [0]);
 });

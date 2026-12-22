@@ -260,14 +260,16 @@ export function createLocale() {
             'احفظ تغييراتك أو تراجع عنها.',
           'Change this posted invoice’s status or undo the posting before editing.':
             'غيّر حالة هذه الفاتورة المُرحّلة أو ألغِ ترحيلها قبل تعديلها.',
-          // Invoice list tour
+          // Geographical Structure tour
           'Search by location code or name to narrow the list.': 'ابحث برمز الموقع أو اسمه لتضييق القائمة.',
           'Open a location': 'افتح موقعًا',
           'Select a location code. None listed? Go Back and change the search.':
             'اختر رمز موقع. لا توجد نتائج؟ ارجع وغيّر البحث.',
           'Check the parent': 'تحقق من الموقع الرئيسي',
-          'Parent Location shows where it sits. Choose Modify to change it.': 'يوضح الموقع الرئيسي مكانه. اختر «تعديل» لتغييره.',
+          'Parent Location shows where it sits. Modify changes it; New adds another.':
+            'يوضح الموقع الرئيسي مكانه. «تعديل» يغيّره، و«جديد» يضيف موقعًا آخر.',
           'Pick the location this one sits under.': 'اختر الموقع الذي يندرج تحته هذا الموقع.',
+          // Invoice list tour
           'Search this list': 'ابحث في هذه القائمة',
           'Filter these invoices as you type.':
             'رشّح هذه الفواتير أثناء الكتابة.',

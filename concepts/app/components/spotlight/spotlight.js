@@ -76,6 +76,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   let driverObj = null
   let invokerEl = null
   let motionObserver
+  // The deferred step on screen and the element it highlights, so the tour
+  // can follow the target when the app redraws it.
+  let redrawObserver
+  let shown
+  let releaseFocus
   // Removes the click listener of the opening step now on screen, if any.
   let unbindOpener
   const releaseOpener = () => {
@@ -115,6 +120,55 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     return null
   }
 
+  // Run a tour move after the app has drawn the next screen, unless the tour
+  // was closed, or replaced, in the meantime.
+  function moveAfterRender(move) {
+    const running = driverObj
+    setTimeout(() => {
+      if (running && driverObj === running) move(running)
+    }, 0)
+  }
+
+  // The person was typing in the redrawn field: give it back the focus that
+  // driver.js moves to the card when it highlights again.
+  function keepTyping(field) {
+    releaseFocus?.()
+    const keep = event => {
+      if (!event.target?.closest?.('.driver-popover')) return
+      releaseFocus?.()
+      field.focus()
+    }
+    doc.addEventListener('focusin', keep)
+    releaseFocus = () => {
+      doc.removeEventListener('focusin', keep)
+      releaseFocus = undefined
+    }
+  }
+
+  function followRedraw() {
+    if (!driverObj || !shown) return
+    const replacement = resolveElement(shown.step)
+    // Comparing with what was last highlighted (not driver's active element,
+    // which lags during the transition) keeps this from looping.
+    if (!replacement || replacement === shown.element) return
+    if (shown.element?.isConnected !== false && isVisible(shown.element)) return
+    const index = driverObj.getActiveIndex()
+    if (index === undefined) return
+    shown.element = replacement
+    if (doc.activeElement === replacement) keepTyping(replacement)
+    driverObj.moveTo(index)
+  }
+
+  function stopWatching() {
+    releaseOpener()
+    releaseFocus?.()
+    motionObserver?.disconnect()
+    motionObserver = undefined
+    redrawObserver?.disconnect()
+    redrawObserver = undefined
+    shown = undefined
+  }
+
   function toDriverStep(step) {
     const placement = dir() === 'rtl' ? flipPlacementForRtl(step.placement || 'bottom') : step.placement || 'bottom'
     const [side, align = 'center'] = placement.split('-')
@@ -135,20 +189,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     if (step.backTarget) {
       popover.onPrevClick = () => {
         resolveElement({target: step.backTarget})?.click()
-        // Let the earlier screen render before its target is looked up.
-        setTimeout(() => {
-          driverObj?.movePrevious()
-        }, 0)
+        moveAfterRender(running => running.movePrevious())
       }
     }
     // Advance after the app's own click handlers have shown the next screen.
-    const advance = () => {
-      const running = driverObj
-      setTimeout(() => {
-        // The tour may have been closed, or replaced, since the click.
-        if (running && driverObj === running) running.moveNext()
-      }, 0)
-    }
+    const advance = () => moveAfterRender(running => running.moveNext())
     const listen = target => {
       releaseOpener()
       target?.addEventListener('click', advance, {once: true})
@@ -158,7 +203,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       // Deferred targets are looked up when the step is entered: they live on
       // a screen an earlier step opens, or in rows that re-render.
       element: step.deferred ? () => resolveElement(step) : resolveElement(step),
-      ...(step.opensNext && {onHighlightStarted: listen, onDeselected: releaseOpener}),
+      onHighlightStarted: element => {
+        shown = step.deferred ? {step, element} : undefined
+        if (step.opensNext) listen(element)
+      },
+      ...(step.opensNext && {onDeselected: releaseOpener}),
       popover,
     }
   }
@@ -195,9 +244,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
         // Done) funnel here since dismiss() wasn't called. Idempotent
         // with dismiss() — flags are already clear and focus may schedule
         // twice on the same element, which is a visual no-op.
-        releaseOpener()
-        motionObserver?.disconnect()
-        motionObserver = undefined
+        stopWatching()
         active = false
         driverObj = null
         const returnTo = invokerEl
@@ -229,6 +276,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
         }
       })
       motionObserver.observe(doc.documentElement, {attributeFilter: ['data-motion']})
+      redrawObserver = new doc.defaultView.MutationObserver(followRedraw)
+      redrawObserver.observe(doc.body, {childList: true, subtree: true})
     }
     return true
   }
@@ -256,9 +305,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // so the kill switch must never depend on the hook firing.
     const obj = driverObj
     const returnTo = invokerEl
-    releaseOpener()
-    motionObserver?.disconnect()
-    motionObserver = undefined
+    stopWatching()
     driverObj = null
     invokerEl = null
     active = false

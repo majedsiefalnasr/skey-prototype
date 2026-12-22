@@ -14,6 +14,16 @@ import {organizationSectionsForRole} from '../../pages/organization/access.js'
 
 export const SHELL_TOUR_ID = 'invoice-shell-onboarding'
 
+// The last Geographical Structure step, shared by both entry points.
+const GEO_PARENT_STEP = {
+  id: 'parent',
+  target: '#geo-field-parent',
+  headline: 'Check the parent',
+  body: 'Parent Location shows where it sits. Modify changes it; New adds another.',
+  placement: 'bottom',
+  primary: 'Done',
+}
+
 const TOURS = {
   // Single invoice (record view): pager, status, save cluster.
   record: [
@@ -101,28 +111,10 @@ const TOURS = {
       opensNext: true,
       primary: 'Next',
     },
-    {
-      id: 'parent',
-      target: '#geo-field-parent',
-      headline: 'Check the parent',
-      body: 'Parent Location shows where it sits. Choose Modify to change it.',
-      placement: 'bottom',
-      deferred: true,
-      backTarget: '.geo-back-list',
-      primary: 'Done',
-    },
+    {...GEO_PARENT_STEP, deferred: true, backTarget: '.geo-back-list'},
   ],
   // A location already open: only the parent is left to teach.
-  'geo-record': [
-    {
-      id: 'parent',
-      target: '#geo-field-parent',
-      headline: 'Check the parent',
-      body: 'Parent Location shows where it sits. Choose Modify to change it.',
-      placement: 'bottom',
-      primary: 'Done',
-    },
-  ],
+  'geo-record': [GEO_PARENT_STEP],
   // Profile (settings): sections, fields, language.
   profile: [
     {

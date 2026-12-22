@@ -167,7 +167,7 @@ function currentTourContext(surface) {
   if (surface === 'record') return {invoiceMode: state.mode, invoiceStatus: state.status}
   if (surface === 'list') return {rowCount: listRuntime.dataListRows('invoice').length}
   if (surface === 'organization') return {role: activeRole, section: organization.currentSection()}
-  if (surface === 'geo-record') return {geoEditing: document.getElementById('geo-field-parent')?.disabled === false}
+  if (surface === 'geo-record') return {geoEditing: geography.isEditing()}
   return {}
 }
 function startTourForSurface(surface, invoker) {
