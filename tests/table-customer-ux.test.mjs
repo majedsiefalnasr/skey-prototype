@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises'
 import test from 'node:test'
 import {
   renderDataListFilterButtons,
+  renderDataListSelectionActions,
   renderDataListToolbar,
   renderDataListViewMenu,
 } from '../concepts/app/components/data-list/list.js'
@@ -14,6 +15,48 @@ const deps = {
   dataListIcon: icon => `<svg data-icon="${icon}"></svg>`,
   encodeHtml: value => String(value),
 }
+
+test('shared selection actions show only commands eligible for selected rows', () => {
+  const config = {
+    key: 'id',
+    selectionActions: [
+      {command: 'mark-read', label: 'Mark as read', icon: 'i-check', eligible: row => row.unread},
+      {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell', eligible: row => !row.unread},
+    ],
+  }
+  const state = {
+    sourceRows: [{id: 'unread', unread: true}, {id: 'read', unread: false}],
+    selected: new Set(['unread']),
+  }
+  const render = () => renderDataListSelectionActions(config, state, deps)
+
+  assert.match(render(), /data-list-action="mark-read"/)
+  assert.doesNotMatch(render(), /data-list-action="mark-unread"/)
+
+  state.selected = new Set(['read'])
+  assert.doesNotMatch(render(), /data-list-action="mark-read"/)
+  assert.match(render(), /data-list-action="mark-unread"/)
+
+  state.selected = new Set(['unread', 'read'])
+  assert.match(render(), /data-list-action="mark-read"/)
+  assert.match(render(), /data-list-action="mark-unread"/)
+})
+
+test('selection actions use selected rows even when a filter hides them', () => {
+  const config = {
+    key: 'id',
+    rows: [{id: 'notice', unread: false}],
+    selectionActions: [
+      {command: 'mark-read', label: 'Mark as read', icon: 'i-check', eligible: row => row.unread},
+      {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell', eligible: row => !row.unread},
+    ],
+  }
+  const state = {sourceRows: [], selected: new Set(['notice'])}
+
+  const html = renderDataListSelectionActions(config, state, deps)
+  assert.match(html, /data-list-action="mark-unread"/)
+  assert.doesNotMatch(html, /data-list-action="mark-read"/)
+})
 
 test('saved filters show five direct choices and an inline overflow submenu', () => {
   const html = renderDataListFilterButtons(

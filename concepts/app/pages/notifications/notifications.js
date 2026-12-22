@@ -29,9 +29,7 @@ function money(value) {
 /** Owns the Notifications page: the shared data-list plus the detail modal. */
 export function createNotificationsPage({t, listInstance, detailList, dialogs}) {
   const rows = notificationRows()
-  const selectionActions = [{command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell'}]
-  DATA_LIST_CONFIG.notifications.selectionActions = state =>
-    rows.some(row => state.selected.has(String(row.id)) && !row.unread) ? selectionActions : []
+  DATA_LIST_CONFIG.notifications.rows = rows
   let modal = null
   let showUnreadOnly = false
   let activeId = null
@@ -222,29 +220,34 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
       showUnreadOnly = event.target.checked
       syncRows()
     })
+    function handleBulkAction(action) {
+      const state = listInstance.getState()
+      let count = 0
+      for (const row of rows) {
+        if (!state.selected.has(String(row.id))) continue
+        if (action === 'mark-read' ? !row.unread : row.unread) continue
+        row.unread = action === 'mark-unread'
+        saveNotificationState(row)
+        count++
+      }
+      state.selected.clear()
+      syncRows()
+      let status = document.getElementById('notifications-bulk-status')
+      if (!status) {
+        status = document.createElement('div')
+        status.id = 'notifications-bulk-status'
+        status.className = 'sr-only'
+        status.setAttribute('role', 'status')
+        document.getElementById('notifications-list-canvas').after(status)
+      }
+      status.textContent = `${count} ${t(count === 1 ? 'notification' : 'notifications')}: ${t(action === 'mark-read' ? 'Marked as read' : 'Marked as unread')}`
+    }
     function handleAction(event) {
       const bulk = event.target.closest('[data-list-action]')
-      if (bulk && bulk.dataset.listAction === 'mark-unread') {
+      if (bulk && ['mark-read', 'mark-unread'].includes(bulk.dataset.listAction)) {
         event.preventDefault()
         event.stopPropagation()
-        const state = listInstance.getState()
-        for (const row of rows) {
-          if (!state.selected.has(String(row.id))) continue
-          row.unread = true
-          saveNotificationState(row)
-        }
-        const count = state.selected.size
-        state.selected.clear()
-        syncRows()
-        let status = document.getElementById('notifications-bulk-status')
-        if (!status) {
-          status = document.createElement('div')
-          status.id = 'notifications-bulk-status'
-          status.className = 'sr-only'
-          status.setAttribute('role', 'status')
-          document.getElementById('notifications-list-canvas').after(status)
-        }
-        status.textContent = `${count} ${t('notifications')}: ${t('Marked as unread')}`
+        handleBulkAction(bulk.dataset.listAction)
         return
       }
       const button = event.target.closest('[data-notification-action]')
@@ -265,6 +268,9 @@ export function createNotificationsPage({t, listInstance, detailList, dialogs}) 
     })
     document.addEventListener('notifications:open', event => openNotification(event.detail?.id))
     document.addEventListener('notifications:row-action', ({detail}) => updateNotification(detail.key, detail.command))
+    document.addEventListener('data-list:selection-action', ({detail}) => {
+      if (detail.context === 'notifications') handleBulkAction(detail.command)
+    })
     // Render action hints outside table/dialog scrollports so sticky cells cannot clip them.
     const tooltip = document.createElement('div')
     tooltip.id = 'notification-action-tooltip'

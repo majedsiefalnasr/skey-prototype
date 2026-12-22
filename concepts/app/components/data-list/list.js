@@ -161,9 +161,16 @@ export function renderDataListSelectionActions(config, listState, deps, {phone =
   const {t, dataListIcon, encodeHtml: encode = value => value} = deps
   const selectedCount = listState.selected.size
   if (!selectedCount) return ''
-  if (config.selectionActions) return (typeof config.selectionActions === 'function' ? config.selectionActions(listState) : config.selectionActions).map(action =>
-    `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
-  ).join('')
+  if (config.selectionActions) {
+    const actions = typeof config.selectionActions === 'function' ? config.selectionActions(listState) : config.selectionActions
+    const selectedRows = (config.rows || listState.sourceRows || []).filter(row => listState.selected.has(String(row[config.key])))
+    return actions
+      .filter(action => typeof action.eligible !== 'function' || selectedRows.some(row => action.eligible(row, listState)))
+      .map(action =>
+        `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="${encode(action.command)}">${dataListIcon(action.icon)} ${encode(t(action.label))}</button>`
+      )
+      .join('')
+  }
   const singleRecordActions =
     selectedCount === 1
       ? `<button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="display">${dataListIcon('i-eye')} ${t('Display', 'Display')}</button><button class="data-toolbar-button ${DATA_TOOLBAR_BUTTON_CLASS}" type="button" data-list-action="modify">${dataListIcon('i-edit')} ${t('Modify')}</button>`

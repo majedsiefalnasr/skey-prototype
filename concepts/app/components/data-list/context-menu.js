@@ -138,8 +138,12 @@ export function createContextMenu({t, toast, renderDataListSelectionActions, com
       const listState = context && getDataListState()[context]
       const selectedKey = listState ? [...listState.selected][0] : ''
       closeDataListContextMenu()
-      if (context)
-        applyDataListToolbarCommand(context, toolbarAction.dataset.listAction, selectedKey)
+      if (context) {
+        const command = toolbarAction.dataset.listAction
+        const handled = applyDataListToolbarCommand(context, command, selectedKey)
+        if (!handled)
+          document.dispatchEvent(new CustomEvent('data-list:selection-action', {detail: {context, command}}))
+      }
       return
     }
     const columnAction = event.target.closest('[data-context-column-action]')

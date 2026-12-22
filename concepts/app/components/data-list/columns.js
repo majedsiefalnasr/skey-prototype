@@ -473,7 +473,8 @@ export const DATA_LIST_CONFIG = {
     contextMenu: true,
     selectable: true,
     selectionActions: [
-      {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell'},
+      {command: 'mark-read', label: 'Mark as read', icon: 'i-check', eligible: row => row.unread},
+      {command: 'mark-unread', label: 'Mark as unread', icon: 'i-bell', eligible: row => !row.unread},
     ],
     tableClass: '[&_.data-row-select-cell_label]:max-w-full [&_td[data-col=what]]:[max-width:none] [&_td[data-col=actions]]:[text-overflow:clip] max-sm:[&_col:last-child]:w-[6.5rem]!',
     columns: [
