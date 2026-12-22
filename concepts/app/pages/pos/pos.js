@@ -4302,14 +4302,20 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     tourContext: () => {
       const mine = points.find(point => point.status === 'mine')
       const current = ['order', 'payment', 'done'].includes(state.screen) ? order() : null
+      const currentTotal = current ? totalsOf(current).total : null
+      const startPoint = points.find(point => point.status === 'available' && pointReadiness(point).canOpen)
       return {
         screen: state.dialog ? 'dialog' : state.screen,
         retail: Boolean(retail()),
         hasShift: Boolean(mine),
         closing: Boolean(mine && activeShift(mine.id)?.closing),
+        startPointId: startPoint?.id,
+        moving: Boolean(state.moving),
         needsTable: Boolean(current && current.type === 'dine-in' && !current.table),
-        empty: Boolean(current && !current.lines.length),
-        refunding: Boolean(refunding()),
+        returning: Boolean(current?.returnOf),
+        empty: Boolean(current && !current.lines.length && !current.returned?.length),
+        refund: Boolean(current?.returnOf && currentTotal < 0),
+        exchange: Boolean(current?.returnOf && currentTotal === 0),
         canceled: current?.status === 'canceled',
       }
     },

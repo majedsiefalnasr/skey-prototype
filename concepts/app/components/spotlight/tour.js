@@ -234,10 +234,16 @@ const posStep = (id, targets, headline, body, placement = 'bottom') => ({
   disableActiveInteraction: true,
 })
 
-function posPointSteps({hasShift, closing}) {
+function posPointSteps({hasShift, closing, startPointId}) {
   const search = posStep('search', '#pos-list-canvas [data-list-search]', 'Find a point', 'Search by name to find your point of sale.')
   if (!hasShift) {
-    return [search, posStep('start', '#pos-list-canvas [data-list-row-key] .lbtn.pri', 'Open a shift', 'Start selling at an available point. You count the drawer to open your shift.')]
+    const start = startPointId
+      ? posStep('start', [
+          `#pos-list-canvas [data-list-row-key="${startPointId}"] .lbtn.pri`,
+          `#pos-list-canvas [data-list-row-key="${startPointId}"] [data-list-open-record]`,
+        ], 'Open a shift', 'Start selling at an available point. You count the drawer to open your shift.')
+      : null
+    return [search, ...(start ? [start] : [])]
   }
   const resume = '.pos-view [data-action="open-point"][data-fk="continue"]'
   if (closing) {
@@ -250,22 +256,26 @@ function posPointSteps({hasShift, closing}) {
   ]
 }
 
-function posOrderSteps({retail, needsTable, empty}) {
+function posOrderSteps({retail, needsTable, empty, returning, exchange}) {
   const items = posStep(
     'items',
     '.pos-view [data-pos-items] [data-action="item"]:not(:disabled)',
     retail ? 'Add a product' : 'Add an item',
-    empty ? 'Search or choose an item. Pay opens once the order has items.'
+    returning ? 'Returned items appear in the order. Add new items only for an exchange.'
+      : empty ? 'Search or choose an item. Pay opens once the order has items.'
       : retail ? 'Search, scan a barcode or choose a product to add it to the order.' : 'Search or choose an item to add it to the order.'
   )
-  const middle = needsTable
-    ? posStep('table', '#pos-table', 'Choose a table', 'A dine-in order needs a table before payment.')
-    : posStep('order', '#pos-order-panel', 'Check the order', 'Lines and totals are here. Hold keeps an order for later.', 'left')
+  const middle = returning
+    ? posStep('return', '#pos-order-panel', 'Review the return', exchange ? 'Returned items and new exchange items are listed here.' : 'Returned items and the refund or amount due are listed here.', 'left')
+    : needsTable
+      ? posStep('table', '#pos-table', 'Choose a table', 'A dine-in order needs a table before payment.')
+      : posStep('order', '#pos-order-panel', 'Check the order', 'Lines and totals are here. Hold keeps an order for later.', 'left')
   const pay = posStep(
     'pay',
     ['#pos-pay:not(:disabled)', '.pos-view [data-pos-paybar] [data-action="pay"]:not(:disabled)'],
     'Take payment',
-    'Pay opens the payment screen. Nothing is charged until you confirm there.',
+    returning ? 'Pay opens the return settlement screen. No refund or payment is recorded until you confirm.'
+      : 'Pay opens the payment screen. Nothing is charged until you confirm there.',
     'top'
   )
   return [items, middle, pay]
@@ -274,11 +284,16 @@ function posOrderSteps({retail, needsTable, empty}) {
 function posSteps(context) {
   const screens = {
     points: () => posPointSteps(context),
-    tables: () => [
-      posStep('free-table', ['.pos-view .pos-table.free', '.pos-view .pos-table'], 'Choose a table', 'A free table starts a dine-in order. An occupied table shows its order first.'),
-      posStep('counter', '.pos-view [data-action="no-table"]', 'Sell without a table', 'Start an order that needs no table.'),
-      posStep('held', '.pos-view [data-action="held"]:not(:disabled)', 'Held orders', 'Unpaid orders you held wait here.'),
-    ],
+    tables: () => context.moving
+      ? [
+          posStep('move-table', '.pos-view .pos-table.free', 'Choose a free table', 'Choose a free table to move the order there.'),
+          posStep('cancel-move', '.pos-view [data-fk="move-cancel"]', 'Cancel the move', 'Cancel move returns the order to its current table.'),
+        ]
+      : [
+          posStep('free-table', ['.pos-view .pos-table.free', '.pos-view .pos-table'], 'Choose a table', 'A free table starts a dine-in order. An occupied table shows its order first.'),
+          posStep('counter', '.pos-view [data-action="no-table"]', 'Sell without a table', 'Start an order that needs no table.'),
+          posStep('held', '.pos-view [data-action="held"]:not(:disabled)', 'Held orders', 'Unpaid orders you held wait here.'),
+        ],
     order: () => posOrderSteps(context),
     orders: () => [
       posStep('find-order', '#pos-orders-canvas [data-list-search]', 'Find an order', 'Search by number or customer.'),
@@ -286,14 +301,20 @@ function posSteps(context) {
     ],
     payment: () => [
       posStep('method', '.pos-view [data-action="method"]', 'Choose how to pay', 'Pick a payment method, then enter the amount.'),
-      context.refunding
-        ? posStep('confirm', '#pos-pay-take', 'Confirm the refund', 'Refund returns the money only when you press this button.', 'top')
-        : posStep('confirm', '#pos-pay-take', 'Confirm the payment', 'The payment is recorded only when you press this button.', 'top'),
+      context.refund
+        ? posStep('confirm', '#pos-pay-take:not(:disabled)', 'Confirm the refund', 'Refund returns the money only when you press this button.', 'top')
+        : context.exchange
+          ? posStep('confirm', '#pos-pay-take:not(:disabled)', 'Confirm the exchange', 'Complete exchange records the exchange only when you press this button.', 'top')
+          : posStep('confirm', '#pos-pay-take:not(:disabled)', 'Confirm the payment', 'The payment is recorded only when you press this button.', 'top'),
     ],
     done: () => [
       context.canceled
-        ? posStep('next-order', '#pos-new-order', 'Start the next order', 'This order was cancelled. New order starts another sale.', 'top')
-        : posStep('next-order', '#pos-new-order', 'Start the next order', 'The payment is complete. New order returns you to selling.', 'top'),
+        ? posStep('next-order', '#pos-new-order', 'Start the next order', 'This order was cancelled. New order starts another order.', 'top')
+        : context.exchange
+          ? posStep('next-order', '#pos-new-order', 'Start the next order', 'The exchange is complete. New order returns you to selling.', 'top')
+          : context.refund
+            ? posStep('next-order', '#pos-new-order', 'Start the next order', 'The refund is complete. New order returns you to selling.', 'top')
+            : posStep('next-order', '#pos-new-order', 'Start the next order', 'The payment is complete. New order returns you to selling.', 'top'),
     ],
   }
   const steps = screens[context.screen]?.() ?? []
@@ -310,7 +331,9 @@ function posSteps(context) {
  * teaches Change status instead; a User has no Organization section.
  * @param {string} surface
  * @param {{invoiceMode?: string, invoiceStatus?: string, role?: string, section?: string,
- *   screen?: string, hasShift?: boolean, closing?: boolean, needsTable?: boolean, retail?: boolean}} [context]
+ *   screen?: string, hasShift?: boolean, closing?: boolean, needsTable?: boolean, retail?: boolean,
+ *   startPointId?: string, moving?: boolean, needsTable?: boolean, empty?: boolean, returning?: boolean,
+ *   refund?: boolean, exchange?: boolean, canceled?: boolean}} [context]
  */
 export function tourStepsFor(surface, context = {}) {
   if (surface === 'pos') return posSteps(context)
