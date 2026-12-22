@@ -78,6 +78,7 @@ export const POS_AR = {
   'No product has the code {code}.': 'لا يوجد منتج بالكود {code}.',
   '{item} is out of stock.': '{item} نفد من المخزون.',
   'Open a retail point’s order screen to scan': 'افتح شاشة الطلبات في نقطة بيع تجزئة لمسح الباركود',
+  'Finish payment or return to the order before scanning a barcode.': 'أكمل الدفع أو ارجع إلى الطلب قبل مسح الباركود.',
 
   // Item options dialog
   'From {price}, before VAT': 'يبدأ من {price} قبل الضريبة',

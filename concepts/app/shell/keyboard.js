@@ -1,5 +1,6 @@
 /** Owns keyboard state and its DOM bindings. */
 import {allowsRepeat, isVisible, resolveBinding, isGuarded, detectPlatform, currentScreen} from '../core/shortcuts.js'
+import {createBarcodeScanner} from '../core/barcode-scanner.js'
 import {createSequences} from '../core/shortcut-sequences.js'
 import {readSequencesEnabled} from '../core/shortcut-preferences.js'
 
@@ -15,8 +16,9 @@ export function dispatchBinding(binding, event, onBinding) {
   return Boolean(handled)
 }
 
-export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence, isSearchOpen} = {}) {
+export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence, isSearchOpen, isBarcodeActive, onBarcodeScan, onBarcodeCandidateKey, onBarcodeCandidateAbort} = {}) {
   const sequences = createSequences({enabled: () => readSequencesEnabled()})
+  const scanGuard = createBarcodeScanner({onScan: onBarcodeScan, onCandidateKey: onBarcodeCandidateKey, onCandidateAbort: onBarcodeCandidateAbort})
   const handledRepeats = new Set()
   document.addEventListener('keyup', e => handledRepeats.delete(e.code))
   window.addEventListener('blur', () => handledRepeats.clear())
@@ -28,7 +30,25 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
   document.addEventListener('click', e => {
     if (e.target.closest('[data-act="Help"]')) openKbd()
   })
+  const barcodeEvents = new WeakSet()
   document.addEventListener('keydown', e => {
+    if (e.__barcodeReplay) return
+    const screen = currentScreen()
+    const modalOpen = isKeyboardModalOpen()
+    const posActive = screen === 'pos-order' || screen === 'pos'
+    const scanActive = isBarcodeActive ? isBarcodeActive(e) : posActive
+    if (scanActive && !modalOpen) {
+      const scanState = scanGuard.handleKey(e)
+      if (scanState.consume) {
+        barcodeEvents.add(e)
+        sequences.reset()
+        e.preventDefault()
+        return
+      }
+    } else scanGuard.reset()
+  }, true)
+  document.addEventListener('keydown', e => {
+    if (barcodeEvents.has(e)) return
     if (e.key === 'Escape') {
       const switcher = document.querySelector('.lp-view[data-mode="switcher"]:not([hidden])')
       if (switcher) {
@@ -58,6 +78,7 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       handledRepeats.delete(e.code)
     }
     const modalOpen = isKeyboardModalOpen()
+    const screen = currentScreen()
     const sequence = sequences.handle(e, {target: e.target, modalOpen})
     if (sequence?.id) {
       e.preventDefault()
@@ -65,7 +86,7 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
       return
     }
     if (sequence?.pending) return
-    const binding = resolveBinding(e, {platform: detectPlatform(), screen: currentScreen()})
+    const binding = resolveBinding(e, {platform: detectPlatform(), screen})
     if (!binding) return
     // F1 is the escape hatch for the palette itself, even while its input owns focus.
     if (binding.id === 'help' && isSearchOpen?.()) {
