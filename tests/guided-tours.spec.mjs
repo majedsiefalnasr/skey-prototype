@@ -198,4 +198,131 @@ test.describe('guided tours teach reachable actions', () => {
     await startFromHelp(page)
     await expect(page.locator('.driver-popover-title')).toHaveText(localized('Jump between sections', 'تنقل بين الأقسام'))
   })
+
+  for (const role of ['administrator', 'manager', 'user']) {
+    test(`Geographical Structure tour walks from the list to the parent as ${role}`, async ({page}) => {
+      const errors = []
+      page.on('pageerror', error => errors.push(error.message))
+      await boot(page, baseURL())
+      await setControl(page, '#active-role', role)
+      await openSurface(page, 'geo-list')
+      await settle(page)
+      const title = page.locator('.driver-popover-title')
+      const active = page.locator('.driver-active-element')
+
+      const help = await startFromHelp(page)
+      await expect(title).toHaveText(localized('Find a location', 'ابحث عن موقع'))
+      await next(page)
+      await expect(title).toHaveText(localized('Open a location', 'افتح موقعًا'))
+      await expect(active).toHaveAttribute('data-list-open-record', /.+/)
+      await next(page)
+      await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      await expect(active).toHaveAttribute('id', 'geo-field-parent')
+      await expect(page.locator('#geo-field-parent')).toBeDisabled()
+
+      await page.locator('.driver-popover-prev-btn').click()
+      await expect(title).toHaveText(localized('Open a location', 'افتح موقعًا'))
+      await expect(page.locator('.geo-list-view')).toBeVisible()
+
+      // The person's own click advances exactly one step.
+      await active.click()
+      await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      await next(page)
+      await expect(page.locator('.driver-popover')).toHaveCount(0)
+      await expect(help).toBeFocused()
+
+      // Replay from the open record teaches only what is left.
+      await startFromHelp(page)
+      await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
+      await next(page)
+
+      // While editing, the copy no longer points at Modify or New.
+      await page.locator('[data-geo-record-action="modify"]').filter({visible: true}).first().click()
+      await startFromHelp(page)
+      await expect(page.locator('.driver-popover-description')).toHaveText(
+        localized('Pick the location this one sits under.', 'اختر الموقع الذي يندرج تحته هذا الموقع.')
+      )
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('Geographical Structure tour searches the seeded code and works by keyboard', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'Keyboard path on one desktop project.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    await page.locator('.geo-list-view .data-list-toolbar input[type="search"]').fill('AIN')
+    await next(page)
+    await expect(page.locator('.driver-active-element')).toHaveAttribute('data-list-open-record', 'AIN')
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('#geo-field-code')).toHaveValue('AIN')
+    await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour recovers when the search matches nothing', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'One project proves the fallback.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    const search = page.locator('.geo-list-view .data-list-toolbar input[type="search"]')
+    const title = page.locator('.driver-popover-title')
+    await search.fill('no-such-location')
+    await next(page)
+    await expect(page.locator('.driver-popover')).toContainText('Go Back and change the search.')
+    await next(page)
+    await expect(title).toHaveText('Open a location')
+    await page.locator('.driver-popover-prev-btn').click()
+    await search.fill('AIN')
+    await next(page)
+    await next(page)
+    await expect(title).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour still shows the parent when replayed after closing', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'One project proves the replay.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    await next(page)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+    await startFromHelp(page)
+    await next(page)
+    await next(page)
+    await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour follows the location row when the screen is resized', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'One project resizes to the phone width.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    await next(page)
+    const active = page.locator('.driver-active-element')
+    await expect(active).toHaveAttribute('data-list-open-record', 'AIN')
+
+    await page.setViewportSize({width: 390, height: 844})
+    await expect(active).toHaveAttribute('data-list-open-record', 'AIN')
+    await expect(active).toBeVisible()
+    await active.click()
+    await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
+  })
+
+  test('Geographical Structure tour keeps the person typing in the location search', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop' && info.project.name !== 'desktop-reduced-motion', 'Typing with and without motion.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    const search = page.locator('.geo-list-view .data-list-toolbar input[type="search"]')
+    await search.click()
+    await page.keyboard.type('ain', {delay: 60})
+    await expect(search).toHaveValue('ain')
+    await expect(search).toBeFocused()
+    await expect(search).toHaveClass(/driver-active-element/)
+  })
 })
