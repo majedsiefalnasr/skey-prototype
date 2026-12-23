@@ -260,6 +260,15 @@ export function createLocale() {
             'احفظ تغييراتك أو تراجع عنها.',
           'Change this posted invoice’s status or undo the posting before editing.':
             'غيّر حالة هذه الفاتورة المُرحّلة أو ألغِ ترحيلها قبل تعديلها.',
+          // Geographical Structure tour
+          'Search by location code or name to narrow the list.': 'ابحث برمز الموقع أو اسمه لتضييق القائمة.',
+          'Open a location': 'افتح موقعًا',
+          'Select a location code. None listed? Go Back and change the search.':
+            'اختر رمز موقع. لا توجد نتائج؟ ارجع وغيّر البحث.',
+          'Check the parent': 'تحقق من الموقع الرئيسي',
+          'Parent Location shows where it sits. Modify changes it; New adds another.':
+            'يوضح الموقع الرئيسي مكانه. «تعديل» يغيّره، و«جديد» يضيف موقعًا آخر.',
+          'Pick the location this one sits under.': 'اختر الموقع الذي يندرج تحته هذا الموقع.',
           // Invoice list tour
           'Search this list': 'ابحث في هذه القائمة',
           'Filter these invoices as you type.':
@@ -288,6 +297,13 @@ export function createLocale() {
           'Work in this area': 'اعمل في هذه المنطقة',
           'Use the actions available in the section you opened.':
             'استخدم الإجراءات المتاحة في القسم المفتوح.',
+          // Internal Mail tour
+          'Find a message': 'اعثر على رسالة',
+          'Search your messages as you type.': 'ابحث في رسائلك أثناء الكتابة.',
+          'Open a message': 'افتح رسالة',
+          'Select a message to open it.': 'اختر رسالة لفتحها.',
+          'Start a message': 'ابدأ رسالة',
+          'Compose a new message. Saved drafts stay in Drafts.': 'أنشئ رسالة جديدة. المسودات المحفوظة تبقى في «المسودات».',
           // Launchpad tour
           'Find anything': 'اعثر على أي شيء',
           'Apps and screens are one search away.':

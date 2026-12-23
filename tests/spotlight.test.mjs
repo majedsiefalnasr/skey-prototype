@@ -178,7 +178,7 @@ test('tour contexts expose only reachable actions and organization sections', ()
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['launchpad', 'list', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['email', 'geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -367,4 +367,141 @@ test('a tour driver.js tore down without the hook is no longer active', () => {
   drivers[0].isActive = () => false;
   assert.equal(tour.isActive(), false);
   assert.equal(tour.start(STEPS()), true);
+});
+
+test('internal mail tour teaches search, open and compose in three steps', () => {
+  const steps = tourStepsFor('email')
+  assert.deepEqual(
+    steps.map(step => step.id),
+    ['search', 'open', 'compose']
+  )
+  assert.equal(steps.at(-1).primary, 'Done')
+})
+
+test('geography list tour finds a location, opens it and inspects its parent', () => {
+  const [search, open, parent] = tourStepsFor('geo-list');
+  assert.deepEqual([search.id, open.id, parent.id], ['search', 'open', 'parent']);
+  assert.deepEqual(open.targets, [
+    '.geo-list-view button[data-list-open-record="AIN"]',
+    '.geo-list-view button[data-list-open-record]',
+  ], 'falls back to any listed location when the seeded one is absent');
+  assert.equal(open.opensNext, true);
+  assert.equal(parent.deferred, true);
+  assert.equal(parent.backTarget, '.geo-back-list');
+});
+
+test('geography record tour only explains the parent and matches the record mode', () => {
+  const view = tourStepsFor('geo-record');
+  const edit = tourStepsFor('geo-record', {geoEditing: true});
+  assert.deepEqual(view.map(step => step.id), ['parent']);
+  assert.match(view[0].body, /Modify changes it; New adds another/);
+  assert.doesNotMatch(edit[0].body, /Modify/);
+  assert.equal(view[0].deferred, undefined);
+  assert.equal(view[0].backTarget, undefined);
+});
+
+test('a deferred step waits for its screen; an opening step drives the app there', async () => {
+  const opener = fakeEl('button');
+  let returned = 0;
+  let clicked;
+  opener.addEventListener = (type, listener) => { if (type === 'click') clicked = listener; };
+  opener.click = () => clicked();
+  const back = fakeEl('button');
+  back.click = () => { returned += 1; };
+  const targets = {'.open': [opener], '.back': [back]};
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument({targets}), createDriver: fakeDriverFactory(drivers)});
+
+  spotlight.start([
+    {id: 'open', target: '.open', headline: 'a', body: 'b', opensNext: true},
+    {id: 'parent', target: '.parent', headline: 'c', body: 'd', deferred: true, backTarget: '.back'},
+  ]);
+
+  const [openStep, parentStep] = drivers[0].config.steps;
+  openStep.onHighlightStarted(opener);
+  openStep.popover.onNextClick();
+  await tick();
+  assert.equal(drivers[0].movedNext, 1, 'the click itself advances the tour, once');
+
+  const parent = fakeEl('select');
+  targets['.parent'] = [parent];
+  assert.equal(parentStep.element(), parent);
+  parentStep.popover.onPrevClick();
+  await tick();
+  assert.equal(returned, 1);
+  assert.equal(drivers[0].movedPrev, 1);
+});
+
+test('an opening step with nothing to open stays put so Back still works', () => {
+  const targets = {'.search': [fakeEl('input')]};
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument({targets}), createDriver: fakeDriverFactory(drivers)});
+  spotlight.start([
+    {id: 'search', target: '.search', headline: 'a', body: 'b'},
+    {id: 'open', target: '.open', headline: 'c', body: 'd', opensNext: true, deferred: true},
+  ]);
+  drivers[0].config.steps[1].popover.onNextClick();
+  assert.equal(spotlight.isActive(), true);
+  assert.equal(drivers[0].movedNext, 0);
+});
+
+test('closing a tour removes the pending click listener', () => {
+  const opener = fakeEl('button');
+  const listeners = new Set();
+  opener.addEventListener = (type, listener) => listeners.add(listener);
+  opener.removeEventListener = (type, listener) => listeners.delete(listener);
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument({targets: {'.open': [opener]}}), createDriver: fakeDriverFactory(drivers)});
+  const steps = [{id: 'open', target: '.open', headline: 'a', body: 'b', opensNext: true}];
+
+  for (const close of [() => spotlight.dismiss(), () => drivers.at(-1).destroy()]) {
+    spotlight.start(steps);
+    drivers.at(-1).config.steps[0].onHighlightStarted(opener);
+    assert.equal(listeners.size, 1);
+    close();
+    assert.equal(listeners.size, 0);
+  }
+  spotlight.start(steps);
+  const [step] = drivers.at(-1).config.steps;
+  step.onHighlightStarted(opener);
+  step.onDeselected();
+  assert.equal(listeners.size, 0, 'leaving the step removes it too');
+});
+
+test('a tour whose first deferred target is not on screen does not start', () => {
+  const drivers = [];
+  const spotlight = createSpotlight({document: fakeDocument(), createDriver: fakeDriverFactory(drivers)});
+  assert.equal(spotlight.start([{id: 'search', target: '.search', headline: 'a', body: 'b', deferred: true}]), false);
+  assert.equal(drivers.length, 0);
+});
+
+test('a deferred step follows its target when the screen redraws it', () => {
+  const first = fakeEl('button');
+  const targets = {'.open': [first]};
+  const observers = [];
+  const doc = fakeDocument({targets});
+  doc.defaultView = {MutationObserver: class {
+    constructor(callback) { observers.push(callback); }
+    observe() {}
+    disconnect() {}
+  }};
+  const moves = [];
+  const drivers = [];
+  const factory = fakeDriverFactory(drivers);
+  const spotlight = createSpotlight({document: doc, createDriver: config => Object.assign(factory(config), {
+    getConfig: () => ({animate: true}),
+    getActiveIndex: () => 0,
+    moveTo: index => moves.push(index),
+  })});
+  spotlight.start([{id: 'open', target: '.open', headline: 'a', body: 'b', deferred: true}]);
+  drivers[0].config.steps[0].onHighlightStarted(first);
+
+  const redraw = () => observers.forEach(callback => callback([]));
+  redraw();
+  assert.deepEqual(moves, [], 'an unchanged target is left alone');
+
+  first.getBoundingClientRect = () => ({width: 0, height: 0});
+  targets['.open'] = [fakeEl('button')];
+  redraw();
+  assert.deepEqual(moves, [0]);
 });
