@@ -33,7 +33,7 @@ import {
   bindCollabFieldFilters,
   restoreCollabFilterFocus,
 } from '../../components/collab/list-toolbar.js'
-import {renderCalendar, calendarToolbar, bindCalendarToolbar, bindCalendarDates, calendarRange, shiftDate, presetJump} from '../../components/collab/calendar.js'
+import {renderCalendar, calendarToolbar, bindCalendarToolbar, bindCalendarDates, calendarRange, shiftDate, presetJump, scrollCalendarToDate} from '../../components/collab/calendar.js'
 import {eventList, miniCalendar, eventSidebar, coversEventDay, EVENT_CATEGORIES, eventCategory} from './event-layouts.js'
 import {TYPE_META, titleOf, eventTiming} from '../../components/collab/meta.js'
 import {addMinutes, nextHalfHour, isValidDate, isValidDateTime, formatDate, formatTime} from '../../core/collab-dates.js'
@@ -150,7 +150,25 @@ export function createEvents({store, toast, panel, related, confirm, goHome, use
     bindCalendarToolbar(host, {
       onPrev: () => go(shiftDate(state.mode, state.date, -1)),
       onNext: () => go(shiftDate(state.mode, state.date, 1)),
-      onToday: () => go(todayKey()),
+      onToday: () => {
+        const date = todayKey()
+        go(date)
+        // Deferred: a synchronous scroll left today off screen on phone in the browser tests (cause not isolated).
+        queueMicrotask(() => {
+          if (state.layout === 'agenda') {
+            // Only the first group from today on: a past-only filter has no match and must not jump to an old day.
+            const target = [...view().querySelectorAll('[data-event-group]')].find(group => group.dataset.eventGroup >= date)
+            const rect = target?.getBoundingClientRect()
+            const page = view().closest('.page-content')?.getBoundingClientRect()
+            if (rect && (rect.top < Math.max(0, page?.top ?? 0) || rect.top >= Math.min(innerHeight, page?.bottom ?? innerHeight))) {
+              target.scrollIntoView({block: 'start'})
+            }
+            return
+          }
+          const calendar = view().querySelector('[data-calendar]')
+          if (calendar) scrollCalendarToDate(calendar, date)
+        })
+      },
       onMode: mode => {
         state.mode = mode
         state.date = state.selectedDay || state.date
