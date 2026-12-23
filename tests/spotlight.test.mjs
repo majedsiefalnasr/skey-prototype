@@ -12,6 +12,7 @@ import {ATLASSIAN_SPOTLIGHT_CSS} from '../concepts/app/components/spotlight/driv
 function fakeEl(tag = 'div', rect = {left: 100, top: 200, width: 120, height: 36}) {
   const el = {
     tag,
+    tagName: tag.toUpperCase(),
     children: [],
     style: {},
     dataset: {},
@@ -343,6 +344,7 @@ test('Next is disabled on an opening step while no notification can be selected'
 test('a fallback keeps the focus where the person is typing when the list refills', () => {
   const search = fakeEl('input')
   const row = fakeEl('button')
+  row.addEventListener = row.removeEventListener = () => {}
   const targets = {'.search': [search], '.row': []}
   const {doc, tour, drivers, changed} = pausableTour(targets)
   tour.start([{id: 'open', targets: ['.row'], fallback: {body: 'Search again', target: '.search'},
@@ -355,8 +357,22 @@ test('a fallback keeps the focus where the person is typing when the list refill
   changed()
   return tick().then(() => {
     assert.equal(drivers[0].movedTo, 0)
+    // driver.js reports the new target once it has moved there.
+    open.onHighlighted(row)
     assert.equal(row.focused, false)
     assert.equal(search.focused, false)
+
+    // The next keystroke redraws the rows: neither old nor new target holds the focus.
+    open.onHighlightStarted(row)
+    row.isConnected = false
+    const narrowed = fakeEl('button')
+    narrowed.addEventListener = narrowed.removeEventListener = () => {}
+    targets['.row'] = [narrowed]
+    changed()
+    return tick().then(() => {
+      open.onHighlighted(narrowed)
+      assert.equal(narrowed.focused, false)
+    })
   })
 })
 

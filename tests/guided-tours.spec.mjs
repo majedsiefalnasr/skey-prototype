@@ -572,6 +572,23 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(search).toHaveClass(/driver-active-element/)
   })
 
+  test('Geographical Structure tour keeps the person typing when the empty result refills', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop' && info.project.name !== 'desktop-reduced-motion', 'Typing with and without motion.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    const search = page.locator('.geo-list-view .data-list-toolbar input[type="search"]')
+    await search.fill('no-such-location')
+    await next(page)
+    await expect(search).toHaveClass(/driver-active-element/)
+    await search.click()
+    await search.press('ControlOrMeta+a')
+    await page.keyboard.type('ain', {delay: 250})
+    await expect(search).toHaveValue('ain')
+    await expect(search).toBeFocused()
+  })
+
   async function openNotes(page, role = 'administrator') {
     await boot(page, baseURL())
     await setControl(page, '#active-role', role)

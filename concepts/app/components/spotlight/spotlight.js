@@ -175,6 +175,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     }, 0)
   }
 
+  const isTextEntry = el => el?.tagName === 'TEXTAREA'
+    || (el?.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio')
+
   // The person was typing in the redrawn field: give it back the focus that
   // driver.js moves to the card when it highlights again.
   function keepTyping(field) {
@@ -203,8 +206,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     if (!stateChanged && shown.element?.isConnected !== false && isVisible(shown.element)) return
     const index = driverObj.getActiveIndex()
     if (index === undefined) return
-    // Typing in the field (the fallback target, or its replacement) keeps the focus there.
-    const typingIn = [shown.element, replacement].find(el => el && el === doc.activeElement)
+    // Someone typing keeps the focus, whichever target the redraw moves to.
+    const typingIn = isTextEntry(doc.activeElement) ? doc.activeElement : undefined
     shown.element = replacement
     shown.onFallback = fallbackShown(shown.step)
     if (typingIn) keepTyping(typingIn)
@@ -354,7 +357,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
           }, 0), {once: true})
         }
       },
-      onHighlighted: focusesFallback(step) ? element => element?.focus?.() : undefined,
+      onHighlighted: focusesFallback(step) ? element => {
+        if (!isTextEntry(doc.activeElement)) element?.focus?.()
+      } : undefined,
       ...(step.opensNext && {onDeselected: releaseOpener}),
       popover,
     }
