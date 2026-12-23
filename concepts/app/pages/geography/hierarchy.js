@@ -111,6 +111,11 @@ function setGeoTreeTabStop(code) {
 function handleGeoTreeKey(event) {
           const node = event.target.closest('[data-geo-node]')
           if (!node || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          // Enter and Space open without toggling. Handled here, so the button makes no click of its own.
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            return selectGeoTreeNode(node, {toggle: false})
+          }
           const tree = queryId('geo-tree')
           const nodes = [...tree.querySelectorAll('[data-geo-node]')]
           const rows = nodes.map(item => ({

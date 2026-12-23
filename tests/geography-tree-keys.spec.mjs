@@ -59,13 +59,16 @@ test('the location tree is one Tab stop and arrows move without changing the rec
   // The last row does not wrap to the first.
   await page.keyboard.press('ArrowDown')
   await expect(last).toBeFocused()
+  // A location with no children has nothing to open: focus stays.
+  await page.keyboard.press(forward)
+  await expect(last).toBeFocused()
   await page.keyboard.press('Home')
   await expect(row(page, 'EG')).toBeFocused()
   await expect(recordCode(page)).toHaveValue(opened)
 })
 
 for (const key of ['Enter', 'Space']) {
-  test(`${key} opens the focused location, keeps focus and leaves the branch as it was`, async ({page}) => {
+  test(`${key} opens the focused location, keeps focus and leaves its children as they were`, async ({page}) => {
     await openTree(page)
     await row(page, 'EG').focus()
     const {forward} = await arrows(page)
@@ -104,7 +107,7 @@ test('Tab leaves the tree in one step', async ({page}) => {
   await expect(tree.locator('[data-geo-node]:focus')).toHaveCount(0)
 })
 
-test('arrows walk search results without collapsing the branches the search holds open', async ({page}) => {
+test('arrows walk search results without hiding the children the search keeps shown', async ({page}) => {
   await openTree(page)
   const {back} = await arrows(page)
   await page.locator('#geo-tree-search').fill('nasr')
@@ -136,4 +139,16 @@ test('Tab stays inside the hierarchy dialog from the tree stop', async ({page}) 
       await expect(page.locator('#geo-hierarchy-scrim :focus')).toHaveCount(1)
     }
   }
+})
+
+// Some screen readers activate a row with a click that carries no pointer detail.
+test('a click with no pointer detail opens the location and toggles its children', async ({page}) => {
+  await openTree(page)
+  await row(page, 'EG').focus()
+  const {forward} = await arrows(page)
+  if (await row(page, 'EG').getAttribute('aria-expanded') === 'false') await page.keyboard.press(forward)
+  const before = await row(page, 'CAI').getAttribute('aria-expanded')
+  await row(page, 'CAI').evaluate(element => element.click())
+  await expect(recordCode(page)).toHaveValue('CAI')
+  await expect(row(page, 'CAI')).toHaveAttribute('aria-expanded', before === 'true' ? 'false' : 'true')
 })

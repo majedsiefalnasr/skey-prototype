@@ -301,8 +301,7 @@ export function createGeography({
     'click',
     event => {
       const node = event.target.closest('[data-geo-node]')
-      // Enter and Space report no pointer detail: they open without toggling the branch.
-      if (node) selectGeoTreeNode(node, {toggle: event.detail > 0})
+      if (node) selectGeoTreeNode(node)
     },
     {signal: pageAbort.signal}
   )

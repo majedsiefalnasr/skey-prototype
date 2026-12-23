@@ -1,7 +1,7 @@
 // ADS tree keys. `rows` are the visible rows in order, each {level, expanded?};
 // `expanded` is left out on a leaf. Returns the move for a key, or null when the
-// key is not a tree key. Arrows do not wrap. `collapsible: false` is for branches
-// a filter holds open.
+// key is not a tree key. Arrows do not wrap. `collapsible: false` is for rows a
+// filter holds open.
 export function treeMove(rows, index, key, {rtl = false, collapsible = true} = {}) {
   const row = rows[index]
   if (!row) return null
