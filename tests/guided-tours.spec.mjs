@@ -123,6 +123,155 @@ test.describe('guided tours teach reachable actions', () => {
     }
   })
 
+  const tourTitle = page => page.locator('.driver-popover-title')
+  const highlighted = page => page.locator('.driver-active-element')
+  const closeButton = page => page.getByRole('button', {name: localized('Close', 'إغلاق'), exact: true})
+  const eventTitleField = page => page.getByRole('textbox', {name: localized('Title', 'العنوان')})
+  const stepTitle = {
+    week: () => localized('See your week', 'اعرض أسبوعك'),
+    inspect: () => localized('Open an event', 'افتح حدثًا'),
+    empty: () => localized('No events in this period', 'لا توجد أحداث في هذه الفترة'),
+    schedule: () => localized('Schedule an event', 'جدوِل حدثًا'),
+  }
+
+  async function openEvents(page, role = 'administrator') {
+    await boot(page, baseURL())
+    await page.goto(`${baseURL()}/help-screens/events`)
+    await settle(page)
+    await setControl(page, '#active-role', role)
+    // Choosing User sends the app to Profile; Back returns to Events.
+    if (role === 'user') {
+      await expect(page).toHaveURL(/\/system\/profile/)
+      await page.goBack()
+    }
+    await expect(page).toHaveURL(/\/help-screens\/events/)
+    await settle(page)
+  }
+
+  for (const role of ['administrator', 'manager', 'user']) {
+    test(`Events tour switches week, inspects an event, and hands over to the new event form for ${role}`, async ({page}) => {
+      await openEvents(page, role)
+      await startFromHelp(page)
+
+      await expect(tourTitle(page)).toHaveText(stepTitle.week())
+      await highlighted(page).click()
+      await expect(tourTitle(page)).toHaveText(stepTitle.inspect())
+      await expect(page.getByRole('heading', {name: localized('11 Oct', '11 أكتوبر')})).toBeVisible()
+
+      await highlighted(page).click()
+      await expect(closeButton(page)).toBeVisible()
+      await expect(page.locator('.driver-popover')).toHaveCount(0)
+      await closeButton(page).click()
+      await expect(tourTitle(page)).toHaveText(stepTitle.schedule())
+      await highlighted(page).click()
+      await expect(page.locator('.driver-popover')).toHaveCount(0)
+      await expect(eventTitleField(page)).toBeFocused()
+    })
+  }
+
+  test('Events tour works by keyboard through opening and closing an event', async ({page}) => {
+    await openEvents(page)
+    await startFromHelp(page)
+    await highlighted(page).press('Enter')
+    await expect(tourTitle(page)).toHaveText(stepTitle.inspect())
+    await highlighted(page).press('Enter')
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(tourTitle(page)).toHaveText(stepTitle.schedule())
+    await highlighted(page).press('Enter')
+    await expect(eventTitleField(page)).toBeFocused()
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+  })
+
+  test('Events tour advances after a click during the spotlight entrance', async ({page}) => {
+    await openEvents(page)
+    await startFromHelp(page)
+    await page.waitForTimeout(50)
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.inspect())
+  })
+
+  test('Events tour ends after opening the form during the spotlight entrance', async ({page}) => {
+    await openEvents(page)
+    await startFromHelp(page)
+    await highlighted(page).click()
+    await next(page)
+    await page.waitForTimeout(50)
+    await highlighted(page).click()
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+    await expect(eventTitleField(page)).toBeVisible()
+    await expect(eventTitleField(page)).toBeFocused()
+  })
+
+  test('Events tour continues with Next when no event is opened', async ({page}) => {
+    await openEvents(page)
+    await startFromHelp(page)
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.inspect())
+    await next(page)
+    await expect(tourTitle(page)).toHaveText(stepTitle.schedule())
+  })
+
+  test('Events tour offers date navigation in an empty week of a month that has events', async ({page}) => {
+    await openEvents(page)
+    await page.getByRole('button', {name: localized('Next month', 'الشهر القادم')}).click()
+    await startFromHelp(page)
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.empty())
+    await expect(highlighted(page)).toHaveAccessibleName(localized('Next week', 'الأسبوع القادم'))
+    await expect(page.locator('.driver-popover-description')).toContainText(localized('Reopen the tour to return here.', 'أعد فتح الجولة للعودة إلى هنا.'))
+
+    // Browsing re-renders the toolbar: the spotlight follows the new arrow.
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.empty())
+    await expect(highlighted(page)).toHaveAccessibleName(localized('Next week', 'الأسبوع القادم'))
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.inspect())
+
+    await next(page)
+    await expect(tourTitle(page)).toHaveText(stepTitle.schedule())
+  })
+
+  test('Events empty-period fallback keeps the next-week arrow keyboard reachable', async ({page}) => {
+    await openEvents(page)
+    await page.getByRole('button', {name: localized('Next month', 'الشهر القادم')}).click()
+    await startFromHelp(page)
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.empty())
+    await expect(highlighted(page)).toBeFocused()
+
+    await highlighted(page).press('Enter')
+    await expect(tourTitle(page)).toHaveText(stepTitle.empty())
+    await expect(highlighted(page)).toBeFocused()
+  })
+
+  test('Events tour continues from an empty period with Next', async ({page}) => {
+    await openEvents(page)
+    const previous = page.getByRole('button', {name: localized('Previous month', 'الشهر السابق')})
+    for (let i = 0; i < 3; i++) await previous.click()
+    await startFromHelp(page)
+    await highlighted(page).click()
+    await expect(tourTitle(page)).toHaveText(stepTitle.empty())
+    await next(page)
+    await expect(tourTitle(page)).toHaveText(stepTitle.schedule())
+  })
+
+  test('Events tour starts from ?tour=events, never by itself, and replays from Help', async ({page}) => {
+    await openEvents(page)
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+
+    await page.goto(`${baseURL()}/help-screens/events?tour=events`)
+    await settle(page)
+    await expect(tourTitle(page)).toHaveText(stepTitle.week())
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+
+    await startFromHelp(page)
+    await expect(tourTitle(page)).toHaveText(stepTitle.week())
+  })
+
+
   // A notification opens its message; on phone that hides the list, so go back to the Inbox.
   async function openInbox(page) {
     await openSurface(page, 'email')

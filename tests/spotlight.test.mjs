@@ -178,7 +178,7 @@ test('tour contexts expose only reachable actions and organization sections', ()
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['email', 'geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -505,3 +505,287 @@ test('a deferred step follows its target when the screen redraws it', () => {
   redraw();
   assert.deepEqual(moves, [0]);
 });
+
+test('Events tour teaches the week, event inspection, and scheduling with an empty-period fallback', () => {
+  const steps = tourStepsFor('events')
+  assert.deepEqual(steps.map(step => step.id), ['week', 'inspect', 'schedule'])
+  assert.deepEqual(steps.map(step => step.primary), ['Next', 'Next', 'Done'])
+  assert.equal(steps[0].advanceOnClick, true)
+  assert.equal(steps[0].target, '.events-view [data-cal-modes] [data-value="week"]')
+  assert.equal(steps[1].target, '.events-view [data-cal-item], .events-view [data-agenda-event]')
+  assert.match(steps[1].body, /Open an event to inspect/)
+  assert.equal(steps[1].fallback.headline, 'No events in this period')
+  assert.match(steps[1].fallback.body, /Next week.*Reopen the tour/)
+  assert.equal(steps[1].fallback.target, '.events-view [data-cal-next]')
+  assert.equal(steps[2].advanceOnClick, true)
+  assert.equal(steps[2].target, '.events-view [data-collab-new]')
+})
+
+test('a step with a fallback picks its content when it is entered, not when the tour starts', () => {
+  const event = fakeEl('button')
+  const arrow = fakeEl('button')
+  const targets = {'.week': [fakeEl('button')], '.event': [event], '.next': [arrow]}
+  const {tour, drivers} = pausableTour(targets)
+  tour.start([
+    {id: 'week', target: '.week', headline: 'Week', body: 'Switch view.', advanceOnClick: true},
+    {id: 'inspect', target: '.event', headline: 'Open an event', body: 'Open it.',
+      fallback: {headline: 'No events', body: 'Browse.', target: '.next'}},
+  ])
+  const [week, inspect] = drivers[0].config.steps
+  assert.equal(week.advanceOnClick, true)
+  assert.equal(inspect.popover.title, 'Open an event')
+
+  targets['.event'] = []
+  assert.equal(inspect.popover.title, 'No events')
+  assert.equal(inspect.popover.description, 'Browse.')
+  assert.equal(inspect.element(), arrow)
+
+  targets['.event'] = [event]
+  assert.equal(inspect.popover.title, 'Open an event')
+  assert.equal(inspect.element(), event)
+})
+
+test('a fallback step re-anchors when the screen re-renders under it', () => {
+  const arrow = fakeEl('button')
+  arrow.isConnected = true
+  const targets = {'.event': [], '.next': [arrow]}
+  const {tour, drivers, changed} = pausableTour(targets)
+  tour.start([{id: 'inspect', target: '.event', headline: 'Event', body: 'Open it.',
+    fallback: {headline: 'No events', body: 'Browse.', target: '.next'}}])
+  const inspect = drivers[0].config.steps[0]
+  inspect.element()
+  inspect.onHighlightStarted(arrow)
+  changed()
+  assert.equal(drivers[0].movedTo, undefined)
+
+  arrow.isConnected = false
+  const replacement = fakeEl('button')
+  targets['.next'] = [replacement]
+  changed()
+  return tick().then(() => {
+    assert.equal(drivers[0].movedTo, 0)
+    assert.equal(replacement.focused, true)
+  })
+})
+
+test('advanceOnClick retains a click received during step entry', async () => {
+  const target = fakeEl('button')
+  let clicked
+  target.addEventListener = (type, listener) => { if (type === 'click') clicked = listener }
+  const doc = fakeDocument({targets: {'.week': [target]}})
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: config => {
+    const instance = {
+      config,
+      index: 0,
+      drive() {},
+      getActiveIndex() { return this.index },
+      getActiveElement() { return target },
+      moveNext() { this.index += 1 },
+      destroy() {},
+    }
+    drivers.push(instance)
+    return instance
+  }})
+  tour.start([{id: 'week', target: '.week', headline: 'Week', body: 'Switch.', advanceOnClick: true}])
+  drivers[0].config.steps[0].onHighlightStarted(target)
+  clicked()
+  await tick()
+  assert.equal(drivers[0].index, 1)
+})
+
+test('driver restores invoker focus after dismissing its own dialog', async () => {
+  const invoker = fakeEl('button')
+  const popover = fakeEl('div')
+  popover.closest = selector => selector === '.driver-popover' || selector === '[role="dialog"], [role="alertdialog"]' ? popover : null
+  const doc = fakeDocument({targets: visibleTargets()})
+  doc.body.appendChild(invoker)
+  doc.body.appendChild(popover)
+  doc.activeElement = popover
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  tour.start(STEPS(), invoker)
+  tour.dismiss()
+  await tick()
+  assert.equal(invoker.focused, true)
+})
+
+test('future spotlight targets resolve against the current screen when reached', () => {
+  const previous = fakeEl('button')
+  const replacement = fakeEl('button')
+  const targets = {
+    '.week': [fakeEl('button')],
+    '.event': [previous],
+  }
+  const doc = fakeDocument({targets})
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  const inspect = {id: 'event', target: '.event', headline: 'Event', body: 'Inspect it.', placement: 'bottom', deferred: true}
+  assert.equal(tour.start([
+    {id: 'week', target: '.week', headline: 'Week', body: 'Switch view.', placement: 'bottom'},
+    inspect,
+  ]), true)
+
+  const [instance] = drivers
+  assert.equal(instance.config.skipMissingElement, true)
+  assert.equal(typeof instance.config.steps[1].element, 'function')
+  targets['.event'] = [replacement]
+  assert.equal(instance.config.steps[1].element(), replacement)
+})
+
+
+test('finishing a tour keeps focus inside a dialog opened by the active target', async () => {
+  const doc = fakeDocument({targets: visibleTargets()});
+  const invoker = fakeEl('button');
+  const dialog = fakeEl('div');
+  const input = fakeEl('input');
+  dialog.contains = node => node === dialog || node === input;
+  input.closest = selector => selector === '[role="dialog"], [role="alertdialog"]' ? dialog : null;
+  input.focus = () => { input.focused = true; doc.activeElement = input }
+  invoker.focus = () => { invoker.focused = true; doc.activeElement = invoker }
+  doc.body.appendChild(invoker);
+  doc.body.appendChild(dialog);
+  const drivers = [];
+  const tour = createSpotlight({document: doc, createDriver: config => {
+    const instance = {
+      config,
+      drive() {},
+      destroy() {
+        if (this.destroyed) return
+        this.destroyed = true
+        config.onDestroyed?.()
+        invoker.focus()
+      },
+    }
+    drivers.push(instance)
+    return instance
+  }});
+  tour.start(STEPS(), invoker);
+
+  doc.activeElement = input;
+  drivers[0].destroy();
+  await tick();
+  assert.equal(invoker.focused, true, 'driver restored its captured invoker before the dialog focus was restored');
+  assert.equal(doc.activeElement, input);
+  assert.equal(tour.isActive(), false);
+});
+
+
+test('a step pauses the tour while its panel is open, then resumes at the next step', () => {
+  const targets = {'.event': [fakeEl('button')], '.new': [fakeEl('button')], '.close': []}
+  const doc = fakeDocument({targets})
+  const observers = []
+  const changed = () => observers.forEach(callback => callback())
+  doc.defaultView = {MutationObserver: class {
+    constructor(callback) { this.callback = callback }
+    observe(node) { if (node === doc.body) observers.push(this.callback) }
+    disconnect() {}
+  }}
+  const drivers = []
+  const factory = fakeDriverFactory(drivers)
+  const tour = createSpotlight({document: doc, createDriver: config => Object.assign(factory(config), {
+    getActiveIndex: () => 0,
+    drive(index = 0) { this.startedAt = index },
+  })})
+  tour.start([
+    {id: 'inspect', target: '.event', headline: 'Event', body: 'Open it.', pauseWhileOpen: '.close'},
+    {id: 'schedule', target: '.new', headline: 'New', body: 'Schedule.'},
+  ])
+
+  targets['.close'] = [fakeEl('button')]
+  changed()
+  assert.equal(drivers[0].destroyed, true)
+  assert.equal(tour.isActive(), true)
+
+  targets['.close'] = []
+  changed()
+  assert.equal(drivers.length, 2)
+  assert.equal(drivers[1].startedAt, 1)
+})
+
+test('closing the panel with Escape resumes only after the key is released', async () => {
+  const targets = {'.event': [fakeEl('button')], '.new': [fakeEl('button')], '.close': []}
+  const doc = fakeDocument({targets})
+  const listeners = {}
+  doc.addEventListener = (type, listener) => { listeners[type] = listener }
+  doc.removeEventListener = type => { delete listeners[type] }
+  const observers = []
+  const changed = () => observers.forEach(callback => callback())
+  doc.defaultView = {MutationObserver: class {
+    constructor(callback) { this.callback = callback }
+    observe(node) { if (node === doc.body) observers.push(this.callback) }
+    disconnect() {}
+  }}
+  const drivers = []
+  const factory = fakeDriverFactory(drivers)
+  const tour = createSpotlight({document: doc, createDriver: config => Object.assign(factory(config), {getActiveIndex: () => 0})})
+  tour.start(PAUSING_STEPS())
+  targets['.close'] = [fakeEl('button')]
+  changed()
+
+  listeners.keydown({key: 'Escape'})
+  targets['.close'] = []
+  changed()
+  assert.equal(drivers.length, 1)
+  listeners.keyup({key: 'Escape'})
+  await tick()
+  assert.equal(drivers.length, 2)
+})
+
+/* A spotlight over a fake screen whose mutations the test fires by hand. */
+function pausableTour(targets) {
+  const doc = fakeDocument({targets})
+  const listeners = {}
+  doc.addEventListener = (type, listener) => { listeners[type] = listener }
+  doc.removeEventListener = type => { delete listeners[type] }
+  const observers = []
+  doc.defaultView = {MutationObserver: class {
+    constructor(callback) { this.callback = callback }
+    observe(node) { if (node === doc.body) observers.push(this.callback) }
+    disconnect() {}
+  }}
+  const drivers = []
+  const factory = fakeDriverFactory(drivers)
+  const tour = createSpotlight({document: doc, createDriver: config => Object.assign(factory(config), {
+    index: 0,
+    getActiveIndex() { return this.index },
+    drive(index = 0) { this.index = index },
+    moveTo(index) { this.movedTo = index },
+  })})
+  return {doc, tour, drivers, listeners, changed: () => observers.forEach(callback => callback())}
+}
+
+const PAUSING_STEPS = () => [
+  {id: 'inspect', target: '.event', headline: 'Event', body: 'Open it.', pauseWhileOpen: '.close'},
+  {id: 'schedule', target: '.new', headline: 'New', body: 'Schedule.'},
+]
+
+test('a tour with no reachable step left after its panel closes ends and can restart', () => {
+  const targets = {'.event': [fakeEl('button')], '.new': [fakeEl('button')], '.close': []}
+  const {tour, drivers, changed} = pausableTour(targets)
+  tour.start(PAUSING_STEPS())
+  targets['.close'] = [fakeEl('button')]
+  changed()
+  targets['.close'] = []
+  targets['.new'] = []
+  changed()
+
+  assert.equal(drivers.length, 1)
+  assert.equal(tour.isActive(), false)
+  assert.equal(tour.start(PAUSING_STEPS()), true)
+})
+
+test('dismissing a paused tour leaves the focus with the open panel', async () => {
+  const targets = {'.event': [fakeEl('button')], '.new': [fakeEl('button')], '.close': []}
+  const {doc, tour, changed} = pausableTour(targets)
+  const invoker = fakeEl('button')
+  doc.body.appendChild(invoker)
+  tour.start(PAUSING_STEPS(), invoker)
+  targets['.close'] = [fakeEl('button')]
+  changed()
+
+  tour.setEnabled(false)
+  await tick()
+  assert.equal(tour.isActive(), false)
+  assert.equal(invoker.focused, false)
+})
