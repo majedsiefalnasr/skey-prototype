@@ -338,7 +338,7 @@ for (const {device, motion} of MODES) {
       const scrim = page.locator(`#collab-${kind}`)
       const box = scrim.locator(isPicker ? '[data-picker-box]' : '[data-confirm-box]')
       const close = scrim.locator(isPicker ? '[data-picker-done]' : '[data-confirm-cancel]')
-      const focus = isPicker ? scrim.getByRole('searchbox') : scrim.locator('[data-confirm-ok]')
+      const focus = isPicker ? scrim.getByRole('searchbox') : scrim.locator('[data-confirm-cancel]')
       await finishAnimations(panel)
       return {opener, trigger, scrim, box, close, focus}
     }

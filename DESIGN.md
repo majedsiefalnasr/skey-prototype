@@ -556,6 +556,8 @@ Decided and applied on 2026-12-23 in #240 (parent spec #208). The location tree 
 
 Each level of a geography tree, pickers included, steps in `--ds-space-200` of margin and of padding beside a 1px guide line. The indent was lost in the Tailwind migration and restored here.
 
+Leaving an edited location (a tree row, a flow node, Modify or New, or Refresh) asks first in the shared confirm window: Cancel keeps the edits and Discard drops them. Its focus starts on Cancel, so a stray or held Enter cannot discard. Escape closes the confirm first and leaves the dialog underneath open, also after a click on its text. The confirm window sits above the fullscreen flow (z-index 190).
+
 ## Roadmap
 
 1. **Phase 1, tokens with no visual change.** Move the existing type, spacing and radius values into named tokens. Font sizes, radius and spacing are done. Changing one token then updates every use. Screenshots must not change.

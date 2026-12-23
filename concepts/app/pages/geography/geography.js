@@ -39,17 +39,19 @@ export function createGeography({
   const geoParentPickerScrim = document.getElementById('geo-parent-picker-scrim')
   const geoHierarchyScrim = document.getElementById('geo-hierarchy-scrim')
   const confirmDiscardEdits = createConfirm()
-  // Leaving an edited record through the tree discards its edits only after the user confirms.
-  function canLeaveRecord() {
-    if (geoState.mode === 'view' || !edited) return true
+  // Runs `next`, which leaves or redraws the open record. Unsaved edits are dropped
+  // only after the user confirms; without any, it runs at once.
+  function leaveRecord(next) {
+    if (geoState.mode === 'view' || !edited) return next()
     return confirmDiscardEdits({
       title: 'Discard changes?',
       body: 'Your edits to this item have not been saved.',
-      confirmLabel: t('Discard'),
+      confirmLabel: 'Discard',
       tone: 'danger',
     }).then(discard => {
-      if (discard) geoState.mode = 'view'
-      return discard
+      if (!discard) return false
+      geoState.mode = 'view'
+      return next()
     })
   }
   const queryId = id =>
@@ -439,33 +441,36 @@ export function createGeography({
           fitGeoFlow()
           return
         }
-        if (action === 'new') {
-          // In fullscreen the flow canvas covers the viewport, so
-          // openGeoRecord's own showContentView/render happens behind
-          // it -- same dialog escape hatch the 'modify' branch below
-          // uses, so New is visibly reachable without leaving fullscreen.
-          const wasFullscreen = isGeoFlowFullscreen()
-          openGeoRecord(code, 'create')
-          if (wasFullscreen) openGeoFlowNodeDialog()
-          return
-        }
         if (action === 'delete') {
           openGeoDeleteTreeConfirm(code)
           return
         }
-        // 'modify': openGeoRecord already does exactly what's needed --
-        // select this code, set edit mode, re-render. (Not
-        // selectGeoTreeNode: that reads node.dataset.geoNode, which the
-        // toolbar button doesn't have -- it carries the target code in
-        // data-geo-node-target instead, since it isn't the node itself.)
-        openGeoRecord(code, 'edit')
-        if (isGeoFlowFullscreen()) openGeoFlowNodeDialog()
+        // 'new' and 'modify'. In fullscreen the flow canvas covers the viewport,
+        // so the record also opens in the node dialog, where it can be reached.
+        const mode = action === 'new' ? 'create' : 'edit'
+        const wasFullscreen = isGeoFlowFullscreen()
+        const showDetails = () => {
+          if (wasFullscreen) openGeoFlowNodeDialog()
+          return true
+        }
+        // Modify on the record already being edited keeps what was typed.
+        if (mode === 'edit' && geoState.mode === 'edit' && code === geoState.code) showDetails()
+        else
+          leaveRecord(() => {
+            openGeoRecord(code, mode)
+            return showDetails()
+          })
         return
       }
       const flowNode = event.target.closest('#geo-flow-pane [data-geo-node]')
       if (flowNode) {
-        selectGeoTreeNode(flowNode)
-        if (isGeoFlowFullscreen()) openGeoFlowNodeDialog()
+        const openDetails = selected => {
+          if (selected && isGeoFlowFullscreen()) openGeoFlowNodeDialog()
+        }
+        // A pending confirm comes first: the details dialog would cover it.
+        const selected = selectGeoTreeNode(flowNode)
+        if (selected === true) openDetails(selected)
+        else selected.then(openDetails)
       }
     },
     {signal: pageAbort.signal}
@@ -679,10 +684,12 @@ export function createGeography({
 
   document.querySelector('.geo-tree-refresh').addEventListener(
     'click',
-    () => {
-      renderGeoRecord()
-      toast({tone: 'ok', title: 'Geographical Structure refreshed'})
-    },
+    () =>
+      leaveRecord(() => {
+        renderGeoRecord()
+        toast({tone: 'ok', title: 'Geographical Structure refreshed'})
+        return true
+      }),
     {signal: pageAbort.signal}
   )
 
@@ -808,7 +815,7 @@ export function createGeography({
     toggleGeoFlowFullscreen,
   } = createGeographyHierarchy({
     geoState,
-    canLeaveRecord,
+    leaveRecord,
     queryId,
     dataListIcon,
     geoHierarchyMediaQuery,

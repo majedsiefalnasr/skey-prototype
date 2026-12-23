@@ -1,7 +1,7 @@
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
 import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {treeMove} from '../../core/tree-keys.js'
-export function createGeographyHierarchy({geoState, queryId, dataListIcon, geoHierarchyMediaQuery, renderGeoRecord, openGeoHierarchyDialog, canLeaveRecord}) {
+export function createGeographyHierarchy({geoState, queryId, dataListIcon, geoHierarchyMediaQuery, renderGeoRecord, openGeoHierarchyDialog, leaveRecord}) {
 const pageAbort = new AbortController()
 
 const geoFlowContentSize = {
@@ -114,6 +114,8 @@ function handleGeoTreeKey(event) {
           // Enter and Space open without toggling. Handled here, so the button makes no click of its own.
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
+            // A held key must not answer whatever opening the location asks.
+            if (event.repeat) return
             return selectGeoTreeNode(node, {toggle: false})
           }
           const tree = queryId('geo-tree')
@@ -317,20 +319,24 @@ function syncGeoHierarchyView() {
         }
 
 function selectGeoTreeNode(node, {toggle = true} = {}) {
-          const apply = () => {
-            if (toggle && node.matches('[data-geo-toggle-branch]')) {
-              if (geoState.expanded.has(node.dataset.geoNode))
-                geoState.expanded.delete(node.dataset.geoNode)
-              else geoState.expanded.add(node.dataset.geoNode)
-            }
-            geoState.code = node.dataset.geoNode
-            renderGeoRecord()
+          const code = node.dataset.geoNode
+          const toggleChildren = () => {
+            if (!toggle || !node.matches('[data-geo-toggle-branch]')) return
+            if (geoState.expanded.has(code)) geoState.expanded.delete(code)
+            else geoState.expanded.add(code)
+          }
+          // The record being edited keeps its form: only its children are shown or hidden.
+          if (geoState.mode === 'edit' && code === geoState.code) {
+            toggleChildren()
+            renderGeoTree()
             return true
           }
-          if (node.dataset.geoNode === geoState.code) return apply()
-          // canLeaveRecord answers at once unless it has to ask about unsaved edits.
-          const leave = canLeaveRecord()
-          return leave === true ? apply() : leave.then(ok => ok && apply())
+          return leaveRecord(() => {
+            toggleChildren()
+            geoState.code = code
+            renderGeoRecord()
+            return true
+          })
         }
 
 function toggleGeoTreePanel(toggleButton) {

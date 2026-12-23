@@ -169,3 +169,120 @@ test('a tree click while editing asks before dropping unsaved edits', async ({pa
   await confirm.locator('[data-confirm-ok]').click()
   await expect(recordCode(page)).toHaveValue('CAI')
 })
+
+// Opens Egypt, starts editing it and changes its name.
+async function startEditing(page) {
+  await openTree(page)
+  // Enter opens the location without folding its branch, unlike a click.
+  await row(page, 'EG').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.geo-record-view [data-geo-record-action="modify"]').last().evaluate(el => el.click())
+  const name = page.locator('#geo-field-name')
+  const value = `${await name.inputValue()} edited`
+  await name.fill(value)
+  return {name, value}
+}
+
+const confirmBox = page => page.locator('#collab-confirm.open')
+const keepEditing = page => confirmBox(page).locator('[data-confirm-cancel]').click()
+const showFlow = page => page.locator('#geo-hierarchy-panel [data-geo-view="flow"]').click()
+// The node toolbar only shows on hover, so its button is clicked directly.
+const flowAction = (page, action, code) =>
+  page.locator(`#geo-flow-pane [data-geo-flow-node-action="${action}"][data-geo-node-target="${code}"]`).evaluate(el => el.click())
+
+test('clicking the location being edited keeps its edits', async ({page}) => {
+  const {name, value} = await startEditing(page)
+  await row(page, 'EG').click()
+  await expect(name).toHaveValue(value)
+  await row(page, 'EG').press('Enter')
+  await expect(name).toHaveValue(value)
+  await expect(confirmBox(page)).toHaveCount(0)
+})
+
+test('a new location is not dropped by clicking its parent', async ({page}) => {
+  await openTree(page)
+  await showFlow(page)
+  await flowAction(page, 'new', 'EG')
+  const name = page.locator('#geo-field-name')
+  await name.fill('Unsaved child')
+  await page.locator('#geo-hierarchy-panel [data-geo-view="tree"]').click()
+  await row(page, 'EG').click()
+  await expect(confirmBox(page)).toBeVisible()
+  await keepEditing(page)
+  await expect(name).toHaveValue('Unsaved child')
+})
+
+test('flow toolbar actions ask before dropping unsaved edits', async ({page}) => {
+  const {name, value} = await startEditing(page)
+  await showFlow(page)
+  await flowAction(page, 'modify', 'EG')
+  await expect(confirmBox(page)).toHaveCount(0)
+  await expect(name).toHaveValue(value)
+  for (const action of ['modify', 'new']) {
+    await flowAction(page, action, 'CAI')
+    await expect(confirmBox(page)).toBeVisible()
+    await keepEditing(page)
+    await expect(confirmBox(page)).toHaveCount(0)
+    await expect(name).toHaveValue(value)
+  }
+  await flowAction(page, 'modify', 'CAI')
+  await confirmBox(page).locator('[data-confirm-ok]').click()
+  await expect(recordCode(page)).toHaveValue('CAI')
+})
+
+test('a fullscreen flow node click asks before opening its details', async ({page}) => {
+  const {name, value} = await startEditing(page)
+  await showFlow(page)
+  await page.locator('[data-geo-flow-fullscreen]:visible').first().click()
+  await page.locator('#geo-flow-pane [data-geo-node="CAI"]').dispatchEvent('click')
+  await expect(confirmBox(page)).toBeVisible()
+  await expect(page.locator('#geo-flow-node-scrim.open')).toHaveCount(0)
+  await keepEditing(page)
+  await expect(name).toHaveValue(value)
+})
+
+test('refreshing the tree asks before dropping unsaved edits', async ({page}) => {
+  test.skip(page.viewportSize().width < 1200, 'no refresh button on a narrow screen')
+  const {name, value} = await startEditing(page)
+  await page.locator('.geo-tree-refresh').click()
+  await expect(confirmBox(page)).toBeVisible()
+  await keepEditing(page)
+  await expect(name).toHaveValue(value)
+})
+
+test('Escape closes only the confirm, also after a click on its text', async ({page}) => {
+  const {name, value} = await startEditing(page)
+  await row(page, 'CAI').click()
+  await confirmBox(page).locator('#collab-confirm-body').click()
+  await page.keyboard.press('Escape')
+  await expect(confirmBox(page)).toHaveCount(0)
+  await expect(row(page, 'CAI')).toBeVisible()
+  await expect(name).toHaveValue(value)
+})
+
+test('a held Enter does not discard the edits', async ({page}) => {
+  const {name, value} = await startEditing(page)
+  await row(page, 'CAI').focus()
+  await page.keyboard.down('Enter')
+  await expect(confirmBox(page).locator('[data-confirm-cancel]')).toBeFocused()
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(name).toHaveValue(value)
+  await expect(recordCode(page)).not.toHaveValue('CAI')
+})
+
+test('the Discard button follows a language change', async ({page}) => {
+  test.skip(page.viewportSize().width < 1200, 'behaviour is the same in every appearance')
+  await startEditing(page)
+  const rtl = on => page.locator('#rtl').evaluate((control, checked) => {
+    control.checked = checked
+    control.dispatchEvent(new Event('change', {bubbles: true}))
+  }, on)
+  await row(page, 'CAI').click()
+  const discard = confirmBox(page).locator('[data-confirm-ok]')
+  await rtl(true)
+  await expect(discard).toHaveText(/[\u0600-\u06ff]/)
+  await rtl(false)
+  await expect(discard).toHaveText('Discard')
+})
