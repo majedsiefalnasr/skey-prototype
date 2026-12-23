@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createSpotlight, flipPlacementForRtl, SPOTLIGHT_STYLE_ID, SPOTLIGHT_POPOVER_CLASS} from '../concepts/app/components/spotlight/spotlight.js';
 import {shellTourSteps, tourStepsFor, TOUR_SURFACES, SHELL_TOUR_ID} from '../concepts/app/components/spotlight/tour.js';
+import {createLocale} from '../concepts/app/core/locale.js';
 
 /* Minimal fake DOM: just enough for target resolution (querySelectorAll,
    rects) and style injection. Positioning/rendering belong to driver.js
@@ -175,6 +176,16 @@ test('tour contexts expose only reachable actions and organization sections', ()
       if (steps[2]) assert.equal(steps[2].targets[0], `#organization-section-${section}`)
     }
   }
+})
+
+test('geography open step stays reachable on the record and explains an empty result', () => {
+  const [search, open] = tourStepsFor('geo-list')
+  assert.ok(open.targets.includes('.geo-back-list'))
+  assert.equal(open.fallback.body, 'Go Back and change the search.')
+  assert.equal(open.fallback.target, search.target)
+  const ar = createLocale()
+  ar.setLocale('ar')
+  assert.equal(ar.t(open.fallback.body), 'ارجع وغيّر البحث.')
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
@@ -384,6 +395,7 @@ test('geography list tour finds a location, opens it and inspects its parent', (
   assert.deepEqual(open.targets, [
     '.geo-list-view button[data-list-open-record="AIN"]',
     '.geo-list-view button[data-list-open-record]',
+    '.geo-back-list',
   ], 'falls back to any listed location when the seeded one is absent');
   assert.equal(open.opensNext, true);
   assert.equal(parent.deferred, true);
@@ -444,6 +456,30 @@ test('an opening step with nothing to open stays put so Back still works', () =>
   assert.equal(spotlight.isActive(), true);
   assert.equal(drivers[0].movedNext, 0);
 });
+
+test('an opening step does not activate its fallback target as the open action', async () => {
+  const search = fakeEl('input')
+  const listeners = new Set()
+  let clicks = 0
+  search.addEventListener = (type, listener) => listeners.add(listener)
+  search.removeEventListener = (type, listener) => listeners.delete(listener)
+  search.click = () => {
+    clicks += 1
+    for (const listener of listeners) listener()
+  }
+  const drivers = []
+  const spotlight = createSpotlight({document: fakeDocument({targets: {'.open': [], '.search': [search]}}), createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([{
+    id: 'open', targets: ['.open'], headline: 'Open a location', body: 'Select a result.', opensNext: true,
+    fallback: {body: 'Go Back and change the search.', target: '.search'},
+  }])
+  const step = drivers[0].config.steps[0]
+  step.onHighlightStarted(search)
+  step.popover.onNextClick()
+  await tick()
+  assert.equal(clicks, 0)
+  assert.equal(drivers[0].movedNext, 0)
+})
 
 test('closing a tour removes the pending click listener', () => {
   const opener = fakeEl('button');

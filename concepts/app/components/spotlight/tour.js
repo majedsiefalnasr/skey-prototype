@@ -103,9 +103,13 @@ const TOURS = {
     },
     {
       id: 'open',
-      targets: ['.geo-list-view button[data-list-open-record="AIN"]', '.geo-list-view button[data-list-open-record]'],
+      targets: ['.geo-list-view button[data-list-open-record="AIN"]', '.geo-list-view button[data-list-open-record]', '.geo-back-list'],
       headline: 'Open a location',
       body: 'Select a location code. None listed? Go Back and change the search.',
+      fallback: {
+        body: 'Go Back and change the search.',
+        target: '.geo-list-view .data-list-toolbar input[type="search"]',
+      },
       placement: 'bottom',
       deferred: true,
       opensNext: true,

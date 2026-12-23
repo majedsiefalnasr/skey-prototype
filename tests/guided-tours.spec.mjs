@@ -410,7 +410,7 @@ test.describe('guided tours teach reachable actions', () => {
   })
 
   test('Geographical Structure tour recovers when the search matches nothing', async ({page}, info) => {
-    test.skip(info.project.name !== 'desktop', 'One project proves the fallback.')
+    test.skip(!['desktop', 'mobile-rtl'].includes(info.project.name), 'Desktop and mobile RTL prove the empty-result fallback.')
     await boot(page, baseURL())
     await openSurface(page, 'geo-list')
     await settle(page)
@@ -419,14 +419,14 @@ test.describe('guided tours teach reachable actions', () => {
     const title = page.locator('.driver-popover-title')
     await search.fill('no-such-location')
     await next(page)
-    await expect(page.locator('.driver-popover')).toContainText('Go Back and change the search.')
+    await expect(page.locator('.driver-popover')).toContainText(localized('Go Back and change the search.', 'ارجع وغيّر البحث.'))
     await next(page)
-    await expect(title).toHaveText('Open a location')
+    await expect(title).toHaveText(localized('Open a location', 'افتح موقعًا'))
     await page.locator('.driver-popover-prev-btn').click()
     await search.fill('AIN')
     await next(page)
     await next(page)
-    await expect(title).toHaveText('Check the parent')
+    await expect(title).toHaveText(localized('Check the parent', 'تحقق من الموقع الرئيسي'))
   })
 
   test('Geographical Structure tour still shows the parent when replayed after closing', async ({page}, info) => {

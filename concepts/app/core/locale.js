@@ -278,6 +278,7 @@ export function createLocale() {
           'Open a location': 'افتح موقعًا',
           'Select a location code. None listed? Go Back and change the search.':
             'اختر رمز موقع. لا توجد نتائج؟ ارجع وغيّر البحث.',
+          'Go Back and change the search.': 'ارجع وغيّر البحث.',
           'Check the parent': 'تحقق من الموقع الرئيسي',
           'Parent Location shows where it sits. Modify changes it; New adds another.':
             'يوضح الموقع الرئيسي مكانه. «تعديل» يغيّره، و«جديد» يضيف موقعًا آخر.',

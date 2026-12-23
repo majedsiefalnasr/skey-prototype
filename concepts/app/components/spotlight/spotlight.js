@@ -284,8 +284,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // click on the target does, and that click advances the tour.
     if (step.opensNext) {
       popover.onNextClick = () => {
-        // Nothing listed: stay, so Back can return to the search.
-        resolveElement(step)?.click()
+        // Nothing listed: the fallback only explains how to change the search.
+        findVisible(step)?.click()
       }
     }
     if (step.backTarget) {
@@ -309,7 +309,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       advanceOnClick: step.advanceOnClick === true,
       onHighlightStarted: element => {
         shown = step.deferred || step.fallback ? {step, element} : undefined
-        if (step.opensNext) listen(element)
+        if (step.opensNext && findVisible(step) === element) listen(element)
         if (step.advanceOnClick && element?.addEventListener && !boundTargets.has(element)) {
           boundTargets.add(element)
           element.addEventListener('click', () => setTimeout(() => {
