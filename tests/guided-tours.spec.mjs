@@ -589,6 +589,142 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(search).toBeFocused()
   })
 
+  // Every project asks for reduced motion, so desktop turns it back on here.
+  async function prepareSearchFieldProject(page, info) {
+    test.skip(!['desktop', 'mobile-rtl', 'desktop-reduced-motion'].includes(info.project.name), 'Full motion, right to left and reduced motion.')
+    if (info.project.name === 'desktop') await page.emulateMedia({reducedMotion: 'no-preference'})
+  }
+
+  // #266: the shared engine, on two list tours whose first step is a search field.
+  for (const [surface, field, second] of [
+    ['geo-list', '.geo-list-view .data-list-toolbar input[type="search"]', () => localized('Open a location', 'افتح موقعًا')],
+    ['list', '.data-list-toolbar input', () => localized('Open a record', 'افتح سجلاً')],
+  ]) {
+    test(`${surface} tour lets the keyboard reach, edit and leave the search field`, async ({page}, info) => {
+      await prepareSearchFieldProject(page, info)
+      await boot(page, baseURL())
+      await openSurface(page, surface)
+      await settle(page)
+      await startFromHelp(page)
+      const search = page.locator(field).filter({visible: true}).first()
+      const title = page.locator('.driver-popover-title')
+      const nextButton = page.locator('.driver-popover-next-btn')
+      const first = await title.textContent()
+      await expect(search).toHaveClass(/driver-active-element/)
+
+      // The field comes after the card buttons, and wraps back to them.
+      await nextButton.focus()
+      await page.keyboard.press('Tab')
+      await expect(search).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(page.locator('.driver-popover-close-btn')).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(search).toBeFocused()
+
+      // One arrow back and a letter: the letter lands inside the word.
+      const [word, towardsStart, towardsEnd] = localized(['ab', 'ArrowLeft', 'ArrowRight'], ['اب', 'ArrowRight', 'ArrowLeft'])
+      const caret = () => search.evaluate(input => input.selectionStart)
+      await page.keyboard.type(word)
+      await page.keyboard.press(towardsStart)
+      expect(await caret()).toBe(1)
+      await page.keyboard.press(towardsEnd)
+      expect(await caret()).toBe(2)
+      await page.keyboard.press(towardsStart)
+      await page.keyboard.type('1')
+      await expect(search).toHaveValue(`${word[0]}1${word[1]}`)
+      await expect(search).toBeFocused()
+      await expect(title).toHaveText(first)
+
+      // Back to the card, which still moves exactly one step.
+      await search.press('ControlOrMeta+a')
+      await page.keyboard.press('Delete')
+      await expect(search).toHaveValue('')
+      // With motion, the card is away for a moment after the list redraws.
+      await expect(nextButton).toBeVisible()
+      await page.keyboard.press('Shift+Tab')
+      await expect(nextButton).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(title).toHaveText(second())
+    })
+  }
+
+  test('Notes tour stays on its search step while the arrow keys move the caret', async ({page}, info) => {
+    await prepareSearchFieldProject(page, info)
+    await openNotes(page)
+    await startFromHelp(page)
+    await next(page)
+    await next(page)
+    const title = page.locator('.driver-popover-title')
+    const search = page.locator('.notes-view [data-collab-search]')
+    await expect(title).toHaveText(localized('Find it again', 'اعثر عليها مجددًا'))
+    await expect(search).toHaveClass(/driver-active-element/)
+    // The last step: ArrowRight would end the tour and ArrowLeft go back.
+    await page.locator('.driver-popover-next-btn').focus()
+    await page.keyboard.press('Tab')
+    await expect(search).toBeFocused()
+    await page.keyboard.type('12')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowRight')
+    await expect(search).toBeFocused()
+    await expect(search).toHaveValue('12')
+    await expect(title).toHaveText(localized('Find it again', 'اعثر عليها مجددًا'))
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.locator('.driver-popover-prev-btn')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(title).toHaveText(localized('Add it to a group', 'أضفها إلى مجموعة'))
+  })
+
+  test('Tab in a tour passes over controls the browser would not tab to', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop', 'The order does not depend on the layout.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    const search = page.locator('.geo-list-view .data-list-toolbar input[type="search"]')
+    const close = page.locator('.driver-popover-close-btn')
+    await page.locator('.driver-popover-next-btn').focus()
+    // No tour has such a control today, so the card is given one of each.
+    await page.locator('.driver-popover').evaluate(card => {
+      for (const attribute of [['style', 'visibility:hidden'], ['inert', ''], ['tabindex', '-1']]) {
+        const button = document.createElement('button')
+        button.textContent = 'x'
+        button.setAttribute(...attribute)
+        card.append(button)
+      }
+    })
+    await page.keyboard.press('Tab')
+    await expect(search).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.locator('.driver-popover-next-btn')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(close).toBeFocused()
+  })
+
+  test('Profile tour stays on its language step while the arrow keys use the list', async ({page}, info) => {
+    test.skip(!['desktop', 'mobile-rtl'].includes(info.project.name), 'Desktop and right to left.')
+    // A User is sent to Profile, where this tour runs.
+    await openNotes(page, 'user')
+    await expect(page).toHaveURL(/\/system\/profile/)
+    await startFromHelp(page)
+    const select = page.locator('#profile-language')
+    const title = page.locator('.driver-popover-title')
+    await next(page)
+    await next(page)
+    await expect(select).toHaveClass(/driver-active-element/)
+    await page.locator('.driver-popover-next-btn').focus()
+    await page.keyboard.press('Tab')
+    await expect(select).toBeFocused()
+    // ArrowLeft would go back a step, ArrowRight would end the tour. The
+    // arrows may change the language, so the step is read from its target.
+    for (const key of ['ArrowLeft', 'ArrowRight']) {
+      await page.keyboard.press(key)
+      await expect(select).toHaveClass(/driver-active-element/)
+      await expect(select).toBeFocused()
+    }
+  })
+
   async function openNotes(page, role = 'administrator') {
     await boot(page, baseURL())
     await setControl(page, '#active-role', role)

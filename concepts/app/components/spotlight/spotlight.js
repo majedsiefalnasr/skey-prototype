@@ -25,6 +25,7 @@
 
 import {driver as createDriverJs} from '../../third-party/driver.js/driver.js.mjs'
 import {DRIVER_BASE_CSS, ATLASSIAN_SPOTLIGHT_CSS} from './driver-style.js'
+import {FOCUSABLE, tabbable} from '../dialog/dialog.js'
 
 export const SPOTLIGHT_STYLE_ID = 'spotlight-style'
 export const SPOTLIGHT_POPOVER_CLASS = 'skey-spotlight'
@@ -178,6 +179,38 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   const isTextEntry = el => el?.tagName === 'TEXTAREA'
     || (el?.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio')
 
+  // The card's buttons, then what the highlighted target holds.
+  const tabStops = () => [doc.querySelector('.driver-popover'), driverObj?.getActiveElement()]
+    .flatMap(root => (root
+      ? [root, ...root.querySelectorAll(FOCUSABLE)].filter(el => el.matches(FOCUSABLE) && tabbable(el, root))
+      : []))
+    .filter(canFocus)
+
+  // A stop that refuses the focus would hold Tab on the one before it.
+  function canFocus(el) {
+    const style = doc.defaultView.getComputedStyle(el)
+    return el.tabIndex >= 0 && !el.closest('[inert]') && isVisible(el)
+      && style.visibility !== 'hidden' && style.pointerEvents !== 'none'
+  }
+
+  // driver.js listens on the window, so a key stopped on the document never
+  // reaches it. Its own Tab cycle knows no search field, and it moves the tour
+  // on the arrow keys even while they move the caret.
+  function keepTabInTour(event) {
+    if (event.key !== 'Tab') return
+    const stops = tabStops()
+    if (!stops.length) return
+    event.preventDefault()
+    event.stopPropagation()
+    const at = stops.indexOf(doc.activeElement)
+    const next = event.shiftKey ? stops[at - 1] ?? stops.at(-1) : stops[at + 1] ?? stops[0]
+    next.focus()
+  }
+  function keepArrowsInField(event) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    if (isTextEntry(event.target) || event.target.tagName === 'SELECT') event.stopPropagation()
+  }
+
   // The person was typing in the redrawn field: give it back the focus that
   // driver.js moves to the card when it highlights again.
   function keepTyping(field) {
@@ -223,6 +256,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     pauseObserver?.disconnect()
     pauseObserver = undefined
     unlistenForEscape()
+    doc.removeEventListener?.('keydown', keepTabInTour)
+    doc.removeEventListener?.('keyup', keepArrowsInField)
     redrawObserver?.disconnect()
     redrawObserver = undefined
     actionObserver?.disconnect()
@@ -437,6 +472,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     driverObj = createInstance()
     active = true
     driverObj.drive()
+    doc.addEventListener?.('keydown', keepTabInTour)
+    doc.addEventListener?.('keyup', keepArrowsInField)
     watchScreen(steps, createInstance)
     followUserAction(steps)
     if (driverObj && doc.defaultView?.MutationObserver) {
