@@ -6,6 +6,7 @@ import {encodeHtml} from '../../core/locale.js'
 import {nextTab} from '../../core/tabs.js'
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
 import {createGeographyHierarchy, enableFlowPan} from './hierarchy.js'
+import {createConfirm} from '../../components/collab/panel.js'
 import {createGeographyPickers} from './pickers.js'
 import {recordHead} from '../../components/record-head.js'
 import {bindContextMenu} from '../../components/context-menu/context-menu.js'
@@ -37,6 +38,20 @@ export function createGeography({
 
   const geoParentPickerScrim = document.getElementById('geo-parent-picker-scrim')
   const geoHierarchyScrim = document.getElementById('geo-hierarchy-scrim')
+  const confirmDiscardEdits = createConfirm()
+  // Leaving an edited record through the tree discards its edits only after the user confirms.
+  function canLeaveRecord() {
+    if (geoState.mode === 'view' || !edited) return true
+    return confirmDiscardEdits({
+      title: 'Discard changes?',
+      body: 'Your edits to this item have not been saved.',
+      confirmLabel: t('Discard'),
+      tone: 'danger',
+    }).then(discard => {
+      if (discard) geoState.mode = 'view'
+      return discard
+    })
+  }
   const queryId = id =>
     root.querySelector('#' + CSS.escape(id)) ||
     geoParentPickerScrim.querySelector('#' + CSS.escape(id)) ||
@@ -793,6 +808,7 @@ export function createGeography({
     toggleGeoFlowFullscreen,
   } = createGeographyHierarchy({
     geoState,
+    canLeaveRecord,
     queryId,
     dataListIcon,
     geoHierarchyMediaQuery,

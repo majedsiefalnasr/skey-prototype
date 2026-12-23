@@ -1,7 +1,7 @@
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
 import {encodeHtml, uiLocale} from '../../core/locale.js'
 import {treeMove} from '../../core/tree-keys.js'
-export function createGeographyHierarchy({geoState, queryId, dataListIcon, geoHierarchyMediaQuery, renderGeoRecord, openGeoHierarchyDialog}) {
+export function createGeographyHierarchy({geoState, queryId, dataListIcon, geoHierarchyMediaQuery, renderGeoRecord, openGeoHierarchyDialog, canLeaveRecord}) {
 const pageAbort = new AbortController()
 
 const geoFlowContentSize = {
@@ -317,13 +317,20 @@ function syncGeoHierarchyView() {
         }
 
 function selectGeoTreeNode(node, {toggle = true} = {}) {
-          if (toggle && node.matches('[data-geo-toggle-branch]')) {
-            if (geoState.expanded.has(node.dataset.geoNode))
-              geoState.expanded.delete(node.dataset.geoNode)
-            else geoState.expanded.add(node.dataset.geoNode)
+          const apply = () => {
+            if (toggle && node.matches('[data-geo-toggle-branch]')) {
+              if (geoState.expanded.has(node.dataset.geoNode))
+                geoState.expanded.delete(node.dataset.geoNode)
+              else geoState.expanded.add(node.dataset.geoNode)
+            }
+            geoState.code = node.dataset.geoNode
+            renderGeoRecord()
+            return true
           }
-          geoState.code = node.dataset.geoNode
-          renderGeoRecord()
+          if (node.dataset.geoNode === geoState.code) return apply()
+          // canLeaveRecord answers at once unless it has to ask about unsaved edits.
+          const leave = canLeaveRecord()
+          return leave === true ? apply() : leave.then(ok => ok && apply())
         }
 
 function toggleGeoTreePanel(toggleButton) {
