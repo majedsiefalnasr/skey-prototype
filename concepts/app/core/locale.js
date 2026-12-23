@@ -323,11 +323,9 @@ export function createLocale() {
           'Start a new note': 'ابدأ ملاحظة جديدة',
           'New note opens the editor. A title is enough to capture it.': '«ملاحظة جديدة» تفتح المحرر. يكفي عنوان لحفظها.',
           'Add it to a group': 'أضفها إلى مجموعة',
-          'Type in a group\u2019s + Add note and press Enter to file it there.': 'اكتب في «+ إضافة ملاحظة» بالمجموعة ثم اضغط Enter.',
+          'Type a title in + Add note and press Enter to file it in Draft.': 'اكتب عنوانًا في «+ إضافة ملاحظة» ثم اضغط Enter لحفظها في المسودات.',
           'Find it again': 'اعثر عليها مجددًا',
-          'Search titles and text to bring any note back.': 'ابحث في العناوين والنص لاستعادة أي ملاحظة.',
-          'Add from the board': 'أضف من اللوحة',
-          'Switch to the Kanban view to add a note right in a group.': 'انتقل إلى عرض كانبان لإضافة ملاحظة داخل مجموعة.',
+          'Search titles and text to bring any note back.': 'ابحث في العناوين والنص للعثور على أي ملاحظة.',
           'Apps and screens are one search away.':
             'التطبيقات والشاشات على بعد بحث واحد.',
           'Open an app': 'افتح تطبيقاً',

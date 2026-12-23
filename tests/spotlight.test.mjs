@@ -216,15 +216,14 @@ test('geography open step stays reachable on the record and explains an empty re
 test('notes tour teaches capture, group quick-add, then retrieval', () => {
   const steps = tourStepsFor('notes')
   assert.deepEqual(steps.map(s => s.id), ['capture', 'group', 'find'])
-  assert.deepEqual(steps.map(s => s.target), ['[data-collab-new]', '[data-quick-add="draft"]', '[data-collab-search]'])
+  assert.deepEqual(steps.map(s => s.target), ['.notes-view [data-collab-new]', '.notes-view [data-quick-add="draft"]', '.notes-view [data-collab-search]'])
   assert.deepEqual(steps.map(s => s.primary), ['Next', 'Next', 'Done'])
 })
 
-test('notes tour points at the view menu when the list view has no quick-add', () => {
+test('notes tour skips the group step when the list view has no quick-add', () => {
   const steps = tourStepsFor('notes', {listView: true})
-  assert.equal(steps.length, 3)
-  assert.equal(steps[1].target, '[data-view-menu] summary')
-  assert.ok(steps[1].headline.length <= 27 && steps[1].body.length <= 75)
+  assert.deepEqual(steps.map(s => s.id), ['capture', 'find'])
+  assert.deepEqual(steps.map(s => s.target), ['.notes-view [data-collab-new]', '.notes-view [data-collab-search]'])
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {

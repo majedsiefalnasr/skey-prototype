@@ -605,15 +605,17 @@ test.describe('guided tours teach reachable actions', () => {
     }
   })
 
-  test('Notes tour points at the view menu in list view; Draft stays fixed', async ({page}) => {
+  test('Notes tour skips group quick-add in list view; Draft stays fixed', async ({page}) => {
     await openNotes(page)
     const viewMenu = page.locator('.notes-view [data-view-menu] summary')
     await viewMenu.click()
     await page.locator('.notes-view [data-view-select="list"]').click()
+    await expect(page.locator('.notes-view [data-quick-add]')).toHaveCount(0)
+    await expect(page.locator('.notes-view [data-view-select="list"]')).toHaveAttribute('aria-checked', 'true')
     await startFromHelp(page)
     await next(page)
-    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Add from the board', 'أضف من اللوحة'))
-    await expect(page.locator('.driver-active-element')).toHaveAttribute('data-testid', 'view-menu-summary')
+    await expect(page.locator('.driver-popover')).toContainText(localized('Find it again', 'اعثر عليها مجددًا'))
+    await expect(page.locator('.driver-active-element')).toHaveAttribute('data-collab-search', '')
     await page.keyboard.press('Escape')
 
     // Draft cannot be hidden or renamed, so its quick-add is always there on the board.
