@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test'
-import {boot, openSurface, settle} from './support/browser.mjs'
+import {boot, openSideNavigation, openSurface, settle} from './support/browser.mjs'
 
 const baseURL = () => process.env.PARITY_URL ?? 'http://127.0.0.1:4173'
 const localized = (en, ar) => (test.info().project.use.rtl ? ar : en)
@@ -97,6 +97,99 @@ test.describe('guided tours teach reachable actions', () => {
       'Save',
       localized('Save or Undo your changes.', 'احفظ تغييراتك أو تراجع عنها.')
     )
+  })
+
+  test('Activities tour follows the real Mark done action for every role', async ({page}) => {
+    await boot(page, baseURL())
+    for (const [index, role] of ['administrator', 'manager', 'user'].entries()) {
+      if (index) {
+        await page.goto(`${baseURL()}/concepts/app-shell.html`)
+        await settle(page)
+      }
+      await setControl(page, '#active-role', role)
+      await page.locator('.lp-tile[data-i18n-original="Help Screens"]').click()
+      await openSideNavigation(page)
+      await page.locator('.nc1-item[data-label="Activities"]').click()
+      await settle(page)
+
+      await startFromHelp(page)
+      await expect(page.locator('.driver-popover-title')).toHaveText(localized('Find the activity', 'اعثر على النشاط'))
+      await expect(page.locator('.driver-active-element')).toHaveAttribute('data-card-id', 'act-1')
+      if (role !== 'user') {
+        await page.keyboard.press('Escape')
+      }
+    }
+
+    await next(page)
+    const card = page.locator('.driver-active-element')
+    await expect(card).toHaveAttribute('data-card-id', 'act-1')
+    const menuButton = page.locator('.activities-view [data-card-id="act-1"] [data-card-menu-btn="act-1"]')
+    await expect(menuButton).toBeVisible()
+    await menuButton.click()
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'true')
+    await page.getByRole('menuitem', {name: localized('Mark done', 'تحديد كمكتمل')}).click()
+    // The real action moves the tour on; no Next press is needed.
+    const followUp = page.locator('.driver-active-element')
+    await expect(followUp).toHaveAttribute('data-action', 'follow-up')
+    await expect(followUp).toBeVisible()
+    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Schedule the follow-up', 'جدولة المتابعة'))
+    await expect(page.locator('.driver-popover-description')).toHaveText(localized(
+      'The new activity keeps the title and assignees and links back to this one.',
+      'يحتفظ النشاط الجديد بالعنوان والمسؤولين ويرتبط بهذا النشاط.'
+    ))
+    await followUp.click()
+    await expect(page.locator('#collab-panel.open #activity-summary')).toHaveValue('Follow up: Call Al Noor about quotation 884')
+  })
+
+  test('Activities tour replay points at another open activity once the featured one is done', async ({page}) => {
+    await boot(page, baseURL())
+    await page.locator('.lp-tile[data-i18n-original="Help Screens"]').click()
+    await openSideNavigation(page)
+    await page.locator('.nc1-item[data-label="Activities"]').click()
+    await settle(page)
+    await page.locator('.activities-view [data-card-menu-btn="act-1"]').click()
+    await page.getByRole('menuitem', {name: localized('Mark done', 'تحديد كمكتمل')}).click()
+    await page.locator('#collab-panel [data-panel-close]').first().click()
+    await expect(page.locator('#collab-panel.open')).toHaveCount(0)
+
+    await startFromHelp(page)
+    await expect(page.locator('.driver-popover-description')).toHaveText(localized('Find an open activity on the board.', 'اعثر على نشاط مفتوح في اللوحة.'))
+    const card = page.locator('.driver-active-element')
+    await expect(card).not.toHaveAttribute('data-card-id', 'act-1')
+    await expect(card.locator('[data-card-action="done"]')).toHaveCount(1)
+  })
+
+  test('Activities tour can be completed with the keyboard', async ({page}) => {
+    await boot(page, baseURL())
+    await page.locator('.lp-tile[data-i18n-original="Help Screens"]').click()
+    await openSideNavigation(page)
+    await page.locator('.nc1-item[data-label="Activities"]').click()
+    await settle(page)
+    await startFromHelp(page)
+
+    const tabTo = async locator => {
+      for (let presses = 0; presses < 12; presses += 1) {
+        if (await locator.evaluate(element => element === document.activeElement)) return
+        await page.keyboard.press('Tab')
+      }
+      await expect(locator).toBeFocused()
+    }
+    const nextButton = page.locator('.driver-popover-next-btn')
+    await tabTo(nextButton)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Mark it done', 'حدّده كمكتمل'))
+    await tabTo(page.locator('[data-card-menu-btn="act-1"]'))
+    await page.keyboard.press('ArrowDown')
+    // Menu items move with the arrow keys; opening focuses the first one.
+    const markDone = page.locator('[data-card-id="act-1"] [data-card-action="done"]')
+    await page.keyboard.press('ArrowDown')
+    await expect(markDone).toBeFocused()
+    await page.keyboard.press('Enter')
+    const followUp = page.locator('#collab-panel.open [data-action="follow-up"]')
+    await expect(page.locator('.driver-popover-title')).toHaveText(localized('Schedule the follow-up', 'جدولة المتابعة'))
+    await tabTo(followUp)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#collab-panel.open #activity-summary')).toHaveValue('Follow up: Call Al Noor about quotation 884')
   })
 
   test('Organization tour targets the active section for Administrator and Manager', async ({page}) => {

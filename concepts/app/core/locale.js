@@ -327,6 +327,15 @@ export function createLocale() {
           'Starred and recent': 'المفضلة والأخيرة',
           'Pin favorites for one-click return.':
             'ثبّت المفضلة للعودة بنقرة واحدة.',
+          // Activities tour
+          'Find the activity': 'اعثر على النشاط',
+          'Find Call Al Noor about quotation 884.': 'اعثر على النشاط «Call Al Noor about quotation 884».',
+          'Find an open activity on the board.': 'اعثر على نشاط مفتوح في اللوحة.',
+          'Mark it done': 'حدّده كمكتمل',
+          'Choose Mark done in the card’s ··· menu.': 'اختر «تحديد كمكتمل» من قائمة ··· في البطاقة.',
+          'Schedule the follow-up': 'جدولة المتابعة',
+          'The new activity keeps the title and assignees and links back to this one.':
+            'يحتفظ النشاط الجديد بالعنوان والمسؤولين ويرتبط بهذا النشاط.',
           'No guided tour for this page yet':
             'لا توجد جولة تعريفية لهذه الصفحة بعد',
           'My Profile': 'ملفي الشخصي',

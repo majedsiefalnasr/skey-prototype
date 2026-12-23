@@ -83,6 +83,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   // The deferred step on screen and the element it highlights, so the tour
   // can follow the target when the app redraws it.
   let redrawObserver
+  let actionObserver
   let shown
   let releaseFocus
   // Removes the click listener of the opening step now on screen, if any.
@@ -208,6 +209,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     unlistenForEscape()
     redrawObserver?.disconnect()
     redrawObserver = undefined
+    actionObserver?.disconnect()
+    actionObserver = undefined
     shown = undefined
   }
 
@@ -330,6 +333,31 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     finish(true)
   }
 
+  // A step with `enterWhen` is entered as soon as the user's own action makes
+  // that selector visible, so the tour never keeps teaching a finished action.
+  // Only the hidden -> visible change counts, so Back still works afterwards.
+  function followUserAction(steps) {
+    const Observer = doc.defaultView?.MutationObserver
+    if (!Observer || !steps.some(step => step.enterWhen)) return
+    const visible = step => Boolean(step.enterWhen && resolveElement({target: step.enterWhen}))
+    let before = steps.map(visible)
+    const driver = driverObj
+    const activeIndex = () => driver.getActiveIndex?.() ?? -1
+    actionObserver = new Observer(() => {
+      const now = steps.map(visible)
+      const index = now.findIndex((shown, i) => shown && !before[i])
+      before = now
+      if (index < 0 || activeIndex() >= index) return
+      // Highlight where the target ends up, not where its panel is sliding from.
+      const running = (doc.getAnimations?.() ?? [])
+        .filter(animation => Number.isFinite(animation.effect?.getComputedTiming().endTime))
+      Promise.allSettled(running.map(animation => animation.finished)).then(() => {
+        if (driverObj === driver && activeIndex() < index) driver.moveTo(index)
+      })
+    })
+    actionObserver.observe(doc.body, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']})
+  }
+
   function start(nextSteps, invoker, {showProgress = true} = {}) {
     if (!enabled || isActive() || !Array.isArray(nextSteps) || !nextSteps.length) return false
     const steps = nextSteps.filter(step => step.deferred || step.fallback || resolveElement(step))
@@ -371,6 +399,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     active = true
     driverObj.drive()
     watchScreen(steps, createInstance)
+    followUserAction(steps)
     if (driverObj && doc.defaultView?.MutationObserver) {
       motionObserver = new doc.defaultView.MutationObserver(() => {
         if (!driverObj) return
