@@ -163,6 +163,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
 
   // A fallback takes the focus unless its step only explains the control.
   const focusesFallback = step => Boolean(step.fallback) && step.fallback.focus !== false
+  // The step explains its fallback because its real target is not on screen.
+  const fallbackShown = step => Boolean(step.fallback) && !findVisible(step)
 
   // Run a tour move after the app has drawn the next screen, unless the tour
   // was closed, or replaced, in the meantime.
@@ -192,13 +194,17 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   function followRedraw() {
     if (!driverObj || !shown) return
     const replacement = resolveElement(shown.step)
+    if (!replacement) return
+    // The list gained or lost its rows: the step must say so and re-render.
+    const stateChanged = fallbackShown(shown.step) !== shown.fallback
     // Comparing with what was last highlighted (not driver's active element,
     // which lags during the transition) keeps this from looping.
-    if (!replacement || replacement === shown.element) return
-    if (shown.element?.isConnected !== false && isVisible(shown.element)) return
+    if (!stateChanged && replacement === shown.element) return
+    if (!stateChanged && shown.element?.isConnected !== false && isVisible(shown.element)) return
     const index = driverObj.getActiveIndex()
     if (index === undefined) return
     shown.element = replacement
+    shown.fallback = fallbackShown(shown.step)
     if (doc.activeElement === replacement) keepTyping(replacement)
     driverObj.moveTo(index)
     if (focusesFallback(shown.step)) replacement.focus?.()
@@ -283,7 +289,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     pauseObserver.observe(doc.body, {subtree: true, childList: true, attributeFilter: ['class', 'hidden']})
   }
 
-  function toDriverStep(step) {
+  function toDriverStep(step, isLast) {
     const placement = dir() === 'rtl' ? flipPlacementForRtl(step.placement || 'bottom') : step.placement || 'bottom'
     const [side, align = 'center'] = placement.split('-')
     const popover = {
@@ -292,14 +298,19 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       side,
       align,
     }
-    // driver.js writes Done when it cannot see a later target yet.
-    if (step.keepNext) popover.doneBtnText = t('Next')
+    // driver.js writes Done when it cannot see a later target yet, so every
+    // step before the last one says Next explicitly.
+    if (!isLast) popover.doneBtnText = t('Next')
     // A step that leads to the next screen: Next does what the person's own
     // click on the target does, and that click advances the tour.
     if (step.opensNext) {
       popover.onNextClick = () => {
         // Nothing listed: the fallback only explains how to change the search.
         findVisible(step)?.click()
+      }
+      // Nothing to open: Next would do nothing, so it waits for a row.
+      popover.onPopoverRender = popoverDom => {
+        popoverDom.nextButton.disabled = fallbackShown(step)
       }
     }
     if (step.backTarget) {
@@ -329,7 +340,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       advanceOnClick: step.advanceOnClick === true,
       onHighlightStarted: element => {
         closeFocus = step.closeFocus
-        shown = step.deferred || step.fallback ? {step, element} : undefined
+        shown = step.deferred || step.fallback ? {step, element, fallback: fallbackShown(step)} : undefined
         if (step.opensNext && findVisible(step) === element) listen(element)
         if (step.advanceOnClick && element?.addEventListener && !boundTargets.has(element)) {
           boundTargets.add(element)
@@ -380,7 +391,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     if (!enabled || isActive() || !Array.isArray(nextSteps) || !nextSteps.length) return false
     const steps = nextSteps.filter(step => step.deferred || step.fallback || resolveElement(step))
     if (!steps.length || !resolveElement(steps[0])) return false
-    const driverSteps = steps.map(toDriverStep)
+    const driverSteps = steps.map((step, index) => toDriverStep(step, index === steps.length - 1))
     shown = undefined
     invokerEl = invoker || doc.activeElement || null
     const animate = animateTour()

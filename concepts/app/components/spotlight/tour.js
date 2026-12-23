@@ -331,7 +331,6 @@ const TOURS = {
       placement: 'bottom',
       deferred: true,
       opensNext: true,
-      keepNext: true,
       primary: 'Next',
     },
     {

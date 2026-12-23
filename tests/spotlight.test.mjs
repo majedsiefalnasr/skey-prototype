@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createSpotlight, flipPlacementForRtl, SPOTLIGHT_STYLE_ID, SPOTLIGHT_POPOVER_CLASS} from '../concepts/app/components/spotlight/spotlight.js';
 import {shellTourSteps, tourStepsFor, TOUR_SURFACES, SHELL_TOUR_ID} from '../concepts/app/components/spotlight/tour.js';
 import {createLocale} from '../concepts/app/core/locale.js';
+import {ATLASSIAN_SPOTLIGHT_CSS} from '../concepts/app/components/spotlight/driver-style.js';
 
 /* Minimal fake DOM: just enough for target resolution (querySelectorAll,
    rects) and style injection. Positioning/rendering belong to driver.js
@@ -242,7 +243,7 @@ test('notifications tour teaches unread, open, then pin', () => {
   assert.equal(steps[2].fallback.target, pin)
   // The tour never removes a pin: it does not put the focus on the control.
   assert.equal(steps[2].fallback.focus, false)
-  assert.equal(steps[1].keepNext, true)
+  assert.equal(steps.some(step => 'keepNext' in step), false)
   assert.equal(steps[2].closeFocus, '#notification-modal-close')
 
   const ar = createLocale()
@@ -297,6 +298,43 @@ test('opening the next screen does not advance a tour that already moved there',
   index = 1
   await tick()
   assert.equal(drivers[0].movedNext, 1)
+})
+
+test('the step counter follows the page direction instead of forcing LTR', () => {
+  // "1 of 3" in Arabic must read "1 من 3" in order: no forced direction.
+  assert.doesNotMatch(ATLASSIAN_SPOTLIGHT_CSS, /progress-text\{[^}]*direction:\s*ltr/)
+})
+
+test('every non-last step writes Next, even when the later step is not drawn yet', () => {
+  const doc = fakeDocument({targets: {'.first': [fakeEl('div')]}})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([
+    {id: 'a', target: '.first', headline: 'A', body: 'B'},
+    {id: 'b', targets: ['.later'], headline: 'C', body: 'D', deferred: true},
+  ])
+  const [first, last] = drivers[0].config.steps
+  assert.equal(first.popover.doneBtnText, 'Next')
+  assert.equal(last.popover.doneBtnText, undefined)
+})
+
+test('Next is disabled on an opening step while no notification can be selected', () => {
+  const targets = {'.toggle': [fakeEl('label')]}
+  const doc = fakeDocument({targets})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([
+    {id: 'a', target: '.toggle', headline: 'A', body: 'B'},
+    {id: 'open', targets: ['.row'], fallback: {body: 'Turn the filter off', target: '.toggle'},
+      headline: 'Open', body: 'Open it', deferred: true, opensNext: true},
+  ])
+  const render = drivers[0].config.steps[1].popover.onPopoverRender
+  const nextButton = {disabled: false}
+  render({nextButton}, {})
+  assert.equal(nextButton.disabled, true)
+  targets['.row'] = [fakeEl('button')]
+  render({nextButton}, {})
+  assert.equal(nextButton.disabled, false)
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
