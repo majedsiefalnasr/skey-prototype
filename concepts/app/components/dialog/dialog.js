@@ -46,6 +46,8 @@ const rendered = element =>
 // checked radio of a group.
 const tabbable = (element, box) =>
   element.offsetParent !== null &&
+  // A roving tree keeps its other rows out of the Tab order.
+  !element.matches('[role="treeitem"][tabindex="-1"]') &&
   !element.closest('details:not([open]) > :not(summary)') &&
   !(element.matches('input[type="radio"]:not(:checked)') &&
     box.querySelector(`input[type="radio"][name="${CSS.escape(element.name)}"]:checked`))

@@ -36,7 +36,8 @@ export function holdFocus(box, onEscape) {
     if (!items.length) return
     const first = items[0]
     const last = items[items.length - 1]
-    if (event.shiftKey && document.activeElement === first) {
+    // A click on the text focuses the box itself.
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === box)) {
       event.preventDefault()
       last.focus()
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -70,7 +71,8 @@ export function createConfirm() {
     const returnTo = document.activeElement
     dialog.classList.add('open')
     motion().visualEnter(dialog, box)
-    ok.focus()
+    // Focus starts on Cancel, so a stray or held Enter never confirms.
+    cancel.focus()
     return new Promise(resolve => {
       const unregister = registerLocaleRedraw(fillWords)
       const finish = result => {
