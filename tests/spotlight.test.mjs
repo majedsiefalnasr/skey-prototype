@@ -357,6 +357,18 @@ test('RTL flips physical sides before handing to driver.js', () => {
   );
 });
 
+// driver.js skips onDestroyed when Done lands before the step has finished
+// entering. A tour that is gone must not keep reporting itself as running.
+test('a tour driver.js tore down without the hook is no longer active', () => {
+  const doc = fakeDocument({targets: visibleTargets()});
+  const drivers = [];
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)});
+  tour.start(STEPS());
+  drivers[0].isActive = () => false;
+  assert.equal(tour.isActive(), false);
+  assert.equal(tour.start(STEPS()), true);
+});
+
 test('internal mail tour teaches search, open and compose in three steps', () => {
   const steps = tourStepsFor('email')
   assert.deepEqual(

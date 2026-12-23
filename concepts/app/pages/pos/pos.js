@@ -186,7 +186,7 @@ const CONFIRMATION_MS = 4000
 const ROOT_CLASS =
   'pos-view flex min-h-0 flex-1 flex-col gap-3 pt-4 pb-4 [&.pos-fullscreen]:fixed [&.pos-fullscreen]:inset-0 [&.pos-fullscreen]:z-[110] [&.pos-fullscreen]:overflow-auto [&.pos-fullscreen]:bg-[var(--bg)] [&.pos-fullscreen]:p-3 md:pt-0 md:[&.pos-fullscreen]:pt-0'
 
-export function createPos({t, locale, inputMode, completionWave, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked}) {
+export function createPos({t, locale, inputMode, completionWave, formatCurrency, formatDate = value => value, toast: showToast, trapFocus, releaseFocus, listInstance, ordersListInstance, navigate, onLock, offerPin = then => then(), showMoveBlocked, tour}) {
   const confirm = createConfirm()
   const root = document.createElement('div')
   root.className = ROOT_CLASS
@@ -613,7 +613,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     }
   }
   function handleBarcodeScan(code) {
-    if (!mounted || state.dialog || document.querySelector('#collab-confirm.open')) {
+    if (!mounted || tour?.isActive() || state.dialog || document.querySelector('#collab-confirm.open')) {
       scanSession = null
       return
     }
@@ -2196,6 +2196,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     return `
             ${selling ? `<div class="glbl sm:hidden">${esc(shift ? `${POS_CURRENT_CASHIER} · ${shift}` : POS_CURRENT_CASHIER)}</div>` : ''}
             ${cashItem}
+            ${selling && tour?.isEnabled() ? menuItem('tour', 'i-help', 'Take a tour') : ''}
             ${selling && activeShift(selling.id) ? menuItem('close-shift', 'i-signout', 'Close shift', ` data-id="${esc(selling.id)}"`) : ''}
             ${selling ? `<button type="button" role="menuitem" class="${TOUCH} hide-sm-up" data-action="fullscreen">${icon(state.fullscreen ? 'i-collapse' : 'i-expand', 14)}${esc(t(state.fullscreen ? 'Exit full screen' : 'Full screen'))}</button>` : ''}
             ${state.fullscreen ? menuItem('lock', 'i-lock', 'Lock screen') : ''}
@@ -2322,6 +2323,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
             <p class="m-0 text-small text-muted">${esc(t(POS_BRANCHES.find(branch => branch.id === mine.branch).label))} · ${esc(closing ? t('The count is confirmed. Selling is stopped.') : `${tr('Your shift since {time}', {time: shiftClock(mine.shiftStart)})}. ${tr('Close your shift at {point} before you start another.', {point: t(mine.name)})}`)}</p>
           </div>
           <div class="flex flex-wrap gap-3 max-sm:w-full max-sm:[&>button]:flex-1 max-sm:[&>button]:justify-center">
+            ${tour?.isEnabled() ? `<button type="button" class="lbtn out ${TOUCH}" data-action="tour" data-fk="tour">${esc(t('Take a tour'))}</button>` : ''}
             ${closing ? '' : `<button type="button" class="lbtn out ${TOUCH}" data-action="close-shift" data-id="${esc(mine.id)}" data-fk="close-mine">${esc(t('Close shift'))}</button>`}
             <button type="button" class="lbtn pri ${TOUCH}" data-action="open-point" data-id="${esc(mine.id)}" data-fk="continue">${esc(t(closing ? 'Finish closing' : 'Continue selling'))}</button>
           </div>
@@ -3358,6 +3360,8 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
 
   function renderWork({focus} = {}) {
     if (!mounted || state.screen === 'points' || state.screen === 'orders') return
+    // A redraw replaces the control a running tour points at.
+    tour?.dismiss()
     closeImagePreview()
     const previous = focusKeyOf(document.activeElement)
     // A redraw keeps each part of the order screen where it was scrolled.
@@ -3421,6 +3425,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
 
   function render({focus} = {}) {
     if (!mounted) return
+    tour?.dismiss()
     const previous = focusKeyOf(document.activeElement)
     root.dataset.screen = state.screen
     root.classList.toggle('pos-fullscreen', state.fullscreen)
@@ -3532,6 +3537,12 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
     if (manage) {
       manage.open = false
       manage.querySelector(':scope > summary').focus()
+    }
+    if (action === 'tour') {
+      // From the More menu the tour returns focus to the menu's trigger.
+      const invoker = control.closest('.menu')?.querySelector(':scope > button') || control
+      if (!tour.start(invoker)) toast({tone: 'info', title: 'No guided tour for this page yet'})
+      return
     }
     if (action === 'lock') return onLock?.()
     if (action === 'settings') return navigate?.('pos-settings')
@@ -4051,6 +4062,8 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   }
 
   function handleShortcut(binding, event) {
+    // A running tour owns the keyboard: Enter moves it on and never pays.
+    if (tour?.isActive()) return true
     if (!mounted || state.screen !== 'order' || state.dialog || event.metaKey || event.ctrlKey || event.altKey) return false
     // The scanner is a keyboard wedge in retail item search. A numeric buffer
     // may be an unfinished barcode; leave it intact until Enter or clearing it.
@@ -4070,6 +4083,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
   }
 
   function onKeydown(event) {
+    if (tour?.isActive()) return
     // The shared shortcut route already ran this key (F2, F12): it must not run again on the next screen.
     if (event.defaultPrevented && ['F2', 'F12'].includes(event.key)) return
     if (state.dialog?.kind === 'reserve' && event.key === 'Enter' && event.target.matches?.('input')) {
@@ -4284,6 +4298,28 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
 
   return {
     handleShortcut,
+    // What the guided tour needs to pick its steps for the screen on show.
+    tourContext: () => {
+      const mine = points.find(point => point.status === 'mine')
+      const current = ['order', 'payment', 'done'].includes(state.screen) ? order() : null
+      const currentTotal = current ? totalsOf(current).total : null
+      const startPoint = points.find(point => point.status === 'available' && pointReadiness(point).canOpen)
+      return {
+        screen: state.dialog ? 'dialog' : state.screen,
+        retail: Boolean(retail()),
+        hasShift: Boolean(mine),
+        closing: Boolean(mine && activeShift(mine.id)?.closing),
+        startPointId: startPoint?.id,
+        moving: Boolean(state.moving),
+        needsTable: Boolean(current && current.type === 'dine-in' && !current.table),
+        returning: Boolean(current?.returnOf),
+        empty: Boolean(current && !current.lines.length && !current.returned?.length),
+        refund: Boolean(current?.returnOf && currentTotal < 0),
+        exchange: Boolean(current?.returnOf && currentTotal === 0),
+        canceled: current?.status === 'canceled',
+      }
+    },
+    syncTour: () => render(),
     isBarcodeScanActive: event => mounted && !state.dialog && ((state.screen === 'order' || state.screen === 'payment') && retail())
       && !event?.target?.matches?.('select'),
     handleBarcodeCandidate,
@@ -4316,6 +4352,7 @@ export function createPos({t, locale, inputMode, completionWave, formatCurrency,
       })
     },
     deactivate() {
+      tour?.dismiss()
       scanSession = null
       unsubscribeLocale?.()
       unsubscribeLocale = null
