@@ -53,6 +53,7 @@ import {
   titleOf,
   searchText,
   assigneeIdsOf,
+  canFollowUp,
 } from '../../components/collab/meta.js'
 import {multiselect, multiselectValues, bindMultiselect} from '../../components/collab/multiselect.js'
 import {addDays, addMinutes, isValidDateTime, formatDate, formatTime} from '../../core/collab-dates.js'
@@ -490,7 +491,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     let hint = ''
     const buttons = []
     if (isOpenActivity(activity)) primary = `<button type="button" class="lbtn out" data-action="done">${icon('i-check')} ${t('Mark done')}</button>`
-    else if (activity.status === 'done') primary = `<button type="button" class="lbtn out" data-action="follow-up">${icon('i-plus')} ${t('Schedule follow-up')}</button>`
+    else if (canFollowUp(activity)) primary = `<button type="button" class="lbtn out" data-action="follow-up">${icon('i-plus')} ${t('Schedule follow-up')}</button>`
     if (activity.kind === 'email') buttons.push(`<button type="button" class="lbtn out" data-action="compose">${icon('i-mail')} ${t('Compose email')}</button>`)
     if (activity.kind === 'meeting') {
       if (linkedEvent(activity)) buttons.push(`<button type="button" class="lbtn out" data-action="open-event">${icon('i-clock')} ${t('Open linked event')}</button>`)
@@ -662,8 +663,8 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     openActivity(activity.id)
   }
 
-  async function followUp(source) {
-    if (!(await beforeAction())) return
+  async function followUp(source, {trigger, onClose} = {}) {
+    if (!(await beforeAction(trigger))) return
     const assigneeIds = assigneeIdsOf(source)
     const next = store.createEntity('activity', {
       kind: 'todo',
@@ -677,7 +678,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     })
     store.link({type: 'activity', id: source.id}, {type: 'activity', id: next.id})
     toast({tone: 'ok', title: 'Follow-up created and linked', body: titleOf(next)})
-    openActivity(next.id, {}, {edit: true})
+    openActivity(next.id, {}, {edit: true, onClose})
   }
 
   async function createEvent(activity) {
@@ -710,7 +711,7 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     return values.summary && values.assigneeIds.length && !startInvalid
   }
 
-  function openActivity(id, prefill = {}, {edit = false} = {}) {
+  function openActivity(id, prefill = {}, {edit = false, onClose} = {}) {
     const opener = document.activeElement
     const calendarOpener = view()?.contains(opener) && (opener?.hasAttribute('data-cal-item') || opener?.hasAttribute('data-cal-slot'))
     const restoreCalendarFocus = () => {
@@ -731,7 +732,10 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     panel.open(() => ({
       ref,
       edit,
-      onClose: restoreCalendarFocus,
+      onClose: () => {
+        restoreCalendarFocus()
+        onClose?.()
+      },
       status: existing ? {label: statusLabel(existing.status), tone: STATUS_TONE[existing.status] || 'gray'} : undefined,
       title: existing ? titleOf(existing) : 'New activity',
       /* Header note: the kind only. Due state is flagged once in the body
@@ -827,6 +831,14 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     built = true
   }
 
+  const focusedFollowUpActivity = focused => {
+    if (!view()?.contains(focused) || focused.closest('[role="menu"], .menu, .data-menu')) return null
+    const id = focused.closest('[data-card-id]')?.dataset.cardId
+      ?? calendarItems[Number(focused.closest('[data-cal-item]')?.dataset.calItem)]?.id
+    const activity = id && store.getEntity('activity', id)
+    return activity && canFollowUp(activity) ? activity : null
+  }
+
   return {
     id: 'activities',
     refreshLocale() { panel.refresh(); if (built) { buildToolbar(); renderBody() } },
@@ -852,6 +864,25 @@ export function createActivities({store, toast, panel, related, confirm, goHome,
     dispose() {
       unsubscribe?.()
       phoneQuery.removeEventListener('change', refreshActionLayout)
+    },
+    canFollowUpFocusedActivity(focused = document.activeElement) {
+      return Boolean(focusedFollowUpActivity(focused))
+    },
+    /* Alt+Shift+F: the focused completed card or calendar item. Menus keep their own keys. */
+    followUpFocusedActivity(focused = document.activeElement) {
+      const activity = focusedFollowUpActivity(focused)
+      if (!activity) return false
+      const restoreFocus = () => {
+        const card = [...(view()?.querySelectorAll('[data-card-open]') || [])]
+          .find(item => item.dataset.cardOpen === activity.id)
+        const index = calendarItems.findIndex(item => item.id === activity.id)
+        const calendarItem = index >= 0 ? view()?.querySelector(`[data-cal-item="${index}"]`) : null
+        ;(card || calendarItem)?.focus({preventScroll: true})
+      }
+      void followUp(activity, {trigger: null, onClose: restoreFocus}).then(() => {
+        if (!panel.isOpen()) restoreFocus()
+      })
+      return true
     },
     openActivity,
   }
