@@ -240,6 +240,41 @@ const TOURS = {
       primary: 'Done',
     },
   ],
+  // Activities board: find an open activity, mark it done, schedule the follow-up.
+  activities: [
+    {
+      id: 'find',
+      targets: [
+        '.activities-view [data-card-id="act-1"]:has([data-card-action="done"])',
+        '.activities-view [data-card-id]:has([data-card-action="done"])',
+      ],
+      headline: 'Find the activity',
+      body: 'Find Call Al Noor about quotation 884.',
+      placement: 'bottom',
+      primary: 'Next',
+    },
+    {
+      id: 'done',
+      targets: [
+        '.activities-view [data-card-id="act-1"]:has([data-card-action="done"])',
+        '.activities-view [data-card-id]:has([data-card-action="done"])',
+      ],
+      headline: 'Mark it done',
+      body: 'Choose Mark done in the card\u2019s \u00b7\u00b7\u00b7 menu.',
+      placement: 'bottom',
+      primary: 'Next',
+    },
+    {
+      id: 'follow-up',
+      targets: ['#collab-panel.open [data-action="follow-up"]', '.activities-view'],
+      enterWhen: '#collab-panel.open [data-action="follow-up"]',
+      deferred: true,
+      headline: 'Schedule the follow-up',
+      body: 'The new activity keeps the title and assignees and links back to this one.',
+      placement: 'bottom',
+      primary: 'Done',
+    },
+  ],
   // Launchpad (app launcher overlay): search, tiles, quick lists.
   launchpad: [
     {
@@ -293,6 +328,17 @@ function organizationSteps(context) {
       ? {...cloneStep(step), targets: [`#organization-section-${section}`]}
       : cloneStep(step)
   )
+}
+
+// The demo activity is named only while it can still be marked done; on a
+// replay after that, the first two steps point at any other open activity.
+function activitySteps(context) {
+  const steps = TOURS.activities.map(cloneStep)
+  if (context.featuredActivityOpen !== false) return steps
+  const [find, done] = steps
+  find.body = 'Find an open activity on the board.'
+  for (const step of [find, done]) step.targets = step.targets.slice(1)
+  return steps
 }
 
 // The last record step teaches the one action this invoice allows. Save is
@@ -443,7 +489,7 @@ function geoRecordSteps(context) {
  * @param {{invoiceMode?: string, invoiceStatus?: string, role?: string, section?: string,
  *   screen?: string, hasShift?: boolean, closing?: boolean, needsTable?: boolean, retail?: boolean,
  *   startPointId?: string, moving?: boolean, empty?: boolean, returning?: boolean,
- *   refund?: boolean, exchange?: boolean, canceled?: boolean, geoEditing?: boolean}} [context]
+ *   refund?: boolean, exchange?: boolean, canceled?: boolean, geoEditing?: boolean, featuredActivityOpen?: boolean}} [context]
  */
 export function tourStepsFor(surface, context = {}) {
   if (surface === 'pos') return posSteps(context)
@@ -452,6 +498,7 @@ export function tourStepsFor(surface, context = {}) {
   if (surface === 'record') return recordSteps(context)
   if (surface === 'list') return listSteps(context)
   if (surface === 'geo-record') return geoRecordSteps(context)
+  if (surface === 'activities') return activitySteps(context)
   return TOURS[surface].map(step => ({
     ...step,
     targets: Array.isArray(step.targets) ? [...step.targets] : step.targets,

@@ -117,6 +117,31 @@ test('tour definition is a 3-step, single-screen onboarding tour', () => {
   assert.notEqual(shellTourSteps(), shellTourSteps());
 });
 
+test('Activities tour teaches finding, completing, and following up an activity', () => {
+  const steps = tourStepsFor('activities')
+  assert.deepEqual(steps.map(step => step.id), ['find', 'done', 'follow-up'])
+  assert.deepEqual(steps.map(step => step.headline), ['Find the activity', 'Mark it done', 'Schedule the follow-up'])
+  assert.deepEqual(steps[0].targets, [
+    '.activities-view [data-card-id="act-1"]:has([data-card-action="done"])',
+    '.activities-view [data-card-id]:has([data-card-action="done"])',
+  ])
+  assert.deepEqual(steps[1].targets, [
+    '.activities-view [data-card-id="act-1"]:has([data-card-action="done"])',
+    '.activities-view [data-card-id]:has([data-card-action="done"])',
+  ])
+  assert.deepEqual(steps[2].targets, ['#collab-panel.open [data-action="follow-up"]', '.activities-view'])
+  assert.equal(steps[2].enterWhen, '#collab-panel.open [data-action="follow-up"]')
+  assert.equal(steps[2].deferred, true)
+})
+
+test('Activities tour falls back to any open activity when the featured one is not open', () => {
+  const [find, done] = tourStepsFor('activities', {featuredActivityOpen: false})
+  const anyOpen = ['.activities-view [data-card-id]:has([data-card-action="done"])']
+  assert.deepEqual(find.targets, anyOpen)
+  assert.deepEqual(done.targets, anyOpen)
+  assert.equal(find.body, 'Find an open activity on the board.')
+})
+
 test('pager tour skips a page-size select inside a closed details menu', () => {
   const pages = tourStepsFor('list', {rowCount: 25})[2]
   const hiddenSize = fakeEl('select')
@@ -189,7 +214,7 @@ test('geography open step stays reachable on the record and explains an empty re
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -245,6 +270,63 @@ test('start maps steps to driver config with resolved elements', () => {
   assert.deepEqual(config.steps.map(s => s.popover.title), ['التنقل بين السجلات', 'Track document status', 'Modify, then save']);
   const modify = doc.querySelectorAll('.modify')[0];
   assert.equal(config.steps[2].element, modify);
+});
+
+test('a deferred step resolves its target when it is entered', () => {
+  const targets = {'.surface': [fakeEl('main')], '.follow-up': []}
+  const doc = fakeDocument({targets})
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  const steps = [
+    {target: '.surface', headline: 'Find', body: 'Find the item.'},
+    {targets: ['.follow-up', '.surface'], deferred: true, headline: 'Follow up', body: 'Start a follow-up.'},
+  ]
+
+  assert.equal(tour.start(steps), true)
+  const resolveActiveTarget = drivers[0].config.steps[1].element
+  assert.equal(typeof resolveActiveTarget, 'function')
+  assert.equal(resolveActiveTarget(), targets['.surface'][0])
+
+  const followUp = fakeEl('button')
+  targets['.follow-up'] = [followUp]
+  assert.equal(resolveActiveTarget(), followUp)
+});
+
+test('a step is entered once the user action reveals its enterWhen target', async () => {
+  const targets = {'.card': [fakeEl('article')], '.follow-up': []}
+  const doc = fakeDocument({targets})
+  const observers = []
+  doc.defaultView = {MutationObserver: class {
+    constructor(callback) { observers.push(callback) }
+    observe() {}
+    disconnect() {}
+  }}
+  const notify = () => observers.forEach(callback => callback([]))
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  tour.start([
+    {target: '.card', headline: 'Find', body: 'Find it.'},
+    {target: '.card', headline: 'Done', body: 'Mark it done.'},
+    {targets: ['.follow-up', '.card'], enterWhen: '.follow-up', headline: 'Follow up', body: 'Schedule it.'},
+  ])
+  const [driver] = drivers
+  let index = 1
+  const moves = []
+  driver.getConfig = () => ({animate: true})
+  driver.getActiveIndex = () => index
+  driver.moveTo = next => { index = next; moves.push(next) }
+
+  notify()
+  targets['.follow-up'] = [fakeEl('button')]
+  notify()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(moves, [2])
+
+  // Back keeps the user on the earlier step while the target stays visible.
+  index = 1
+  notify()
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(moves, [2])
 });
 
 test('hidden targets filter out; no visible target starts nothing', () => {

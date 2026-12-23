@@ -169,6 +169,9 @@ function currentTourContext(surface) {
   if (surface === 'list') return {rowCount: listRuntime.dataListRows('invoice').length}
   if (surface === 'organization') return {role: activeRole, section: organization.currentSection()}
   if (surface === 'geo-record') return {geoEditing: geography.isEditing()}
+  if (surface === 'activities') {
+    return {featuredActivityOpen: Boolean(document.querySelector('.activities-view [data-card-id="act-1"] [data-card-action="done"]'))}
+  }
   return {}
 }
 function startTourForSurface(surface, invoker) {
