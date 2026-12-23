@@ -76,6 +76,10 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   let driverObj = null
   let invokerEl = null
   let motionObserver
+  let pauseObserver
+  let escapeHeld = false
+  let resumePending = false
+  let resumePaused = () => {}
   // The deferred step on screen and the element it highlights, so the tour
   // can follow the target when the app redraws it.
   let redrawObserver
@@ -86,6 +90,26 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   const releaseOpener = () => {
     unbindOpener?.()
     unbindOpener = undefined
+  }
+  const onKeyDown = event => {
+    if (event.key === 'Escape') escapeHeld = true
+  }
+  const onKeyUp = event => {
+    if (event.key !== 'Escape') return
+    escapeHeld = false
+    if (!resumePending) return
+    resumePending = false
+    setTimeout(resumePaused, 0)
+  }
+  const listenForEscape = () => {
+    doc.addEventListener?.('keydown', onKeyDown, true)
+    doc.addEventListener?.('keyup', onKeyUp, true)
+  }
+  const unlistenForEscape = () => {
+    doc.removeEventListener?.('keydown', onKeyDown, true)
+    doc.removeEventListener?.('keyup', onKeyUp, true)
+    escapeHeld = false
+    resumePending = false
   }
   const animateTour = () => doc.documentElement?.dataset?.motion !== 'reduced'
 
@@ -114,7 +138,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   // cluster shows Modify while reading and Save while writing, and
   // section-bound targets only exist on their own section — first
   // visible wins so tours stay complete across modes and sections.
-  function resolveElement(step) {
+  function findVisible(step) {
     if (!step || typeof doc.querySelectorAll !== 'function') return null
     const selectors = Array.isArray(step.targets) ? step.targets : [step.target]
     for (const selector of selectors) {
@@ -123,6 +147,15 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       if (hit) return hit
     }
     return null
+  }
+
+  function contentFor(step) {
+    if (!step.fallback || findVisible(step)) return step
+    return {...step, targets: undefined, ...step.fallback}
+  }
+
+  function resolveElement(step) {
+    return step ? findVisible(contentFor(step)) : null
   }
 
   // Run a tour move after the app has drawn the next screen, unless the tour
@@ -162,6 +195,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     shown.element = replacement
     if (doc.activeElement === replacement) keepTyping(replacement)
     driverObj.moveTo(index)
+    if (shown.step.fallback) replacement.focus?.()
   }
 
   function stopWatching() {
@@ -169,17 +203,80 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     releaseFocus?.()
     motionObserver?.disconnect()
     motionObserver = undefined
+    pauseObserver?.disconnect()
+    pauseObserver = undefined
+    unlistenForEscape()
     redrawObserver?.disconnect()
     redrawObserver = undefined
     shown = undefined
+  }
+
+  function finish(returnFocus) {
+    stopWatching()
+    active = false
+    driverObj = null
+    const focused = doc.activeElement
+    const inPopover = focused?.closest?.('.driver-popover')
+    const dialog = inPopover ? null : focused?.closest?.('[role="dialog"], [role="alertdialog"]')
+    const returnTo = returnFocus && !dialog ? invokerEl : null
+    invokerEl = null
+    if (dialog && focused && doc.contains?.(dialog) && doc.contains?.(focused)) {
+      setTimeout(() => {
+        if (doc.contains?.(dialog) && !dialog.contains(doc.activeElement)) focused.focus?.()
+      }, 0)
+    } else if (returnTo && doc.contains?.(returnTo)) {
+      setTimeout(() => {
+        if (doc.contains?.(returnTo)) returnTo.focus?.()
+      }, 0)
+    }
+  }
+
+  function watchScreen(steps, createInstance) {
+    if (!steps.some(step => step.pauseWhileOpen) || !doc.defaultView?.MutationObserver) return
+    let pausedAt
+    const paused = () => pausedAt !== undefined
+    resumePaused = () => {
+      if (!active || !paused()) return
+      const next = steps.findIndex((step, index) => index > pausedAt && resolveElement(step))
+      pausedAt = undefined
+      if (next < 0) return finish(true)
+      driverObj = createInstance()
+      driverObj.drive(next)
+    }
+    const resume = () => {
+      if (escapeHeld) resumePending = true
+      else resumePaused()
+    }
+    listenForEscape()
+    pauseObserver = new doc.defaultView.MutationObserver(() => {
+      if (!paused()) {
+        const index = driverObj?.getActiveIndex()
+        const selector = steps[index]?.pauseWhileOpen
+        if (!selector || !resolveElement({target: selector})) return
+        pausedAt = index
+        const focused = doc.activeElement
+        const pauseTarget = resolveElement({target: selector})
+        const dialog = pauseTarget?.closest?.('[role="dialog"], [role="alertdialog"]')
+        const focusTarget = dialog && !dialog.contains(focused) ? pauseTarget : focused
+        const instance = driverObj
+        driverObj = null
+        instance.destroy()
+        if (focusTarget) setTimeout(() => {
+          if (doc.contains?.(focusTarget)) focusTarget.focus?.()
+        }, 0)
+      } else if (!resolveElement({target: steps[pausedAt].pauseWhileOpen})) {
+        resume()
+      }
+    })
+    pauseObserver.observe(doc.body, {subtree: true, childList: true, attributeFilter: ['class', 'hidden']})
   }
 
   function toDriverStep(step) {
     const placement = dir() === 'rtl' ? flipPlacementForRtl(step.placement || 'bottom') : step.placement || 'bottom'
     const [side, align = 'center'] = placement.split('-')
     const popover = {
-      title: t(step.headline),
-      description: t(step.body),
+      get title() { return t(contentFor(step).headline) },
+      get description() { return t(contentFor(step).body) },
       side,
       align,
     }
@@ -187,8 +284,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // click on the target does, and that click advances the tour.
     if (step.opensNext) {
       popover.onNextClick = () => {
-        // Nothing listed: stay, so Back can return to the search.
-        resolveElement(step)?.click()
+        // Nothing listed: the fallback only explains how to change the search.
+        findVisible(step)?.click()
       }
     }
     if (step.backTarget) {
@@ -204,15 +301,23 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       target?.addEventListener('click', advance, {once: true})
       unbindOpener = () => target?.removeEventListener?.('click', advance)
     }
+    const boundTargets = new WeakSet()
     return {
-      // Deferred targets are looked up when the step is entered: they live on
-      // a screen an earlier step opens, or in rows that re-render.
-      element: step.deferred ? () => resolveElement(step) : resolveElement(step),
+      // Deferred and fallback targets are resolved when driver enters the step.
+      element: step.deferred || step.fallback ? () => resolveElement(step) : resolveElement(step),
       ...(step.disableActiveInteraction ? {disableActiveInteraction: true} : {}),
+      advanceOnClick: step.advanceOnClick === true,
       onHighlightStarted: element => {
-        shown = step.deferred ? {step, element} : undefined
-        if (step.opensNext) listen(element)
+        shown = step.deferred || step.fallback ? {step, element} : undefined
+        if (step.opensNext && findVisible(step) === element) listen(element)
+        if (step.advanceOnClick && element?.addEventListener && !boundTargets.has(element)) {
+          boundTargets.add(element)
+          element.addEventListener('click', () => setTimeout(() => {
+            if (driverObj?.getActiveElement?.() === element) driverObj.moveNext()
+          }, 0), {once: true})
+        }
       },
+      onHighlighted: step.fallback ? element => element?.focus?.() : undefined,
       ...(step.opensNext && {onDeselected: releaseOpener}),
       popover,
     }
@@ -222,32 +327,23 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   // dismiss() wasn't called. Idempotent with dismiss(): flags are already
   // clear, and focusing the same element twice is a visual no-op.
   function released() {
-    stopWatching()
-    active = false
-    driverObj = null
-    const returnTo = invokerEl
-    invokerEl = null
-    if (returnTo && doc.contains?.(returnTo)) {
-      setTimeout(() => {
-        if (doc.contains?.(returnTo)) returnTo.focus?.()
-      }, 0)
-    }
+    finish(true)
   }
 
   function start(nextSteps, invoker, {showProgress = true} = {}) {
     if (!enabled || isActive() || !Array.isArray(nextSteps) || !nextSteps.length) return false
-    const driverSteps = nextSteps.map(toDriverStep).filter(step => step.element)
-    if (!driverSteps.length) return false
-    // Deferred steps pass the filter unseen, so check the opening screen here.
-    const first = nextSteps.find(step => step.deferred || resolveElement(step))
-    if (first.deferred && !resolveElement(first)) return false
+    const steps = nextSteps.filter(step => step.deferred || step.fallback || resolveElement(step))
+    if (!steps.length || !resolveElement(steps[0])) return false
+    const driverSteps = steps.map(toDriverStep)
+    shown = undefined
     invokerEl = invoker || doc.activeElement || null
     const animate = animateTour()
-    driverObj = makeDriver({
+    const config = {
       animate,
       allowClose: true,
       overlayClickBehavior: 'close',
       allowKeyboardControl: true,
+      skipMissingElement: true,
       stagePadding: 6,
       stageRadius: 8,
       popoverOffset: 10,
@@ -261,12 +357,23 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       progressText: `{{current}} ${t('of')} {{total}}`,
       popoverClass: SPOTLIGHT_POPOVER_CLASS,
       steps: driverSteps,
-      onDestroyed: released,
-    })
+    }
+    const createInstance = () => {
+      const instance = makeDriver({
+        ...config,
+        onDestroyed: () => {
+          if (instance === driverObj) finish(true)
+        },
+      })
+      return instance
+    }
+    driverObj = createInstance()
     active = true
     driverObj.drive()
+    watchScreen(steps, createInstance)
     if (driverObj && doc.defaultView?.MutationObserver) {
       motionObserver = new doc.defaultView.MutationObserver(() => {
+        if (!driverObj) return
         const animate = animateTour()
         const config = driverObj.getConfig()
         if (config.animate === animate) return
@@ -311,21 +418,10 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     // (its __activeStep/__activeElement land only after the enter animation),
     // so the kill switch must never depend on the hook firing.
     const obj = driverObj
-    const returnTo = invokerEl
-    stopWatching()
-    driverObj = null
-    invokerEl = null
-    active = false
+    finish(Boolean(obj))
     try {
-      obj.destroy()
+      obj?.destroy()
     } catch {}
-    // driver.js restores focus to its own captured element on destroy;
-    // defer so the tour invoker (Help item, Start button) wins.
-    if (returnTo && doc.contains?.(returnTo)) {
-      setTimeout(() => {
-        if (doc.contains?.(returnTo)) returnTo.focus?.()
-      }, 0)
-    }
   }
 
   /**

@@ -154,7 +154,7 @@ const spotlight = createSpotlight({document, t})
 /* Context-aware tour triggers. Help → Take a tour, the Prototype
    Controls Start button, and ?tour=1 all start the tour for the surface
    currently on screen (launchpad overlay wins over the view beneath it);
-   ?tour=<surface> (a tour.js registry key, e.g. list, geo-list or pos) forces
+   ?tour=<surface> (a tour.js registry key, e.g. list, geo-list, pos or events) forces
    one. Unknown surfaces and surfaces without visible targets return
    false so callers can explain instead of starting nothing. */
 function currentTourSurface() {

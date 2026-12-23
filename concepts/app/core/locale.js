@@ -260,11 +260,25 @@ export function createLocale() {
             'احفظ تغييراتك أو تراجع عنها.',
           'Change this posted invoice’s status or undo the posting before editing.':
             'غيّر حالة هذه الفاتورة المُرحّلة أو ألغِ ترحيلها قبل تعديلها.',
+          // Events tour
+          'See your week': 'اعرض أسبوعك',
+          'Switch to Week to see events at their scheduled times.':
+            'بدّل إلى عرض الأسبوع لترى الأحداث في مواعيدها.',
+          'Open an event': 'افتح حدثًا',
+          'Open an event to inspect its time, location, and participants.':
+            'افتح حدثًا لمراجعة وقته وموقعه والمشاركين فيه.',
+          'No events in this period': 'لا توجد أحداث في هذه الفترة',
+          'Use Next week to browse dates. Reopen the tour to return here.':
+            'استخدم زر الأسبوع القادم لاستعراض التواريخ. أعد فتح الجولة للعودة إلى هنا.',
+          'Schedule an event': 'جدوِل حدثًا',
+          'Choose the time, participants, and recurrence in the form.':
+            'اختر الوقت والمشاركين والتكرار في النموذج.',
           // Geographical Structure tour
           'Search by location code or name to narrow the list.': 'ابحث برمز الموقع أو اسمه لتضييق القائمة.',
           'Open a location': 'افتح موقعًا',
           'Select a location code. None listed? Go Back and change the search.':
             'اختر رمز موقع. لا توجد نتائج؟ ارجع وغيّر البحث.',
+          'Go Back and change the search.': 'ارجع وغيّر البحث.',
           'Check the parent': 'تحقق من الموقع الرئيسي',
           'Parent Location shows where it sits. Modify changes it; New adds another.':
             'يوضح الموقع الرئيسي مكانه. «تعديل» يغيّره، و«جديد» يضيف موقعًا آخر.',

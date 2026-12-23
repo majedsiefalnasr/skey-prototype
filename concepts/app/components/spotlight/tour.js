@@ -103,9 +103,13 @@ const TOURS = {
     },
     {
       id: 'open',
-      targets: ['.geo-list-view button[data-list-open-record="AIN"]', '.geo-list-view button[data-list-open-record]'],
+      targets: ['.geo-list-view button[data-list-open-record="AIN"]', '.geo-list-view button[data-list-open-record]', '.geo-back-list'],
       headline: 'Open a location',
       body: 'Select a location code. None listed? Go Back and change the search.',
+      fallback: {
+        body: 'Go Back and change the search.',
+        target: '.geo-list-view .data-list-toolbar input[type="search"]',
+      },
       placement: 'bottom',
       deferred: true,
       opensNext: true,
@@ -115,6 +119,42 @@ const TOURS = {
   ],
   // A location already open: only the parent is left to teach.
   'geo-record': [GEO_PARENT_STEP],
+  // Events: switch to week, inspect an event (or browse an empty period),
+  // then open the existing scheduling form.
+  events: [
+    {
+      id: 'week',
+      target: '.events-view [data-cal-modes] [data-value="week"]',
+      headline: 'See your week',
+      body: 'Switch to Week to see events at their scheduled times.',
+      placement: 'bottom',
+      primary: 'Next',
+      advanceOnClick: true,
+    },
+    {
+      id: 'inspect',
+      target: '.events-view [data-cal-item], .events-view [data-agenda-event]',
+      headline: 'Open an event',
+      body: 'Open an event to inspect its time, location, and participants.',
+      pauseWhileOpen: '[data-panel-close]',
+      placement: 'bottom',
+      primary: 'Next',
+      fallback: {
+        headline: 'No events in this period',
+        body: 'Use Next week to browse dates. Reopen the tour to return here.',
+        target: '.events-view [data-cal-next]',
+      },
+    },
+    {
+      id: 'schedule',
+      target: '.events-view [data-collab-new]',
+      headline: 'Schedule an event',
+      body: 'Choose the time, participants, and recurrence in the form.',
+      placement: 'bottom',
+      primary: 'Done',
+      advanceOnClick: true,
+    },
+  ],
   // Profile (settings): sections, fields, language.
   profile: [
     {
