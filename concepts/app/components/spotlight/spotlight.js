@@ -86,6 +86,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   let actionObserver
   let shown
   let releaseFocus
+  // Where the step on screen wants the focus when the tour ends on it.
+  let closeFocus
   // Removes the click listener of the opening step now on screen, if any.
   let unbindOpener
   const releaseOpener = () => {
@@ -159,6 +161,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     return step ? findVisible(contentFor(step)) : null
   }
 
+  // A fallback takes the focus unless its step only explains the control.
+  const focusesFallback = step => Boolean(step.fallback) && step.fallback.focus !== false
+  // The step explains its fallback because its real target is not on screen.
+  const fallbackShown = step => Boolean(step.fallback) && !findVisible(step)
+
   // Run a tour move after the app has drawn the next screen, unless the tour
   // was closed, or replaced, in the meantime.
   function moveAfterRender(move) {
@@ -167,6 +174,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       if (running && driverObj === running) move(running)
     }, 0)
   }
+
+  const isTextEntry = el => el?.tagName === 'TEXTAREA'
+    || (el?.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio')
 
   // The person was typing in the redrawn field: give it back the focus that
   // driver.js moves to the card when it highlights again.
@@ -187,16 +197,22 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   function followRedraw() {
     if (!driverObj || !shown) return
     const replacement = resolveElement(shown.step)
+    if (!replacement) return
+    // The list gained or lost its rows: the step must say so and re-render.
+    const stateChanged = fallbackShown(shown.step) !== shown.onFallback
     // Comparing with what was last highlighted (not driver's active element,
     // which lags during the transition) keeps this from looping.
-    if (!replacement || replacement === shown.element) return
-    if (shown.element?.isConnected !== false && isVisible(shown.element)) return
+    if (!stateChanged && replacement === shown.element) return
+    if (!stateChanged && shown.element?.isConnected !== false && isVisible(shown.element)) return
     const index = driverObj.getActiveIndex()
     if (index === undefined) return
+    // Someone typing keeps the focus, whichever target the redraw moves to.
+    const typingIn = isTextEntry(doc.activeElement) ? doc.activeElement : undefined
     shown.element = replacement
-    if (doc.activeElement === replacement) keepTyping(replacement)
+    shown.onFallback = fallbackShown(shown.step)
+    if (typingIn) keepTyping(typingIn)
     driverObj.moveTo(index)
-    if (shown.step.fallback) replacement.focus?.()
+    if (!typingIn && shown.onFallback && focusesFallback(shown.step)) replacement.focus?.()
   }
 
   function stopWatching() {
@@ -212,9 +228,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     actionObserver?.disconnect()
     actionObserver = undefined
     shown = undefined
+    closeFocus = undefined
   }
 
   function finish(returnFocus) {
+    const stayOn = returnFocus ? closeFocus : undefined
     stopWatching()
     active = false
     driverObj = null
@@ -227,9 +245,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       setTimeout(() => {
         if (doc.contains?.(dialog) && !dialog.contains(doc.activeElement)) focused.focus?.()
       }, 0)
-    } else if (returnTo && doc.contains?.(returnTo)) {
+    } else if (returnTo || stayOn) {
       setTimeout(() => {
-        if (doc.contains?.(returnTo)) returnTo.focus?.()
+        // The tour ended over a dialog: the invoker is behind it.
+        const next = resolveElement(stayOn && {target: stayOn}) ?? returnTo
+        if (next && doc.contains?.(next)) next.focus?.()
       }, 0)
     }
   }
@@ -274,7 +294,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     pauseObserver.observe(doc.body, {subtree: true, childList: true, attributeFilter: ['class', 'hidden']})
   }
 
-  function toDriverStep(step) {
+  function toDriverStep(step, isLast) {
     const placement = dir() === 'rtl' ? flipPlacementForRtl(step.placement || 'bottom') : step.placement || 'bottom'
     const [side, align = 'center'] = placement.split('-')
     const popover = {
@@ -283,12 +303,22 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       side,
       align,
     }
+    // driver.js writes Done when it cannot see a later target yet, so every
+    // step before the last one says Next explicitly.
+    if (!isLast) popover.doneBtnText = t('Next')
     // A step that leads to the next screen: Next does what the person's own
     // click on the target does, and that click advances the tour.
     if (step.opensNext) {
       popover.onNextClick = () => {
         // Nothing listed: the fallback only explains how to change the search.
         findVisible(step)?.click()
+      }
+      // Nothing to open: Next would do nothing, so it waits for a row.
+      popover.onPopoverRender = popoverDom => {
+        const off = fallbackShown(step)
+        popoverDom.nextButton.disabled = off
+        // driver.js greys a button only through this class.
+        popoverDom.nextButton.classList.toggle('driver-popover-btn-disabled', off)
       }
     }
     if (step.backTarget) {
@@ -298,7 +328,13 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       }
     }
     // Advance after the app's own click handlers have shown the next screen.
-    const advance = () => moveAfterRender(running => running.moveNext())
+    // `enterWhen` may get there first, when nothing animates the next screen in.
+    const advance = () => {
+      const from = driverObj?.getActiveIndex?.()
+      moveAfterRender(running => {
+        if (running.getActiveIndex?.() === from) running.moveNext()
+      })
+    }
     const listen = target => {
       releaseOpener()
       target?.addEventListener('click', advance, {once: true})
@@ -311,7 +347,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       ...(step.disableActiveInteraction ? {disableActiveInteraction: true} : {}),
       advanceOnClick: step.advanceOnClick === true,
       onHighlightStarted: element => {
-        shown = step.deferred || step.fallback ? {step, element} : undefined
+        closeFocus = step.closeFocus
+        shown = step.deferred || step.fallback ? {step, element, onFallback: fallbackShown(step)} : undefined
         if (step.opensNext && findVisible(step) === element) listen(element)
         if (step.advanceOnClick && element?.addEventListener && !boundTargets.has(element)) {
           boundTargets.add(element)
@@ -320,7 +357,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
           }, 0), {once: true})
         }
       },
-      onHighlighted: step.fallback ? element => element?.focus?.() : undefined,
+      onHighlighted: focusesFallback(step) ? element => {
+        if (!isTextEntry(doc.activeElement)) element?.focus?.()
+      } : undefined,
       ...(step.opensNext && {onDeselected: releaseOpener}),
       popover,
     }
@@ -362,7 +401,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     if (!enabled || isActive() || !Array.isArray(nextSteps) || !nextSteps.length) return false
     const steps = nextSteps.filter(step => step.deferred || step.fallback || resolveElement(step))
     if (!steps.length || !resolveElement(steps[0])) return false
-    const driverSteps = steps.map(toDriverStep)
+    const driverSteps = steps.map((step, index) => toDriverStep(step, index === steps.length - 1))
     shown = undefined
     invokerEl = invoker || doc.activeElement || null
     const animate = animateTour()

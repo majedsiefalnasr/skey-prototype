@@ -123,6 +123,8 @@ test.describe('guided tours teach reachable actions', () => {
     await next(page)
     const card = page.locator('.driver-active-element')
     await expect(card).toHaveAttribute('data-card-id', 'act-1')
+    // Step 2 of 3 is not the last step, so its button says Next.
+    await expect(page.locator('.driver-popover-next-btn')).toHaveText(localized('Next', 'التالي'))
     const menuButton = page.locator('.activities-view [data-card-id="act-1"] [data-card-menu-btn="act-1"]')
     await expect(menuButton).toBeVisible()
     await menuButton.click()
@@ -497,6 +499,7 @@ test.describe('guided tours teach reachable actions', () => {
     await page.locator('.geo-list-view .data-list-toolbar input[type="search"]').fill('AIN')
     await next(page)
     await expect(page.locator('.driver-active-element')).toHaveAttribute('data-list-open-record', 'AIN')
+    await expect(page.locator('.driver-popover-next-btn')).toHaveText(localized('Next', 'التالي'))
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('#geo-field-code')).toHaveValue('AIN')
     await expect(page.locator('.driver-popover-title')).toHaveText('Check the parent')
@@ -512,9 +515,10 @@ test.describe('guided tours teach reachable actions', () => {
     const title = page.locator('.driver-popover-title')
     await search.fill('no-such-location')
     await next(page)
-    await expect(page.locator('.driver-popover')).toContainText(localized('Go Back and change the search.', 'ارجع وغيّر البحث.'))
-    await next(page)
     await expect(title).toHaveText(localized('Open a location', 'افتح موقعًا'))
+    await expect(page.locator('.driver-popover')).toContainText(localized('Go Back and change the search.', 'ارجع وغيّر البحث.'))
+    // Nothing to open: Next waits, so the way forward is Back and a new search.
+    await expect(page.locator('.driver-popover-next-btn')).toBeDisabled()
     await page.locator('.driver-popover-prev-btn').click()
     await search.fill('AIN')
     await next(page)
@@ -566,6 +570,23 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(search).toHaveValue('ain')
     await expect(search).toBeFocused()
     await expect(search).toHaveClass(/driver-active-element/)
+  })
+
+  test('Geographical Structure tour keeps the person typing when the empty result refills', async ({page}, info) => {
+    test.skip(info.project.name !== 'desktop' && info.project.name !== 'desktop-reduced-motion', 'Typing with and without motion.')
+    await boot(page, baseURL())
+    await openSurface(page, 'geo-list')
+    await settle(page)
+    await startFromHelp(page)
+    const search = page.locator('.geo-list-view .data-list-toolbar input[type="search"]')
+    await search.fill('no-such-location')
+    await next(page)
+    await expect(search).toHaveClass(/driver-active-element/)
+    await search.click()
+    await search.press('ControlOrMeta+a')
+    await page.keyboard.type('ain', {delay: 250})
+    await expect(search).toHaveValue('ain')
+    await expect(search).toBeFocused()
   })
 
   async function openNotes(page, role = 'administrator') {
@@ -629,5 +650,178 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(page).toHaveURL(/\/system\/profile/)
     await startFromHelp(page)
     await expect(page.locator('.driver-popover-title')).toHaveText(localized('Jump between sections', 'تنقل بين الأقسام'))
+  })
+
+  // `saved` overrides every seeded notification, e.g. {unread: false}.
+  async function openNotifications(page, {role = 'administrator', saved} = {}) {
+    await boot(page, baseURL())
+    await setControl(page, '#active-role', role)
+    await page.evaluate(state => {
+      if (!state) return localStorage.removeItem('skey:notification-state')
+      const all = Object.fromEntries(Array.from({length: 40}, (_, index) => ['direct-' + index, state]))
+      localStorage.setItem('skey:notification-state', JSON.stringify(all))
+    }, saved ?? null)
+    await page.goto(`${baseURL()}/help-screens/notifications`)
+    await settle(page)
+    // A reload sends User to Profile, so arrive the in-app way instead.
+    if (role === 'user') {
+      await page.evaluate(() => {
+        history.pushState({}, '', '/help-screens/notifications')
+        dispatchEvent(new PopStateEvent('popstate'))
+      })
+      await expect(page.locator('#notifications-page-unread-only')).toBeVisible()
+    }
+  }
+
+  const notificationCopy = () => ({
+    unread: localized('Show unread notifications', 'اعرض الإشعارات غير المقروءة'),
+    open: localized('Open a notification', 'افتح إشعارًا'),
+    pin: localized('Pin what matters', 'ثبّت المهم'),
+    marksRead: localized('Open a notification. Opening an unread one marks it as read.', 'افتح إشعارًا. فتح الإشعار غير المقروء يحدّده كمقروء.'),
+    details: localized('Select a notification to see its details.', 'اختر إشعارًا لعرض تفاصيله.'),
+    none: localized('No unread notifications. Turn off Only show unread to pick one.', 'لا إشعارات غير مقروءة. أوقف «عرض غير المقروءة فقط» لاختيار إشعار.'),
+    pinIt: localized('Pin this notification to keep it at the top of your list.', 'ثبّت هذا الإشعار ليبقى في أعلى القائمة.'),
+    pinned: localized('Already pinned. Press this only when you want to unpin it.', 'مثبّت بالفعل. اضغط هنا فقط إذا أردت إلغاء تثبيته.'),
+  })
+
+  test('Notifications tour follows unread, open and pin for every role', async ({page}) => {
+    const copy = notificationCopy()
+    for (const role of ['administrator', 'manager', 'user']) {
+      await openNotifications(page, {role})
+      await startFromHelp(page)
+      const title = page.locator('.driver-popover-title')
+      const description = page.locator('.driver-popover-description')
+      const target = page.locator('.driver-active-element')
+
+      await expect(title).toHaveText(copy.unread)
+      await expect(target).toHaveAttribute('for', 'notifications-page-unread-only')
+      await target.click()
+
+      await expect(title).toHaveText(copy.open)
+      await expect(page.locator('#notifications-page-unread-only')).toBeChecked()
+      await expect(description).toHaveText(copy.marksRead)
+      // The pin step's dialog is not open yet; this is still not the last step.
+      await expect(page.locator('.driver-popover-next-btn')).toHaveText(localized('Next', 'التالي'))
+      await expect(target).toHaveAttribute('data-list-open-record', /direct-/)
+      const id = await target.getAttribute('data-list-open-record')
+      await target.click()
+
+      await expect(page.locator('#notification-modal')).toBeVisible()
+      await expect(title).toHaveText(copy.pin)
+      await expect(description).toHaveText(copy.pinIt)
+      await expect(target).toHaveAttribute('data-notification-action', 'pin')
+      await expect(target).toHaveAttribute('data-notification-id', id)
+      await expect(target).toBeInViewport({ratio: 1})
+      await expect(page.locator('.driver-popover')).toBeInViewport({ratio: 1})
+      await target.click()
+      await expect(target).toHaveAttribute('aria-pressed', 'true')
+      await expect(description).toHaveText(copy.pinned)
+
+      await next(page)
+      await expect(page.locator('.driver-popover')).toHaveCount(0)
+      // The dialog stays open and keeps the focus.
+      await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('#notification-modal')))).toBe(true)
+      await page.locator('#notification-modal-close').click()
+      await expect(page.locator('#notification-modal')).toBeHidden()
+    }
+  })
+
+  test('Notifications tour runs from the keyboard with Next opening the notification', async ({page}) => {
+    const copy = notificationCopy()
+    await openNotifications(page)
+    await startFromHelp(page)
+    const title = page.locator('.driver-popover-title')
+    const target = page.locator('.driver-active-element')
+    // The step's target is reachable with Tab, not only by focusing it directly.
+    const toggle = page.locator('#notifications-page-unread-only')
+    for (let presses = 0; presses < 40 && !(await toggle.evaluate(el => el === document.activeElement)); presses += 1) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(toggle).toBeFocused()
+    await toggle.press('Space')
+    await expect(title).toHaveText(copy.open)
+    await page.locator('.driver-popover-next-btn').press('Enter')
+    await expect(title).toHaveText(copy.pin)
+    await target.press('Enter')
+    await expect(target).toHaveAttribute('aria-pressed', 'true')
+
+    // Back closes the dialog it opened and returns to the list.
+    await page.locator('.driver-popover-prev-btn').press('Enter')
+    await expect(page.locator('#notification-modal')).toBeHidden()
+    await expect(title).toHaveText(copy.open)
+    await expect(target).toHaveAttribute('data-list-open-record', /direct-/)
+
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+  })
+
+  test('Notifications tour uses the first notification when none is unread', async ({page}, info) => {
+    const copy = notificationCopy()
+    await openNotifications(page, {saved: {unread: false, pinned: false}})
+    await startFromHelp(page)
+    const title = page.locator('.driver-popover-title')
+    const description = page.locator('.driver-popover-description')
+    const target = page.locator('.driver-active-element')
+    await next(page)
+    await expect(title).toHaveText(copy.open)
+    await expect(description).toHaveText(copy.details)
+    const first = page.locator('.notifications-list-view button[data-list-open-record]').filter({visible: true}).first()
+    await expect(target).toHaveAttribute('data-list-open-record', await first.getAttribute('data-list-open-record'))
+
+    // Filtering to unread empties the list: the step explains the way back.
+    await page.locator('.driver-popover-prev-btn').click()
+    await expect(title).toHaveText(copy.unread)
+    await target.click()
+    await expect(description).toHaveText(copy.none)
+    // Nothing to open: Next waits until the list has a row again.
+    await expect(page.locator('.driver-popover-next-btn')).toBeDisabled()
+    // Disabled must also look disabled: driver.js greys it only by this class.
+    await expect(page.locator('.driver-popover-next-btn')).toHaveClass(/driver-popover-btn-disabled/)
+    await expect(page.locator('.driver-popover-next-btn')).toHaveCSS('opacity', '0.5')
+    await expect(page.locator('.driver-popover-next-btn')).toHaveCSS('cursor', 'not-allowed')
+    if (info.project.name === 'desktop-high-contrast-light') {
+      await page.locator('.driver-popover').screenshot({path: '/tmp/k224-disabled-next-high-contrast-light.png'})
+    }
+    await expect(target).toHaveAttribute('for', 'notifications-page-unread-only')
+    await target.click()
+    await expect(description).toHaveText(copy.details)
+    await expect(page.locator('.driver-popover-next-btn')).toBeEnabled()
+    await next(page)
+    await expect(title).toHaveText(copy.pin)
+  })
+
+  test('Notifications tour explains an existing pin without removing it', async ({page}) => {
+    const copy = notificationCopy()
+    await openNotifications(page, {saved: {unread: true, pinned: true}})
+    await startFromHelp(page)
+    await next(page)
+    await next(page)
+    const pin = page.locator('#notification-modal-actions [data-notification-action="pin"]')
+    await expect(page.locator('.driver-popover-description')).toHaveText(copy.pinned)
+    await expect(pin).toHaveClass(/driver-active-element/)
+    await expect(pin).not.toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.driver-popover')).toHaveCount(0)
+    await expect(pin).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('Notifications tour replays with the unread filter already on', async ({page}) => {
+    const copy = notificationCopy()
+    await openNotifications(page)
+    await page.locator('label[for="notifications-page-unread-only"]').click()
+    await startFromHelp(page)
+    await expect(page.locator('.driver-popover-description')).toHaveText(
+      localized('Only show unread is on, so read notifications are hidden.', '«عرض غير المقروءة فقط» مفعّل، لذلك تُخفى الإشعارات المقروءة.')
+    )
+    await next(page)
+    await expect(page.locator('.driver-popover-title')).toHaveText(copy.open)
+  })
+
+  test('Notifications tour counter reads in page order in each direction', async ({page}, info) => {
+    await openNotifications(page)
+    await startFromHelp(page)
+    const counter = page.locator('.driver-popover-progress-text')
+    await expect(counter).toHaveText(localized('1 of 3', '1 من 3'))
+    expect(await counter.evaluate(el => getComputedStyle(el).direction)).toBe(info.project.use.rtl ? 'rtl' : 'ltr')
   })
 })

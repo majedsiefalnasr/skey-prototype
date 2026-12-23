@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createSpotlight, flipPlacementForRtl, SPOTLIGHT_STYLE_ID, SPOTLIGHT_POPOVER_CLASS} from '../concepts/app/components/spotlight/spotlight.js';
 import {shellTourSteps, tourStepsFor, TOUR_SURFACES, SHELL_TOUR_ID} from '../concepts/app/components/spotlight/tour.js';
 import {createLocale} from '../concepts/app/core/locale.js';
+import {ATLASSIAN_SPOTLIGHT_CSS} from '../concepts/app/components/spotlight/driver-style.js';
 
 /* Minimal fake DOM: just enough for target resolution (querySelectorAll,
    rects) and style injection. Positioning/rendering belong to driver.js
@@ -11,6 +12,7 @@ import {createLocale} from '../concepts/app/core/locale.js';
 function fakeEl(tag = 'div', rect = {left: 100, top: 200, width: 120, height: 36}) {
   const el = {
     tag,
+    tagName: tag.toUpperCase(),
     children: [],
     style: {},
     dataset: {},
@@ -226,8 +228,156 @@ test('notes tour skips the group step when the list view has no quick-add', () =
   assert.deepEqual(steps.map(s => s.target), ['.notes-view [data-collab-new]', '.notes-view [data-collab-search]'])
 })
 
+test('notifications tour teaches unread, open, then pin', () => {
+  const toggle = 'label[for="notifications-page-unread-only"]'
+  const open = '.notifications-list-view button[data-list-open-record]'
+  const pin = '#notification-modal-actions [data-notification-action="pin"]'
+  const steps = tourStepsFor('notifications')
+  assert.deepEqual(steps.map(s => s.id), ['unread', 'open', 'pin'])
+  assert.deepEqual(steps.map(s => s.primary), ['Next', 'Next', 'Done'])
+  assert.deepEqual(steps[0].targets, [`${toggle}:has(input:not(:checked))`])
+  assert.equal(steps[0].fallback.target, toggle)
+  // An unread notification first; the first in the list when none is unread.
+  assert.deepEqual(steps[1].targets, [`${open}:has(.sr-only)`, open])
+  assert.equal(steps[1].fallback.target, toggle)
+  assert.deepEqual(steps[2].targets, [`${pin}[aria-pressed="false"]`])
+  assert.equal(steps[2].fallback.target, pin)
+  // The tour never removes a pin: it does not put the focus on the control.
+  assert.equal(steps[2].fallback.focus, false)
+  assert.equal(steps[2].closeFocus, '#notification-modal-close')
+
+  const ar = createLocale()
+  ar.setLocale('ar')
+  for (const step of steps) {
+    for (const copy of [step.headline, step.body, step.fallback?.body].filter(Boolean)) {
+      assert.notEqual(ar.t(copy), copy, `Arabic for: ${copy}`)
+      assert.ok(copy.length <= 75, `body budget: ${copy}`)
+    }
+  }
+})
+
+test('notifications tour does not promise a read change when nothing is unread', () => {
+  assert.match(tourStepsFor('notifications', {hasUnread: true})[1].body, /marks it as read/)
+  const [, open] = tourStepsFor('notifications', {hasUnread: false})
+  assert.doesNotMatch(open.body, /as read/)
+  const ar = createLocale()
+  ar.setLocale('ar')
+  assert.notEqual(ar.t(open.body), open.body)
+})
+
+test('a fallback focuses its target unless it asks not to', () => {
+  const doc = fakeDocument({targets: {'.alt': [fakeEl('button')]}})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  const step = {id: 'a', targets: ['.missing'], headline: 'A', body: 'B', fallback: {target: '.alt'}}
+  spotlight.start([step, {...step, id: 'b', fallback: {target: '.alt', focus: false}}])
+  const [typing, explaining] = drivers[0].config.steps
+  assert.equal(typeof typing.onHighlighted, 'function')
+  assert.equal(explaining.onHighlighted, undefined)
+})
+
+test('opening the next screen does not advance a tour that already moved there', async () => {
+  const row = fakeEl('button')
+  let onClick
+  row.addEventListener = (type, listener) => { onClick = listener }
+  row.removeEventListener = () => {}
+  const doc = fakeDocument({targets: {'.row': [row]}})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([{id: 'a', target: '.row', headline: 'A', body: 'B', opensNext: true}])
+  let index = 0
+  drivers[0].getActiveIndex = () => index
+  drivers[0].config.steps[0].onHighlightStarted(row)
+
+  onClick()
+  await tick()
+  assert.equal(drivers[0].movedNext, 1)
+
+  // The next screen's `enterWhen` moved the tour before the click's own turn.
+  onClick()
+  index = 1
+  await tick()
+  assert.equal(drivers[0].movedNext, 1)
+})
+
+test('the step counter follows the page direction instead of forcing LTR', () => {
+  // "1 of 3" in Arabic must read "1 من 3" in order: no forced direction.
+  assert.doesNotMatch(ATLASSIAN_SPOTLIGHT_CSS, /progress-text\{[^}]*direction:\s*ltr/)
+})
+
+test('every non-last step writes Next, even when the later step is not drawn yet', () => {
+  const doc = fakeDocument({targets: {'.first': [fakeEl('div')]}})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([
+    {id: 'a', target: '.first', headline: 'A', body: 'B'},
+    {id: 'b', targets: ['.later'], headline: 'C', body: 'D', deferred: true},
+  ])
+  const [first, last] = drivers[0].config.steps
+  assert.equal(first.popover.doneBtnText, 'Next')
+  assert.equal(last.popover.doneBtnText, undefined)
+})
+
+test('Next is disabled on an opening step while no notification can be selected', () => {
+  const targets = {'.toggle': [fakeEl('label')]}
+  const doc = fakeDocument({targets})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([
+    {id: 'a', target: '.toggle', headline: 'A', body: 'B'},
+    {id: 'open', targets: ['.row'], fallback: {body: 'Turn the filter off', target: '.toggle'},
+      headline: 'Open', body: 'Open it', deferred: true, opensNext: true},
+  ])
+  const render = drivers[0].config.steps[1].popover.onPopoverRender
+  const classes = new Set()
+  const nextButton = {disabled: false, classList: {toggle: (name, on) => (on ? classes.add(name) : classes.delete(name))}}
+  render({nextButton}, {})
+  assert.equal(nextButton.disabled, true)
+  // driver.js greys out a button only through this class; the attribute alone looks enabled.
+  assert.equal(classes.has('driver-popover-btn-disabled'), true)
+  targets['.row'] = [fakeEl('button')]
+  render({nextButton}, {})
+  assert.equal(nextButton.disabled, false)
+  assert.equal(classes.has('driver-popover-btn-disabled'), false)
+})
+
+test('a fallback keeps the focus where the person is typing when the list refills', () => {
+  const search = fakeEl('input')
+  const row = fakeEl('button')
+  row.addEventListener = row.removeEventListener = () => {}
+  const targets = {'.search': [search], '.row': []}
+  const {doc, tour, drivers, changed} = pausableTour(targets)
+  tour.start([{id: 'open', targets: ['.row'], fallback: {body: 'Search again', target: '.search'},
+    headline: 'Open', body: 'Open it.', deferred: true, opensNext: true}])
+  const open = drivers[0].config.steps[0]
+  open.element()
+  open.onHighlightStarted(search)
+  doc.activeElement = search
+  targets['.row'] = [row]
+  changed()
+  return tick().then(() => {
+    assert.equal(drivers[0].movedTo, 0)
+    // driver.js reports the new target once it has moved there.
+    open.onHighlighted(row)
+    assert.equal(row.focused, false)
+    assert.equal(search.focused, false)
+
+    // The next keystroke redraws the rows: neither old nor new target holds the focus.
+    open.onHighlightStarted(row)
+    row.isConnected = false
+    const narrowed = fakeEl('button')
+    narrowed.addEventListener = narrowed.removeEventListener = () => {}
+    targets['.row'] = [narrowed]
+    changed()
+    return tick().then(() => {
+      open.onHighlighted(narrowed)
+      assert.equal(narrowed.focused, false)
+    })
+  })
+})
+
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'notes', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'notes', 'notifications', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -392,6 +542,28 @@ test('dismiss returns focus to the invoker rather than to the dismissed menu ite
   tour.dismiss()
   await tick()
   assert.equal(invoker.focused, true)
+})
+
+test('a tour that ends over a dialog leaves the focus in it, else on the invoker', async () => {
+  const close = fakeEl('button')
+  const targets = {...visibleTargets(), '.close': [close]}
+  const finishOn = async () => {
+    const invoker = fakeEl('button')
+    const doc = fakeDocument({targets})
+    doc.body.appendChild(invoker)
+    doc.body.appendChild(close)
+    close.focused = false
+    const drivers = []
+    const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+    tour.start([{id: 'a', target: '.pager', headline: 'A', body: 'B', closeFocus: '.close'}], invoker)
+    drivers[0].config.steps[0].onHighlightStarted(targets['.pager'][0])
+    drivers[0].destroy()
+    await tick()
+    return {close: close.focused, invoker: invoker.focused}
+  }
+  assert.deepEqual(await finishOn(), {close: true, invoker: false})
+  targets['.close'] = []
+  assert.deepEqual(await finishOn(), {close: false, invoker: true})
 })
 
 test('dismiss clears state even when the driver skips onDestroyed', async () => {
