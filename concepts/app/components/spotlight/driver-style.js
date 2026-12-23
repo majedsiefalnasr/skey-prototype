@@ -29,6 +29,7 @@ export const ATLASSIAN_SPOTLIGHT_CSS = `
 .skey-spotlight .driver-popover-footer-btn:hover,.skey-spotlight .driver-popover-footer-btn:focus{background:var(--line-2,#eef1f6)}
 .skey-spotlight .driver-popover-next-btn{background:var(--accent);border-color:transparent;color:var(--inverse)}
 .skey-spotlight .driver-popover-next-btn:hover,.skey-spotlight .driver-popover-next-btn:focus{background:var(--accent);opacity:.9}
+.skey-spotlight .driver-popover-next-btn.driver-popover-btn-disabled{opacity:.5;cursor:not-allowed}
 
 /* Prototype harness hole: driver.js makes the whole page inert during a
    tour (driver-active star rule + a z-10000 overlay), but

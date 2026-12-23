@@ -715,7 +715,13 @@ test.describe('guided tours teach reachable actions', () => {
     await startFromHelp(page)
     const title = page.locator('.driver-popover-title')
     const target = page.locator('.driver-active-element')
-    await page.locator('#notifications-page-unread-only').press('Space')
+    // The step's target is reachable with Tab, not only by focusing it directly.
+    const toggle = page.locator('#notifications-page-unread-only')
+    for (let presses = 0; presses < 40 && !(await toggle.evaluate(el => el === document.activeElement)); presses += 1) {
+      await page.keyboard.press('Tab')
+    }
+    await expect(toggle).toBeFocused()
+    await toggle.press('Space')
     await expect(title).toHaveText(copy.open)
     await page.locator('.driver-popover-next-btn').press('Enter')
     await expect(title).toHaveText(copy.pin)
@@ -732,7 +738,7 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(page.locator('.driver-popover')).toHaveCount(0)
   })
 
-  test('Notifications tour uses the first notification when none is unread', async ({page}) => {
+  test('Notifications tour uses the first notification when none is unread', async ({page}, info) => {
     const copy = notificationCopy()
     await openNotifications(page, {saved: {unread: false, pinned: false}})
     await startFromHelp(page)
@@ -752,6 +758,13 @@ test.describe('guided tours teach reachable actions', () => {
     await expect(description).toHaveText(copy.none)
     // Nothing to open: Next waits until the list has a row again.
     await expect(page.locator('.driver-popover-next-btn')).toBeDisabled()
+    // Disabled must also look disabled: driver.js greys it only by this class.
+    await expect(page.locator('.driver-popover-next-btn')).toHaveClass(/driver-popover-btn-disabled/)
+    await expect(page.locator('.driver-popover-next-btn')).toHaveCSS('opacity', '0.5')
+    await expect(page.locator('.driver-popover-next-btn')).toHaveCSS('cursor', 'not-allowed')
+    if (info.project.name === 'desktop-high-contrast-light') {
+      await page.locator('.driver-popover').screenshot({path: '/tmp/k224-disabled-next-high-contrast-light.png'})
+    }
     await expect(target).toHaveAttribute('for', 'notifications-page-unread-only')
     await target.click()
     await expect(description).toHaveText(copy.details)

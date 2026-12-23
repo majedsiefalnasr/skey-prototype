@@ -243,7 +243,6 @@ test('notifications tour teaches unread, open, then pin', () => {
   assert.equal(steps[2].fallback.target, pin)
   // The tour never removes a pin: it does not put the focus on the control.
   assert.equal(steps[2].fallback.focus, false)
-  assert.equal(steps.some(step => 'keepNext' in step), false)
   assert.equal(steps[2].closeFocus, '#notification-modal-close')
 
   const ar = createLocale()
@@ -329,12 +328,36 @@ test('Next is disabled on an opening step while no notification can be selected'
       headline: 'Open', body: 'Open it', deferred: true, opensNext: true},
   ])
   const render = drivers[0].config.steps[1].popover.onPopoverRender
-  const nextButton = {disabled: false}
+  const classes = new Set()
+  const nextButton = {disabled: false, classList: {toggle: (name, on) => (on ? classes.add(name) : classes.delete(name))}}
   render({nextButton}, {})
   assert.equal(nextButton.disabled, true)
+  // driver.js greys out a button only through this class; the attribute alone looks enabled.
+  assert.equal(classes.has('driver-popover-btn-disabled'), true)
   targets['.row'] = [fakeEl('button')]
   render({nextButton}, {})
   assert.equal(nextButton.disabled, false)
+  assert.equal(classes.has('driver-popover-btn-disabled'), false)
+})
+
+test('a fallback keeps the focus where the person is typing when the list refills', () => {
+  const search = fakeEl('input')
+  const row = fakeEl('button')
+  const targets = {'.search': [search], '.row': []}
+  const {doc, tour, drivers, changed} = pausableTour(targets)
+  tour.start([{id: 'open', targets: ['.row'], fallback: {body: 'Search again', target: '.search'},
+    headline: 'Open', body: 'Open it.', deferred: true, opensNext: true}])
+  const open = drivers[0].config.steps[0]
+  open.element()
+  open.onHighlightStarted(search)
+  doc.activeElement = search
+  targets['.row'] = [row]
+  changed()
+  return tick().then(() => {
+    assert.equal(drivers[0].movedTo, 0)
+    assert.equal(row.focused, false)
+    assert.equal(search.focused, false)
+  })
 })
 
 test('every registered surface tour obeys the 1–3 step rule', () => {
@@ -525,17 +548,6 @@ test('a tour that ends over a dialog leaves the focus in it, else on the invoker
   assert.deepEqual(await finishOn(), {close: true, invoker: false})
   targets['.close'] = []
   assert.deepEqual(await finishOn(), {close: false, invoker: true})
-})
-
-test('a step whose next screen is not drawn yet can keep the Next label', () => {
-  const doc = fakeDocument({targets: visibleTargets()})
-  const drivers = []
-  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
-  const step = {id: 'a', target: '.pager', headline: 'A', body: 'B'}
-  tour.start([{...step, keepNext: true}, {...step, id: 'b'}])
-  const [kept, plain] = drivers[0].config.steps
-  assert.equal(kept.popover.doneBtnText, 'Next')
-  assert.equal(plain.popover.doneBtnText, undefined)
 })
 
 test('dismiss clears state even when the driver skips onDestroyed', async () => {

@@ -27,6 +27,7 @@ const GEO_PARENT_STEP = {
 const UNREAD_TOGGLE = 'label[for="notifications-page-unread-only"]'
 const NOTIFICATION_OPEN = '.notifications-list-view button[data-list-open-record]'
 const NOTIFICATION_PIN = '#notification-modal-actions [data-notification-action="pin"]'
+const NOTIFICATION_MODAL_CLOSE = '#notification-modal-close'
 
 const TOURS = {
   // Single invoice (record view): pager, status, save cluster.
@@ -340,8 +341,8 @@ const TOURS = {
       // Enter cannot remove the pin.
       fallback: {body: 'Already pinned. Press this only when you want to unpin it.', target: NOTIFICATION_PIN, focus: false},
       enterWhen: NOTIFICATION_PIN,
-      backTarget: '#notification-modal-close',
-      closeFocus: '#notification-modal-close',
+      backTarget: NOTIFICATION_MODAL_CLOSE,
+      closeFocus: NOTIFICATION_MODAL_CLOSE,
       headline: 'Pin what matters',
       body: 'Pin this notification to keep it at the top of your list.',
       placement: 'bottom',

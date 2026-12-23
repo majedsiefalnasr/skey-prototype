@@ -196,18 +196,20 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     const replacement = resolveElement(shown.step)
     if (!replacement) return
     // The list gained or lost its rows: the step must say so and re-render.
-    const stateChanged = fallbackShown(shown.step) !== shown.fallback
+    const stateChanged = fallbackShown(shown.step) !== shown.onFallback
     // Comparing with what was last highlighted (not driver's active element,
     // which lags during the transition) keeps this from looping.
     if (!stateChanged && replacement === shown.element) return
     if (!stateChanged && shown.element?.isConnected !== false && isVisible(shown.element)) return
     const index = driverObj.getActiveIndex()
     if (index === undefined) return
+    // Typing in the field (the fallback target, or its replacement) keeps the focus there.
+    const typingIn = [shown.element, replacement].find(el => el && el === doc.activeElement)
     shown.element = replacement
-    shown.fallback = fallbackShown(shown.step)
-    if (doc.activeElement === replacement) keepTyping(replacement)
+    shown.onFallback = fallbackShown(shown.step)
+    if (typingIn) keepTyping(typingIn)
     driverObj.moveTo(index)
-    if (focusesFallback(shown.step)) replacement.focus?.()
+    if (!typingIn && shown.onFallback && focusesFallback(shown.step)) replacement.focus?.()
   }
 
   function stopWatching() {
@@ -310,7 +312,10 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       }
       // Nothing to open: Next would do nothing, so it waits for a row.
       popover.onPopoverRender = popoverDom => {
-        popoverDom.nextButton.disabled = fallbackShown(step)
+        const off = fallbackShown(step)
+        popoverDom.nextButton.disabled = off
+        // driver.js greys a button only through this class.
+        popoverDom.nextButton.classList.toggle('driver-popover-btn-disabled', off)
       }
     }
     if (step.backTarget) {
@@ -340,7 +345,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       advanceOnClick: step.advanceOnClick === true,
       onHighlightStarted: element => {
         closeFocus = step.closeFocus
-        shown = step.deferred || step.fallback ? {step, element, fallback: fallbackShown(step)} : undefined
+        shown = step.deferred || step.fallback ? {step, element, onFallback: fallbackShown(step)} : undefined
         if (step.opensNext && findVisible(step) === element) listen(element)
         if (step.advanceOnClick && element?.addEventListener && !boundTargets.has(element)) {
           boundTargets.add(element)
