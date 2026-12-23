@@ -67,6 +67,7 @@ export const folderText = (folder, folders = []) => {
 }
 export const conversionLabel = target => labelFrom(CONVERSION_TARGETS, target)
 
+export const canFollowUp = activity => activity?.status === 'done'
 export const isOpenActivity = activity => activity.status === 'planned' || activity.status === 'in_progress'
 export const isOverdue = (activity, todayKey) =>
   Boolean(activity.dueDate) && activity.dueDate < todayKey && isOpenActivity(activity)

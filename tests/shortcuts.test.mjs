@@ -42,6 +42,25 @@ test('shortcuts: the commands that exist today keep their keys', () => {
   assert.equal(resolveBinding(press('F12'), win), null, 'F12 is a POS command only')
 })
 
+test('shortcuts: Schedule follow-up resolves by physical key on Activities only', () => {
+  const chord = press('KeyF', {key: 'ف', altKey: true, shiftKey: true})
+  const context = {platform: 'windows', screen: 'activities'}
+  assert.equal(resolveBinding(chord, context)?.id, 'activity-follow-up')
+  assert.equal(resolveBinding(press('KeyG', {altKey: true, shiftKey: true}), context), null)
+  assert.equal(resolveBinding(chord, {...context, screen: 'shell'}), null)
+  assert.equal(allowsRepeat(bindingById('activity-follow-up')), false)
+})
+
+test('guards: Schedule follow-up respects editable, modal, composition and scanner guards', () => {
+  const binding = bindingById('activity-follow-up')
+  const chord = press('KeyF', {altKey: true, shiftKey: true})
+  assert.equal(isGuarded(chord, {target: target('DIV')}), false)
+  assert.equal(isGuarded(chord, {target: target('INPUT'), binding}), true)
+  assert.equal(isGuarded(chord, {target: target('DIV'), modalOpen: true, binding}), true)
+  assert.equal(isGuarded({...chord, isComposing: true}, {target: target('DIV'), binding}), true)
+  assert.equal(isGuarded(chord, {target: target('DIV'), scanning: true, binding}), true)
+})
+
 test('shortcuts: no two commands share a key on the same screen', () => {
   const seen = new Map()
   for (const b of BINDINGS) {
@@ -141,9 +160,10 @@ test('shortcuts: Save ignores held-key repeats via its binding flag while other 
 test('shortcuts: currentScreen treats an open Launchpad as shell even above a record view', () => {
   const previous = globalThis.document
   const visibleRecord = {checkVisibility: () => true}
-  const makeDoc = ({launchpad = false, invoiceBar = false, records = []} = {}) => ({
+  const makeDoc = ({launchpad = false, activities = false, invoiceBar = false, records = []} = {}) => ({
     querySelector: selector => {
       if (selector === '.lp-view:not([hidden])') return launchpad ? {} : null
+      if (selector === '.activities-view:not([hidden])') return activities ? {} : null
       if (selector.includes('data-page-action-bar="record"')) return invoiceBar ? {} : null
       return null
     },
@@ -152,6 +172,8 @@ test('shortcuts: currentScreen treats an open Launchpad as shell even above a re
   try {
     globalThis.document = makeDoc({records: [visibleRecord]})
     assert.equal(currentScreen(), 'record')
+    globalThis.document = makeDoc({activities: true, records: [visibleRecord]})
+    assert.equal(currentScreen(), 'activities')
     globalThis.document = makeDoc({launchpad: true, records: [visibleRecord]})
     assert.equal(currentScreen(), 'shell')
     globalThis.document = makeDoc({launchpad: true, invoiceBar: true})

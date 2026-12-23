@@ -586,6 +586,8 @@ function keyboardSaveAvailable() {
 const search = createSearch({
   canKeyboardSave: keyboardSaveAvailable,
   runKeyboardSave,
+  canRunBinding: (binding, opener) => binding.id !== 'activity-follow-up' || activitiesPage.canFollowUpFocusedActivity(opener),
+  runBinding: (id, opener) => id === 'activity-follow-up' && activitiesPage.followUpFocusedActivity(opener),
   trapFocus,
   releaseFocus,
   actionDialog: action => actionDialog(action),
@@ -658,6 +660,7 @@ const keyboard = createKeyboard({
       return pos.handleShortcut?.(binding, event) ?? false
     }
     if (binding.id === 'save') return runKeyboardSave()
+    if (binding.id === 'activity-follow-up') return activitiesPage.followUpFocusedActivity()
     if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false
     if (binding.id === 'print') {
       const why = blocked('Print')

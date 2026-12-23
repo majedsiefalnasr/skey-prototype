@@ -19,7 +19,7 @@ export function dispatchBinding(binding, event, onBinding) {
 export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDrawer, getPscrim, releaseFocus, openSearch, openActions, closeSearch, closeRDlg, getGscrim, closeCustomize, closeAI, onBinding, onSequence, isSearchOpen, isBarcodeActive, onBarcodeScan, onBarcodeCandidateKey, onBarcodeCandidateAbort} = {}) {
   const sequences = createSequences({enabled: () => readSequencesEnabled()})
   const scanGuard = createBarcodeScanner({onScan: onBarcodeScan, onCandidateKey: onBarcodeCandidateKey, onCandidateAbort: onBarcodeCandidateAbort})
-  const handledRepeats = new Set()
+  const handledRepeats = new Map()
   document.addEventListener('keyup', e => handledRepeats.delete(e.code))
   window.addEventListener('blur', () => handledRepeats.clear())
   // F1 and the Help menu items open the search palette on its Actions scope.
@@ -71,7 +71,11 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
     }
     if (!e.repeat) handledRepeats.delete(e.code)
     if (e.repeat && handledRepeats.has(e.code)) {
-      if ((e.metaKey || e.ctrlKey) && !(e.metaKey && e.ctrlKey) && !e.altKey && !e.shiftKey) {
+      const oneShot = handledRepeats.get(e.code)
+      if (
+        oneShot === 'activity-follow-up' ||
+        ((e.metaKey || e.ctrlKey) && !(e.metaKey && e.ctrlKey) && !e.altKey && !e.shiftKey)
+      ) {
         e.preventDefault()
         return
       }
@@ -96,7 +100,7 @@ export function createKeyboard({hideLaunchpad, closeAllMenus, closePop, closeDra
     }
     if (isGuarded(e, {target: e.target, modalOpen, binding})) return
     const handled = dispatchBinding(binding, e, onBinding)
-    if (handled && !allowsRepeat(binding)) handledRepeats.add(binding.code)
+    if (handled && !allowsRepeat(binding)) handledRepeats.set(binding.code, binding.id)
     if (handled) return
     if (binding.id === 'search') {
       e.preventDefault()

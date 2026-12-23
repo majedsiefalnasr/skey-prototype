@@ -193,6 +193,15 @@ test('date helpers', () => {
   assert.equal(relativeDay('2026-10-12', '2026-10-13'), 'Yesterday')
 })
 
+test('activity follow-up eligibility requires a completed activity', async () => {
+  const {canFollowUp} = await import('../concepts/app/components/collab/meta.js')
+  assert.equal(canFollowUp({status: 'done'}), true)
+  for (const status of ['planned', 'in_progress', 'cancelled']) {
+    assert.equal(canFollowUp({status}), false, `${status} activities cannot be followed up`)
+  }
+  assert.equal(canFollowUp(null), false)
+})
+
 test('person duplicates match normalized phone, email, or name', async () => {
   const {findPersonDuplicates} = await import('../concepts/app/components/collab/meta.js')
   const people = [
