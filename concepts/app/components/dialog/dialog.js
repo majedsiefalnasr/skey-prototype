@@ -33,7 +33,7 @@
 
 import {createDialogMotion} from './motion.js'
 
-const FOCUSABLE =
+export const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])'
 const MENU = '[role="menu"], .mlist'
 const ESCAPE_CLOSES = '.dlg'
@@ -44,7 +44,7 @@ const rendered = element =>
   Boolean(element?.isConnected && element.getClientRects().length && !element.closest('[data-closing]'))
 // What Tab can really reach: nothing inside a closed <details>, and only the
 // checked radio of a group.
-const tabbable = (element, box) =>
+export const tabbable = (element, box) =>
   element.offsetParent !== null &&
   // A roving tree keeps its other rows out of the Tab order.
   !element.matches('[role="treeitem"][tabindex="-1"]') &&
