@@ -320,6 +320,12 @@ export function createLocale() {
           'Compose a new message. Saved drafts stay in Drafts.': 'أنشئ رسالة جديدة. المسودات المحفوظة تبقى في «المسودات».',
           // Launchpad tour
           'Find anything': 'اعثر على أي شيء',
+          'Start a new note': 'ابدأ ملاحظة جديدة',
+          'New note opens the editor. A title is enough to capture it.': '«ملاحظة جديدة» تفتح المحرر. يكفي عنوان لحفظها.',
+          'Add it to a group': 'أضفها إلى مجموعة',
+          'Type a title in + Add note and press Enter to file it in Draft.': 'اكتب عنوانًا في «+ إضافة ملاحظة» ثم اضغط Enter لحفظها في المسودات.',
+          'Find it again': 'اعثر عليها مجددًا',
+          'Search titles and text to bring any note back.': 'ابحث في العناوين والنص للعثور على أي ملاحظة.',
           'Apps and screens are one search away.':
             'التطبيقات والشاشات على بعد بحث واحد.',
           'Open an app': 'افتح تطبيقاً',

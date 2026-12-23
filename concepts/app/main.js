@@ -154,7 +154,7 @@ const spotlight = createSpotlight({document, t})
 /* Context-aware tour triggers. Help → Take a tour, the Prototype
    Controls Start button, and ?tour=1 all start the tour for the surface
    currently on screen (launchpad overlay wins over the view beneath it);
-   ?tour=<surface> (a tour.js registry key, e.g. list, geo-list, pos or events) forces
+   ?tour=<surface> (a tour.js registry key, e.g. list, geo-list, pos, events or notes) forces
    one. Unknown surfaces and surfaces without visible targets return
    false so callers can explain instead of starting nothing. */
 function currentTourSurface() {
@@ -171,6 +171,9 @@ function currentTourContext(surface) {
   if (surface === 'geo-record') return {geoEditing: geography.isEditing()}
   if (surface === 'activities') {
     return {featuredActivityOpen: Boolean(document.querySelector('.activities-view [data-card-id="act-1"] [data-card-action="done"]'))}
+  }
+  if (surface === 'notes') {
+    return {listView: Boolean(document.querySelector('.notes-view [data-view-select="list"][aria-checked="true"]'))}
   }
   return {}
 }

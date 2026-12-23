@@ -213,8 +213,21 @@ test('geography open step stays reachable on the record and explains an empty re
   assert.equal(ar.t(open.fallback.body), 'ارجع وغيّر البحث.')
 })
 
+test('notes tour teaches capture, group quick-add, then retrieval', () => {
+  const steps = tourStepsFor('notes')
+  assert.deepEqual(steps.map(s => s.id), ['capture', 'group', 'find'])
+  assert.deepEqual(steps.map(s => s.target), ['.notes-view [data-collab-new]', '.notes-view [data-quick-add="draft"]', '.notes-view [data-collab-search]'])
+  assert.deepEqual(steps.map(s => s.primary), ['Next', 'Next', 'Done'])
+})
+
+test('notes tour skips the group step when the list view has no quick-add', () => {
+  const steps = tourStepsFor('notes', {listView: true})
+  assert.deepEqual(steps.map(s => s.id), ['capture', 'find'])
+  assert.deepEqual(steps.map(s => s.target), ['.notes-view [data-collab-new]', '.notes-view [data-collab-search]'])
+})
+
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'notes', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);

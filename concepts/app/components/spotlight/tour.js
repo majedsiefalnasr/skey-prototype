@@ -183,6 +183,34 @@ const TOURS = {
       primary: 'Done',
     },
   ],
+  // Notes: capture, file into a group, find again.
+  notes: [
+    {
+      id: 'capture',
+      target: '.notes-view [data-collab-new]',
+      headline: 'Start a new note',
+      body: 'New note opens the editor. A title is enough to capture it.',
+      placement: 'bottom',
+      primary: 'Next',
+    },
+    {
+      id: 'group',
+      // Draft is a system group: it cannot be hidden or renamed.
+      target: '.notes-view [data-quick-add="draft"]',
+      headline: 'Add it to a group',
+      body: 'Type a title in + Add note and press Enter to file it in Draft.',
+      placement: 'bottom',
+      primary: 'Next',
+    },
+    {
+      id: 'find',
+      target: '.notes-view [data-collab-search]',
+      headline: 'Find it again',
+      body: 'Search titles and text to bring any note back.',
+      placement: 'bottom',
+      primary: 'Done',
+    },
+  ],
   // Organization Center: areas, role, actions. Steps that depend on the
   // active section or role are filtered by tourStepsFor(context).
   organization: [
@@ -341,6 +369,11 @@ function activitySteps(context) {
   return steps
 }
 
+function notesSteps(context) {
+  const steps = TOURS.notes.map(cloneStep)
+  if (context.listView) return steps.filter(step => step.id !== 'group')
+  return steps
+}
 // The last record step teaches the one action this invoice allows. Save is
 // disabled until something changed, so editing points at whichever of Save
 // or Undo is enabled; a canceled or deactivated invoice has no action at all.
@@ -489,7 +522,8 @@ function geoRecordSteps(context) {
  * @param {{invoiceMode?: string, invoiceStatus?: string, role?: string, section?: string,
  *   screen?: string, hasShift?: boolean, closing?: boolean, needsTable?: boolean, retail?: boolean,
  *   startPointId?: string, moving?: boolean, empty?: boolean, returning?: boolean,
- *   refund?: boolean, exchange?: boolean, canceled?: boolean, geoEditing?: boolean, featuredActivityOpen?: boolean}} [context]
+ *   refund?: boolean, exchange?: boolean, canceled?: boolean, geoEditing?: boolean,
+ *   featuredActivityOpen?: boolean, listView?: boolean}} [context]
  */
 export function tourStepsFor(surface, context = {}) {
   if (surface === 'pos') return posSteps(context)
@@ -499,6 +533,7 @@ export function tourStepsFor(surface, context = {}) {
   if (surface === 'list') return listSteps(context)
   if (surface === 'geo-record') return geoRecordSteps(context)
   if (surface === 'activities') return activitySteps(context)
+  if (surface === 'notes') return notesSteps(context)
   return TOURS[surface].map(step => ({
     ...step,
     targets: Array.isArray(step.targets) ? [...step.targets] : step.targets,
