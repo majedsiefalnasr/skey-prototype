@@ -175,6 +175,7 @@ function currentTourContext(surface) {
   if (surface === 'notes') {
     return {listView: Boolean(document.querySelector('.notes-view [data-view-select="list"][aria-checked="true"]'))}
   }
+  if (surface === 'notifications') return {hasUnread: notificationItems().some(row => row.unread)}
   return {}
 }
 function startTourForSurface(surface, invoker) {

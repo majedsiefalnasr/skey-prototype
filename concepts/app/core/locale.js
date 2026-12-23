@@ -333,6 +333,17 @@ export function createLocale() {
           'Starred and recent': 'المفضلة والأخيرة',
           'Pin favorites for one-click return.':
             'ثبّت المفضلة للعودة بنقرة واحدة.',
+          // Notifications tour
+          'Show unread notifications': 'اعرض الإشعارات غير المقروءة',
+          'Turn on Only show unread to see what still needs your attention.': 'فعّل «عرض غير المقروءة فقط» لترى ما يحتاج إلى انتباهك.',
+          'Only show unread is on, so read notifications are hidden.': '«عرض غير المقروءة فقط» مفعّل، لذلك تُخفى الإشعارات المقروءة.',
+          'Open a notification': 'افتح إشعارًا',
+          'Open a notification. Opening an unread one marks it as read.': 'افتح إشعارًا. فتح الإشعار غير المقروء يحدّده كمقروء.',
+          'Select a notification to see its details.': 'اختر إشعارًا لعرض تفاصيله.',
+          'No unread notifications. Turn off Only show unread to pick one.': 'لا إشعارات غير مقروءة. أوقف «عرض غير المقروءة فقط» لاختيار إشعار.',
+          'Pin what matters': 'ثبّت المهم',
+          'Pin this notification to keep it at the top of your list.': 'ثبّت هذا الإشعار ليبقى في أعلى القائمة.',
+          'Already pinned. Press this only when you want to unpin it.': 'مثبّت بالفعل. اضغط هنا فقط إذا أردت إلغاء تثبيته.',
           // Activities tour
           'Find the activity': 'اعثر على النشاط',
           'Find Call Al Noor about quotation 884.': 'اعثر على النشاط «Call Al Noor about quotation 884».',

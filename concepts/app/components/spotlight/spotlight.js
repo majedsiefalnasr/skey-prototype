@@ -86,6 +86,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
   let actionObserver
   let shown
   let releaseFocus
+  // Where the step on screen wants the focus when the tour ends on it.
+  let closeFocus
   // Removes the click listener of the opening step now on screen, if any.
   let unbindOpener
   const releaseOpener = () => {
@@ -159,6 +161,9 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     return step ? findVisible(contentFor(step)) : null
   }
 
+  // A fallback takes the focus unless its step only explains the control.
+  const focusesFallback = step => Boolean(step.fallback) && step.fallback.focus !== false
+
   // Run a tour move after the app has drawn the next screen, unless the tour
   // was closed, or replaced, in the meantime.
   function moveAfterRender(move) {
@@ -196,7 +201,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     shown.element = replacement
     if (doc.activeElement === replacement) keepTyping(replacement)
     driverObj.moveTo(index)
-    if (shown.step.fallback) replacement.focus?.()
+    if (focusesFallback(shown.step)) replacement.focus?.()
   }
 
   function stopWatching() {
@@ -212,9 +217,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
     actionObserver?.disconnect()
     actionObserver = undefined
     shown = undefined
+    closeFocus = undefined
   }
 
   function finish(returnFocus) {
+    const stayOn = returnFocus ? closeFocus : undefined
     stopWatching()
     active = false
     driverObj = null
@@ -227,9 +234,11 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       setTimeout(() => {
         if (doc.contains?.(dialog) && !dialog.contains(doc.activeElement)) focused.focus?.()
       }, 0)
-    } else if (returnTo && doc.contains?.(returnTo)) {
+    } else if (returnTo || stayOn) {
       setTimeout(() => {
-        if (doc.contains?.(returnTo)) returnTo.focus?.()
+        // The tour ended over a dialog: the invoker is behind it.
+        const next = resolveElement(stayOn && {target: stayOn}) ?? returnTo
+        if (next && doc.contains?.(next)) next.focus?.()
       }, 0)
     }
   }
@@ -283,6 +292,8 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       side,
       align,
     }
+    // driver.js writes Done when it cannot see a later target yet.
+    if (step.keepNext) popover.doneBtnText = t('Next')
     // A step that leads to the next screen: Next does what the person's own
     // click on the target does, and that click advances the tour.
     if (step.opensNext) {
@@ -298,7 +309,13 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       }
     }
     // Advance after the app's own click handlers have shown the next screen.
-    const advance = () => moveAfterRender(running => running.moveNext())
+    // `enterWhen` may get there first, when nothing animates the next screen in.
+    const advance = () => {
+      const from = driverObj?.getActiveIndex?.()
+      moveAfterRender(running => {
+        if (running.getActiveIndex?.() === from) running.moveNext()
+      })
+    }
     const listen = target => {
       releaseOpener()
       target?.addEventListener('click', advance, {once: true})
@@ -311,6 +328,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
       ...(step.disableActiveInteraction ? {disableActiveInteraction: true} : {}),
       advanceOnClick: step.advanceOnClick === true,
       onHighlightStarted: element => {
+        closeFocus = step.closeFocus
         shown = step.deferred || step.fallback ? {step, element} : undefined
         if (step.opensNext && findVisible(step) === element) listen(element)
         if (step.advanceOnClick && element?.addEventListener && !boundTargets.has(element)) {
@@ -320,7 +338,7 @@ export function createSpotlight({document: doc = document, t = key => key, getDi
           }, 0), {once: true})
         }
       },
-      onHighlighted: step.fallback ? element => element?.focus?.() : undefined,
+      onHighlighted: focusesFallback(step) ? element => element?.focus?.() : undefined,
       ...(step.opensNext && {onDeselected: releaseOpener}),
       popover,
     }

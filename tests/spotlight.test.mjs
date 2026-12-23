@@ -226,8 +226,81 @@ test('notes tour skips the group step when the list view has no quick-add', () =
   assert.deepEqual(steps.map(s => s.target), ['.notes-view [data-collab-new]', '.notes-view [data-collab-search]'])
 })
 
+test('notifications tour teaches unread, open, then pin', () => {
+  const toggle = 'label[for="notifications-page-unread-only"]'
+  const open = '.notifications-list-view button[data-list-open-record]'
+  const pin = '#notification-modal-actions [data-notification-action="pin"]'
+  const steps = tourStepsFor('notifications')
+  assert.deepEqual(steps.map(s => s.id), ['unread', 'open', 'pin'])
+  assert.deepEqual(steps.map(s => s.primary), ['Next', 'Next', 'Done'])
+  assert.deepEqual(steps[0].targets, [`${toggle}:has(input:not(:checked))`])
+  assert.equal(steps[0].fallback.target, toggle)
+  // An unread notification first; the first in the list when none is unread.
+  assert.deepEqual(steps[1].targets, [`${open}:has(.sr-only)`, open])
+  assert.equal(steps[1].fallback.target, toggle)
+  assert.deepEqual(steps[2].targets, [`${pin}[aria-pressed="false"]`])
+  assert.equal(steps[2].fallback.target, pin)
+  // The tour never removes a pin: it does not put the focus on the control.
+  assert.equal(steps[2].fallback.focus, false)
+  assert.equal(steps[1].keepNext, true)
+  assert.equal(steps[2].closeFocus, '#notification-modal-close')
+
+  const ar = createLocale()
+  ar.setLocale('ar')
+  for (const step of steps) {
+    for (const copy of [step.headline, step.body, step.fallback?.body].filter(Boolean)) {
+      assert.notEqual(ar.t(copy), copy, `Arabic for: ${copy}`)
+      assert.ok(copy.length <= 75, `body budget: ${copy}`)
+    }
+  }
+})
+
+test('notifications tour does not promise a read change when nothing is unread', () => {
+  assert.match(tourStepsFor('notifications', {hasUnread: true})[1].body, /marks it as read/)
+  const [, open] = tourStepsFor('notifications', {hasUnread: false})
+  assert.doesNotMatch(open.body, /as read/)
+  const ar = createLocale()
+  ar.setLocale('ar')
+  assert.notEqual(ar.t(open.body), open.body)
+})
+
+test('a fallback focuses its target unless it asks not to', () => {
+  const doc = fakeDocument({targets: {'.alt': [fakeEl('button')]}})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  const step = {id: 'a', targets: ['.missing'], headline: 'A', body: 'B', fallback: {target: '.alt'}}
+  spotlight.start([step, {...step, id: 'b', fallback: {target: '.alt', focus: false}}])
+  const [typing, explaining] = drivers[0].config.steps
+  assert.equal(typeof typing.onHighlighted, 'function')
+  assert.equal(explaining.onHighlighted, undefined)
+})
+
+test('opening the next screen does not advance a tour that already moved there', async () => {
+  const row = fakeEl('button')
+  let onClick
+  row.addEventListener = (type, listener) => { onClick = listener }
+  row.removeEventListener = () => {}
+  const doc = fakeDocument({targets: {'.row': [row]}})
+  const drivers = []
+  const spotlight = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  spotlight.start([{id: 'a', target: '.row', headline: 'A', body: 'B', opensNext: true}])
+  let index = 0
+  drivers[0].getActiveIndex = () => index
+  drivers[0].config.steps[0].onHighlightStarted(row)
+
+  onClick()
+  await tick()
+  assert.equal(drivers[0].movedNext, 1)
+
+  // The next screen's `enterWhen` moved the tour before the click's own turn.
+  onClick()
+  index = 1
+  await tick()
+  assert.equal(drivers[0].movedNext, 1)
+})
+
 test('every registered surface tour obeys the 1–3 step rule', () => {
-  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'notes', 'organization', 'profile', 'record']);
+  assert.deepEqual([...TOUR_SURFACES].sort(), ['activities', 'email', 'events', 'geo-list', 'geo-record', 'launchpad', 'list', 'notes', 'notifications', 'organization', 'profile', 'record']);
   for (const surface of TOUR_SURFACES) {
     const steps = tourStepsFor(surface);
     assert.ok(steps.length >= 1 && steps.length <= 3, `${surface} has ${steps.length} steps`);
@@ -392,6 +465,39 @@ test('dismiss returns focus to the invoker rather than to the dismissed menu ite
   tour.dismiss()
   await tick()
   assert.equal(invoker.focused, true)
+})
+
+test('a tour that ends over a dialog leaves the focus in it, else on the invoker', async () => {
+  const close = fakeEl('button')
+  const targets = {...visibleTargets(), '.close': [close]}
+  const finishOn = async () => {
+    const invoker = fakeEl('button')
+    const doc = fakeDocument({targets})
+    doc.body.appendChild(invoker)
+    doc.body.appendChild(close)
+    close.focused = false
+    const drivers = []
+    const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+    tour.start([{id: 'a', target: '.pager', headline: 'A', body: 'B', closeFocus: '.close'}], invoker)
+    drivers[0].config.steps[0].onHighlightStarted(targets['.pager'][0])
+    drivers[0].destroy()
+    await tick()
+    return {close: close.focused, invoker: invoker.focused}
+  }
+  assert.deepEqual(await finishOn(), {close: true, invoker: false})
+  targets['.close'] = []
+  assert.deepEqual(await finishOn(), {close: false, invoker: true})
+})
+
+test('a step whose next screen is not drawn yet can keep the Next label', () => {
+  const doc = fakeDocument({targets: visibleTargets()})
+  const drivers = []
+  const tour = createSpotlight({document: doc, createDriver: fakeDriverFactory(drivers)})
+  const step = {id: 'a', target: '.pager', headline: 'A', body: 'B'}
+  tour.start([{...step, keepNext: true}, {...step, id: 'b'}])
+  const [kept, plain] = drivers[0].config.steps
+  assert.equal(kept.popover.doneBtnText, 'Next')
+  assert.equal(plain.popover.doneBtnText, undefined)
 })
 
 test('dismiss clears state even when the driver skips onDestroyed', async () => {

@@ -24,6 +24,10 @@ const GEO_PARENT_STEP = {
   primary: 'Done',
 }
 
+const UNREAD_TOGGLE = 'label[for="notifications-page-unread-only"]'
+const NOTIFICATION_OPEN = '.notifications-list-view button[data-list-open-record]'
+const NOTIFICATION_PIN = '#notification-modal-actions [data-notification-action="pin"]'
+
 const TOURS = {
   // Single invoice (record view): pager, status, save cluster.
   record: [
@@ -303,6 +307,49 @@ const TOURS = {
       primary: 'Done',
     },
   ],
+  // Notifications: narrow to unread, open one, pin it. A redraw replaces the
+  // toggle and rows, so their steps are looked up when entered.
+  notifications: [
+    {
+      id: 'unread',
+      targets: [`${UNREAD_TOGGLE}:has(input:not(:checked))`],
+      fallback: {body: 'Only show unread is on, so read notifications are hidden.', target: UNREAD_TOGGLE},
+      headline: 'Show unread notifications',
+      body: 'Turn on Only show unread to see what still needs your attention.',
+      placement: 'bottom',
+      deferred: true,
+      primary: 'Next',
+    },
+    {
+      id: 'open',
+      targets: [`${NOTIFICATION_OPEN}:has(.sr-only)`, NOTIFICATION_OPEN],
+      // No unread notification leaves the filtered list empty.
+      fallback: {body: 'No unread notifications. Turn off Only show unread to pick one.', target: UNREAD_TOGGLE},
+      enterWhen: '#notifications-page-unread-only:checked',
+      headline: 'Open a notification',
+      body: 'Open a notification. Opening an unread one marks it as read.',
+      placement: 'bottom',
+      deferred: true,
+      opensNext: true,
+      keepNext: true,
+      primary: 'Next',
+    },
+    {
+      id: 'pin',
+      targets: [`${NOTIFICATION_PIN}[aria-pressed="false"]`],
+      // Already pinned: explain the button, and keep the focus off it so
+      // Enter cannot remove the pin.
+      fallback: {body: 'Already pinned. Press this only when you want to unpin it.', target: NOTIFICATION_PIN, focus: false},
+      enterWhen: NOTIFICATION_PIN,
+      backTarget: '#notification-modal-close',
+      closeFocus: '#notification-modal-close',
+      headline: 'Pin what matters',
+      body: 'Pin this notification to keep it at the top of your list.',
+      placement: 'bottom',
+      deferred: true,
+      primary: 'Done',
+    },
+  ],
   // Launchpad (app launcher overlay): search, tiles, quick lists.
   launchpad: [
     {
@@ -372,6 +419,12 @@ function activitySteps(context) {
 function notesSteps(context) {
   const steps = TOURS.notes.map(cloneStep)
   if (context.listView) return steps.filter(step => step.id !== 'group')
+  return steps
+}
+// With nothing unread, opening cannot mark anything read, so don't promise it.
+function notificationSteps(context) {
+  const steps = TOURS.notifications.map(cloneStep)
+  if (context.hasUnread === false) steps[1].body = 'Select a notification to see its details.'
   return steps
 }
 // The last record step teaches the one action this invoice allows. Save is
@@ -523,7 +576,7 @@ function geoRecordSteps(context) {
  *   screen?: string, hasShift?: boolean, closing?: boolean, needsTable?: boolean, retail?: boolean,
  *   startPointId?: string, moving?: boolean, empty?: boolean, returning?: boolean,
  *   refund?: boolean, exchange?: boolean, canceled?: boolean, geoEditing?: boolean,
- *   featuredActivityOpen?: boolean, listView?: boolean}} [context]
+ *   featuredActivityOpen?: boolean, listView?: boolean, hasUnread?: boolean}} [context]
  */
 export function tourStepsFor(surface, context = {}) {
   if (surface === 'pos') return posSteps(context)
@@ -534,6 +587,7 @@ export function tourStepsFor(surface, context = {}) {
   if (surface === 'geo-record') return geoRecordSteps(context)
   if (surface === 'activities') return activitySteps(context)
   if (surface === 'notes') return notesSteps(context)
+  if (surface === 'notifications') return notificationSteps(context)
   return TOURS[surface].map(step => ({
     ...step,
     targets: Array.isArray(step.targets) ? [...step.targets] : step.targets,
