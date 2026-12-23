@@ -301,7 +301,24 @@ export function createGeography({
     'click',
     event => {
       const node = event.target.closest('[data-geo-node]')
-      if (node) selectGeoTreeNode(node)
+      // Enter and Space report no pointer detail: they open without toggling the branch.
+      if (node) selectGeoTreeNode(node, {toggle: event.detail > 0})
+    },
+    {signal: pageAbort.signal}
+  )
+  queryId('geo-tree').addEventListener('keydown', event => handleGeoTreeKey(event), {signal: pageAbort.signal})
+  queryId('geo-tree').addEventListener(
+    'focusin',
+    event => {
+      const node = event.target.closest('[data-geo-node]')
+      if (node) setGeoTreeTabStop(node.dataset.geoNode)
+    },
+    {signal: pageAbort.signal}
+  )
+  queryId('geo-tree').addEventListener(
+    'focusout',
+    event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setGeoTreeTabStop()
     },
     {signal: pageAbort.signal}
   )
@@ -765,6 +782,8 @@ export function createGeography({
     renderGeoFlow,
     syncGeoHierarchyView,
     selectGeoTreeNode,
+    setGeoTreeTabStop,
+    handleGeoTreeKey,
     toggleGeoTreePanel,
     syncGeoTreePanelToggle,
     setGeoHierarchyView,
