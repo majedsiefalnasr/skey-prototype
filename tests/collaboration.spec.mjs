@@ -208,6 +208,121 @@ test.describe('notes', () => {
   })
 })
 
+test.describe('activities: keyboard follow-up', () => {
+  test('Alt+Shift+F creates a linked follow-up from a completed focused card', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    const source = page.getByRole('button', {name: /Done Normal Archive Q3/})
+    await source.focus()
+    await expect(source).toBeFocused()
+    await page.keyboard.press('Alt+Shift+f')
+    await expect(panel(page)).toBeVisible()
+    await expect(panel(page).getByLabel('Summary')).toHaveValue('Follow up: Archive Q3 receipts')
+    await expect(panel(page).getByRole('button', {name: /^Open Activity: Archive Q3/})).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toBeHidden()
+    await expect(source).toBeFocused()
+  })
+
+  test('a denied follow-up leaves the activity unchanged', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    await page.getByLabel('Make the next action fail').evaluate(el => {
+      el.checked = true
+      el.dispatchEvent(new Event('change', {bubbles: true}))
+    })
+    const source = card(page, 'Archive Q3 receipts')
+    await source.focus()
+    await page.keyboard.press('Alt+Shift+f')
+    await expect(page.getByText('Nothing was changed. Please try again.')).toBeVisible()
+    await expect(panel(page)).toBeHidden()
+    await expect(card(page, 'Follow up: Archive Q3 receipts')).toHaveCount(0)
+  })
+
+  test('a held follow-up chord cannot retry after a denied action', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    await page.getByLabel('Make the next action fail').evaluate(el => {
+      el.checked = true
+      el.dispatchEvent(new Event('change', {bubbles: true}))
+    })
+    const source = card(page, 'Archive Q3 receipts')
+    await source.focus()
+    await source.evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {
+      bubbles: true, key: 'f', code: 'KeyF', altKey: true, shiftKey: true,
+    })))
+    await expect(page.getByText('Nothing was changed. Please try again.')).toBeVisible()
+    await expect(source).toBeFocused()
+    await page.evaluate(() => {
+      const event = {bubbles: true, key: 'f', code: 'KeyF', altKey: true, shiftKey: true}
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {...event, repeat: true}))
+      document.activeElement.dispatchEvent(new KeyboardEvent('keyup', event))
+    })
+    await expect(panel(page)).toBeHidden()
+    await expect(card(page, 'Follow up: Archive Q3 receipts')).toHaveCount(0)
+    await expect(source).toBeFocused()
+  })
+
+  test('Alt+Shift+F does not run from an open card actions menu', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    await page.getByRole('button', {name: 'Actions for Archive Q3 receipts'}).click()
+    const deleteItem = page.getByRole('menuitem', {name: 'Delete'})
+    await deleteItem.focus()
+    await page.keyboard.press('Alt+Shift+f')
+    await expect(panel(page)).toBeHidden()
+    await expect(deleteItem).toBeFocused()
+    await expect(card(page, 'Follow up: Archive Q3 receipts')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    const menuButton = page.getByRole('button', {name: 'Actions for Archive Q3 receipts'})
+    await menuButton.focus()
+    await expect(menuButton).toBeFocused()
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false')
+    await page.keyboard.press('Alt+Shift+f')
+    await expect(panel(page)).toBeHidden()
+    await expect(card(page, 'Follow up: Archive Q3 receipts')).toHaveCount(0)
+  })
+
+  test('Alt+Shift+F does not act on an incomplete activity', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    const source = card(page, 'Confirm stock counts for Bill Outgoing Order')
+    await source.focus()
+    await page.keyboard.press('Alt+Shift+f')
+    await expect(panel(page)).toBeHidden()
+    await expect(card(page, 'Follow up: Confirm stock counts for Bill Outgoing Order')).toHaveCount(0)
+    await expect(source).toBeFocused()
+  })
+
+  test('Activities F1 shows the follow-up binding only for an eligible focused activity', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    const followUp = page.getByRole('option', {name: /Schedule follow-up/})
+    await page.keyboard.press('F1')
+    await expect(followUp).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await card(page, 'Confirm stock counts for Bill Outgoing Order').focus()
+    await page.keyboard.press('F1')
+    await expect(followUp).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await card(page, 'Archive Q3 receipts').focus()
+    await page.keyboard.press('F1')
+    await expect(followUp).toContainText(/Alt\+Shift\+F|⌥⇧F/)
+    await followUp.click()
+    await expect(panel(page)).toBeVisible()
+    await expect(panel(page).getByLabel('Summary')).toHaveValue('Follow up: Archive Q3 receipts')
+    await page.getByRole('dialog').getByRole('button', {name: /Close|إغلاق/}).click()
+    await expect(panel(page)).toBeHidden()
+    await go(page, '/help-screens/notes')
+    await page.keyboard.press('F1')
+    await expect(page.getByRole('option', {name: /Schedule follow-up/})).toHaveCount(0)
+  })
+
+  test('Alt+Shift+F leaves the Activities search field focused and unchanged', async ({page}) => {
+    await go(page, '/help-screens/activities')
+    const search = page.getByRole('searchbox')
+    await search.fill('Archive')
+    await page.keyboard.press('Alt+Shift+f')
+    await expect(search).toBeFocused()
+    await expect(search).toHaveValue('Archive')
+    await expect(panel(page)).toBeHidden()
+  })
+})
+
 test.describe('related items', () => {
   test('link is visible from both sides and dedupes', async ({page}) => {
     await go(page, '/help-screens/notes')

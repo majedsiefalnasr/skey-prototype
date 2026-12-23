@@ -154,7 +154,7 @@ const spotlight = createSpotlight({document, t})
 /* Context-aware tour triggers. Help → Take a tour, the Prototype
    Controls Start button, and ?tour=1 all start the tour for the surface
    currently on screen (launchpad overlay wins over the view beneath it);
-   ?tour=<surface> (list, record, profile, organization, launchpad) forces
+   ?tour=<surface> (a tour.js registry key, e.g. list, geo-list, pos, events or notes) forces
    one. Unknown surfaces and surfaces without visible targets return
    false so callers can explain instead of starting nothing. */
 function currentTourSurface() {
@@ -163,9 +163,25 @@ function currentTourSurface() {
   // long after module evaluation finished.
   return contentHost.getCurrentContentViewName()
 }
+function currentTourContext(surface) {
+  if (surface === 'pos') return pos.tourContext()
+  if (surface === 'record') return {invoiceMode: state.mode, invoiceStatus: state.status}
+  if (surface === 'list') return {rowCount: listRuntime.dataListRows('invoice').length}
+  if (surface === 'organization') return {role: activeRole, section: organization.currentSection()}
+  if (surface === 'geo-record') return {geoEditing: geography.isEditing()}
+  if (surface === 'activities') {
+    return {featuredActivityOpen: Boolean(document.querySelector('.activities-view [data-card-id="act-1"] [data-card-action="done"]'))}
+  }
+  if (surface === 'notes') {
+    return {listView: Boolean(document.querySelector('.notes-view [data-view-select="list"][aria-checked="true"]'))}
+  }
+  if (surface === 'notifications') return {hasUnread: notificationItems().some(row => row.unread)}
+  return {}
+}
 function startTourForSurface(surface, invoker) {
-  const steps = tourStepsFor(surface ?? currentTourSurface())
-  if (!steps) return false
+  const resolvedSurface = surface ?? currentTourSurface()
+  const steps = tourStepsFor(resolvedSurface, currentTourContext(resolvedSurface))
+  if (!steps?.length) return false
   return spotlight.start(steps, invoker)
 }
 function explainNoTour() {
@@ -474,7 +490,7 @@ const topbar = createTopbar({
     const lp = frame && frame.querySelector('.lp-view')
     if (lp && !lp.hidden) hideLaunchpad(frame)
   },
-  onTakeTour: () => startTourForSurface(undefined, document.activeElement),
+  onTakeTour: invoker => startTourForSurface(undefined, invoker || document.activeElement),
   onLock: () => lock.lock(),
   onSignOut: () => {
     const toggle = document.getElementById('signed-in')
@@ -570,6 +586,8 @@ function keyboardSaveAvailable() {
 const search = createSearch({
   canKeyboardSave: keyboardSaveAvailable,
   runKeyboardSave,
+  canRunBinding: (binding, opener) => binding.id !== 'activity-follow-up' || activitiesPage.canFollowUpFocusedActivity(opener),
+  runBinding: (id, opener) => id === 'activity-follow-up' && activitiesPage.followUpFocusedActivity(opener),
   trapFocus,
   releaseFocus,
   actionDialog: action => actionDialog(action),
@@ -642,6 +660,7 @@ const keyboard = createKeyboard({
       return pos.handleShortcut?.(binding, event) ?? false
     }
     if (binding.id === 'save') return runKeyboardSave()
+    if (binding.id === 'activity-follow-up') return activitiesPage.followUpFocusedActivity()
     if (!document.querySelector('.page-action-bar:not([hidden]) > [data-page-action-bar="record"]:not([hidden])')) return false
     if (binding.id === 'print') {
       const why = blocked('Print')
@@ -982,7 +1001,12 @@ const forYou = createForYou({t})
 const customerDisplay = createCustomerDisplay({t, locale})
 const waiterDisplay = createWaiterDisplay({t, locale, listInstance: listRuntime.dataListInstances.posWaiter})
 const placeholder = createPlaceholder({t, locale, openForYou: app => openForYou(app)})
-pos = createPos({t, locale, inputMode, completionWave, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options)})
+pos = createPos({t, locale, inputMode, completionWave, formatCurrency: formatLocaleCurrency, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.pos, ordersListInstance: listRuntime.dataListInstances.posOrders, navigate: (...args) => navigation.navigate(...args), onLock: () => lock.lock(), offerPin: then => lock.offerPin(then), showMoveBlocked: options => kanban.openKanbanBlockedDialog(options), tour: {
+  start: invoker => startTourForSurface('pos', invoker),
+  dismiss: () => spotlight.dismiss(),
+  isActive: () => spotlight.isActive(),
+  isEnabled: () => spotlight.isEnabled()
+}})
 const kitchen = createKitchen({t, locale, formatDate: formatLocaleDate, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.kitchen})
 const deliveryOrders = createDeliveryOrders({t, locale, formatCurrency: formatLocaleCurrency, toast, trapFocus, releaseFocus, listInstance: listRuntime.dataListInstances.deliveryOrders})
 const reservations = createReservations({t, locale, toast, navigate: (...args) => navigation.navigate(...args), listInstance: listRuntime.dataListInstances.posReservations})
@@ -1549,6 +1573,7 @@ const applyTourEnabled = () => {
   const on = tourToggle ? tourToggle.checked !== false : true
   spotlight.setEnabled(on)
   topbar.syncTourMenu(on)
+  pos.syncTour()
   if (tourStartButton) tourStartButton.disabled = !on
 }
 tourToggle?.addEventListener('change', applyTourEnabled)

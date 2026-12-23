@@ -12,11 +12,12 @@ const ACTION_BINDINGS = {Save: 'save', New: 'new', Print: 'print', Search: 'sear
 const bindingFor = id => bindingsForScreen('invoice').find(b => b.id === id)
 
 /** Owns search state and its DOM bindings. */
-export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, getMail, getNotifications, getCustomers, getInvoices, canSearchRecords, openMail, openNotification, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting, canKeyboardSave = () => true, runKeyboardSave = () => false} = {}) {
+export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getState, blocked, stopSearchTyping, startSearchTyping, openDrawer, openPrintSettings, openRDlg, runAction, openScreen, openApp, getMail, getNotifications, getCustomers, getInvoices, canSearchRecords, openMail, openNotification, openCustomer, openInvoice, openPlaceholder, openScreenParameters, openProfileSetting, canKeyboardSave = () => true, runKeyboardSave = () => false, canRunBinding = () => true, runBinding = () => false} = {}) {
   let sScope = 'all',
     sSel = 0,
     sRows = [],
     sScreensLocked = false
+  let actionOpener = null
 
   const esc = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c])
 
@@ -122,7 +123,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     if (sScope === 'actions' || (sScope === 'all' && ['record', 'email'].includes(screen))) {
       const shown = new Set(screen === 'invoice' ? Object.values(ACTION_BINDINGS) : [])
       const it = bindingsForScreen(screen)
-        .filter(b => !shown.has(b.id) && (sScope === 'actions' ? b.id !== 'save' || (!isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()) : b.id === 'save' && !isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()))
+        .filter(b => canRunBinding(b, actionOpener) && !shown.has(b.id) && (sScope === 'actions' ? b.id !== 'save' || (!isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()) : b.id === 'save' && !isKeyboardModalOpen({ignoreSearch: true}) && canKeyboardSave()))
         .map(b => ({t: b.title, icon: b.icon, kbd: formatKeys(b, platform), kind: 'shortcut', id: b.id}))
         .filter(m)
       if (it.length) groups.push({g: 'Keyboard shortcuts on this screen', items: it})
@@ -219,6 +220,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
     const el = items[sSel]
     if (!el) return
     const it = sRows[+el.dataset.i]
+    const opener = it.kind === 'shortcut' ? actionOpener : null
     closeSearch()
     if (it.kind === 'mail') return openMail(it.id)
     if (it.kind === 'notification') return openNotification(it.id)
@@ -235,7 +237,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
       if (it.id === 'search') openSearch()
       else if (it.id === 'save') {
         runPaletteSave()
-      }
+      } else if (it.id === 'activity-follow-up') runBinding(it.id, opener)
       return
     }
     if (it.run === 'print') {
@@ -288,6 +290,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
   }
 
   const openSearch = (screensOnly = true, scope, {focus = true} = {}) => {
+    if (scope !== 'actions') actionOpener = null
     document.querySelectorAll('.search-typing-label').forEach(label => {
       stopSearchTyping(label.closest('.lp-view, .gtop'))
     })
@@ -307,6 +310,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
   }
 
   const closeSearch = () => {
+    actionOpener = null
     if (focusTrapped) {
       focusTrapped = false
       queueMicrotask(releaseFocus)
@@ -395,6 +399,7 @@ export function createSearch({trapFocus, releaseFocus, actionDialog,toast, getSt
   let focusTrapped = false
   const openActions = () => {
     // The trap records the focused control to return to, so it runs before the input takes focus.
+    actionOpener = document.activeElement
     openSearch(false, 'actions', {focus: false})
     trapFocus(activePanel())
     activeInput().focus()

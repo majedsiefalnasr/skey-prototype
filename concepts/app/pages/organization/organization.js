@@ -212,6 +212,10 @@ export function createOrganization({
     render()
   }
 
+  function currentSection() {
+    return activeSection
+  }
+
   function refreshLocale() {
     const openSession = sessionActions?.snapshot()
     if (rendered) render()
@@ -229,7 +233,7 @@ export function createOrganization({
     rendered = false
   }
 
-  return {id: 'organization', roots: {root}, activate, deactivate, dispose, setRole, setSection, refreshLocale}
+  return {id: 'organization', roots: {root}, activate, deactivate, dispose, setRole, setSection, currentSection, refreshLocale}
 }
 
 export {ORGANIZATION_SECTION_ORDER}

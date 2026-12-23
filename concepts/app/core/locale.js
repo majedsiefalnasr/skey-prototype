@@ -252,18 +252,47 @@ export function createLocale() {
           'Status is always named here, including Draft.':
             'الحالة ظاهرة هنا دائماً، بما فيها المسودة.',
           'Modify, then save': 'عدّل ثم احفظ',
+          'Change status': 'تغيير الحالة',
+          'Save your changes': 'احفظ تغييراتك',
           'Modify to edit, then Save or Undo your changes.':
             'عدّل للتحرير، ثم احفظ أو تراجع عن التغييرات.',
+          'Save or Undo your changes.':
+            'احفظ تغييراتك أو تراجع عنها.',
+          'Change this posted invoice’s status or undo the posting before editing.':
+            'غيّر حالة هذه الفاتورة المُرحّلة أو ألغِ ترحيلها قبل تعديلها.',
+          // Events tour
+          'See your week': 'اعرض أسبوعك',
+          'Switch to Week to see events at their scheduled times.':
+            'بدّل إلى عرض الأسبوع لترى الأحداث في مواعيدها.',
+          'Open an event': 'افتح حدثًا',
+          'Open an event to inspect its time, location, and participants.':
+            'افتح حدثًا لمراجعة وقته وموقعه والمشاركين فيه.',
+          'No events in this period': 'لا توجد أحداث في هذه الفترة',
+          'Use Next week to browse dates. Reopen the tour to return here.':
+            'استخدم زر الأسبوع القادم لاستعراض التواريخ. أعد فتح الجولة للعودة إلى هنا.',
+          'Schedule an event': 'جدوِل حدثًا',
+          'Choose the time, participants, and recurrence in the form.':
+            'اختر الوقت والمشاركين والتكرار في النموذج.',
+          // Geographical Structure tour
+          'Search by location code or name to narrow the list.': 'ابحث برمز الموقع أو اسمه لتضييق القائمة.',
+          'Open a location': 'افتح موقعًا',
+          'Select a location code. None listed? Go Back and change the search.':
+            'اختر رمز موقع. لا توجد نتائج؟ ارجع وغيّر البحث.',
+          'Go Back and change the search.': 'ارجع وغيّر البحث.',
+          'Check the parent': 'تحقق من الموقع الرئيسي',
+          'Parent Location shows where it sits. Modify changes it; New adds another.':
+            'يوضح الموقع الرئيسي مكانه. «تعديل» يغيّره، و«جديد» يضيف موقعًا آخر.',
+          'Pick the location this one sits under.': 'اختر الموقع الذي يندرج تحته هذا الموقع.',
           // Invoice list tour
           'Search this list': 'ابحث في هذه القائمة',
           'Filter these invoices as you type.':
             'رشّح هذه الفواتير أثناء الكتابة.',
           'Open a record': 'افتح سجلاً',
-          'Double-click a row — or its number — to open it.':
-            'نقرة مزدوجة على أي صف — أو رقمه — لفتحه.',
+          'Click a row’s number to open it.':
+            'انقر رقم الصف لفتحه.',
           'Page through results': 'تنقل بين الصفحات',
-          'Move across pages without losing filters.':
-            'تنقل بين الصفحات دون فقدان الفلاتر.',
+          'Change the number of rows, or page across results without losing filters.':
+            'غيّر عدد الصفوف أو تنقل بين الصفحات دون فقدان عوامل التصفية.',
           // Profile tour
           'Jump between sections': 'تنقل بين الأقسام',
           'Profile, security, and sessions live here.':
@@ -276,15 +305,27 @@ export function createLocale() {
             'بدّل التطبيق كله إلى العربية من هنا.',
           // Organization tour
           'Switch admin areas': 'تنقل بين مناطق الإدارة',
-          'Users, sessions, and audits live here.':
-            'المستخدمون والجلسات والتدقيق هنا.',
+          'Users and sessions live here.': 'المستخدمون والجلسات هنا.',
           'Your access level': 'مستوى صلاحيتك',
           'Menus follow this role.': 'القوائم تتبع هذا الدور.',
-          'Take action here': 'نفّذ إجراءً من هنا',
-          'Open users, sessions, and health.':
-            'افتح المستخدمين والجلسات والحالة.',
+          'Work in this area': 'اعمل في هذه المنطقة',
+          'Use the actions available in the section you opened.':
+            'استخدم الإجراءات المتاحة في القسم المفتوح.',
+          // Internal Mail tour
+          'Find a message': 'اعثر على رسالة',
+          'Search your messages as you type.': 'ابحث في رسائلك أثناء الكتابة.',
+          'Open a message': 'افتح رسالة',
+          'Select a message to open it.': 'اختر رسالة لفتحها.',
+          'Start a message': 'ابدأ رسالة',
+          'Compose a new message. Saved drafts stay in Drafts.': 'أنشئ رسالة جديدة. المسودات المحفوظة تبقى في «المسودات».',
           // Launchpad tour
           'Find anything': 'اعثر على أي شيء',
+          'Start a new note': 'ابدأ ملاحظة جديدة',
+          'New note opens the editor. A title is enough to capture it.': '«ملاحظة جديدة» تفتح المحرر. يكفي عنوان لحفظها.',
+          'Add it to a group': 'أضفها إلى مجموعة',
+          'Type a title in + Add note and press Enter to file it in Draft.': 'اكتب عنوانًا في «+ إضافة ملاحظة» ثم اضغط Enter لحفظها في المسودات.',
+          'Find it again': 'اعثر عليها مجددًا',
+          'Search titles and text to bring any note back.': 'ابحث في العناوين والنص للعثور على أي ملاحظة.',
           'Apps and screens are one search away.':
             'التطبيقات والشاشات على بعد بحث واحد.',
           'Open an app': 'افتح تطبيقاً',
@@ -292,6 +333,26 @@ export function createLocale() {
           'Starred and recent': 'المفضلة والأخيرة',
           'Pin favorites for one-click return.':
             'ثبّت المفضلة للعودة بنقرة واحدة.',
+          // Notifications tour
+          'Show unread notifications': 'اعرض الإشعارات غير المقروءة',
+          'Turn on Only show unread to see what still needs your attention.': 'فعّل «عرض غير المقروءة فقط» لترى ما يحتاج إلى انتباهك.',
+          'Only show unread is on, so read notifications are hidden.': '«عرض غير المقروءة فقط» مفعّل، لذلك تُخفى الإشعارات المقروءة.',
+          'Open a notification': 'افتح إشعارًا',
+          'Open a notification. Opening an unread one marks it as read.': 'افتح إشعارًا. فتح الإشعار غير المقروء يحدّده كمقروء.',
+          'Select a notification to see its details.': 'اختر إشعارًا لعرض تفاصيله.',
+          'No unread notifications. Turn off Only show unread to pick one.': 'لا إشعارات غير مقروءة. أوقف «عرض غير المقروءة فقط» لاختيار إشعار.',
+          'Pin what matters': 'ثبّت المهم',
+          'Pin this notification to keep it at the top of your list.': 'ثبّت هذا الإشعار ليبقى في أعلى القائمة.',
+          'Already pinned. Press this only when you want to unpin it.': 'مثبّت بالفعل. اضغط هنا فقط إذا أردت إلغاء تثبيته.',
+          // Activities tour
+          'Find the activity': 'اعثر على النشاط',
+          'Find Call Al Noor about quotation 884.': 'اعثر على النشاط «Call Al Noor about quotation 884».',
+          'Find an open activity on the board.': 'اعثر على نشاط مفتوح في اللوحة.',
+          'Mark it done': 'حدّده كمكتمل',
+          'Choose Mark done in the card’s ··· menu.': 'اختر «تحديد كمكتمل» من قائمة ··· في البطاقة.',
+          'Schedule the follow-up': 'جدولة المتابعة',
+          'The new activity keeps the title and assignees and links back to this one.':
+            'يحتفظ النشاط الجديد بالعنوان والمسؤولين ويرتبط بهذا النشاط.',
           'No guided tour for this page yet':
             'لا توجد جولة تعريفية لهذه الصفحة بعد',
           'My Profile': 'ملفي الشخصي',

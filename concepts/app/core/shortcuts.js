@@ -6,6 +6,7 @@ import {hasVisibleCopyableTable} from '../components/data-list/cell-focus.js'
 export const BINDINGS = [
   {id: 'search', title: 'Search', icon: 'i-search', code: 'KeyK', command: true, eitherCommandKey: true, screens: '*'},
   {id: 'save', title: 'Save', icon: 'i-save', code: 'KeyS', command: true, commandInFields: true, allowRepeat: false, screens: ['invoice', 'record', 'email']},
+  {id: 'activity-follow-up', title: 'Schedule follow-up', icon: 'i-plus', code: 'KeyF', alt: true, shift: true, allowRepeat: false, screens: ['activities']},
   // Alt+N is the ERP convention (Dynamics 365): browsers keep Ctrl+N for a new window. Ctrl+N stays as an alias.
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', alt: true, screens: ['invoice']},
   {id: 'new', title: 'New', icon: 'i-plus', code: 'KeyN', command: true, alias: true, screens: ['invoice']},
@@ -21,9 +22,10 @@ export const detectPlatform = () => (/Mac|iPhone|iPad/.test(globalThis.navigator
 
 export const isVisible = element => Boolean(element && (element.checkVisibility?.() ?? element.offsetParent !== null))
 
-/** The screen a command is judged against: POS, invoice, record, list, or shell. */
+/** The screen a command is judged against: POS, invoice, record, list, activities, or shell. */
 export function currentScreen(root = document) {
   if (root.querySelector('.lp-view:not([hidden])')) return 'shell'
+  if (root.querySelector('.activities-view:not([hidden])')) return 'activities'
   const posView = root.querySelector('.pos-view:not([hidden])')
   if (posView) {
     if (posView.dataset.screen === 'order') return 'pos-order'

@@ -4,6 +4,14 @@
   /* RTL mirror of the hierarchy panel-collapse chevron rotation. */
   [dir='rtl'] .geo-panel-toggle svg { transform: scaleX(-1); }
 
+  /* Each level steps in from its parent, beside a guide line. */
+  .geo-tree-children {
+    display: grid;
+    margin-inline-start: var(--ds-space-200);
+    padding-inline-start: var(--ds-space-200);
+    border-inline-start: 1px solid var(--line);
+  }
+
   /* Tree connector lines are generated content keyed to a descendant-position
      selector (children under a branch), not a literal utility on one element. */
   .geo-tree-children > .geo-tree-branch::before {

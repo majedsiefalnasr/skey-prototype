@@ -1,6 +1,7 @@
 import {GEO_ROWS} from '../../prototype/fixtures/geography.js'
 import {encodeHtml, uiLocale} from '../../core/locale.js'
-export function createGeographyHierarchy({geoState, queryId, dataListIcon, geoHierarchyMediaQuery, renderGeoRecord, openGeoHierarchyDialog}) {
+import {treeMove} from '../../core/tree-keys.js'
+export function createGeographyHierarchy({geoState, queryId, dataListIcon, geoHierarchyMediaQuery, renderGeoRecord, openGeoHierarchyDialog, leaveRecord}) {
 const pageAbort = new AbortController()
 
 const geoFlowContentSize = {
@@ -78,7 +79,7 @@ function renderGeoTreeBranch(parentCode = '', level = 1) {
                     .replace('<svg', '<svg class="geo-node-chevron"')
                     .replace('<svg', `<svg role="img" aria-label="${encodeHtml(chevronTitle)}"`)
                 : '<span aria-hidden="true" style="width:11px"></span>'
-              return `<div class="geo-tree-branch relative grid"><button class="geo-tree-node flex w-full min-h-[42px] gap-2 items-center py-1.5 px-2 rounded-md border border-transparent text-start" type="button" role="treeitem" data-geo-node="${encodeHtml(row.code)}"${hasChildren ? ' data-geo-toggle-branch' : ''} aria-level="${level}" aria-current="${row.code === geoState.code}"${hasChildren ? ` aria-expanded="${expanded}" title="${encodeHtml(chevronTitle)}"` : ''}>${chevron}<span class="geo-node-copy grid min-w-0 flex-1 gap-0 [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_small]:overflow-hidden [&_small]:text-ellipsis [&_small]:whitespace-nowrap"><strong class="text-dense font-semibold">${encodeHtml(row.name)}</strong><small class="text-muted text-xs font-normal">${encodeHtml(row.code)} · ${encodeHtml(uiLocale.t(row.type))}</small></span></button>${children}</div>`
+              return `<div class="geo-tree-branch relative grid"><button class="geo-tree-node flex w-full min-h-[42px] gap-2 items-center py-1.5 px-2 rounded-md border border-transparent text-start" type="button" role="treeitem" tabindex="-1" data-geo-node="${encodeHtml(row.code)}"${hasChildren ? ' data-geo-toggle-branch' : ''} aria-level="${level}" aria-current="${row.code === geoState.code}"${hasChildren ? ` aria-expanded="${expanded}" title="${encodeHtml(chevronTitle)}"` : ''}>${chevron}<span class="geo-node-copy grid min-w-0 flex-1 gap-0 [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_small]:overflow-hidden [&_small]:text-ellipsis [&_small]:whitespace-nowrap"><strong class="text-dense font-semibold">${encodeHtml(row.name)}</strong><small class="text-muted text-xs font-normal">${encodeHtml(row.code)} · ${encodeHtml(uiLocale.t(row.type))}</small></span></button>${children}</div>`
             })
             .join('')
         }
@@ -86,11 +87,53 @@ function renderGeoTreeBranch(parentCode = '', level = 1) {
 function renderGeoTree() {
           const tree = queryId('geo-tree')
           const markup = renderGeoTreeBranch()
+          const focused = tree.contains(document.activeElement) ? document.activeElement.dataset.geoNode : ''
           tree.innerHTML =
             markup ||
             `<div class="geo-hierarchy-empty grid min-h-40 place-items-center p-5 text-muted text-dense text-center">${dataListIcon('i-search', 18)}<span>No locations match “${encodeHtml(geoState.treeQuery)}”.</span></div>`
           const search = queryId('geo-tree-search')
           if (search && search.value !== geoState.treeQuery) search.value = geoState.treeQuery
+          const stop = setGeoTreeTabStop(focused)
+          if (focused) stop?.focus()
+        }
+
+// The tree is one Tab stop: the focused row, else the open record, else the first row.
+function setGeoTreeTabStop(code) {
+          const nodes = [...queryId('geo-tree').querySelectorAll('[data-geo-node]')]
+          const stop =
+            nodes.find(node => node.dataset.geoNode === code) ||
+            nodes.find(node => node.getAttribute('aria-current') === 'true') ||
+            nodes[0]
+          nodes.forEach(node => { node.tabIndex = node === stop ? 0 : -1 })
+          return stop
+        }
+
+function handleGeoTreeKey(event) {
+          const node = event.target.closest('[data-geo-node]')
+          if (!node || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+          // Enter and Space open without toggling. Handled here, so the button makes no click of its own.
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            // A held key must not answer whatever opening the location asks.
+            if (event.repeat) return
+            return selectGeoTreeNode(node, {toggle: false})
+          }
+          const tree = queryId('geo-tree')
+          const nodes = [...tree.querySelectorAll('[data-geo-node]')]
+          const rows = nodes.map(item => ({
+            level: Number(item.getAttribute('aria-level')),
+            expanded: item.hasAttribute('aria-expanded') ? item.getAttribute('aria-expanded') === 'true' : undefined,
+          }))
+          const move = treeMove(rows, nodes.indexOf(node), event.key, {
+            rtl: getComputedStyle(tree).direction === 'rtl',
+            collapsible: !geoState.treeQuery.trim(),
+          })
+          if (!move) return
+          event.preventDefault()
+          if (move.type === 'focus') return nodes[move.index].focus()
+          if (move.type === 'expand') geoState.expanded.add(node.dataset.geoNode)
+          else geoState.expanded.delete(node.dataset.geoNode)
+          renderGeoTree()
         }
 
 function layoutGeoFlowPositions(nodeWidth, nodeHeight, slotWidth, levelHeight, rows = GEO_ROWS) {
@@ -275,14 +318,25 @@ function syncGeoHierarchyView() {
           if (!flowPane.hidden) renderGeoFlow()
         }
 
-function selectGeoTreeNode(node) {
-          if (node.matches('[data-geo-toggle-branch]')) {
-            if (geoState.expanded.has(node.dataset.geoNode))
-              geoState.expanded.delete(node.dataset.geoNode)
-            else geoState.expanded.add(node.dataset.geoNode)
+function selectGeoTreeNode(node, {toggle = true} = {}) {
+          const code = node.dataset.geoNode
+          const toggleChildren = () => {
+            if (!toggle || !node.matches('[data-geo-toggle-branch]')) return
+            if (geoState.expanded.has(code)) geoState.expanded.delete(code)
+            else geoState.expanded.add(code)
           }
-          geoState.code = node.dataset.geoNode
-          renderGeoRecord()
+          // The record being edited keeps its form: only its children are shown or hidden.
+          if (geoState.mode === 'edit' && code === geoState.code) {
+            toggleChildren()
+            renderGeoTree()
+            return true
+          }
+          return leaveRecord(() => {
+            toggleChildren()
+            geoState.code = code
+            renderGeoRecord()
+            return true
+          })
         }
 
 function toggleGeoTreePanel(toggleButton) {
@@ -418,7 +472,7 @@ function setGeoFlowFullscreen(fullscreen) {
 function toggleGeoFlowFullscreen() {
           setGeoFlowFullscreen(!isGeoFlowFullscreen())
         }
-return {dispose: () => pageAbort.abort(), geoLocationIcon, geoTreeRowMatches, renderGeoTreeBranch, renderGeoTree, layoutGeoFlowPositions, geoFlowLineageCodes, renderGeoFlow, syncGeoHierarchyView, selectGeoTreeNode, toggleGeoTreePanel, syncGeoTreePanelToggle, setGeoHierarchyView, setGeoFlowScale, fitGeoFlow, centerGeoFlow, isGeoFlowFullscreen, setGeoFlowFullscreen, toggleGeoFlowFullscreen}
+return {dispose: () => pageAbort.abort(), geoLocationIcon, geoTreeRowMatches, renderGeoTreeBranch, renderGeoTree, layoutGeoFlowPositions, geoFlowLineageCodes, renderGeoFlow, syncGeoHierarchyView, selectGeoTreeNode, setGeoTreeTabStop, handleGeoTreeKey, toggleGeoTreePanel, syncGeoTreePanelToggle, setGeoHierarchyView, setGeoFlowScale, fitGeoFlow, centerGeoFlow, isGeoFlowFullscreen, setGeoFlowFullscreen, toggleGeoFlowFullscreen}
 }
 
         export function enableFlowPan(viewportId) {

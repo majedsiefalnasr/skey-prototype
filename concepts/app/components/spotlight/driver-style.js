@@ -22,13 +22,14 @@ export const ATLASSIAN_SPOTLIGHT_CSS = `
 [dir="rtl"] .skey-spotlight .driver-popover-close-btn{left:8px;right:auto}
 .skey-spotlight .driver-popover-close-btn:hover,.skey-spotlight .driver-popover-close-btn:focus{color:var(--ink);background:var(--line-2,#eef1f6)}
 .skey-spotlight .driver-popover-footer{margin-top:var(--ds-space-150)}
-.skey-spotlight .driver-popover-progress-text{font-size:12px;color:var(--muted);direction:ltr}
+.skey-spotlight .driver-popover-progress-text{font-size:12px;color:var(--muted)}
 .skey-spotlight .driver-popover-navigation-btns{gap:var(--ds-space-100)}
 .skey-spotlight .driver-popover-navigation-btns button+button{margin:0}
 .skey-spotlight .driver-popover-footer-btn{min-height:32px;padding:var(--ds-space-050) var(--ds-space-150);font-size:12.5px;font-weight:600;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .skey-spotlight .driver-popover-footer-btn:hover,.skey-spotlight .driver-popover-footer-btn:focus{background:var(--line-2,#eef1f6)}
 .skey-spotlight .driver-popover-next-btn{background:var(--accent);border-color:transparent;color:var(--inverse)}
 .skey-spotlight .driver-popover-next-btn:hover,.skey-spotlight .driver-popover-next-btn:focus{background:var(--accent);opacity:.9}
+.skey-spotlight .driver-popover-next-btn.driver-popover-btn-disabled{opacity:.5;cursor:not-allowed}
 
 /* Prototype harness hole: driver.js makes the whole page inert during a
    tour (driver-active star rule + a z-10000 overlay), but

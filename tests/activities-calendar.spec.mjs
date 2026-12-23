@@ -1,5 +1,21 @@
 import {test, expect} from '@playwright/test'
 import {settle, blockJsDelivr} from './support/browser.mjs'
+import {COLLAB_SEED} from '../concepts/app/prototype/fixtures/collaboration.js'
+
+async function seedCompletedActivity(page) {
+  const saved = {
+    version: 1,
+    seq: 1000,
+    entities: structuredClone(COLLAB_SEED.entities),
+    links: structuredClone(COLLAB_SEED.links),
+    folders: [],
+    preferences: {},
+  }
+  const sourceActivity = saved.entities.activity.find(activity => activity.id === 'act-1')
+  sourceActivity.status = 'done'
+  await page.addInitScript(state => sessionStorage.setItem('skey-proto-collab', JSON.stringify(state)), saved)
+  return sourceActivity
+}
 
 async function go(page, info, area = 'activities') {
   await blockJsDelivr(page)
@@ -88,4 +104,59 @@ test('Activities range jumps and keyboard date selection retain scheduling and r
   await page.locator('[data-show-kanban]').click()
   await expect(page.locator('[data-card-open="act-2"]')).toBeVisible()
   await expect(page.locator('[data-cal-context]')).toHaveCount(0)
+})
+
+test('Activities keyboard follow-up works from a focused completed calendar item and restores focus', async ({page}, info) => {
+  const sourceActivity = await seedCompletedActivity(page)
+  await go(page, info)
+  await page.getByRole('button', {name: /^(Month|شهر)$/}).click()
+  const source = page.getByRole('button', {name: /Call Al Noor/}).first()
+  await expect(source).toBeVisible()
+  await source.focus()
+  await expect(source).toBeFocused()
+  await page.keyboard.press('Alt+Shift+f')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('textbox', {name: /Summary|ملخص/})).toHaveValue('Follow up: Call Al Noor about quotation 884')
+  const created = await page.evaluate(summary => {
+    const state = JSON.parse(sessionStorage.getItem('skey-proto-collab'))
+    const activity = state.entities.activity.find(item => item.summary === summary)
+    return {
+      activity,
+      linked: state.links.some(link => [link.a, link.b].some(ref => ref.type === 'activity' && ref.id === activity?.id)),
+    }
+  }, 'Follow up: Call Al Noor about quotation 884')
+  expect(created.activity.kind).toBe('todo')
+  expect(created.activity.status).toBe('planned')
+  expect(created.activity.assigneeIds).toEqual(sourceActivity.assigneeIds?.length ? sourceActivity.assigneeIds : sourceActivity.assigneeId ? [sourceActivity.assigneeId] : [])
+  expect(created.linked).toBe(true)
+  await page.getByRole('dialog').getByRole('button', {name: /^(Close|إغلاق)$/}).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(source).toBeFocused()
+  await page.keyboard.press('F1')
+  const action = page.getByRole('option', {name: /Schedule follow-up|جدولة متابعة/})
+  await expect(action).toContainText(/Alt\+Shift\+F|⌥⇧F/)
+  const actionLabels = await page.getByRole('option').allTextContents()
+  const actionIndex = actionLabels.findIndex(label => /Schedule follow-up|جدولة متابعة/.test(label))
+  expect(actionIndex).toBeGreaterThanOrEqual(0)
+  for (let index = 0; index < actionIndex; index++) await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('textbox', {name: /Summary|ملخص/})).toHaveValue('Follow up: Call Al Noor about quotation 884')
+  await page.getByRole('dialog').getByRole('button', {name: /^(Close|إغلاق)$/}).click()
+  await expect(source).toBeFocused()
+})
+
+test('Activities board keyboard follow-up restores focus on touch and RTL projects', async ({page}, info) => {
+  await seedCompletedActivity(page)
+  await go(page, info)
+  await page.getByRole('button', {name: /Show Kanban|عرض كانبان/}).click()
+  const source = page.getByRole('button', {name: /^(Done|مكتمل).*Call Al Noor about quotation 884/})
+  await expect(source).toBeVisible()
+  await source.focus()
+  await expect(source).toBeFocused()
+  await page.keyboard.press('Alt+Shift+f')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('textbox', {name: /Summary|ملخص/})).toHaveValue('Follow up: Call Al Noor about quotation 884')
+  await page.getByRole('dialog').getByRole('button', {name: /^(Close|إغلاق)$/}).click()
+  await expect(source).toBeFocused()
 })

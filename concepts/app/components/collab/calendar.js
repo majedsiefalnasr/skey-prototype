@@ -282,6 +282,18 @@ function bindMobileContext(host) {
  *   onOpen: (index: number) => void,
  *   onMore: (date: string) => void}} options
  */
+export function scrollCalendarToDate(host, date) {
+  const target = host.querySelector(`[data-cal-select-day="${date}"], [data-cal-timed-date="${date}"] [data-cal-now], [data-cal-column-date="${date}"]`)
+  if (!target) return
+  const item = target.getBoundingClientRect()
+  const calendar = host.getBoundingClientRect()
+  const page = host.closest('.page-content')?.getBoundingClientRect()
+  const top = Math.max(0, page?.top ?? 0)
+  const bottom = Math.min(innerHeight, page?.bottom ?? innerHeight)
+  if (item.left >= calendar.left && item.right <= calendar.right && item.top >= top && item.bottom <= bottom) return
+  target.scrollIntoView({block: 'center', inline: 'center'})
+}
+
 export function renderCalendar(host, {mode, date, todayKey, nowKey, items, onSlot, onOpen, onMore, enhanced = false, selectedDay, selectedId, onSelectDay}) {
   host.classList.add('collab-calendar-scroll')
   host.classList.toggle('collab-calendar-enhanced', enhanced)
@@ -406,7 +418,7 @@ function renderTimeGrid(host, {days, todayKey, nowKey, items, enhanced}) {
             const {entries, laneCount} = layoutDay(timed)
             const nowLine =
               day === todayKey && nowKey
-                ? `<div class="pointer-events-none absolute inset-x-0 z-[2] border-t-2 border-[var(--danger)]" style="top:${(minutesOf(nowKey) / 60) * HOUR_PX}px"><span class="sr-only">Now ${escapeHtml(formatTime(nowKey))}</span></div>`
+                ? `<div data-cal-now class="pointer-events-none absolute inset-x-0 z-[2] border-t-2 border-[var(--danger)]" style="top:${(minutesOf(nowKey) / 60) * HOUR_PX}px"><span class="sr-only">Now ${escapeHtml(formatTime(nowKey))}</span></div>`
                 : ''
             return `<div class="relative border-s border-line ${day === todayKey && !enhanced ? 'bg-[var(--accent-soft)]' : ''}" data-cal-timed-date="${day}" style="height:${24 * HOUR_PX}px">
               ${hours.map(hour => `<button type="button" class="block h-12 w-full border-0 border-b border-[var(--line-2)] bg-transparent hover:bg-[var(--hover-overlay)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus)]" data-cal-slot="${day}" data-time="${pad(hour)}:00" aria-label="${t('New at')} ${escapeHtml(longDay(day))} ${pad(hour)}:00"></button>`).join('')}

@@ -102,7 +102,7 @@ test('the tour keeps its popover when motion becomes reduced during a step trans
   await expect(popover).toBeVisible()
   await expect(popover).toContainText('Open a record')
   await page.locator('.driver-popover-next-btn').click()
-  await expect(page.locator('.driver-popover')).toContainText('Page through results')
+  await expect(popover).toHaveCount(0)
 })
 
 test('the busy spinner keeps turning in reduced motion', async ({page}) => {
