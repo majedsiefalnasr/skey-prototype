@@ -1,5 +1,9 @@
 import {test, expect} from '@playwright/test'
 import {blockJsDelivr, openSurface} from './support/browser.mjs'
+import {steadyFrameTimes} from './support/motion.mjs'
+
+// A busy machine must not switch Expressive off mid-test.
+test.beforeEach(({page}) => steadyFrameTimes(page))
 
 // View-switching continuity (#233, Option B): routes, underline tab indicators,
 // sidebar panel swaps, and mobile navigation drawer across motion tiers.

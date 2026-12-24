@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {blockJsDelivr} from './support/browser.mjs'
+import {steadyFrameTimes} from './support/motion.mjs'
 
 async function syncProjectRtl(page, info) {
   const wantsRtl = Boolean(info.project.use.rtl)
@@ -26,6 +27,7 @@ async function setSimulateLoading(page, enabled) {
 
 async function chooseMotion(page, info, motion, reducedMotion = 'no-preference') {
   await page.emulateMedia({reducedMotion})
+  if (motion === 'expressive') await steadyFrameTimes(page)
   await page.goto('/system/profile?section=appearance')
   await syncProjectRtl(page, info)
   const hideKit = page.getByRole('button', {name: 'Hide'})

@@ -1,5 +1,9 @@
 import {test, expect} from '@playwright/test'
 import {blockJsDelivr, boot, keyboardModifier, openSurface, settle} from './support/browser.mjs'
+import {steadyFrameTimes} from './support/motion.mjs'
+
+// A busy machine must not switch Expressive off mid-test.
+test.beforeEach(({page}) => steadyFrameTimes(page))
 
 async function openNewPerson(page, preference) {
   await blockJsDelivr(page)

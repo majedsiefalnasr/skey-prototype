@@ -55,6 +55,8 @@ test('a note pinned from the menu appears in the Pinned results and survives a r
   await go(page, Boolean(info.project.use.rtl))
   await menuButton(page, 'note-2').click()
   await pinItem(page, 'note-2').click()
+  // The pin is saved when the simulated work ends, not on the click.
+  await expect(pinned(page, 'note-2')).toHaveCount(1)
   await page.reload()
   await expect(pinned(page, 'note-2')).toHaveCount(1)
   const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('skey-proto-collab')))

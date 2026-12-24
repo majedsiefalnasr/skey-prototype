@@ -1,9 +1,18 @@
 import {test, expect} from '@playwright/test'
 import {preparePos, pointCard, openTableOrder, POS_PATH} from './support/pos.mjs'
+import {steadyFrameTimes} from './support/motion.mjs'
+
+/** Slows animations, so a wave stays on screen until something removes it. */
+async function slowAnimations(page) {
+  const session = await page.context().newCDPSession(page)
+  await session.send('Animation.enable')
+  await session.send('Animation.setPlaybackRate', {playbackRate: 0.01})
+}
 
 async function openPayment(page, preference, rtl = false) {
   await preparePos(page)
   await page.addInitScript(value => localStorage.setItem('skey-motion', value), preference)
+  await steadyFrameTimes(page)
   await page.goto(POS_PATH)
   if (rtl) await page.locator('#rtl').evaluate(el => { el.checked = true; el.dispatchEvent(new Event('change', {bubbles: true})) })
   await pointCard(page, 'main-hall').click()
@@ -16,6 +25,7 @@ async function openPayment(page, preference, rtl = false) {
       for (const record of records) for (const node of record.addedNodes) {
         if (node instanceof Element && node.matches('.completion-wave')) {
           window.completedWaves++
+          if (window.dropFramesOnWave) window.dropFrames = true
           const panel = node.parentElement
           const mark = panel.querySelector('#pos-done-title').previousElementSibling
           const lens = node.querySelector('.completion-wave-lens')
@@ -76,14 +86,11 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
     await decline.evaluate(el => { el.checked = false; el.dispatchEvent(new Event('change', {bubbles: true})) })
     // A genuine retry on touch is outside the POS's 400 ms double-tap guard.
     if (info.project.use.hasTouch) await page.waitForTimeout(400)
+    // Simulate frame gaps once the wave is running, not hardware performance. The
+    // real motion watcher must remove Expressive and interrupt the active effect.
     if (mode === 'fallback') {
-      // Simulate frame gaps, not hardware performance. The real motion watcher
-      // must remove Expressive and interrupt the active effect.
-      await page.evaluate(() => {
-        const request = window.requestAnimationFrame.bind(window)
-        let frame = 0
-        window.requestAnimationFrame = callback => request(time => callback(time + 60 * ++frame))
-      })
+      await slowAnimations(page)
+      await page.evaluate(() => { window.dropFramesOnWave = true })
     }
     if (info.project.use.hasTouch) await page.locator('#pos-pay-take').tap()
     else await page.locator('#pos-pay-take').press('Enter')
@@ -109,16 +116,6 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
       expect(shape.gradient).not.toContain('255 110 175')
       expect(shape.lens).toContain('radial-gradient')
       expect(shape.lens).not.toContain('255 170 220')
-      if (info.project.name === 'desktop' && mode === 'expressive') {
-        await page.emulateMedia({forcedColors: 'active'})
-        const forced = await page.locator('.completion-wave-light').evaluate(element => ({
-          image: getComputedStyle(element).backgroundImage,
-          rim: getComputedStyle(element.parentElement.querySelector('.completion-wave-rim')).outline,
-        }))
-        expect(forced.image).toBe('none')
-        expect(forced.rim).toContain('2px')
-        await page.emulateMedia({forcedColors: 'none'})
-      }
       expect(shape.waveRotation).toContain(info.project.use.rtl ? 'rotate(-22deg)' : 'rotate(22deg)')
       expect(await page.evaluate(() => window.waveFrames)).toMatchObject({
         panel: [0, .34, .66, .86, 1], mark: [0, .38, .54, .74, .89, 1],
@@ -141,6 +138,21 @@ for (const mode of ['expressive', 'full', 'reduced', 'fallback']) {
     expect(await waves()).toBe(expressive ? 1 : 0)
   })
 }
+
+test('forced colours replace the wave light with an outline', async ({page}, info) => {
+  test.skip(info.project.name !== 'desktop', 'one forced-colours check')
+  await openPayment(page, 'expressive')
+  await slowAnimations(page)
+  await page.locator('#pos-pay-take').press('Enter')
+  await expect(page.locator('.completion-wave')).toHaveCount(1)
+  await page.emulateMedia({forcedColors: 'active'})
+  const forced = await page.locator('.completion-wave-light').evaluate(element => ({
+    image: getComputedStyle(element).backgroundImage,
+    rim: getComputedStyle(element.parentElement.querySelector('.completion-wave-rim')).outline,
+  }))
+  expect(forced.image).toBe('none')
+  expect(forced.rim).toContain('2px')
+})
 
 test('leaving the success panel cancels its active wave and restores the panel', async ({page}, info) => {
   test.skip(info.project.name !== 'desktop', 'focuses the active animation cleanup path')
