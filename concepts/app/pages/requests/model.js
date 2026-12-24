@@ -33,7 +33,9 @@ export const TYPES = {
 
 const approver = (id, decision = null, at = '', delegateFor = '', extra = {}) => ({id, decision, at, delegateFor, ...extra})
 const stage = (name, mode, approvers, extra = {}) => ({name, mode, rejectPolicy: 'decisive', approvers, ...extra})
-const event = (at, actor, action, reason = null, internal = false) => ({at, actor, action, reason, internal})
+const event = (at, actor, action, reason = null, internal = false, extra = {}) => ({at, actor, action, reason, internal, stage: 0, ...extra})
+// A sample event at a stage other than the first.
+const atStage = (stage, e) => ({...e, stage})
 const row = (label, value) => [label, value]
 const money = value => b(`EGP ${value}`, `${value} ج.م`)
 
@@ -65,7 +67,7 @@ export function evaluateConditions(r) {
 export function createSamples() {
   return [
     {
-      id: 'REQ-1042', type: 'advance', requester: 'sara', created: '2026-12-22', due: '2026-12-28', status: 'pending', docStatus: 'not_disbursed', current: 2, amount: 6000, cycle: 1,
+      id: 'REQ-1042', type: 'advance', requester: 'sara', created: '2026-12-18', due: '2026-12-28', status: 'pending', docStatus: 'not_disbursed', current: 2, amount: 6000, cycle: 1,
       title: b('Salary advance for a family expense', 'سلفة لمصروف عائلي'),
       rows: [row('Amount', money('6,000')), row('Repayment', b('3 monthly instalments', '3 أقساط شهرية')), row('Purpose', b('School fees for the second term', 'مصاريف مدرسة الفصل الثاني')), row('Current salary', {...money('18,500'), secret: true})],
       attachments: ['school-invoice.pdf'],
@@ -77,7 +79,18 @@ export function createSamples() {
         stage('Payroll review', 'all', [approver('reem')]),
         stage('General manager', 'all', [approver('khaled')], {minAmount: 10000, skipped: 'Only above EGP 10,000'}),
       ],
-      history: [event('2026-12-22 09:14', 'sara', 'Submitted the request'), event('2026-12-22 10:00', 'hoda', 'Approved'), event('2026-12-22 11:00', 'adel', 'Approved')],
+      // HR review ran three times: sent back to Sara once, then returned to it by the direct manager.
+      history: [
+        event('2026-12-18 09:14', 'sara', 'Submitted the request'),
+        event('2026-12-18 13:00', 'hoda', 'Sent back for correction', b('Attach the school invoice.', 'أرفقي فاتورة المدرسة.')),
+        event('2026-12-19 09:30', 'sara', 'Resubmitted the request', b('The invoice is attached.', 'تم إرفاق الفاتورة.')),
+        event('2026-12-19 11:00', 'hoda', 'Approved'),
+        atStage(1, event('2026-12-20 10:00', 'adel', 'Returned to an earlier stage', b('Check the instalments against the current salary.', 'راجعي الأقساط مقارنة بالراتب الحالي.'), false, {targetStage: 0})),
+        event('2026-12-21 09:00', 'hoda', 'Requested information', b('How many instalments do you prefer?', 'كم عدد الأقساط الذي تفضلينه؟')),
+        event('2026-12-21 15:00', 'sara', 'Replied with information', b('Three instalments, please.', 'ثلاثة أقساط من فضلك.')),
+        event('2026-12-22 10:00', 'hoda', 'Approved'),
+        atStage(1, event('2026-12-22 11:00', 'adel', 'Approved')),
+      ],
     },
     {
       id: 'REQ-1041', type: 'expense', requester: 'omar', created: '2026-12-15', due: '2026-12-21', status: 'pending', docStatus: 'not_disbursed', current: 1, amount: 3450, cycle: 1,
@@ -85,7 +98,7 @@ export function createSamples() {
       rows: [row('Amount', money('3,450')), row('Expense date', b('2026-12-12', '2026-12-12')), row('Purpose', b('Alexandria client visit', 'زيارة عميل بالإسكندرية'))],
       attachments: ['train-tickets.pdf', 'hotel-receipt.jpg'],
       stages: [stage('Direct manager', 'all', [approver('ahmed', 'approved', '2026-12-16 11:02')]), stage('Finance review', 'all', [approver('mona')], {slaHours: 48})],
-      history: [event('2026-12-15 16:40', 'omar', 'Submitted the request'), event('2026-12-16 11:02', 'ahmed', 'Approved'), event('2026-12-20 10:00', 'mona', 'Added an internal note', b('Check the hotel rate against the travel policy.', 'مراجعة سعر الفندق مع سياسة السفر.'), true)],
+      history: [event('2026-12-15 16:40', 'omar', 'Submitted the request'), event('2026-12-16 11:02', 'ahmed', 'Approved'), atStage(1, event('2026-12-20 10:00', 'mona', 'Added an internal note', b('Check the hotel rate against the travel policy.', 'مراجعة سعر الفندق مع سياسة السفر.'), true))],
     },
     {
       id: 'REQ-1040', type: 'leave', requester: 'sara', created: '2026-12-08', due: '2026-12-11', status: 'approved', docStatus: 'scheduled', current: 0, cycle: 1,
@@ -105,7 +118,7 @@ export function createSamples() {
         stage('Finance and procurement', 'all', [approver('mona'), approver('karim', 'approved', '2026-12-21 14:05')], {parallel: true}),
         stage('General manager', 'all', [approver('khaled')]),
       ],
-      history: [event('2026-12-17 10:11', 'omar', 'Submitted the request'), event('2026-12-18 09:20', 'ahmed', 'Approved'), event('2026-12-21 14:05', 'karim', 'Approved')],
+      history: [event('2026-12-17 10:11', 'omar', 'Submitted the request'), event('2026-12-18 09:20', 'ahmed', 'Approved'), atStage(1, event('2026-12-21 14:05', 'karim', 'Approved'))],
     },
     {
       id: 'REQ-1038', type: 'certificate', requester: 'sara', created: '2026-12-16', due: '2026-12-22', status: 'returned', docStatus: 'not_issued', current: 0, returnedBy: 'hoda', cycle: 1,
@@ -125,7 +138,7 @@ export function createSamples() {
         stage('Purchase committee', 'min', [approver('mona', 'approved', '2026-12-22 15:30'), approver('karim'), approver('hoda')], {min: 2, rejectPolicy: 'majority'}),
         stage('General manager', 'all', [approver('khaled')]),
       ],
-      history: [event('2026-12-19 11:00', 'layla', 'Submitted the request'), event('2026-12-20 10:00', 'ahmed', 'Approved'), event('2026-12-22 15:30', 'mona', 'Approved')],
+      history: [event('2026-12-19 11:00', 'layla', 'Submitted the request'), event('2026-12-20 10:00', 'ahmed', 'Approved'), atStage(1, event('2026-12-22 15:30', 'mona', 'Approved'))],
     },
     {
       id: 'REQ-1036', type: 'advance', requester: 'sara', created: '2026-12-01', due: '2026-12-08', status: 'rejected', docStatus: 'closed', current: 1, amount: 15000, cycle: 1, allowResubmitAfterReject: true,
@@ -137,7 +150,7 @@ export function createSamples() {
         stage('Finance review', 'all', [approver('mona', 'rejected', '2026-12-03 13:45')]),
         stage('General manager', 'all', [approver('khaled')], {minAmount: 10000}),
       ],
-      history: [event('2026-12-01 08:30', 'sara', 'Submitted the request'), event('2026-12-02 09:00', 'ahmed', 'Approved'), event('2026-12-03 13:45', 'mona', 'Rejected', b('An earlier advance is still being repaid.', 'توجد سلفة سابقة لم يتم سدادها بعد.'))],
+      history: [event('2026-12-01 08:30', 'sara', 'Submitted the request'), event('2026-12-02 09:00', 'ahmed', 'Approved'), atStage(1, event('2026-12-03 13:45', 'mona', 'Rejected', b('An earlier advance is still being repaid.', 'توجد سلفة سابقة لم يتم سدادها بعد.')))],
     },
     {
       id: 'REQ-1035', type: 'expense', requester: 'layla', created: '2026-12-05', due: '2026-12-12', status: 'withdrawn', docStatus: 'closed', current: 0, amount: 620, cycle: 1,
@@ -180,7 +193,7 @@ export function createSamples() {
         stage('Direct manager', 'all', [approver('ahmed', 'approved', '2026-11-29 10:00')]),
         stage('Finance review', 'all', [approver('mona', 'approved', '2026-11-30 14:20')]),
       ],
-      history: [event('2026-11-28 09:00', 'omar', 'Submitted the request'), event('2026-11-29 10:00', 'ahmed', 'Approved'), event('2026-11-30 14:20', 'mona', 'Approved')],
+      history: [event('2026-11-28 09:00', 'omar', 'Submitted the request'), event('2026-11-29 10:00', 'ahmed', 'Approved'), atStage(1, event('2026-11-30 14:20', 'mona', 'Approved'))],
     },
   ]
 }
@@ -279,7 +292,11 @@ export function apply(r, viewer, action, reason, target, extra = {}) {
   const at = `${TODAY} ${new Date().toTimeString().slice(0, 5)}`
   const s = r.stages[r.current]
   const mine = s?.approvers.find(a => a.id === viewer)
-  const decide = value => Object.assign(mine, {decision: value, at})
+  // Where it happened, read before the action moves the request on.
+  const from = action === 'revoke' ? revocableStage(r, viewer) : r.current
+  const onBehalf = mine?.delegateFor
+  let restart = false
+  const decide =value => Object.assign(mine, {decision: value, at})
   const clear = list => list.forEach(a => Object.assign(a, {decision: null, at: ''}))
   if (action === 'approve') {
     decide('approved')
@@ -318,6 +335,7 @@ export function apply(r, viewer, action, reason, target, extra = {}) {
     r.cycle = (r.cycle || 1) + 1
   } else if (action === 'resubmit') {
     const isMaterial = target === 'material' || r.status === 'rejected'
+    restart = isMaterial
     if (isMaterial) {
       if (extra.amount != null && !Number.isNaN(Number(extra.amount)) && Number(extra.amount) > 0) {
         r.amount = Number(extra.amount)
@@ -338,6 +356,57 @@ export function apply(r, viewer, action, reason, target, extra = {}) {
   } else if (action === 'withdraw') {
     r.status = 'withdrawn'
   }
-  r.history.push({...event(at, viewer, ACTIONS[action].log, reason ? b(reason, reason) : null), ...(action === 'previous' ? {targetStage: Number(target)} : ['delegate', 'reassign'].includes(action) ? {targetPerson: target} : {})})
+  r.history.push({
+    ...event(at, viewer, ACTIONS[action].log, reason ? b(reason, reason) : null),
+    stage: action === 'resubmit' ? r.current : from,
+    ...(restart ? {restart} : {}),
+    ...(onBehalf && ['approve', 'reject', 'return'].includes(action) ? {onBehalf} : {}),
+    ...(action === 'previous' ? {targetStage: Number(target)} : ['delegate', 'reassign'].includes(action) ? {targetPerson: target} : {}),
+  })
   return true
+}
+
+/**
+ * Every time the request was at each stage, oldest first. Decisions are cleared
+ * when a request goes back, so the rounds are read from the history.
+ */
+export function stageVisits(r) {
+  const visits = r.stages.map(() => [])
+  const end = (visit, outcome) => {
+    if (visit && !visit.closed) Object.assign(visit, {closed: true, outcome})
+  }
+  const enter = (i, arrived) => {
+    const visit = {round: visits[i].length + 1, arrived, events: [], closed: false, outcome: ''}
+    visits[i].push(visit)
+    return visit
+  }
+  let last = ''
+  for (const e of r.history) {
+    const i = e.stage
+    // A material change voids every earlier round.
+    if (e.restart) visits.forEach(list => end(list.at(-1), list.at(-1)?.events.some(x => x.action === 'Rejected') ? 'rejected' : 'redone'))
+    if (e.action === 'Reopened the request') end(visits[i].at(-1), 'reopened')
+    let visit = visits[i].at(-1)
+    const arrives = ['Submitted the request', 'Resubmitted the request', 'Reopened the request'].includes(e.action)
+    if (!visit || visit.closed) visit = enter(i, arrives ? e.at : last || e.at)
+    visit.events.push(e)
+    if (e.action === 'Sent back for correction') end(visit, 'returned')
+    if (e.action === 'Returned to an earlier stage') {
+      end(visit, 'earlier')
+      for (let j = e.targetStage; j < i; j++) end(visits[j].at(-1), 'redone')
+    }
+    last = e.at
+  }
+  if (['pending', 'info'].includes(r.status)) {
+    const visit = visits[r.current].at(-1)
+    if (!visit || visit.closed) enter(r.current, last)
+  }
+  visits.forEach((list, i) => {
+    const visit = list.at(-1)
+    if (!visit || visit.closed) return
+    const state = stageState(r, i)
+    if (r.status === 'withdrawn' && i === r.current) visit.outcome = 'withdrawn'
+    else visit.outcome = {done: 'approved', rejected: 'rejected', current: 'open', returned: 'open'}[state] || 'redone'
+  })
+  return visits
 }
