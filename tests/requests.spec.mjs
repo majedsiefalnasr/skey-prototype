@@ -80,9 +80,43 @@ for (const variant of ['modal', 'drawer']) {
     await moreApprovers.click()
     const popover = moreApprovers.locator('xpath=following-sibling::div[contains(@class,"mlist")]')
     await expect(popover).toBeVisible()
+    // Only the people the stack has no room for: eight approvers, five faces.
+    const rows = popover.locator('[data-person]')
+    await expect(rows).toHaveCount(3)
+    const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
+    await rows.first()[touch ? 'tap' : 'hover']()
+    await expect(page.locator('#request-person-card')).toBeVisible()
+    await expect(popover).toBeVisible()
+    // The card opens clear of the list, so every name stays readable.
+    await expect.poll(async () => {
+      const [a, b] = [await page.locator('#request-person-card').boundingBox(), await popover.boundingBox()]
+      return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
+    }).toBe(false)
+    await rows.first().focus()
+    // Escape peels one layer at a time: a card still showing goes first, then the list.
+    if (await page.locator('#request-person-card').count()) {
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#request-person-card')).toHaveCount(0)
+      await expect(popover).toBeVisible()
+    }
     await page.keyboard.press('Escape')
     await expect(popover).toBeHidden()
+    await expect(page.locator('#request-person-card')).toHaveCount(0)
     await expect(dialog).toBeVisible()
+  })
+
+  test(`${variant}: stuck tabs leave no gap for content to show through`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page, 'REQ-1042')
+    await dialog.locator('[data-stage-toggle="0"]').click()
+    const gap = () => dialog.locator('.rec-tabs').evaluate(tabs => {
+      let scroller = tabs.parentElement
+      while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement
+      // Far enough that the tabs have to stick.
+      scroller.scrollTop += tabs.getBoundingClientRect().top - scroller.getBoundingClientRect().top + 120
+      return Math.abs(tabs.getBoundingClientRect().top - scroller.getBoundingClientRect().top)
+    })
+    await expect.poll(gap).toBeLessThanOrEqual(1)
   })
 
   test(`${variant}: Approval path and History tabs support keyboard switching`, async ({page}) => {
@@ -314,11 +348,11 @@ for (const variant of ['modal', 'drawer']) {
     expect(leaving).toBe('monospace')
   })
 
-  test(`${variant}: a stage expands to its rounds and stays open across tabs`, async ({page}) => {
+  test(`${variant}: a stage expands to its actions and stays open across tabs`, async ({page}) => {
     await openRequests(page, variant)
     const dialog = await openFirstRow(page)
     const toggle = dialog.locator('[data-stage-toggle="0"]')
-    const rounds = dialog.locator('#request-rounds-0')
+    const rounds = dialog.locator('#request-actions-0')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(rounds).toBeHidden()
     // Stages the request has not reached have nothing to open.
@@ -333,7 +367,11 @@ for (const variant of ['modal', 'drawer']) {
     await toggle.focus()
     await page.keyboard.press('Enter')
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    await expect(rounds.locator('[data-round]')).toHaveCount(3)
+    // One list, oldest first, including the return made from the next stage.
+    const actions = rounds.locator('ol > li')
+    await expect(actions).toHaveCount(8)
+    const times = (await actions.allInnerTexts()).map(text => text.match(/\d{4}-\d\d-\d\d \d\d:\d\d/)[0])
+    expect(times).toEqual([...times].sort())
     await dialog.locator('[data-approval-tab="history"]').click()
     await dialog.locator('[data-approval-tab="path"]').click()
     await expect(rounds).toBeVisible()

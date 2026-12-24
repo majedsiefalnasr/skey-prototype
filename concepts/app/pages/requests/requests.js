@@ -25,17 +25,6 @@ const STATUS = {
   rejected: ['danger', 'Rejected'],
   withdrawn: ['gray', 'Withdrawn'],
 }
-/** How one round at a stage ended. */
-const VISIT = {
-  open: ['warn', 'Waiting now'],
-  approved: ['ok', 'Approved'],
-  rejected: ['danger', 'Rejected'],
-  returned: ['warn', 'Sent back'],
-  earlier: ['warn', 'Sent back'],
-  redone: ['gray', 'Superseded'],
-  reopened: ['fix', 'Reopened'],
-  withdrawn: ['gray', 'Withdrawn'],
-}
 const STAGE_STATE = {
   done: ['ok', 'i-check', 'Done'],
   current: ['warn', 'i-clock', 'Waiting now'],
@@ -154,14 +143,42 @@ async function sampleFile(doc, name) {
 /** Internal notes are for approvers only. */
 const visibleHistory = (r, viewer) => r.history.filter(e => !e.internal || r.requester !== viewer)
 
-/** One action, as it reads both in a stage's rounds and in the history. */
-const eventItem = (r, e, context = '') => `<li class="min-w-0 border-s-2 border-line ps-3">
+/** Tone and icon of each action's node in the tree. */
+const EVENT_MARK = {
+  'Submitted the request': ['gray', 'i-doc'],
+  'Resubmitted the request': ['gray', 'i-doc'],
+  'Approved': ['ok', 'i-check'],
+  'Rejected': ['danger', 'i-x'],
+  'Withdrew the request': ['gray', 'i-x'],
+  'Sent back for correction': ['warn', 'i-reply'],
+  'Returned to an earlier stage': ['warn', 'i-undo'],
+  'Revoked a decision': ['warn', 'i-undo'],
+  'Reopened the request': ['warn', 'i-refresh'],
+  'Requested information': ['gray', 'i-chat'],
+  'Replied with information': ['gray', 'i-chat'],
+  'Delegated approval to a colleague': ['gray', 'i-user'],
+  'Reassigned approval': ['gray', 'i-account'],
+  'Sent a reminder': ['gray', 'i-bell'],
+  'Escalated overdue stage': ['warn', 'i-warn'],
+  'Added an internal note': ['gray', 'i-lock'],
+}
+
+/** A node of the approval tree: its circle and the line down to the next one. */
+const treeNode = (tone, iconName) => `<span class="absolute top-6 bottom-0 start-[11px] w-0.5 bg-line [li:last-child>&]:hidden" aria-hidden="true"></span>
+  <span class="badge ${tone} absolute top-0 start-0 grid! size-6 place-items-center rounded-full! p-0!" aria-hidden="true">${icon(iconName, 12)}</span>`
+
+/** One action, as it reads both under its stage and in the history. */
+const eventItem = (r, e, context = '') => `<li class="relative min-w-0 ps-8 pb-4 last:pb-0 [.density-compact_&]:pb-2">
+  ${treeNode(...(EVENT_MARK[e.action] || ['gray', 'i-dots']))}
   <p class="text-body text-ink"><strong>${person(e.actor)}</strong> <span class="text-xs text-muted">${esc(t(PEOPLE[e.actor].role))}</span></p>
   <p class="text-body text-ink">${esc(t(e.action))}${e.targetPerson ? ` · ${person(e.targetPerson)}` : e.targetStage != null ? ` · ${esc(t(r.stages[e.targetStage].name))}` : ''}${e.internal ? ` ${badge('fix', 'Internal')}` : ''}</p>
   ${e.onBehalf ? `<p class="text-xs text-muted">${esc(tr('On behalf of {name}', {name: local(PEOPLE[e.onBehalf].name)}))}</p>` : ''}
   <p class="text-xs text-muted">${ltr(e.at)}${context ? ` · ${context}` : ''}</p>
   ${e.reason ? `<p class="mt-1 rounded-md bg-[var(--line-2)] px-2 py-1 text-body [overflow-wrap:anywhere]" dir="auto">${esc(local(e.reason))}</p>` : ''}
 </li>`
+
+/** Oldest first, as the stages themselves read. */
+const eventList = (items, cls = '') => `<ol class="m-0 grid list-none p-0 ${cls}">${items}</ol>`
 
 const moment = at => new Date(at.replace(' ', 'T'))
 const now = () => `${TODAY} ${new Date().toTimeString().slice(0, 5)}`
@@ -174,43 +191,34 @@ function duration(from, to) {
   return (shown.length ? shown : [parts[2]]).map(([n, key]) => tr(key, {n})).join(' ')
 }
 
-function visitItem(r, s, visit, events) {
-  const open = visit.outcome === 'open'
-  const end = open ? now() : visit.events.at(-1)?.at || visit.arrived
-  const late = s.slaHours && moment(end) - moment(visit.arrived) > s.slaHours * 3600000
-  const waiting = open && r.status === 'pending' ? s.approvers.filter(a => !a.decision) : []
-  return `<li class="min-w-0 rounded-lg border border-line p-3 [.density-compact_&]:p-2" data-round="${visit.round}">
-    <div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-body">${esc(tr('Round {n}', {n: visit.round}))}</strong><span class="flex flex-wrap gap-1">${late ? badge('danger', 'Late') : ''}${badge(...VISIT[visit.outcome])}</span></div>
-    <p class="text-xs text-muted">${esc(t('Arrived'))} ${ltr(visit.arrived)} · ${esc(tr(open ? 'Waiting for {time}' : 'Took {time}', {time: duration(visit.arrived, end)}))}</p>
-    ${events.length ? `<ol class="m-0 mt-2 grid list-none gap-3 p-0 [.density-compact_&]:gap-2">${events.map(e => eventItem(r, e)).join('')}</ol>` : ''}
-    ${waiting.length ? `<p class="mt-2 text-xs text-muted">${esc(t('Waiting on'))}: ${waiting.map(a => person(a.id)).join(uiLocale.getLocale() === 'ar' ? '، ' : ', ')}</p>` : ''}
-  </li>`
-}
-
 function historyList(r, viewer) {
-  const visits = stageVisits(r)
-  const where = e => {
-    const visit = visits[e.stage].find(v => v.events.includes(e))
-    return `${esc(t(r.stages[e.stage].name))}${visits[e.stage].length > 1 ? ` · ${esc(tr('Round {n}', {n: visit.round}))}` : ''}`
-  }
   const events = visibleHistory(r, viewer)
   const returns = events.filter(e => ['Sent back for correction', 'Returned to an earlier stage'].includes(e.action)).length
   const closed = ['approved', 'rejected', 'withdrawn'].includes(r.status)
   const facts = [tr('Actions: {n}', {n: events.length}), tr('Sent back: {n}', {n: returns}), tr(closed ? 'Took {time}' : 'Open for {time}', {time: duration(r.history[0].at, closed ? r.history.at(-1).at : now())})]
-  return `<p class="mb-3 text-xs text-muted">${facts.map(esc).join(' · ')}</p><ol class="m-0 grid list-none gap-3 p-0">${events.slice().reverse().map(e => eventItem(r, e, where(e))).join('')}</ol>`
+  return `<p class="mb-3 text-xs text-muted">${facts.map(esc).join(' · ')}</p>${eventList(events.map(e => eventItem(r, e, esc(t(r.stages[e.stage].name)))).join(''))}`
 }
 
 const initials = id => local(PEOPLE[id].name).split(' ').map(part => part[0]).join('')
 const avatar = (id, large = false) => `<span class="event-initial-avatar relative ms-0! shrink-0 overflow-hidden ${large ? 'size-12!' : ''}" aria-hidden="true">${esc(initials(id))}<img src="/concepts/assets/requests/${id}.svg" alt="" class="absolute inset-0 size-full object-cover" onerror="this.remove()"></span>`
-const personTrigger = (a, index, label, cls = `${CHIP_CLASS} [.density-compact_&]:py-0`) => `<button type="button" class="${cls} cursor-pointer touch:min-h-11" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${avatar(a.id)}${label}</button>`
+// The avatar carries the decision, as the design system's avatar status does.
+const DECISION_MARK = {approved: 'i-check', rejected: 'i-x', returned: 'i-reply'}
+const markedAvatar = a => `<span class="relative inline-flex flex-none [&>.event-initial-avatar]:size-8!">${avatar(a.id)}${a.decision ? `<span class="badge ${DECISION[a.decision][0]} absolute -bottom-0.5 -end-1 grid! size-3.5 place-items-center rounded-full! p-0! ring-2 ring-surface" aria-hidden="true">${icon(DECISION_MARK[a.decision], 9)}</span>` : ''}</span>`
 
-function approverRow(a, s, index) {
-  const decision = a.decision ? badge(...DECISION[a.decision]) : badge('gray', stageDone(s) ? 'Not needed' : 'No decision yet')
-  return `<li class="flex flex-wrap items-center justify-between gap-2">
-    <span class="min-w-0 text-body">${personTrigger(a, index, person(a.id))} <span class="text-muted">${esc(t(PEOPLE[a.id].role))}</span>
-    ${a.delegateFor ? `<span class="block text-xs text-muted">${esc(tr('Delegated by {name}', {name: local(PEOPLE[a.delegateFor].name)}))}</span>` : ''}
-    ${a.reassignedBy ? `<span class="block text-xs text-muted">${esc(tr('Reassigned by {name}', {name: local(PEOPLE[a.reassignedBy].name)}))}</span>` : ''}
-    ${a.at ? `<span class="block text-xs text-muted">${ltr(a.at)}</span>` : ''}</span>${decision}</li>`
+const personText = (a, extra = '') => `<span class="min-w-0"><span class="block text-body text-ink">${person(a.id)}</span><span class="block text-xs text-muted">${esc(t(PEOPLE[a.id].role))}</span>${extra}</span>`
+
+const PERSON_BUTTON = 'flex max-w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-1 text-start hover:bg-[var(--line-2)] focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11'
+
+/** One or a few approvers keep their names in view. */
+const personItem = (a, index) => `<button type="button" class="${PERSON_BUTTON} [.density-compact_&]:py-0" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}${personText(a)}${a.decision ? badge(...DECISION[a.decision]) : ''}</button>`
+
+/** A large group stacks its faces; the rest are in the list behind "+N". */
+const stackedPerson = (a, index) => `<button type="button" class="relative -ms-1.5 grid size-8 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 first:ms-0 hover:[z-index:1] focus-visible:[z-index:1] focus-visible:[outline:2px_solid_var(--focus)] touch:ms-0 touch:size-11" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false" aria-label="${person(a.id)}${a.decision ? `, ${esc(t(DECISION[a.decision][1]))}` : ''}">${markedAvatar(a)}</button>`
+
+function approverRow(a, index) {
+  const note = (key, id) => `<span class="block text-xs text-muted">${esc(tr(key, {name: local(PEOPLE[id].name)}))}</span>`
+  const extra = `${a.delegateFor ? note('Delegated by {name}', a.delegateFor) : ''}${a.reassignedBy ? note('Reassigned by {name}', a.reassignedBy) : ''}${a.at ? `<span class="block text-xs text-muted">${ltr(a.at)}</span>` : ''}`
+  return `<li><button type="button" class="${PERSON_BUTTON} w-full gap-3! px-2! py-1.5! [.density-compact_&]:py-1!" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}<span class="min-w-0 flex-1">${personText(a, extra)}</span>${a.decision ? badge(...DECISION[a.decision]) : ''}</button></li>`
 }
 
 export function createRequests({toast, trapFocus, releaseFocus}) {
@@ -286,15 +294,29 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     const {width, height} = panel.getBoundingClientRect()
     // The panel is zoomed by the interface scale, so its offsets are too.
     const px = value => `${value / (panel.currentCSSZoom || 1)}px`
-    const above = box.bottom + 6 + height > innerHeight - 8
-    const top = above ? box.top - 6 - height : box.bottom + 6
+    let top = box.bottom + 6 + height > innerHeight - 8 ? box.top - 6 - height : box.bottom + 6
+    let left = box.left + box.width / 2 - width / 2
+    // From a list, the card opens beside it when there is room, leaving the other names readable.
+    const list = personAnchor.closest('.mlist')?.getBoundingClientRect()
+    if (list) {
+      const after = list.right + 6
+      const before = list.left - 6 - width
+      const sides = doc.documentElement.dir === 'rtl' ? [before, after] : [after, before]
+      const side = sides.find(x => x >= 8 && x + width <= innerWidth - 8)
+      // A phone has no side room: below the whole list, or above it.
+      const clear = [list.bottom + 6, list.top - 6 - height].find(y => y >= 8 && y + height <= innerHeight - 8)
+      if (side !== undefined) [left, top] = [side, box.top]
+      else if (clear !== undefined) top = clear
+    }
     panel.style.top = px(Math.max(8, Math.min(top, innerHeight - height - 8)))
-    panel.style.left = px(Math.min(Math.max(8, box.left + box.width / 2 - width / 2), innerWidth - width - 8))
+    panel.style.left = px(Math.min(Math.max(8, left), innerWidth - width - 8))
   }
 
   doc.addEventListener('pointerover', event => {
     const anchor = event.target.closest?.('[data-person]')
-    if (anchor && overlay?.box.contains(anchor) && !overlay.box.querySelector('.mlist.open') && event.pointerType !== 'touch' && !cardPinned) showPersonCard(anchor)
+    // With a list open, only its own names answer, not what lies beneath it.
+    const list = overlay?.box.querySelector('.mlist.open')
+    if (anchor && overlay?.box.contains(anchor) && (!list || list.contains(anchor)) && event.pointerType !== 'touch' && !cardPinned) showPersonCard(anchor)
   })
   doc.addEventListener('pointerout', event => {
     if (!cardPinned && personAnchor?.contains(event.target) && !personAnchor.contains(event.relatedTarget) && !personCard?.contains(event.relatedTarget)) hidePersonCard()
@@ -317,6 +339,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   }, true)
   doc.addEventListener('scroll', () => { if (personCard) { if (cardPinned) positionPersonCard(); else hidePersonCard() } }, true)
   window.addEventListener('resize', hidePersonCard)
+  window.addEventListener('resize', () => unpinDialog())
 
   let active = false
   let bound = null
@@ -400,29 +423,31 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     reply: 'The request returns to the approver who asked.',
   }
 
-  /** A stage the request has reached opens to show each round it went through. */
-  function stageHead(s, i, text, visits) {
+  /** A stage the request has reached opens to show what was done there. */
+  function stageHead(s, i, text, expandable) {
     const name = `<h4 class="text-body font-semibold text-ink">${esc(t(s.name))}</h4>`
     const status = `<span class="text-xs text-muted">${esc(t(text))}</span>`
-    if (!visits.length) return `<div class="flex flex-wrap items-center justify-between gap-2">${name}${status}</div>`
+    if (!expandable) return `<div class="flex flex-wrap items-center justify-between gap-2">${name}${status}</div>`
     const open = state.expanded.has(i)
-    return `<button type="button" class="group flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border-0 bg-transparent p-0 text-start text-ink focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11" data-stage-toggle="${i}" data-fk="stage-${i}" aria-expanded="${open}" aria-controls="request-rounds-${i}">${name}<span class="inline-flex items-center gap-2">${status}<span class="inline-flex text-muted group-aria-expanded:rotate-180">${icon('i-caret', 12)}</span></span></button>`
+    return `<button type="button" class="group flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border-0 bg-transparent p-0 text-start text-ink focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11" data-stage-toggle="${i}" data-fk="stage-${i}" aria-expanded="${open}" aria-controls="request-actions-${i}">${name}<span class="inline-flex items-center gap-2">${status}<span class="inline-flex text-muted group-aria-expanded:rotate-180">${icon('i-caret', 12)}</span></span></button>`
   }
 
-  function stageSummary(visits) {
-    if (visits.length < 2) return ''
+  function stageSummary(events, visits) {
+    if (events.length < 2) return ''
     const returns = visits.filter(v => ['returned', 'earlier'].includes(v.outcome)).length
-    return `<p class="text-xs text-muted">${esc([tr('Rounds: {n}', {n: visits.length}), returns ? tr('Sent back: {n}', {n: returns}) : ''].filter(Boolean).join(' · '))}</p>`
+    return `<p class="text-xs text-muted">${esc([tr('Actions: {n}', {n: events.length}), returns ? tr('Sent back: {n}', {n: returns}) : ''].filter(Boolean).join(' · '))}</p>`
   }
 
-  function stageRounds(r, s, i, visits) {
-    if (!visits.length) return ''
-    const shown = new Set(visibleHistory(r, viewer))
-    return `<div id="request-rounds-${i}" ${state.expanded.has(i) ? '' : 'hidden'}><ol class="m-0 mt-2 grid list-none gap-2 p-0">${visits.slice().reverse().map(v => visitItem(r, s, v, v.events.filter(e => shown.has(e)))).join('')}</ol></div>`
+  function stageActions(r, s, i, events, waiting) {
+    const late = waiting && s.slaHours && moment(now()) - moment(waiting.arrived) > s.slaHours * 3600000
+    // The open wait is the tree's last node.
+    const wait = waiting ? `<li class="relative min-w-0 ps-8">${treeNode('warn', 'i-clock')}<p class="flex min-h-6 flex-wrap items-center gap-2 text-xs text-muted">${esc(tr('Waiting for {time}', {time: duration(waiting.arrived, now())}))}${late ? badge('danger', 'Late') : ''}</p></li>` : ''
+    return `<div id="request-actions-${i}" ${state.expanded.has(i) ? '' : 'hidden'}>${eventList(events.map(e => eventItem(r, e)).join('') + wait, 'mt-3 border-t border-line pt-3')}</div>`
   }
 
   function toggleStage(button) {
     hidePersonCard()
+    pinDialog()
     const index = Number(button.dataset.stageToggle)
     const open = button.getAttribute('aria-expanded') !== 'true'
     state.expanded[open ? 'add' : 'delete'](index)
@@ -433,26 +458,40 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   }
 
   function timeline(r) {
+    const history = visibleHistory(r, viewer)
     const rounds = stageVisits(r)
     return `<ol class="m-0 grid list-none p-0">${r.stages
       .map((s, i) => {
         const [tone, iconName, text] = STAGE_STATE[stageState(r, i)]
         const visits = s.skipped ? [] : rounds[i]
+        // A return to this stage was made elsewhere, and still belongs to its story.
+        const events = s.skipped ? [] : history.filter(e => e.stage === i || e.targetStage === i)
+        const waiting = visits.at(-1)?.outcome === 'open' ? visits.at(-1) : null
+        const expandable = events.length > 0 || !!waiting
         const last = i === r.stages.length - 1
         return `<li class="relative min-w-0 ps-8 ${last ? '' : 'pb-4 [.density-compact_&]:pb-2'}">
           ${last ? '' : '<span class="absolute top-6 bottom-0 start-[11px] w-0.5 bg-line" aria-hidden="true"></span>'}
           <span class="badge ${tone} absolute top-0 start-0 grid! size-6 place-items-center rounded-full! p-0!" aria-hidden="true">${icon(iconName, 12)}</span>
-          ${stageHead(s, i, text, visits)}
+          ${stageHead(s, i, text, expandable)}
           ${ruleText(s) ? `<p class="text-xs text-muted">${esc(ruleText(s))}</p>` : ''}
-          ${stageSummary(visits)}
+          ${stageSummary(events, visits)}
           ${s.skipped ? '' : approverChips(s, i)}
-          ${stageRounds(r, s, i, visits)}
+          ${expandable ? stageActions(r, s, i, events, waiting) : ''}
         </li>`
       })
       .join('')}</ol>`
   }
 
-  const approverChips = (s, index, fkPrefix = 'approvers-more') => `<div class="mt-2 flex flex-wrap items-center gap-1">${s.approvers.slice(0, 3).map(a => personTrigger(a, index, `${person(a.id)}${a.decision ? badge(...DECISION[a.decision]) : ''}`)).join('')}${s.approvers.length > 3 ? `<span class="menu relative inline-flex flex-none self-stretch"><button type="button" class="${CHIP_CLASS} min-w-8 cursor-pointer justify-center self-stretch gap-0! rounded-full! border-0 py-0.5! font-semibold [.density-compact_&]:py-0! touch:min-h-11 touch:min-w-11" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t('All approvers'))}" data-fk="${fkPrefix}-${index}"><span class="event-initial-avatar invisible ms-0! w-0! border-0!" aria-hidden="true"></span>${ltr(`+${s.approvers.length - 3}`)}</button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t('All approvers'))}"><ul class="m-0 grid list-none gap-2 p-1.5">${s.approvers.map(a => approverRow(a, s, index)).join('')}</ul></div></span>` : ''}</div>`
+  function approverChips(s, index, fkPrefix = 'approvers-more') {
+    if (s.approvers.length <= 3) return `<div class="mt-2 flex flex-col items-start gap-1">${s.approvers.map(a => personItem(a, index)).join('')}</div>`
+    const shown = 5
+    const rest = s.approvers.slice(shown)
+    const approved = tr('{n} of {total} approved', {n: s.approvers.filter(a => a.decision === 'approved').length, total: s.approvers.length})
+    // The list holds only the faces the stack has no room for. The circle is drawn
+    // inside the button, so the shared open-menu fill cannot square it off.
+    const more = rest.length ? `<span class="menu relative -ms-1.5 inline-flex flex-none touch:ms-0"><button type="button" class="group grid size-8 cursor-pointer place-items-center rounded-full! border-0 bg-transparent! p-0! focus-visible:[outline:2px_solid_var(--focus)] touch:size-11" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t('Other approvers'))}" data-fk="${fkPrefix}-${index}"><span class="grid size-8 flex-none place-items-center rounded-full border-2 border-surface bg-[var(--line-2)] text-xs font-semibold text-ink group-aria-expanded:bg-[var(--line)]">${ltr(`+${rest.length}`)}</span></button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t('Other approvers'))}"><p class="px-2 py-1 text-xs font-semibold text-muted">${esc(t('Other approvers'))}</p><ul class="m-0 grid list-none p-0">${rest.map(a => approverRow(a, index)).join('')}</ul></div></span>` : ''
+    return `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="inline-flex flex-wrap items-center">${s.approvers.slice(0, shown).map(a => stackedPerson(a, index)).join('')}${more}</span><span class="text-xs text-muted">${esc(approved)}</span></div>`
+  }
 
   function decisionHtml(r) {
     const action = state.pending
@@ -541,7 +580,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   const documentInfo = r => `${section('Request details', detailsList(r, viewer))}${section('Attachments', attachments(r))}`
 
   function approvalTabs(r) {
-    return `<section class="rec-tabgroup ${DIVIDED}"><div class="rec-tabs sticky [top:0] [z-index:2] flex gap-0.5 bg-surface [border-bottom:1px_solid_var(--line)] mb-3" role="tablist" aria-label="${esc(t('Approval stages'))}">${[['path', 'Approval path'], ['history', 'History']].map(([key, label]) => `<button type="button" class="rec-tab ${state.approvalTab === key ? 'on' : ''} [padding:var(--ds-space-075)_var(--ds-space-100)] [font-size:13px]! font-medium! text-muted! bg-transparent! border-0! [border-bottom:2px_solid_transparent]! [cursor:pointer] [&.on]:text-accent! [&.on]:[border-bottom-color:var(--accent)]! [&:hover:not(.on)]:text-ink! [&:hover:not(.on)]:bg-[var(--line-2)]! [&:focus-visible]:[outline:2px_solid_var(--focus)] [&:focus-visible]:[outline-offset:-2px] touch:min-h-11" role="tab" id="request-tab-${key}" aria-controls="request-panel-${key}" aria-selected="${state.approvalTab === key}" tabindex="${state.approvalTab === key ? 0 : -1}" data-approval-tab="${key}">${esc(t(label))}</button>`).join('')}</div><div class="rec-tabpanel" role="tabpanel" id="request-panel-path" aria-labelledby="request-tab-path" ${state.approvalTab === 'path' ? '' : 'hidden'}>${timeline(r)}</div><div class="rec-tabpanel" role="tabpanel" id="request-panel-history" aria-labelledby="request-tab-history" ${state.approvalTab === 'history' ? '' : 'hidden'}>${historyList(r, viewer)}</div></section>`
+    return `<section class="rec-tabgroup ${DIVIDED}"><div class="rec-tabs sticky [top:var(--req-tabs-top,0px)] [z-index:2] flex gap-0.5 bg-surface [border-bottom:1px_solid_var(--line)] mb-3" role="tablist" aria-label="${esc(t('Approval stages'))}">${[['path', 'Approval path'], ['history', 'History']].map(([key, label]) => `<button type="button" class="rec-tab ${state.approvalTab === key ? 'on' : ''} [padding:var(--ds-space-075)_var(--ds-space-100)] [font-size:13px]! font-medium! text-muted! bg-transparent! border-0! [border-bottom:2px_solid_transparent]! [cursor:pointer] [&.on]:text-accent! [&.on]:[border-bottom-color:var(--accent)]! [&:hover:not(.on)]:text-ink! [&:hover:not(.on)]:bg-[var(--line-2)]! [&:focus-visible]:[outline:2px_solid_var(--focus)] [&:focus-visible]:[outline-offset:-2px] touch:min-h-11" role="tab" id="request-tab-${key}" aria-controls="request-panel-${key}" aria-selected="${state.approvalTab === key}" tabindex="${state.approvalTab === key ? 0 : -1}" data-approval-tab="${key}">${esc(t(label))}</button>`).join('')}</div><div class="rec-tabpanel" role="tabpanel" id="request-panel-path" aria-labelledby="request-tab-path" ${state.approvalTab === 'path' ? '' : 'hidden'}>${timeline(r)}</div><div class="rec-tabpanel" role="tabpanel" id="request-panel-history" aria-labelledby="request-tab-history" ${state.approvalTab === 'history' ? '' : 'hidden'}>${historyList(r, viewer)}</div></section>`
   }
   const heading = r => `<div class="dhd flex flex-wrap items-start gap-2 ${isDrawer() ? 'req-head flex-none border-b border-line' : ''}"><div class="min-w-0 flex-[1_1_12rem]"><h3 id="request-title" class="${isDrawer() ? 'text-heading-md font-semibold' : ''}" dir="auto">${esc(local(r.title))}</h3><p class="${isDrawer() ? 'mt-0.5 text-xs text-muted' : 'dhd-subtitle'}">${ltr(r.id)} · ${person(r.requester)}</p><div class="mt-1 flex flex-wrap gap-1">${statusBadges(r)}</div></div><span class="ms-auto flex flex-none items-center gap-1">${iconButton({label: 'Close', iconName: 'i-x', attrs: 'data-close data-fk="close"'})}</span></div>`
 
@@ -658,8 +697,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
       doc.getElementById('kit-pill')?.classList.add('max-sm:invisible')
     } else {
       scrim.className = 'dscrim fixed inset-0 z-[190] flex items-center justify-center p-4 [background:var(--scrim)] backdrop-blur-[4px]'
-      // A fixed height: opening a stage must not re-centre the dialog under the pointer.
-      box.className = 'dlg dlg-w-x-large rounded-xl overflow-hidden flex flex-col [height:90vh] [max-height:90vh]'
+      box.className = 'dlg dlg-w-x-large rounded-xl overflow-hidden flex flex-col [max-height:90vh]'
       box.dataset.tone = 'default'
       scrim.append(box)
       doc.body.append(scrim)
@@ -681,6 +719,28 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     return overlay
   }
 
+  /**
+   * The dialog is as tall as its content and centred. Once the reader opens
+   * something inside it, its top stays where it is and it grows downwards, so
+   * what they clicked does not move from under the pointer.
+   */
+  function pinDialog() {
+    if (isDrawer() || !overlay) return
+    const [scrim] = overlay.nodes
+    const {box} = overlay
+    const {top} = box.getBoundingClientRect()
+    // Already pinned, or filling a phone's screen.
+    if (scrim.style.alignItems || top < 1) return
+    scrim.style.alignItems = 'flex-start'
+    scrim.style.paddingTop = `${top}px`
+    box.style.maxHeight = `${Math.min(innerHeight * 0.9, innerHeight - top - 16) / (box.currentCSSZoom || 1)}px`
+  }
+
+  function unpinDialog() {
+    if (isDrawer() || !overlay) return
+    overlay.nodes[0].style.alignItems = overlay.nodes[0].style.paddingTop = overlay.box.style.maxHeight = ''
+  }
+
   // A list row exists twice (table and phone card); focus the one on screen.
   const find = (scope, key) => [...(scope?.querySelectorAll(`[data-fk="${key}"]:not(:disabled), #${key}`) || [])].find(node => node.getClientRects().length)
 
@@ -695,6 +755,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
       hidePersonCard()
       // Redrawing the same record keeps the reader where they were.
       const scrolled = current.recordId === r.id ? [...current.box.querySelectorAll('[data-scroll]')].map(node => node.scrollTop) : []
+      if (current.recordId !== r.id) unpinDialog()
       current.recordId = r.id
       current.box.innerHTML = recordHtml(r)
       mountPager(current.box)
@@ -824,6 +885,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
 
   function selectApprovalTab(tab) {
     hidePersonCard()
+    pinDialog()
     state.approvalTab = tab.dataset.approvalTab
     const list = tab.closest('[role="tablist"]')
     for (const button of list.querySelectorAll('[role="tab"]')) {

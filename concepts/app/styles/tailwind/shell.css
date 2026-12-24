@@ -2221,7 +2221,19 @@
   }
   /* ---- request record (#279): rules between groups, spacing that follows density ---- */
   .req-pane {
-    padding: var(--ds-space-200) var(--ds-space-250);
+    --req-pane-y: var(--ds-space-200);
+    /* Sticky offsets start inside the padding, so stuck tabs step back over it. */
+    --req-tabs-top: calc(-1 * var(--req-pane-y));
+    padding: var(--req-pane-y) var(--ds-space-250);
+  }
+  body.density-compact .req-pane {
+    --req-pane-y: var(--ds-space-100);
+  }
+  /* In the split modal each column scrolls itself, with no padding above. */
+  @media (min-width: 768px) {
+    .req-pane[data-request-layout] > [data-scroll] {
+      --req-tabs-top: 0px;
+    }
   }
   .req-head.dhd {
     padding: var(--ds-space-150) var(--ds-space-250);
