@@ -1,5 +1,6 @@
 import {test, expect} from '@playwright/test'
 import {preparePos, openTableOrder} from './support/pos.mjs'
+import {steadyFrameTimes} from './support/motion.mjs'
 
 // Primary button press, Toasts and the launchpad in Full and Reduced motion (#170).
 
@@ -13,6 +14,7 @@ const INFO_CUE = '[:where(html[data-motion-level=expressive])_&]:animate-[toast-
  */
 async function open(page, motion, path) {
   await page.emulateMedia({reducedMotion: motion === 'full' ? 'reduce' : 'no-preference'})
+  if (motion === 'expressive') await steadyFrameTimes(page)
   await page.goto('/system/profile?section=appearance')
   if (await page.locator('#kit-hide').isVisible()) await page.locator('#kit-hide').click()
   await page.locator(`[data-appearance-motion="${motion}"]`).click()
@@ -126,6 +128,12 @@ async function saveProfile(page) {
   await expect(toast).toHaveCSS('opacity', '1')
   return toast
 }
+
+/**
+ * Raises a plain info toast (no `avoid`) from the collaboration reset in the prototype
+ * controls. Ctrl+S does not answer here: with nothing eligible to save it is silent (#217).
+ */
+const raiseInfo = page => page.locator('#collab-reset').evaluate(button => button.click())
 
 const runs = page => page.evaluate(() => window.__runs)
 const properties = async page => [...new Set((await runs(page)).map(run => run.property))].sort()
@@ -288,7 +296,7 @@ test('Expressive motion: Escape dismisses a dismissible Toast after its cue', as
   const errors = []
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
   await open(page, 'expressive', '/system/profile')
-  await page.keyboard.press('Control+s')
+  await raiseInfo(page)
   const toast = page.locator('.toast.info')
   await expect(toast).toBeVisible()
   await toast.locator('.x').focus()
@@ -400,7 +408,7 @@ test('reduced motion: Escape dismisses a toast with the same fade', async ({page
   test.skip(test.info().project.use.hasTouch, 'keyboard behaviour is checked on desktop')
   await page.clock.install()
   await open(page, 'reduced', '/system/profile')
-  await page.keyboard.press('Control+s') // a keyboard action that answers with an info toast
+  await raiseInfo(page)
   const toast = page.locator('.toast.info')
   await expect(toast).toHaveCSS('opacity', '1')
   const rest = await position(toast)
@@ -446,7 +454,7 @@ for (const motion of ['full', 'reduced']) {
     test.skip(test.info().project.use.hasTouch, 'keyboard behaviour is checked on desktop')
     await open(page, motion, '/system/profile')
     await saveProfile(page) // success, at the back
-    await page.keyboard.press('Control+s') // info, in front
+    await raiseInfo(page) // in front
     const info = page.locator('.toast.info')
     const ok = page.locator('.toast.ok')
     await expect(ok).toHaveAttribute('data-behind')
@@ -513,7 +521,7 @@ async function liftedOverPlain(page) {
   await go(page, '/pos-system-management/point-of-sale')
   await page.locator('.pos-view article[data-list-row-key="main-hall"] footer button').click()
   await openTableOrder(page, 'A3')
-  await page.keyboard.press('Control+s') // plain, at the back
+  await raiseInfo(page) // plain, at the back
   await page.locator('.pos-view [data-action="item"]:not([disabled])').first().click()
   const save = page.locator('[data-pos-dialog] [data-action="dialog-save"]')
   if (await save.isVisible()) {

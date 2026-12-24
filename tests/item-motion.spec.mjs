@@ -1,6 +1,7 @@
 import {test, expect} from '@playwright/test'
 import {POS_PATH, pointCard, preparePos} from './support/pos.mjs'
 import {blockJsDelivr} from './support/browser.mjs'
+import {steadyFrameTimes} from './support/motion.mjs'
 
 // Wide enough to show all five Kanban columns so dragTo reaches each column.
 test.use({viewport: {width: 1920, height: 1080}})
@@ -48,6 +49,7 @@ async function openPosBoard(page, motion = 'full') {
   await page.addInitScript(mode => {
     try { localStorage.setItem('skey-motion', mode) } catch {}
   }, motion)
+  if (motion === 'expressive') await steadyFrameTimes(page)
   await page.goto(POS_PATH)
   await pointCard(page, 'main-hall').click()
   await expect(page.locator('[data-pos-strip]')).toBeVisible()

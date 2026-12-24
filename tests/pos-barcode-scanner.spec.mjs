@@ -17,14 +17,21 @@ const sendScan = async (page, code, {terminator = 'Enter'} = {}) => {
     await cdp.send('Input.dispatchKeyEvent', {type: 'keyDown', key, code: codeName, text})
     await cdp.send('Input.dispatchKeyEvent', {type: 'keyUp', key, code: codeName})
   }
-  for (const ch of code) {
-    const isAsciiDigit = ch >= '0' && ch <= '9'
-    const isUpper = ch >= 'A' && ch <= 'Z'
-    const keyCode = isAsciiDigit ? `Digit${ch}` : isUpper ? `Key${ch}` : `Key${ch.toUpperCase()}`
-    await tap(ch, keyCode, ch)
+  // Simulate scanner-speed input independently of CDP round-trip latency.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000))
+  try {
+    for (const ch of code) {
+      const isAsciiDigit = ch >= '0' && ch <= '9'
+      const isUpper = ch >= 'A' && ch <= 'Z'
+      const keyCode = isAsciiDigit ? `Digit${ch}` : isUpper ? `Key${ch}` : `Key${ch.toUpperCase()}`
+      await tap(ch, keyCode, ch)
+      await page.clock.runFor(5)
+    }
+    if (terminator) await tap(terminator, terminator, terminator === 'Enter' ? '\r' : '')
+  } finally {
+    await page.clock.resume()
+    await cdp.detach()
   }
-  if (terminator) await tap(terminator, terminator, terminator === 'Enter' ? '\r' : '')
-  await cdp.detach()
 }
 
 const labelsFor = projectName => {
@@ -45,6 +52,7 @@ const labelsFor = projectName => {
 
 const openRetailOrder = async (page, projectName) => {
   const labels = labelsFor(projectName)
+  await page.clock.install()
   await preparePos(page)
   await boot(page, BASE)
   await page.goto(POS_PATH)

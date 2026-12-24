@@ -342,3 +342,58 @@ values, switch fields cut off with inline labels on the Invoice and Customer
 records, and four side navigation limits left by #60. Two Geography defects
 did not reproduce on `1e332a3`, and the record pager at 390px with a 125%
 interface scale fits the screen.
+
+## Status on fix/277-browser-test-baseline (#277, 2026-12-24)
+
+Resolved the 28 baseline browser test failures and hardened load-sensitive
+motion/timing tests in the test suite only (no application code changed):
+
+- **21 Toast failures** (`tests/motion-press-toast-launchpad.spec.mjs`): tests
+  relied on `Ctrl+S` raising an info toast, which #217 (`6014b484`) removed
+  intentionally (`DESIGN.md:491`). Replaced with `raiseInfo(page)` clicking
+  `#collab-reset`.
+- **7 note-pin failures** (`tests/note-pin.spec.mjs:54`): reload ran before the
+  simulated 150ms save (`concepts/app/main.js:731`) finished. The test now
+  awaits the pinned note state before reloading.
+- **Load-sensitive test hardening** (kept inside #277): added
+  `tests/support/motion.mjs` (`steadyFrameTimes(page)`) so busy machines do not
+  trip the ADR 0003 Expressive fallback mid-test (with a warning not to combine
+  it with tweens driven by both rAF timestamps and `performance.now()`, such as
+  `ai-face-pose.js`); applied it in `ai-answer-wave`, `item-motion`,
+  `loading-arrival`, `motion-press-toast-launchpad`, `motion-view-switching`,
+  `pos-completion-wave`, and `record-save-wave`; slowed animations via CDP in
+  `motion-drawer` and `pos-completion-wave` (fallback and forced-colours);
+  used `page.clock` during `sendScan` in `pos-barcode-scanner`; and raised the
+  `waveCount` poll timeout to 15s in `ai-answer-wave`.
+
+Verification (all against a local static build served on port `4278`):
+
+- Unit tests (`npm run test:unit`): **521 passed, 0 failed**.
+- Affected 10 specs across all 7 projects (`--workers=1`): **657 passed, 252
+  skipped, 1 failed** (`desktop` `loading-arrival.spec.mjs:105`,
+  `aria-busy="true"` still present after dialog close; passed 1/1 alone in
+  4.2s, 10/10 repeated at 5 workers in 10.7s, and 4/4 with its file on
+  `desktop` in 9.9s).
+- Full browser suite, default workers, final run (`full4.json`): **6,855 passed,
+  3,185 skipped, 16 timed out, 3 failed** (exit 1). All 19 failures were on
+  `desktop-dark` and `desktop-high-contrast-light` during a load burst: 16 30s
+  timeouts (`field-states`, `global-search-qualifiers`, `leave-guard`,
+  `loading-arrival`, `motion-dialog-popover`), one `clock.pauseAt` past-time
+  race (`mail-draft-exit.spec.mjs:34`), one transient
+  `net::ERR_NAME_NOT_RESOLVED` (`motion-press-toast-launchpad.spec.mjs:293`),
+  and one `0s` `animation-duration` on `.toast.warn .ic`
+  (`motion-press-toast-launchpad.spec.mjs:189`). Rerunning all 19 with
+  `--workers=1` (`rerun4.json`) gave **42 passed, 0 failed**.
+- Earlier full runs before the later load-flake edits: `full.json` (6,868
+  passed, 3,179 skipped, 5 failed), `full2.json` (6,871 passed, 3,185 skipped,
+  3 failed), `full3.json` (6,872 passed, 3,185 skipped, 2 failed). None of the
+  28 baseline failures reproduced in any of the four full runs.
+
+Remaining:
+
+- Guided-tour keyboard behavior stays out of scope (#266, already merged on
+  base `263ca7e7`).
+- Under heavy host load, the full suite at default workers can still show
+  isolated timeouts, `mail-draft-exit.spec.mjs:34` `clock.pauseAt` ordering,
+  and unblocked DNS errors in `motion-press-toast-launchpad.spec.mjs:293`; each
+  passed when rerun with `--workers=1`.

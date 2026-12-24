@@ -2,6 +2,10 @@
 // answer bubble, after the last character, without moving the thread.
 import {test, expect} from '@playwright/test'
 import {PATH_BY_VIEW} from '../concepts/app/core/routes.js'
+import {steadyFrameTimes} from './support/motion.mjs'
+
+// A busy machine must not switch Expressive off mid-test.
+test.beforeEach(({page}) => steadyFrameTimes(page))
 
 test.use({reducedMotion: 'no-preference'})
 
@@ -34,13 +38,15 @@ async function openAssistant(page, preference, rtl = false) {
 
 const ask = (page, name) => page.getByRole('button', {name, exact: true}).click()
 const answers = page => page.locator('#ai-thread .ai-msg.bot:not(.ai-thinking)')
+// The answer types out on timers, which a busy machine stretches well past 5s.
+const waveCount = (page, count) => expect.poll(() => page.evaluate(() => window.waves.length), {timeout: 15_000}).toBe(count)
 
 test('Expressive: a completed answer plays one wave on its bubble without moving the thread', async ({page}, info) => {
   await openAssistant(page, 'expressive', Boolean(info.project.use.rtl))
   await ask(page, 'Why can\'t I modify this invoice?')
   const bubble = answers(page).first()
   await expect(bubble).toBeVisible()
-  await expect.poll(() => page.evaluate(() => window.waves.length)).toBe(1)
+  await waveCount(page, 1)
   const wave = await page.evaluate(() => window.waves[0])
   expect(wave.inBubble).toBe(true)
   expect(wave.hidden).toBe('true')
@@ -79,7 +85,7 @@ test('Expressive: closing the assistant while an answer is still typing plays no
 test('Expressive: closing after completion cancels the active wave', async ({page}, info) => {
   await openAssistant(page, 'expressive', Boolean(info.project.use.rtl))
   await ask(page, 'Summarize this invoice')
-  await expect.poll(() => page.evaluate(() => window.waves.length)).toBe(1)
+  await waveCount(page, 1)
   await page.keyboard.press('Escape')
   await expect(page.locator('#ai-thread .completion-wave')).toHaveCount(0)
   await expect(page.locator('.gtop .ai-btn')).toBeFocused()
@@ -105,7 +111,7 @@ test('Expressive: keyboard submission keeps focus through completion', async ({p
   await input.fill('Summarize this invoice')
   await input.press('Enter')
   await expect(input).toBeFocused()
-  await expect.poll(() => page.evaluate(() => window.waves.length)).toBe(1)
+  await waveCount(page, 1)
   await expect(page.locator('#ai-input')).toBeFocused()
 })
 
@@ -116,7 +122,7 @@ test('Expressive: rapid questions give one wave per completed answer and never o
   await expect(answers(page)).toHaveCount(2)
   await expect(answers(page).nth(0)).toContainText('Undo the posting first')
   await expect(answers(page).nth(1)).toContainText('posted invoices can\'t be edited directly')
-  await expect.poll(() => page.evaluate(() => window.waves.length)).toBe(2)
+  await waveCount(page, 2)
   expect(await page.evaluate(() => window.maxActive)).toBe(1)
   await expect(page.locator('#ai-thread .completion-wave')).toHaveCount(0)
 })
