@@ -3,7 +3,7 @@
 // step is the ONLY place launchpad-vs-landing configuration is consulted,
 // and it applies only to '/'.
 //
-// App-scoped URL scheme: each of the 20 sidebar apps owns a dash-case base
+// App-scoped URL scheme: each of the 21 sidebar apps owns a dash-case base
 // path that lands on its For You screen ({id: 'foryou', data: {app}});
 // inner screens nest under their owning app, shell screens live under
 // /system, and no record ids appear in URLs.
@@ -33,6 +33,7 @@ export const APP_PATH_BY_LABEL = {
   'System Administration': '/system-administration',
   'System Setup': '/system-setup',
   'Help Screens': '/help-screens',
+  Experimental: '/experimental',
 }
 
 /** Base path -> app label (parse target for For You landings). */
@@ -51,6 +52,7 @@ const AREA_VIEW_BY_PATH = {
   '/help-screens/notes': 'notes',
   '/help-screens/activities': 'activities',
   '/help-screens/events': 'events',
+  '/experimental/employee-requests': 'requests',
   '/help-screens/people-data': 'people',
   '/help-screens/email': 'email',
   '/help-screens/notifications': 'notifications',
@@ -93,6 +95,7 @@ export const PATH_BY_VIEW = {
   notes: '/help-screens/notes',
   activities: '/help-screens/activities',
   events: '/help-screens/events',
+  requests: '/experimental/employee-requests',
   people: '/help-screens/people-data',
   'people-record': '/help-screens/people-data',
   email: '/help-screens/email',

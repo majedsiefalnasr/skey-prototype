@@ -32,6 +32,7 @@ import {createForYou} from './pages/for-you/for-you.js'
 import {createNotes} from './pages/notes/notes.js'
 import {createActivities} from './pages/activities/activities.js'
 import {createEvents} from './pages/events/events.js'
+import {createRequests} from './pages/requests/requests.js'
 import {createPeople} from './pages/people/people.js'
 import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
@@ -241,6 +242,7 @@ const NAV_ITEM_LABEL_BY_ID = {
   notes: 'Notes',
   activities: 'Activities',
   events: 'Events',
+  requests: 'Employee Requests',
   people: 'People Data',
   'people-record': 'People Data',
   email: 'Internal Mail',
@@ -266,6 +268,7 @@ const NAV_GROUP_LABEL_BY_ID = {
   notes: 'Help Screens',
   activities: 'Help Screens',
   events: 'Help Screens',
+  requests: 'Experimental',
   people: 'Help Screens',
   'people-record': 'Help Screens',
   email: 'Help Screens',
@@ -352,7 +355,7 @@ const onLaunchpadHide = target => {
 const localeControls = createLocaleControls({
   onLocaleChange: () => {
     const current = contentHost.getCurrentContentViewName()
-    const page = {notes: notesPage, activities: activitiesPage, events: eventsPage, people: peoplePage, 'people-record': peoplePage, email, notifications: notificationsPage}[current]
+    const page = {notes: notesPage, activities: activitiesPage, events: eventsPage, requests: requestsPage, people: peoplePage, 'people-record': peoplePage, email, notifications: notificationsPage}[current]
     page?.refreshLocale?.()
     if (current === 'organization') organization.refreshLocale()
     redrawOpenDialogs()
@@ -765,6 +768,7 @@ const {openEmailView, closeEmailView} = email
 const notesPage = createNotes(collabDeps)
 const activitiesPage = createActivities({...collabDeps, openItem: (ref, options) => openCollabItem(ref, options), composeMailFor: ref => email.composeLinked(ref)})
 const eventsPage = createEvents(collabDeps)
+const requestsPage = createRequests({toast, trapFocus, releaseFocus})
 const peoplePage = createPeople({...collabDeps, completionWave, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
   customers: () => CUSTOMER_ROWS,
   openCustomer: (id, person, onSaved) => {
@@ -1261,6 +1265,7 @@ const pageRegistry = new Map([
   ['notes', notesPage],
   ['activities', activitiesPage],
   ['events', eventsPage],
+  ['requests', requestsPage],
   ['people', peoplePage],
   ['people-record', peoplePage.recordPage],
   ['placeholder', placeholder],

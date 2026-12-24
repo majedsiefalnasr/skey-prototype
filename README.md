@@ -2,7 +2,7 @@
 
 # Skey ERP app shell prototype
 
-An interactive prototype of Skey ERP's app shell: the launchpad and its 20-app
+An interactive prototype of Skey ERP's app shell: the launchpad and its 21-app
 navigation, dense keyboard-first invoice and customer records, lists and drawers,
 dialogs, the organization center, profile, geography, and email surfaces — in
 English and Arabic (RTL), light/dark, high contrast, and reduced motion.

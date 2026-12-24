@@ -209,3 +209,59 @@ _Avoid_: Booking (in UI copy), appointment
 **Walk-in customer**:
 The customer of an **Order** when no named customer is chosen.
 _Avoid_: Guest, anonymous customer
+
+### Approvals
+
+A shared approval workflow used by requests and documents across Skey.
+
+**Request**:
+A submitted record (such as a salary advance, expense claim, leave request, purchase request, or salary certificate) routed for approval.
+_Avoid_: Ticket, case
+
+**Approval stage**:
+One step in a **Request**'s approval path, with one or more **Approvers** and a completion rule (any, all, or minimum count). A stage may be sequential, parallel, or conditional.
+_Avoid_: Level, tier
+
+**Approver**:
+A person authorised to decide on an **Approval stage**, directly or as a **Delegate** or replacement.
+_Avoid_: Signer, reviewer
+
+**Send back for correction**:
+Returning a **Request** to its requester to fix missing data or attachments before resubmitting.
+_Avoid_: Return (reserved for POS sales returns)
+
+**Send back to previous stage**:
+Returning a **Request** to an earlier authorised **Approval stage** for re-review, clearing decisions from that stage forward.
+_Avoid_: Return (reserved for POS sales returns), kick back
+
+**Request information**:
+Asking for a clarification while keeping the **Request** paused at its current **Approval stage**.
+_Avoid_: Query, hold
+
+**Withdraw**:
+The requester cancelling their own pending **Request** before approval completes, leaving the cycle history intact.
+_Avoid_: Reject (used only by an **Approver**)
+
+**Revoke decision**:
+An **Approver** taking back their own decision while no later stage has decided, no new cycle has started, and the **Request** has not been resubmitted.
+_Avoid_: Undo, unapprove
+
+**Reopen**:
+A privileged action that returns a completed or rejected **Request** (or one with later decisions) back into review, unless financial execution requires a financial correction instead.
+_Avoid_: Unlock, revert
+
+**Delegate**:
+Allowing another eligible person to act on an **Approver**'s behalf (permanent backup, time-boxed, or on delay), recording both names in the audit trail.
+_Avoid_: Proxy, substitute (in action labels)
+
+**Reassign**:
+Transferring responsibility for an **Approval stage** from the current **Approver** to another eligible person.
+_Avoid_: Forward, transfer
+
+**Decisive reject**:
+A stage rejection policy in which a single rejection ends the approval cycle immediately, regardless of remaining **Approvers**.
+_Avoid_: Hard reject, veto
+
+**Material change**:
+An edit after **Send back for correction** that changes a decision-critical field (such as the amount), restarting approval from the first active stage and re-evaluating conditional stages while keeping voided approvals in history.
+_Avoid_: Major edit

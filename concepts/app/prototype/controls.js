@@ -518,6 +518,8 @@ export function createPrototypeControls({root, settings, pages, onRoleChange = (
     if (isSettingsPage) applySettingsNavigationStyle()
     if (isProfile) applyProfileCardStyle()
     doc.getElementById('section-style-group').hidden = !hasCardSections
+    for (const id of ['requests-group-heading', 'request-variant-group', 'request-viewer-group', 'request-auto-advance-group', 'request-reset-group'])
+      doc.getElementById(id).hidden = viewName !== 'requests'
     const isCollaboration = ['notes', 'activities', 'events', 'email', 'people', 'people-record'].includes(viewName)
     doc.getElementById('collab-group-heading').hidden = !isCollaboration
     doc.getElementById('collab-reset-group').hidden = !isCollaboration

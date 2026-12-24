@@ -494,6 +494,7 @@ export const NAV_TREE = [
     'AI Dashboard',
     'Sales Forecast',
   ],
+  ['Experimental', 'Employee Requests'],
 ]
 
 export const NAV_FAVORITES = [
@@ -559,6 +560,7 @@ export const NAV_ICONS = {
   'System Administration': 'i-lock',
   'System Setup': 'i-sliders',
   'Help Screens': 'i-help',
+  Experimental: 'i-flow',
   Notifications: 'i-bell',
 }
 
@@ -628,6 +630,7 @@ export const NAV_APP_META = {
     tone: 'administration',
   },
   'Help Screens': {description: 'Guides and product assistance', tone: 'help'},
+  Experimental: {description: 'Trial screens under review', tone: 'help'},
   Notifications: {description: 'Notifications center', tone: 'help'},
 }
 

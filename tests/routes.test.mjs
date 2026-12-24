@@ -25,7 +25,7 @@ test('routes: the default entry parses as defaultEntry and nothing else does', (
 })
 
 test('routes: every app base parses to that app\u2019s For You screen', () => {
-  assert.equal(Object.keys(APP_PATH_BY_LABEL).length, 20)
+  assert.equal(Object.keys(APP_PATH_BY_LABEL).length, 21)
   for (const [label, path] of Object.entries(APP_PATH_BY_LABEL)) {
     assert.deepEqual(parse(path), {id: 'foryou', data: {app: label}}, `${path} must map to ${label}`)
   }
@@ -86,7 +86,7 @@ test('routes: help-screens collaboration paths', () => {
 })
 
 test('routes: format round-trips parse for every routed path', () => {
-  assert.equal(ROUTE_PATHS.length, 65)
+  assert.equal(ROUTE_PATHS.length, 68)
   for (const route of ROUTE_PATHS) {
     const parsed = parse(route)
     assert.notEqual(parsed, null, `${route} must parse`)
