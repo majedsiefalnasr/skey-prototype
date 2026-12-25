@@ -88,7 +88,7 @@ export function createDialogMotion(document) {
       }
       const host = scrim.parentNode
       // A removed dialog still fading where this one opens would show twice.
-      for (const [other, end] of leaving) if (other.dataset.closing === 'removed' && other.previousSibling === host) end()
+      for (const [other, end] of leaving) if (other.dataset.closing === 'removed' && (other.previousSibling === host || (host === document.body && other.parentNode === host))) end()
       const shown = {
         scrim,
         box,
@@ -153,7 +153,8 @@ export function createDialogMotion(document) {
       const removed = !scrim.isConnected
       if (removed && !host.isConnected) return
       // Beside its host, not in it: the host is the app's to read and redraw.
-      if (removed) host.after(scrim)
+      // Except `<body>`: outside it the leaving picture would lose the app's font and body classes.
+      if (removed) host === document.body ? host.append(scrim) : host.after(scrim)
       scrim.setAttribute(LEAVING, removed ? 'removed' : '')
       scrim.inert = true
       const animations = play(scrim, box, false, shown)

@@ -112,6 +112,42 @@
         <button type="button" id="collab-reset" class="open-btn">Reset collaboration data</button>
       </div>
 
+      <div class="grp-heading" id="requests-group-heading" hidden>Employee Requests</div>
+      <div class="grp" id="request-variant-group" hidden>
+        <label for="request-variant">Request variant</label>
+        <select id="request-variant" autocomplete="off">
+          <option value="modal" selected>A1: Split modal (نافذة مقسمة)</option>
+          <option value="drawer">B1: Drawer (لوحة جانبية)</option>
+        </select>
+      </div>
+      <div class="grp" id="request-viewer-group" hidden>
+        <label for="request-viewer">View as (عرض كـ)</label>
+        <select id="request-viewer" autocomplete="off">
+          <option value="sara">Requester (مقدم الطلب)</option>
+          <option value="ahmed" selected>Direct manager (المدير المباشر)</option>
+          <option value="mona">Finance manager (المدير المالي)</option>
+          <option value="khaled">General manager (المدير العام)</option>
+          <option value="hoda">HR manager (مدير الموارد البشرية)</option>
+          <option value="karim">Procurement officer (مسؤول المشتريات)</option>
+          <option value="adel">Adel Mostafa (عادل مصطفى)</option>
+          <option value="reem">Reem Ali (ريم علي)</option>
+          <option value="salma">Salma Tarek (سلمى طارق)</option>
+          <option value="samir">Samir Amin (سمير أمين)</option>
+          <option value="nabil">Nabil Hassan (نبيل حسن)</option>
+        </select>
+      </div>
+      <div class="grp" id="request-auto-advance-group" hidden>
+        <label class="demo-toggle" for="request-auto-advance"
+          ><input type="checkbox" id="request-auto-advance" autocomplete="off" /><span
+            class="demo-toggle-track"
+            aria-hidden="true"></span
+          >Auto-advance to next</label
+        >
+      </div>
+      <div class="grp" id="request-reset-group" hidden>
+        <button type="button" id="request-reset" class="open-btn">Reset requests</button>
+      </div>
+
       <div class="grp-heading" id="pos-group-heading" hidden>Point of Sale</div>
       <div class="grp" id="pos-offline-group" hidden>
         <label class="demo-toggle" for="pos-offline"

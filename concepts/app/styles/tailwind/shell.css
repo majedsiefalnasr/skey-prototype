@@ -660,13 +660,13 @@
   [data-closing] { pointer-events: none; interactivity: inert; }
   /* ---- popover motion (#164), Full: 8px and fade, Reduced: fade only ----
      150ms in, 100ms out. Keyboard actions do not wait for either. */
-  :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu']) {
+  :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu'], [data-popover-motion]) {
     --popover-motion: 150ms;
     --popover-offset: calc(-1 * var(--ds-space-100));
     transition: opacity var(--popover-motion) ease-out, transform var(--popover-motion) ease-out, display var(--popover-motion) allow-discrete, overlay var(--popover-motion) allow-discrete;
   }
-  :where(.mlist.mup, [data-related-create-wrap] > [role='menu']) { --popover-offset: var(--ds-space-100); }
-  :where(.mlist:not(.open), .stpop:not(.open), .data-menu-popover[hidden], details:not([open]) > .data-menu-popover, .customer-lookup-menu[hidden], .search-select-list:not(:popover-open), .customer-image-popover:not(:popover-open), [data-panel-menu-list]:not(.open), [data-related-create-wrap] > [role='menu']:not(.open)) {
+  :where(.mlist.mup, [data-related-create-wrap] > [role='menu'], [data-popover-motion]) { --popover-offset: var(--ds-space-100); }
+  :where(.mlist:not(.open), .stpop:not(.open), .data-menu-popover[hidden], details:not([open]) > .data-menu-popover, .customer-lookup-menu[hidden], .search-select-list:not(:popover-open), .customer-image-popover:not(:popover-open), [data-panel-menu-list]:not(.open), [data-popover-motion]:not(:popover-open), [data-related-create-wrap] > [role='menu']:not(.open)) {
     --popover-motion: 100ms;
     opacity: 0;
     transform: translateY(var(--popover-offset));
@@ -684,15 +684,15 @@
     transition: content-visibility 100ms allow-discrete;
   }
   @starting-style {
-    :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu']) { opacity: 0; transform: translateY(var(--popover-offset)); }
+    :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu'], [data-popover-motion]) { opacity: 0; transform: translateY(var(--popover-offset)); }
   }
-  :where(html[data-motion="reduced"]) :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu']) {
+  :where(html[data-motion="reduced"]) :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu'], [data-popover-motion]) {
     transform: none;
     transition-property: opacity, display, overlay;
     transition-behavior: allow-discrete;
     transition-duration: 100ms;
   }
-  :where(html[data-keyboard]) :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu']),
+  :where(html[data-keyboard]) :where(.mlist, .stpop, .data-menu-popover, .customer-lookup-menu, .search-select-list, .customer-image-popover, [data-panel-menu-list], [data-related-create-wrap] > [role='menu'], [data-popover-motion]),
   html[data-keyboard] details:has(> .data-menu-popover)::details-content { transition: none; }
   .mlist button:not([role='tab']) {
     display: flex;
@@ -2218,6 +2218,40 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--ds-space-100);
+  }
+  /* ---- request record (#279): rules between groups, spacing that follows density ---- */
+  .req-pane {
+    --req-pane-y: var(--ds-space-200);
+    /* Sticky offsets start inside the padding, so stuck tabs step back over it. */
+    --req-tabs-top: calc(-1 * var(--req-pane-y));
+    padding: var(--req-pane-y) var(--ds-space-250);
+  }
+  body.density-compact .req-pane {
+    --req-pane-y: var(--ds-space-100);
+  }
+  /* In the split modal each column scrolls itself, with no padding above. */
+  @media (min-width: 768px) {
+    .req-pane[data-request-layout] > [data-scroll] {
+      --req-tabs-top: 0px;
+    }
+  }
+  .req-head.dhd {
+    padding: var(--ds-space-150) var(--ds-space-250);
+  }
+  body.density-compact .req-head.dhd {
+    padding-block: var(--ds-space-100);
+  }
+  .dfoot.req-foot {
+    padding-inline: var(--ds-space-250);
+  }
+  .req-divided + .req-divided {
+    margin-top: var(--ds-space-250);
+    border-top: 1px solid var(--line);
+    padding-top: var(--ds-space-200);
+  }
+  body.density-compact .req-divided + .req-divided {
+    margin-top: var(--ds-space-150);
+    padding-top: var(--ds-space-100);
   }
   .dfoot .sum {
     font-size: 12px;

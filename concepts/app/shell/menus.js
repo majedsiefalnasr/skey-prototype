@@ -42,6 +42,15 @@ export function createMenus({showLaunchpad, getLaunchpadEnabled} = {}) {
   }
 
   document.addEventListener('keydown', event => {
+    /* A popover that holds other content (role="dialog") only shares Escape. */
+    if (event.key === 'Escape') {
+      const popover = event.target.closest('.menu')?.querySelector(':scope > .mlist[role="dialog"].open')
+      if (popover) {
+        event.preventDefault()
+        closeMenuAndRestoreFocus(popover.parentElement.querySelector(':scope > button[aria-haspopup]'))
+        return
+      }
+    }
     const trigger = event.target.closest('.menu > button[aria-haspopup="menu"]')
     if (trigger && event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
       event.preventDefault()
@@ -114,15 +123,17 @@ export function createMenus({showLaunchpad, getLaunchpadEnabled} = {}) {
      when the trigger sits too close to the edge the menu grows toward. */
   function keepInsidePage(list) {
     list.style.translate = ''
-    const page = list.closest('.page-content, .page-action-bar')
+    const page = list.closest('.page-content, .page-action-bar, aside[role="dialog"]')
     if (!page) return
-    const start = page.getBoundingClientRect().left + page.clientLeft
-    const end = start + page.clientWidth
+    // Rects are in screen pixels; the client box and `translate` are zoomed by the interface scale.
+    const zoom = page.currentCSSZoom || 1
+    const start = page.getBoundingClientRect().left + page.clientLeft * zoom
+    const end = start + page.clientWidth * zoom
     const box = list.getBoundingClientRect()
     let shift = 0
     if (box.left < start) shift = start + PAGE_MENU_INSET - box.left
     else if (box.right > end) shift = end - PAGE_MENU_INSET - box.right
-    if (shift) list.style.translate = `${shift}px 0`
+    if (shift) list.style.translate = `${shift / (list.currentCSSZoom || 1)}px 0`
   }
 
   function needsFixedMenu(trigger, list) {
@@ -131,15 +142,32 @@ export function createMenus({showLaunchpad, getLaunchpadEnabled} = {}) {
 
   function positionFixedMenu(trigger, list) {
     const r = trigger.getBoundingClientRect()
+    const rtl = document.documentElement.dir === 'rtl'
+    const alignEnd = list.classList.contains('mend')
     list.style.position = 'fixed'
-    list.style.top = r.bottom + 4 + 'px'
-    if (list.classList.contains('mend')) {
+    // An upward (.mup) list is placed by `top` here, so its own bottom offset must not stretch it.
+    list.style.bottom = 'auto'
+    // A dialog zooms with the interface scale, which also multiplies the offsets set here.
+    const zoom = list.currentCSSZoom || 1
+    const px = value => value / zoom + 'px'
+    const height = list.offsetHeight * zoom
+    const maxTop = window.innerHeight - height - 8
+    const below = r.bottom + 4
+    const fitsAbove = r.top - height - 4 >= 8
+    const up = fitsAbove && (list.classList.contains('mup') || below > maxTop)
+    list.style.top = px(up ? r.top - height - 4 : Math.max(8, Math.min(below, maxTop)))
+    if (alignEnd) {
       list.style.insetInlineStart = 'auto'
-      list.style.insetInlineEnd = window.innerWidth - r.right + 'px'
+      list.style.insetInlineEnd = px(rtl ? r.left : window.innerWidth - r.right)
     } else {
-      list.style.insetInlineStart = r.left + 'px'
+      list.style.insetInlineStart = px(rtl ? window.innerWidth - r.right : r.left)
       list.style.insetInlineEnd = 'auto'
     }
+    // Keep it on screen when the trigger sits mid-row on a narrow one.
+    list.style.translate = ''
+    const box = list.getBoundingClientRect()
+    const shift = box.left < PAGE_MENU_INSET ? PAGE_MENU_INSET - box.left : Math.min(0, window.innerWidth - PAGE_MENU_INSET - box.right)
+    if (shift) list.style.translate = `${px(shift)} 0`
   }
 
   return {closeAllMenus, closeMenuAndRestoreFocus}

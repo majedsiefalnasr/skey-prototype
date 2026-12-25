@@ -1,3 +1,4 @@
+import {REQUESTS_AR} from './requests-translations.js'
 import {COLLAB_AR} from './collaboration-translations.js'
 import {DELIVERY_AR} from './delivery-translations.js'
 import {POS_AR} from './pos-translations.js'
@@ -44,6 +45,8 @@ export const LANGUAGE_STORAGE_KEY = 'skey-proto-language'
 export function createLocale() {
         let appLocale = 'en'
         const I18N = {
+          ...REQUESTS_AR,
+          'Trial screens under review': 'شاشات تجريبية قيد المراجعة',
           ...COLLAB_AR,
           ...DELIVERY_AR,
           ...POS_AR,

@@ -6,6 +6,7 @@ import {createLocale} from '../concepts/app/core/locale.js';
 import {COLLAB_AR} from '../concepts/app/core/collaboration-translations.js';
 import {DELIVERY_AR} from '../concepts/app/core/delivery-translations.js';
 import {POS_AR} from '../concepts/app/core/pos-translations.js';
+import {REQUESTS_AR} from '../concepts/app/core/requests-translations.js';
 
 const app = new URL('../concepts/app/', import.meta.url);
 const arabic = createLocale();
@@ -126,7 +127,7 @@ test('a translation catalog object declares each key once', async () => {
 // t('Kitchen pending', 'Pending').
 test('a key shared by translation catalogs shows the same Arabic everywhere', () => {
   const overridden = [];
-  for (const [name, catalog] of Object.entries({COLLAB_AR, DELIVERY_AR, POS_AR})) {
+  for (const [name, catalog] of Object.entries({COLLAB_AR, DELIVERY_AR, POS_AR, REQUESTS_AR})) {
     for (const [key, value] of Object.entries(catalog)) {
       if (arabic.t(key) !== value) overridden.push(`${name}: ${key} = ${value}, shown as ${arabic.t(key)}`);
     }

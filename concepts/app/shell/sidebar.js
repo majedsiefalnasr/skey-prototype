@@ -135,6 +135,7 @@ export function createSidebar({t, getShowContentView, getLaunchpadEnabled, build
       'Internal Mail': 'email',
       Notifications: 'notifications',
       Events: 'events',
+      'Employee Requests': 'requests',
       Activities: 'activities',
       Notes: 'notes',
       'People Data': 'people',

@@ -67,6 +67,12 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     railOpen: false,
   }
   let saveTimer = null
+  /* The composer can also open in a dialog over another screen (composeInSheet).
+     It is the same composer; only the element it lives in differs. */
+  let sheet = null
+  const composeRoot = () => sheet?.box ?? root
+  const composePane = () => (sheet ? sheet.box : queryId('email-reading'))
+  const inCompose = selector => composeRoot().querySelector(selector)
   const mailFilters = {all: false, person: '', from: '', to: '', attachments: false, linked: false}
   const folderVersions = new Map()
   const invalidateMoves = messages => messages.forEach(message => folderVersions.set(message.id, (folderVersions.get(message.id) || 0) + 1))
@@ -1051,37 +1057,49 @@ export function createEmail({root, store, toast, related, confirm, users, curren
               `<span class="${CHIP_CLASS}" data-recipient-chip dir="auto">${escapeHtml(p.name || p.email)}<button type="button" class="ms-0.5 inline-grid size-4 place-items-center rounded-full border-0 bg-transparent text-muted hover:text-ink touch:size-11" data-remove-recipient="${kind}:${index}" aria-label="${escapeHtml(t('Remove {v0}').replace('{v0}', () => p.name || p.email))}">${icon('i-x', 10)}</button></span>`
           )
           .join('')}
-        <input type="text" id="${id}" aria-describedby="email-compose-error" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t(kind === 'to' ? 'Name or email…' : 'Add Cc…'))}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-suggestions">
+        <input type="text" id="${id}" aria-describedby="email-compose-error" class="${COMPOSE_INPUT_CLASS}" placeholder="${escapeHtml(t(kind === 'to' ? 'Name or email…' : 'Add Cc…'))}" value="${escapeHtml(pending)}" autocomplete="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-suggestions">
       </span>
       <ul id="${id}-suggestions" role="listbox" aria-label="${escapeHtml(t("Suggested recipients"))}" class="absolute start-[var(--ds-space-800)] top-full z-20 m-0 hidden max-h-[220px] min-w-[260px] list-none overflow-auto rounded-lg border border-line bg-surface p-1 shadow-shell [&.open]:block"></ul>
     </div>`
   }
 
-  function renderCompose(draft) {
-    const pane = queryId('email-reading')
+  function renderCompose(draft, subject = '') {
+    const pane = composePane()
     composeTo = draft ? [...(draft.to || [])] : composeTo
     composeCc = draft ? [...(draft.cc || [])] : composeCc
     const bodyText = draft ? (Array.isArray(draft.body) ? draft.body.join('\n\n') : draft.body || '') : ''
-    pane.innerHTML = `<div class="flex flex-wrap items-center gap-1 border-b border-line px-4 py-2" role="toolbar" aria-label="${escapeHtml(t("Draft actions"))}">
+    const title = t(draft ? 'Draft' : 'New message')
+    const status = `<span class="${HINT_CLASS}" data-draft-status aria-live="polite">${escapeHtml(draft?.savedAt ? t('Draft saved {v0}').replace('{v0}', () => formatTime(draft.savedAt)) : t('Not saved yet'))}</span>`
+    const head = sheet
+      ? `<div class="dhd flex items-start gap-2 [&_h3]:[font-size:15px] [&_h3]:font-semibold">
+        <div class="min-w-0"><h3 id="email-compose-title">${escapeHtml(title)}</h3>${status}</div>
+        <button type="button" class="ibtn touch:min-h-11 touch:min-w-11" style="margin-inline-start: auto" aria-label="${escapeHtml(t('Close'))}" data-compose-close data-cancel>${icon('i-x', 15)}</button>
+      </div>`
+      : `<div class="flex flex-wrap items-center gap-1 border-b border-line px-4 py-2" role="toolbar" aria-label="${escapeHtml(t("Draft actions"))}">
         ${narrow() ? `<button type="button" class="${TOOL_CLASS}" data-mail-back>${icon('i-prev')} ${t('Back')}</button>` : ''}
-        <h2 class="me-auto text-heading font-semibold text-ink">${t(draft ? 'Draft' : 'New message')}</h2>
-        <span class="${HINT_CLASS}" data-draft-status aria-live="polite">${escapeHtml(draft?.savedAt ? t('Draft saved {v0}').replace('{v0}', () => formatTime(draft.savedAt)) : t('Not saved yet'))}</span>
-      </div>
-      <div class="email-reading-scroll nc-scroll min-h-0 flex-1 overflow-auto px-6 py-2 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
-        ${recipientRow('to', composeTo, draft?.toInput)}
+        <h2 class="me-auto text-heading font-semibold text-ink">${title}</h2>
+        ${status}
+      </div>`
+    const fields = `${recipientRow('to', composeTo, draft?.toInput)}
         ${composeCc.length || draft?.ccInput ? recipientRow('cc', composeCc, draft?.ccInput) : `<div class="py-1"><button type="button" class="border-0 bg-transparent p-0 text-dense text-accent hover:underline touch:min-h-11 touch:min-w-11" data-add-cc>${t("Add Cc")}</button></div>`}
-        <div class="${COMPOSE_ROW_CLASS}"><label for="email-compose-subject">${t("Subject")}</label><input type="text" id="email-compose-subject" aria-describedby="email-compose-error" class="${COMPOSE_INPUT_CLASS} placeholder-shown:[direction:inherit]" placeholder="${escapeHtml(t("Subject\u2026"))}" dir="auto" value="${escapeHtml(draft?.subject || '')}"></div>
+        <div class="${COMPOSE_ROW_CLASS}"><label for="email-compose-subject">${t("Subject")}</label><input type="text" id="email-compose-subject" aria-describedby="email-compose-error" class="${COMPOSE_INPUT_CLASS} placeholder-shown:[direction:inherit]" placeholder="${escapeHtml(t("Subject\u2026"))}" dir="auto" value="${escapeHtml(draft?.subject ?? subject)}"></div>
         <label class="sr-only" for="email-compose-body">${t("Message")}</label>
         <textarea id="email-compose-body" class="email-composer-input placeholder-shown:[direction:inherit] mt-3 w-full min-h-[180px] resize-y rounded-lg border border-line bg-surface px-3 py-2 font-[inherit] text-ink outline-none focus-visible:border-[var(--focus)] focus-visible:[box-shadow:inset_0_0_0_1px_var(--focus)]" placeholder="${escapeHtml(t("Write your message\u2026"))}" dir="auto">${escapeHtml(bodyText)}</textarea>
         ${draft?.attachments?.length ? `<div class="mt-2 flex flex-wrap gap-2">${draft.attachments.map(a => `<span class="${CHIP_CLASS}">${icon('i-clip', 11)}${escapeHtml(a.name)}</span>`).join('')}</div>` : ''}
         <p class="${ERROR_CLASS} mt-2" id="email-compose-error" role="alert" data-compose-error>${escapeHtml(state.composeError)}</p>
-        <section class="mt-4 border-t border-line pt-4" data-mail-related aria-label="${escapeHtml(t("Related items"))}"></section>
-      </div>
-      <div class="email-composer flex flex-none items-center gap-2 border-t border-line bg-surface px-6 py-3">
-        <button type="button" class="lbtn pri email-send">${icon('i-reply')} ${t('Send')}</button>
+        <section class="mt-4 border-t border-line pt-4" data-mail-related aria-label="${escapeHtml(t("Related items"))}"></section>`
+    const actions = `<button type="button" class="lbtn pri email-send">${icon('i-reply')} ${t('Send')}</button>
         <button type="button" class="lbtn" data-save-draft>${t("Save draft")}</button>
         <button type="button" class="lbtn" data-discard-draft>${t("Discard")}</button>
-        <span class="${HINT_CLASS} ms-auto">${t("Prototype: sending files the message in Sent; nothing is delivered." )}</span>
+        <span class="${HINT_CLASS} ms-auto">${t("Prototype: sending files the message in Sent; nothing is delivered." )}</span>`
+    pane.innerHTML = sheet
+      ? `${head}<div class="dlg-inner flex min-h-0 flex-col"><div class="dbody nc-scroll min-h-0 overflow-auto px-6 py-2">${fields}</div><div class="dfoot email-composer flex flex-wrap items-center gap-2">${actions}</div></div>`
+      : `${head}
+      <div class="email-reading-scroll nc-scroll min-h-0 flex-1 overflow-auto px-6 py-2 [body.density-compact_&]:px-4 [body.density-comfortable_&]:px-8">
+        ${fields}
+      </div>
+      <div class="email-composer flex flex-none items-center gap-2 border-t border-line bg-surface px-6 py-3">
+        ${actions}
       </div>`
 
     const relatedHost = pane.querySelector('[data-mail-related]')
@@ -1089,6 +1107,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     else relatedHost.innerHTML = `<h3 class="text-body font-semibold text-ink">${t("Related items")}</h3><p class="${HINT_CLASS} mt-1">${t("Start writing to save a draft \u2014 then you can link notes, activities, events and people." )}</p>`
 
     pane.querySelector('[data-mail-back]')?.addEventListener('click', backToList)
+    pane.querySelector('[data-compose-close]')?.addEventListener('click', () => sheet.onClose())
     pane.querySelector('[data-add-cc]')?.addEventListener('click', () => {
       composeCc = []
       const row = pane.querySelector('[data-add-cc]').parentElement
@@ -1117,7 +1136,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   }
 
   function readCompose() {
-    const pane = queryId('email-reading')
+    const pane = composePane()
     return {
       to: composeTo,
       cc: composeCc,
@@ -1158,14 +1177,14 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     const rerenderRow = () => {
       const row = input.closest('.email-compose-row')
       row.outerHTML = recipientRow(kind, people())
-      bindRecipients(queryId('email-reading'), kind)
-      queryId(`email-compose-${kind}`).focus()
+      bindRecipients(composePane(), kind)
+      inCompose(`#email-compose-${kind}`).focus()
     }
     const suggest = () => {
       const query = input.value.trim().toLowerCase()
       const taken = new Set(people().map(p => p.email))
       options = query
-        ? users.filter(u => !taken.has(u.email) && (u.name.toLowerCase().includes(query) || u.email.includes(query))).slice(0, 6)
+        ? (sheet?.people ?? users).filter(u => !taken.has(u.email) && (u.name.toLowerCase().includes(query) || u.email.includes(query))).slice(0, 6)
         : []
       active = 0
       list.innerHTML = options
@@ -1247,19 +1266,20 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   }
 
   function paintComposeError() {
-    const el = root.querySelector('[data-compose-error]')
+    const el = inCompose('[data-compose-error]')
     if (!el) return
     el.textContent = state.composeError
-    for (const control of root.querySelectorAll('#email-compose-to, #email-compose-cc, #email-compose-subject')) {
+    for (const control of composeRoot().querySelectorAll('#email-compose-to, #email-compose-cc, #email-compose-subject')) {
       if (control.id === state.composeErrorField) control.setAttribute('aria-invalid', 'true')
       else control.removeAttribute('aria-invalid')
     }
     fadeComposeError(el.id, el, state.composeError)
   }
 
-  root.addEventListener('input', event => {
+  const clearOnInput = event => {
     if (state.composeError && event.target.matches?.('#email-compose-to, #email-compose-cc, #email-compose-subject')) setComposeError('')
-  }, {capture: true, signal})
+  }
+  root.addEventListener('input', clearOnInput, {capture: true, signal})
 
   /* Drafts are created on the first edit (or up front when composing from
      another item, so the relationship exists immediately). */
@@ -1268,7 +1288,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     const draft = store.createEntity('mail', {
       folder: 'drafts',
       threadId: `t-${Date.now()}`,
-      from: me,
+      from: sheet?.from ?? me,
       to: [],
       cc: [],
       subject: '',
@@ -1280,10 +1300,12 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       savedAt: store.now(),
     })
     state.draftId = draft.id
-    state.selectedId = draft.id
-    state.selectedIds = new Set([draft.id])
-    state.selectionAnchor = draft.id
-    const relatedHost = root.querySelector('[data-mail-related]')
+    if (!sheet) {
+      state.selectedId = draft.id
+      state.selectedIds = new Set([draft.id])
+      state.selectionAnchor = draft.id
+    }
+    const relatedHost = inCompose('[data-mail-related]')
     if (relatedHost) related.render(relatedHost, {type: 'mail', id: draft.id})
   }
 
@@ -1299,7 +1321,7 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     pendingRead = null
     if (!state.draftId || !store.getEntity('mail', state.draftId)) return
     store.updateEntity('mail', state.draftId, {...read(), savedAt: store.now()})
-    const status = root.querySelector('[data-draft-status]')
+    const status = inCompose('[data-draft-status]')
     if (status) status.textContent = t('Draft saved {v0}').replace('{v0}', () => formatTime(store.now()))
     /* Skip the rail while a folder is being named: re-rendering it would
        clear the input the user is typing in. */
@@ -1314,31 +1336,38 @@ export function createEmail({root, store, toast, related, confirm, users, curren
   window.addEventListener('pagehide', flushDraft, {signal})
 
   async function sendDraft(id) {
-    const typed = root.querySelector('#email-compose-to')
+    const typed = inCompose('#email-compose-to')
     if (typed?.value.trim() && !typed._commitTyped()) return
-    const ccTyped = root.querySelector('#email-compose-cc')
+    const ccTyped = inCompose('#email-compose-cc')
     if (ccTyped?.value.trim() && !ccTyped._commitTyped()) return
     clearTimeout(saveTimer)
     pendingRead = null
-    if (state.mode === 'compose') store.updateEntity('mail', id, readCompose())
+    if (sheet || state.mode === 'compose') store.updateEntity('mail', id, readCompose())
     const draft = store.getEntity('mail', id)
     if (!draft.to?.length) {
-      const to = root.querySelector('#email-compose-to')
+      const to = inCompose('#email-compose-to')
       setComposeError('Add at least one recipient.', to)
       to?.focus()
       return
     }
     const text = (draft.body || []).join('').trim()
     if (!draft.subject.trim() && !text) {
-      const subject = root.querySelector('#email-compose-subject')
+      const subject = inCompose('#email-compose-subject')
       setComposeError('Write a subject or a message before sending.', subject)
       subject?.focus()
       return
     }
-    if (!(await beforeAction(root.querySelector('.email-send')))) return
+    if (!(await beforeAction(inCompose('.email-send')))) return
     setComposeError('')
     store.updateEntity('mail', id, {folder: 'sent', sentAt: store.now(), unread: false})
     toast({tone: 'ok', title: 'Message sent', body: 'Prototype only — nothing is delivered. It is filed in Sent.'})
+    if (sheet) {
+      const {onSent} = sheet
+      closeSheet()
+      renderAll()
+      onSent(store.getEntity('mail', id))
+      return
+    }
     state.mode = 'read'
     state.draftId = null
     state.selectedId = id
@@ -1365,6 +1394,14 @@ export function createEmail({root, store, toast, related, confirm, users, curren
       store.deleteEntity('mail', id)
     }
     toast({tone: 'info', title: 'Draft discarded'})
+    if (sheet) {
+      const {onClose} = sheet
+      state.draftId = null
+      closeSheet()
+      renderAll()
+      onClose()
+      return
+    }
     state.mode = 'read'
     state.draftId = null
     state.selectedId = null
@@ -1394,6 +1431,29 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     }
     renderAll()
     root.querySelector('#email-compose-to')?.focus()
+  }
+
+  /** New message inside a dialog that another screen owns. `people` are the
+   *  internal users it can be addressed to, `from` the one writing. */
+  function composeInSheet(box, {to, subject, from, people, onSent, onClose}) {
+    flushDraft()
+    Object.assign(state, {mode: 'read', draftId: null, composeError: ''})
+    renderAll()
+    sheet = {box, from, people, onSent, onClose}
+    composeTo = [...to]
+    composeCc = []
+    box.addEventListener('input', clearOnInput, true)
+    renderCompose(null, subject)
+  }
+
+  /** What was typed stays in Drafts. */
+  function closeSheet() {
+    if (!sheet) return
+    flushDraft()
+    sheet = null
+    state.draftId = null
+    composeTo = []
+    composeCc = []
   }
 
   /** Shown while the selection is bulk context: a read-only preview of the
@@ -1610,6 +1670,8 @@ export function createEmail({root, store, toast, related, confirm, users, curren
     },
     openEmailView,
     closeEmailView,
+    composeInSheet,
+    closeSheet,
     canSavePendingDraft: () => Boolean(composeOpen() && pendingRead && state.draftId),
     savePendingDraft() {
       if (!composeOpen() || !pendingRead || !state.draftId) return false

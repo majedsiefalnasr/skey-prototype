@@ -50,7 +50,7 @@ export function createShell({
     /* The collaboration screens' templates are included from shell.html,
        outside the invoice-owned .design section, so they resolve from the
        document rather than from `d`. */
-    ;['.notes-tpl', '.activities-tpl', '.events-tpl', '.people-tpl', '.notifications-list-tpl'].forEach(selector =>
+    ;['.notes-tpl', '.activities-tpl', '.events-tpl', '.requests-tpl', '.people-tpl', '.notifications-list-tpl'].forEach(selector =>
       pageContent.append(document.querySelector(selector).content.cloneNode(true))
     )
     pageContent.append(d.querySelector('.signin-tpl').content.cloneNode(true))
