@@ -7,7 +7,7 @@ import {applyExpandCollapseMotion} from '../../components/collapsible/motion.js'
 import {createRecordPager} from '../../components/record-pager/pager.js'
 import {pageHead} from '../../components/page-head.js'
 import {escapeHtml, icon, field, textarea, viewRow, searchBox, countTabs, emptyState, setFieldError, TABLE_CLASS, ROW_BUTTON_CLASS, VIEW_LIST_CLASS} from '../../components/collab/fields.js'
-import {PEOPLE, VIEWERS, TYPES, ACTIONS, HOST_SCREEN, DOC_STATUS, createSamples, stageState, stageDone, isLate, isVisible, canSeeSalary, needsFinancialCorrection, actionsFor, awaits, apply, priorStages, transferTargets, stageVisits, TODAY} from './model.js'
+import {PEOPLE, VIEWERS, TYPES, ACTIONS, HOST_SCREEN, DOC_STATUS, createSamples, markOpened, canBuzz, buzz, logMessage, approverTimes, CONTACT_LOG, stageState, isLate, isVisible, canSeeSalary, needsFinancialCorrection, actionsFor, awaits, apply, priorStages, transferTargets, stageVisits, emailOf, TODAY} from './model.js'
 import {CHIP_CLASS, selectInput, textInput} from '../../components/collab/fields.js'
 
 const {t} = uiLocale
@@ -26,7 +26,7 @@ const STATUS = {
   withdrawn: ['gray', 'Withdrawn'],
 }
 const STAGE_STATE = {
-  done: ['ok', 'i-check', 'Done'],
+  done: ['ok', 'i-check', 'Approved'],
   current: ['warn', 'i-clock', 'Waiting now'],
   waiting: ['gray', 'i-clock', 'Not reached'],
   returned: ['warn', 'i-reply', 'Sent back'],
@@ -140,8 +140,8 @@ async function sampleFile(doc, name) {
   return new Blob([body, trailer], {type: 'application/pdf'})
 }
 
-/** Internal notes are for approvers only. */
-const visibleHistory = (r, viewer) => r.history.filter(e => !e.internal || r.requester !== viewer)
+/** Internal notes are for approvers only, and a message is for its two people. */
+const visibleHistory = (r, viewer) => r.history.filter(e => (!e.internal || r.requester !== viewer) && (!e.between || e.between.includes(viewer)))
 
 /** Tone and icon of each action's node in the tree. */
 const EVENT_MARK = {
@@ -161,6 +161,8 @@ const EVENT_MARK = {
   'Sent a reminder': ['gray', 'i-bell'],
   'Escalated overdue stage': ['warn', 'i-warn'],
   'Added an internal note': ['gray', 'i-lock'],
+  'Sent an internal message': ['gray', 'i-mail'],
+  'Sent a buzz': ['gray', 'i-bell'],
 }
 
 /** A node of the approval tree: its circle and the line down to the next one. */
@@ -175,6 +177,7 @@ const eventItem = (r, e, context = '') => `<li class="relative min-w-0 ps-8 pb-4
   ${e.onBehalf ? `<p class="text-xs text-muted">${esc(tr('On behalf of {name}', {name: local(PEOPLE[e.onBehalf].name)}))}</p>` : ''}
   <p class="text-xs text-muted">${ltr(e.at)}${context ? ` · ${context}` : ''}</p>
   ${e.reason ? `<p class="mt-1 rounded-md bg-[var(--line-2)] px-2 py-1 text-body [overflow-wrap:anywhere]" dir="auto">${esc(local(e.reason))}</p>` : ''}
+  ${e.mailId ? `<button type="button" class="lbtn out mt-1 touch:min-h-11" data-open-mail="${esc(e.mailId)}">${icon('i-mail')}${esc(t('Open in Mail'))}</button>` : ''}
 </li>`
 
 /** Oldest first, as the stages themselves read. */
@@ -195,7 +198,7 @@ function historyList(r, viewer) {
   const events = visibleHistory(r, viewer)
   const returns = events.filter(e => ['Sent back for correction', 'Returned to an earlier stage'].includes(e.action)).length
   const closed = ['approved', 'rejected', 'withdrawn'].includes(r.status)
-  const facts = [tr('Actions: {n}', {n: events.length}), tr('Sent back: {n}', {n: returns}), tr(closed ? 'Took {time}' : 'Open for {time}', {time: duration(r.history[0].at, closed ? r.history.at(-1).at : now())})]
+  const facts = [tr('Actions: {n}', {n: events.length}), tr('Sent back: {n}', {n: returns}), tr(closed ? 'Took {time}' : 'Open for {time}', {time: duration(r.history[0].at, closed ? r.history.findLast(e => !CONTACT_LOG.includes(e.action)).at : now())})]
   return `<p class="mb-3 text-xs text-muted">${facts.map(esc).join(' · ')}</p>${eventList(events.map(e => eventItem(r, e, esc(t(r.stages[e.stage].name)))).join(''))}`
 }
 
@@ -209,8 +212,21 @@ const personText = (a, extra = '') => `<span class="min-w-0"><span class="block 
 
 const PERSON_BUTTON = 'flex max-w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-1 text-start hover:bg-[var(--line-2)] focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11'
 
-/** One or a few approvers keep their names in view. */
-const personItem = (a, index) => `<button type="button" class="${PERSON_BUTTON} [.density-compact_&]:py-0" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}${personText(a)}${a.decision ? badge(...DECISION[a.decision]) : ''}</button>`
+/** An approver reads like an attachment row: who, then what can be done. Their
+ *  times for this stage expand on request; the card on the name is only about the person. */
+function personRow(a, index, tools, times, expandedTimes) {
+  const note = a.delegateFor ? `<span class="block text-xs text-muted">${esc(tr('On behalf of {name}', {name: local(PEOPLE[a.delegateFor].name)}))}</span>` : ''
+  const facts = times.filter(([, value]) => value)
+  const key = `${index}-${a.id}`
+  const shut = !expandedTimes.has(key)
+  const toggle = facts.length ? `<button type="button" class="ibtn touch:min-h-11 touch:min-w-11" aria-label="${esc(t('Times'))}" title="${esc(t('Times'))}" aria-expanded="${!shut}" aria-controls="request-times-${key}" data-times="${key}" data-fk="times-${key}"><span class="inline-flex ${shut ? '' : 'rotate-180'}">${icon('i-caret', 12)}</span></button>` : ''
+  return `<li class="min-w-0 rounded-lg border border-line py-2 ps-2 pe-2 [.density-compact_&]:py-1">
+    <div class="flex min-w-0 items-center gap-2"><button type="button" class="${PERSON_BUTTON} min-w-0 [.density-compact_&]:py-0" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}${personText(a, note)}${a.decision ? `<span class="sr-only">${esc(t(DECISION[a.decision][1]))}</span>` : ''}</button><span class="ms-auto flex flex-none gap-1">${tools}${toggle}</span></div>
+    ${facts.length ? `<dl id="request-times-${key}" ${shut ? 'hidden' : ''} class="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line px-1 pt-3 pb-1 text-xs [.density-compact_&]:mt-1.5 [.density-compact_&]:gap-y-1.5 [.density-compact_&]:pt-1.5">${facts.map(([label, value, iconName]) => `<div class="flex min-w-0 items-start gap-2"><span class="mt-0.5 flex-none text-muted" aria-hidden="true">${icon(iconName, 14)}</span><div class="min-w-0"><dt class="text-muted">${esc(t(label))}</dt><dd class="m-0 mt-0.5 font-medium text-ink"><bdi>${esc(value)}</bdi></dd></div></div>`).join('')}</dl>` : ''}
+  </li>`
+}
+
+const personRows = (rows, cls = '') => `<ul class="m-0 grid list-none gap-2 p-0 ${cls}">${rows}</ul>`
 
 /** A large group stacks its faces; the rest are in the list behind "+N". */
 const stackedPerson = (a, index) => `<button type="button" class="relative -ms-1.5 grid size-8 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 first:ms-0 hover:[z-index:1] focus-visible:[z-index:1] focus-visible:[outline:2px_solid_var(--focus)] touch:ms-0 touch:size-11" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false" aria-label="${person(a.id)}${a.decision ? `, ${esc(t(DECISION[a.decision][1]))}` : ''}">${markedAvatar(a)}</button>`
@@ -221,12 +237,12 @@ function approverRow(a, index) {
   return `<li><button type="button" class="${PERSON_BUTTON} w-full gap-3! px-2! py-1.5! [.density-compact_&]:py-1!" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}<span class="min-w-0 flex-1">${personText(a, extra)}</span>${a.decision ? badge(...DECISION[a.decision]) : ''}</button></li>`
 }
 
-export function createRequests({toast, trapFocus, releaseFocus}) {
+export function createRequests({toast, trapFocus, releaseFocus, mail}) {
   const doc = document
   const view = () => doc.querySelector('.requests-view')
   const control = id => doc.getElementById(id)
   const asked = new URLSearchParams(location.search).get('variant')
-  const fresh = () => ({tab: 'awaiting', q: '', openId: null, queue: [], pending: null, target: '', editAmount: '', approvalTab: 'path', drafts: {}, expanded: new Set()})
+  const fresh = () => ({tab: 'awaiting', q: '', openId: null, queue: [], pending: null, target: '', editAmount: '', approvalTab: 'path', drafts: {}, expanded: new Set(), times: new Set()})
   let samples = createSamples()
   let state = fresh()
   let variant = ['modal', 'drawer'].includes(asked) ? asked : 'modal'
@@ -236,6 +252,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   let overlay = null
   let decision = null
   let preview = null
+  let composer = null
   let personCard = null
   let personAnchor = null
   let cardPinned = false
@@ -258,9 +275,8 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
 
   function showPersonCard(anchor, pin = false) {
     if (personAnchor === anchor && personCard) {
-      if (pin && cardPinned) hidePersonCard()
-      else if (pin) cardPinned = true
-      return
+      if (!pin) return
+      if (cardPinned) return hidePersonCard()
     }
     hidePersonCard()
     const r = record()
@@ -271,13 +287,15 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     const department = {'Direct manager': 'Operations', 'General manager': 'Management', 'Finance manager': 'Finance', 'HR manager': 'Human resources', 'Procurement officer': 'Procurement'}[role] || 'Operations'
     const panel = doc.createElement('div')
     panel.id = 'request-person-card'
-    panel.className = 'fixed z-[200] m-0 w-72 max-w-[calc(100vw-16px)] rounded-lg border border-line bg-surface p-3 text-ink shadow-shell pointer-events-none'
+    panel.className = 'fixed z-[200] m-0 w-72 max-w-[calc(100vw-16px)] rounded-lg border border-line bg-surface p-3 text-ink shadow-shell'
+    panel.classList.add('pointer-events-none')
     panel.setAttribute('role', 'tooltip')
     if ('showPopover' in panel) panel.popover = 'manual'
-    panel.style.zoom = 'var(--ui-scale, 1)'
+    // Inside the record, so its buttons are reachable there; the drawer is already scaled.
+    if ((overlay.box.currentCSSZoom || 1) === 1) panel.style.zoom = 'var(--ui-scale, 1)'
     panel.dataset.popoverMotion = ''
-    panel.innerHTML = `<div class="flex items-center gap-3">${avatar(a.id, true)}<div class="min-w-0"><p class="font-semibold text-body">${person(a.id)}</p><p class="text-xs text-muted">${esc(t(role))} · ${esc(t(department))}</p></div></div><div class="mt-3 border-t border-line pt-2"><div class="flex flex-wrap items-center justify-between gap-1"><span class="text-xs text-muted">${esc(t('Stage decision'))}</span>${a.decision ? badge(...DECISION[a.decision]) : badge('gray', stageDone(stage) ? 'Not needed' : 'No decision yet')}</div>${a.at ? `<p class="mt-1 text-xs text-muted">${ltr(a.at)}</p>` : ''}${a.delegateFor ? `<p class="mt-1 text-body">${esc(tr('On behalf of {name}', {name: local(PEOPLE[a.delegateFor].name)}))}</p>` : ''}</div>`
-    doc.body.append(panel)
+    panel.innerHTML = `<div class="flex items-center gap-3">${avatar(a.id, true)}<div class="min-w-0"><p class="font-semibold text-body">${person(a.id)}</p><p class="text-xs text-muted">${esc(t(role))} · ${esc(t(department))}</p></div></div>`
+    overlay.box.append(panel)
     if ('showPopover' in panel) panel.showPopover()
     anchor.setAttribute('aria-expanded', 'true')
     anchor.setAttribute('aria-describedby', panel.id)
@@ -285,6 +303,69 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     personCard = panel
     cardPinned = pin
     positionPersonCard()
+  }
+
+  function timesFor(r, index, a) {
+    const times = approverTimes(r, index, a, now())
+    const span = pair => (pair ? duration(...pair) : '')
+    const decisionIcon = DECISION_MARK[a.decision] || 'i-check'
+    return [
+      ['Sent time', times.sent, 'i-cal'],
+      [a.decision && a.decision !== 'approved' ? 'Decision time' : 'Approval time', times.decided, decisionIcon],
+      ['Waiting duration', span(times.waiting), 'i-clock'],
+      ['Processing duration', span(times.processing), 'i-loader'],
+    ]
+  }
+
+  const approverRows = (s, index, cls) => personRows(s.approvers.map(a => personRow(a, index, contactTools(record(), index, a), timesFor(record(), index, a), state.times)).join(''), cls)
+
+  /** The same two, beside a named approver. */
+  function contactTools(r, index, a) {
+    if (a.id === viewer) return ''
+    const nudge = canBuzz(r, viewer, index, a.id) || a.buzzedAt
+    return iconButton({label: 'Send message', iconName: 'i-mail', attrs: `data-message="${a.id}" data-stage="${index}" data-fk="message-${index}-${a.id}"`}) + (nudge ? iconButton({label: a.buzzedAt ? 'Buzz sent' : 'Buzz', iconName: 'i-bell', attrs: `data-buzz="${a.id}" data-stage="${index}" data-fk="buzz-${index}-${a.id}" ${a.buzzedAt ? 'disabled' : ''}`}) : '')
+  }
+
+  function removeComposer() {
+    if (!composer) return
+    mail.close()
+    composer.scrim.remove()
+    composer = null
+    releaseFocus()
+  }
+
+  /** The app's own internal mail composer, addressed to this approver. */
+  function openComposer(id, index) {
+    const r = record()
+    hidePersonCard()
+    removeComposer()
+    composer = createSheet('email-compose-title', removeComposer, 'z-[125]')
+    composer.box.dataset.tone = 'default'
+    const user = who => ({id: `req-${who}`, name: local(PEOPLE[who].name), role: t(PEOPLE[who].role), email: emailOf(who)})
+    const from = viewer
+    mail.compose(composer.box, {
+      to: [user(id)],
+      from: user(from),
+      // One internal directory: the request people, then the mail users.
+      people: [...Object.keys(PEOPLE).filter(who => who !== from).map(user), ...mail.users],
+      subject: `${r.id} · ${local(r.title)}`,
+      onClose: removeComposer,
+      onSent: message => {
+        removeComposer()
+        if ([...message.to, ...message.cc].some(p => p.email === user(id).email)) logMessage(r, from, index, id, now(), message.body.join(' ').trim() || message.subject, message.id)
+        render()
+      },
+    })
+    trapFocus(composer.box)
+    composer.box.querySelector('#email-compose-body').focus()
+  }
+
+  function sendBuzz(id, index) {
+    const r = record()
+    hidePersonCard()
+    if (!buzz(r, viewer, index, id, now())) return
+    render()
+    toast({tone: 'ok', title: tr('Buzz sent to {name}', {name: local(PEOPLE[id].name)}), body: `${r.id} · ${local(r.title)}`})
   }
 
   function positionPersonCard() {
@@ -426,7 +507,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   /** A stage the request has reached opens to show what was done there. */
   function stageHead(s, i, text, expandable) {
     const name = `<h4 class="text-body font-semibold text-ink">${esc(t(s.name))}</h4>`
-    const status = `<span class="text-xs text-muted">${esc(t(text))}</span>`
+    const status = badge(STAGE_STATE[stageState(record(), i)][0], text)
     if (!expandable) return `<div class="flex flex-wrap items-center justify-between gap-2">${name}${status}</div>`
     const open = state.expanded.has(i)
     return `<button type="button" class="group flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border-0 bg-transparent p-0 text-start text-ink focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11" data-stage-toggle="${i}" data-fk="stage-${i}" aria-expanded="${open}" aria-controls="request-actions-${i}">${name}<span class="inline-flex items-center gap-2">${status}<span class="inline-flex text-muted group-aria-expanded:rotate-180">${icon('i-caret', 12)}</span></span></button>`
@@ -442,7 +523,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     const late = waiting && s.slaHours && moment(now()) - moment(waiting.arrived) > s.slaHours * 3600000
     // The open wait is the tree's last node.
     const wait = waiting ? `<li class="relative min-w-0 ps-8">${treeNode('warn', 'i-clock')}<p class="flex min-h-6 flex-wrap items-center gap-2 text-xs text-muted">${esc(tr('Waiting for {time}', {time: duration(waiting.arrived, now())}))}${late ? badge('danger', 'Late') : ''}</p></li>` : ''
-    return `<div id="request-actions-${i}" ${state.expanded.has(i) ? '' : 'hidden'}>${eventList(events.map(e => eventItem(r, e)).join('') + wait, 'mt-3 border-t border-line pt-3')}</div>`
+    return `<div id="request-actions-${i}" ${state.expanded.has(i) ? '' : 'hidden'}>${s.approvers.length > 3 ? approverRows(s, i, 'mt-2') : ''}${eventList(events.map(e => eventItem(r, e)).join('') + wait, 'mt-3 border-t border-line pt-3')}</div>`
   }
 
   function toggleStage(button) {
@@ -452,6 +533,19 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     const open = button.getAttribute('aria-expanded') !== 'true'
     state.expanded[open ? 'add' : 'delete'](index)
     button.setAttribute('aria-expanded', String(open))
+    const panel = doc.getElementById(button.getAttribute('aria-controls'))
+    panel.hidden = !open
+    applyExpandCollapseMotion(panel, open)
+  }
+
+  function toggleTimes(button) {
+    hidePersonCard()
+    pinDialog()
+    const key = button.dataset.times
+    const open = !state.times.has(key)
+    state.times[open ? 'add' : 'delete'](key)
+    button.setAttribute('aria-expanded', String(open))
+    button.firstElementChild.classList.toggle('rotate-180', open)
     const panel = doc.getElementById(button.getAttribute('aria-controls'))
     panel.hidden = !open
     applyExpandCollapseMotion(panel, open)
@@ -483,14 +577,14 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   }
 
   function approverChips(s, index, fkPrefix = 'approvers-more') {
-    if (s.approvers.length <= 3) return `<div class="mt-2 flex flex-col items-start gap-1">${s.approvers.map(a => personItem(a, index)).join('')}</div>`
+    if (s.approvers.length <= 3) return approverRows(s, index, 'mt-2')
     const shown = 5
     const rest = s.approvers.slice(shown)
     const approved = tr('{n} of {total} approved', {n: s.approvers.filter(a => a.decision === 'approved').length, total: s.approvers.length})
     // The list holds only the faces the stack has no room for. The circle is drawn
     // inside the button, so the shared open-menu fill cannot square it off.
     const more = rest.length ? `<span class="menu relative -ms-1.5 inline-flex flex-none touch:ms-0"><button type="button" class="group grid size-8 cursor-pointer place-items-center rounded-full! border-0 bg-transparent! p-0! focus-visible:[outline:2px_solid_var(--focus)] touch:size-11" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t('Other approvers'))}" data-fk="${fkPrefix}-${index}"><span class="grid size-8 flex-none place-items-center rounded-full border-2 border-surface bg-[var(--line-2)] text-xs font-semibold text-ink group-aria-expanded:bg-[var(--line)]">${ltr(`+${rest.length}`)}</span></button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t('Other approvers'))}"><p class="px-2 py-1 text-xs font-semibold text-muted">${esc(t('Other approvers'))}</p><ul class="m-0 grid list-none p-0">${rest.map(a => approverRow(a, index)).join('')}</ul></div></span>` : ''
-    return `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="inline-flex flex-wrap items-center">${s.approvers.slice(0, shown).map(a => stackedPerson(a, index)).join('')}${more}</span><span class="text-xs text-muted">${esc(approved)}</span></div>`
+    return `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="inline-flex flex-wrap items-center [li:has(>[data-stage-toggle][aria-expanded=true])_&]:hidden">${s.approvers.slice(0, shown).map(a => stackedPerson(a, index)).join('')}${more}</span><span class="text-xs text-muted">${esc(approved)}</span></div>`
   }
 
   function decisionHtml(r) {
@@ -505,7 +599,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
         <button type="button" class="ibtn touch:min-h-11 touch:min-w-11" style="margin-inline-start: auto" aria-label="${esc(t('Close'))}" data-cancel data-fk="decision-close">${icon('i-x', 15)}</button>
       </div>
       <div class="dlg-inner flex min-h-0 flex-col">
-        <div class="dbody req-pane grid min-h-0 gap-3 overflow-auto">
+        <div class="dbody req-pane grid min-h-0 content-start gap-3 overflow-auto">
           ${impact[action] ? `<p class="text-body text-ink">${esc(t(impact[action]))}</p>` : ''}
           ${options ? field({id: 'request-target', label: action === 'previous' ? 'Target stage' : action === 'resubmit' ? 'Change type' : 'Target approver', required: true, control: selectInput({id: 'request-target', value: state.target || (action === 'resubmit' ? 'clarify' : ''), options: action === 'resubmit' ? options : [['', 'Select an option'], ...options], extra: {required: true}})}) : ''}
           ${amountField}
@@ -611,10 +705,10 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   }
 
   /** A medium dialog above the record; `dismiss` answers a click on its backdrop. */
-  function createSheet(labelledby, dismiss) {
+  function createSheet(labelledby, dismiss, layer = 'z-[200]') {
     const scrim = doc.createElement('div')
     const box = doc.createElement('div')
-    scrim.className = 'dscrim fixed inset-0 z-[200] flex items-center justify-center p-4 [background:var(--scrim)]'
+    scrim.className = `dscrim fixed inset-0 ${layer} flex items-center justify-center p-4 [background:var(--scrim)]`
     box.className = 'dlg dlg-w-medium rounded-xl overflow-hidden flex flex-col [max-height:90vh]'
     box.setAttribute('role', 'dialog')
     box.setAttribute('aria-modal', 'true')
@@ -669,6 +763,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
 
   function removeOverlay() {
     removePreview()
+    removeComposer()
     removeDecision()
     hidePersonCard()
     if (!overlay) return
@@ -688,15 +783,15 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     box.setAttribute('aria-labelledby', 'request-title')
     box.tabIndex = -1
     if (isDrawer()) {
-      scrim.className = 'drscrim fixed inset-0 z-[139] [background:var(--scrim)] backdrop-blur-[4px]'
-      box.className = 'drawer-w-wide fixed inset-y-0 end-0 z-[140] flex flex-col bg-surface text-ink shadow-shell [zoom:var(--ui-scale,1)]'
+      scrim.className = 'drscrim fixed inset-0 z-[119] [background:var(--scrim)] backdrop-blur-[4px]'
+      box.className = 'drawer-w-wide fixed inset-y-0 end-0 z-[120] flex flex-col bg-surface text-ink shadow-shell [zoom:var(--ui-scale,1)]'
       // The scrim holds the panel, as the assistant drawer does, so both leave together.
       scrim.append(box)
       doc.body.append(scrim)
       // On a phone the floating controls button would cover the footer actions.
       doc.getElementById('kit-pill')?.classList.add('max-sm:invisible')
     } else {
-      scrim.className = 'dscrim fixed inset-0 z-[190] flex items-center justify-center p-4 [background:var(--scrim)] backdrop-blur-[4px]'
+      scrim.className = 'dscrim fixed inset-0 z-[120] flex items-center justify-center p-4 [background:var(--scrim)] backdrop-blur-[4px]'
       box.className = 'dlg dlg-w-x-large rounded-xl overflow-hidden flex flex-col [max-height:90vh]'
       box.dataset.tone = 'default'
       scrim.append(box)
@@ -749,6 +844,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     if (!root || !active) return
     const held = doc.activeElement?.closest?.('[data-fk]')?.dataset.fk
     const r = record()
+    if (r) markOpened(r, viewer, now())
     root.innerHTML = listHtml()
     if (r) {
       const current = mountOverlay()
@@ -776,7 +872,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   function open(id) {
     state.queue = listed().map(r => r.id)
     if (!state.queue.includes(id)) state.queue = [id]
-    Object.assign(state, {openId: id, pending: null, target: '', approvalTab: 'path', expanded: new Set()})
+    Object.assign(state, {openId: id, pending: null, target: '', approvalTab: 'path', expanded: new Set(), times: new Set()})
     render()
   }
 
@@ -795,7 +891,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
   }
 
   const show = id => {
-    Object.assign(state, {openId: id, pending: null, target: '', editAmount: '', approvalTab: 'path', expanded: new Set()})
+    Object.assign(state, {openId: id, pending: null, target: '', editAmount: '', approvalTab: 'path', expanded: new Set(), times: new Set()})
     render()
   }
 
@@ -827,7 +923,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
         return item && awaits(item, viewer)
       })
       if (nextId) {
-        Object.assign(state, {openId: nextId, approvalTab: 'path', expanded: new Set()})
+        Object.assign(state, {openId: nextId, approvalTab: 'path', expanded: new Set(), times: new Set()})
         render()
         overlay?.box?.focus()
         return
@@ -841,6 +937,10 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     const hit = selector => event.target.closest(selector)
     let el
     if ((el = hit('[data-stage-toggle]'))) toggleStage(el)
+    else if ((el = hit('[data-times]'))) toggleTimes(el)
+    else if ((el = hit('[data-message]'))) openComposer(el.dataset.message, Number(el.dataset.stage))
+    else if ((el = hit('[data-buzz]'))) sendBuzz(el.dataset.buzz, Number(el.dataset.stage))
+    else if ((el = hit('[data-open-mail]'))) mail.open(el.dataset.openMail)
     else if ((el = hit('[data-person]'))) showPersonCard(el, true)
     else if (hit('.menu > button[aria-haspopup]')) {
       hidePersonCard()
@@ -914,7 +1014,7 @@ export function createRequests({toast, trapFocus, releaseFocus}) {
     // Held even at either end, or the browser would go back a page.
     event.preventDefault()
     const id = state.queue[state.queue.indexOf(state.openId) + (event.key === 'ArrowRight' ? 1 : -1)]
-    if (id && !state.pending && !preview) show(id)
+    if (id && !state.pending && !preview && !composer) show(id)
   }
 
   function listen(node) {

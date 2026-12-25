@@ -231,7 +231,8 @@ for (const variant of ['modal', 'drawer']) {
     await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBeLessThanOrEqual(width)
     await dialog.locator('[data-person]:visible').first().click()
     const card = page.locator('#request-person-card')
-    await expect(card).toHaveCSS('zoom', '1.25')
+    // The card sits inside the record, so it takes the record's scale once.
+    await expect.poll(() => card.evaluate(node => node.currentCSSZoom)).toBe(1.25)
     const box = await card.boundingBox()
     expect(box.x).toBeGreaterThanOrEqual(0)
     expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
@@ -239,6 +240,7 @@ for (const variant of ['modal', 'drawer']) {
 
   test(`${variant}: a request on its own has no pager and Alt+Left stays on the page`, async ({page}) => {
     await openRequests(page, variant)
+    await page.locator('#request-search').fill('REQ-1042')
     const dialog = await openFirstRow(page)
     await expect(dialog.locator('footer .pager')).toHaveCount(0)
     const prevented = await dialog.evaluate(node => {
@@ -387,5 +389,46 @@ for (const variant of ['modal', 'drawer']) {
     const regular = (await stage.boundingBox()).height
     await page.evaluate(() => document.body.classList.add('density-compact'))
     await expect.poll(async () => (await stage.boundingBox()).height).toBeLessThan(regular)
+  })
+
+  test(`${variant}: the approver row shows the times and buzzes once, and the card is only about the person`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-rtl', 'asserts English labels')
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    await dialog.locator('[data-stage-toggle="2"]').click()
+    const row = dialog.locator('#request-actions-2 li', {has: page.locator('[data-person="mona"]')})
+    await expect(row.locator('dl')).toBeHidden()
+    await row.locator('[data-times="2-mona"]').click()
+    await expect(row.locator('dt')).toHaveText(['Sent time', 'Waiting duration'])
+    await expect(row.locator('dd').first()).toHaveText('2026-12-22 11:00')
+    await row.locator('[data-buzz="mona"]').click()
+    await expect(row.locator('[data-buzz="mona"]')).toBeDisabled()
+    await row.locator('[data-person="mona"]').click()
+    const card = page.locator('#request-person-card')
+    await expect(card).toContainText('Finance manager')
+    await expect(card.locator('dt, button')).toHaveCount(0)
+  })
+
+  test(`${variant}: an internal message is logged on the stage and opens in Mail`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const stage = dialog.locator('ol > li').first()
+    // The status sits in the stage's title row, not beside the person.
+    await expect(stage.locator('[data-stage-toggle="0"] .badge')).toBeVisible()
+    await expect(stage.locator('[data-person="hoda"] .badge:not([aria-hidden])')).toHaveCount(0)
+    await stage.locator('[data-message="hoda"]').click()
+    // The mail app's own composer, addressed to the approver.
+    const composer = page.locator('[role="dialog"][aria-labelledby="email-compose-title"]')
+    await expect(composer.locator('[data-recipient-chip]')).toHaveCount(1)
+    await expect(composer.locator('#email-compose-subject')).toHaveValue(/^REQ-1042 · /)
+    await composer.locator('#email-compose-body').fill('Please check the instalments.')
+    await composer.locator('.email-send').click()
+    await expect(composer).toHaveCount(0)
+    await dialog.locator('[data-stage-toggle="0"]').click()
+    const sent = dialog.locator('#request-actions-0 li', {hasText: 'Please check the instalments.'})
+    await expect(sent).toBeVisible()
+    await sent.locator('[data-open-mail]').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator('.email-view')).toContainText('Please check the instalments.')
   })
 }

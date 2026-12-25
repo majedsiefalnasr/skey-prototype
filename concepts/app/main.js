@@ -33,6 +33,7 @@ import {createNotes} from './pages/notes/notes.js'
 import {createActivities} from './pages/activities/activities.js'
 import {createEvents} from './pages/events/events.js'
 import {createRequests} from './pages/requests/requests.js'
+import {PEOPLE as REQUEST_PEOPLE, emailOf} from './pages/requests/model.js'
 import {createPeople} from './pages/people/people.js'
 import {createPlaceholder} from './pages/placeholder/placeholder.js'
 import {createPos} from './pages/pos/pos.js'
@@ -747,7 +748,9 @@ async function beforeAction(button = document.activeElement) {
   }
 }
 const collabDeps = {beforeAction, store: collabStore, toast, panel: collabPanel, related: relatedItems, confirm: collabConfirm, goHome: () => openForYou('Help Screens'), users: COLLAB_USERS, currentUserId: CURRENT_USER_ID}
-const email = createEmail({beforeAction, goHome: () => openForYou('Help Screens'), root: document.querySelector('.email-view'), store: collabStore, related: relatedItems, confirm: collabConfirm, users: COLLAB_USERS, currentUser: {id: CURRENT_USER_ID, name: CURRENT_USER.name, email: CURRENT_USER.email}, onUnreadChange: () => syncNotifBadge(), navigate: (...args) => showContentView(...args), openItem: (ref, options) => openCollabItem(ref, options), toast})
+// Internal mail can also address the request approvers. Other screens keep COLLAB_USERS.
+const MAIL_USERS = [...COLLAB_USERS, ...Object.entries(REQUEST_PEOPLE).map(([id, p]) => ({id: `req-${id}`, name: p.name.en, role: p.role, email: emailOf(id)}))]
+const email = createEmail({beforeAction, goHome: () => openForYou('Help Screens'), root: document.querySelector('.email-view'), store: collabStore, related: relatedItems, confirm: collabConfirm, users: MAIL_USERS, currentUser: {id: CURRENT_USER_ID, name: CURRENT_USER.name, email: CURRENT_USER.email}, onUnreadChange: () => syncNotifBadge(), navigate: (...args) => showContentView(...args), openItem: (ref, options) => openCollabItem(ref, options), toast})
 
 const reminderClockStartedAt = Date.now()
 const notifications = createNotifications({closeAllMenus: (...args) => menus.closeAllMenus(...args), openEmailView: (...args) => openEmailView(...args), closeMenuAndRestoreFocus: (...args) => menus.closeMenuAndRestoreFocus(...args), getEmailMessages: () => email.getInboxRows(),
@@ -768,7 +771,7 @@ const {openEmailView, closeEmailView} = email
 const notesPage = createNotes(collabDeps)
 const activitiesPage = createActivities({...collabDeps, openItem: (ref, options) => openCollabItem(ref, options), composeMailFor: ref => email.composeLinked(ref)})
 const eventsPage = createEvents(collabDeps)
-const requestsPage = createRequests({toast, trapFocus, releaseFocus})
+const requestsPage = createRequests({toast, trapFocus, releaseFocus, mail: {users: COLLAB_USERS, compose: (...args) => email.composeInSheet(...args), close: () => email.closeSheet(), open: id => email.openEmailView(id)}})
 const peoplePage = createPeople({...collabDeps, completionWave, navigate: (...args) => navigation.navigate(...args), getTable: () => listRuntime.dataListInstances.people,
   customers: () => CUSTOMER_ROWS,
   openCustomer: (id, person, onSaved) => {
