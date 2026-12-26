@@ -73,6 +73,7 @@ import {createSearch} from './shell/search.js'
 import {createKeyboard} from './shell/keyboard.js'
 import {createCustomize} from './shell/customize.js'
 import {createAppearanceControls} from './shell/appearance.js'
+import {createBackgroundEffects} from './shell/background-effects.js'
 import {createLocaleControls} from './shell/locale.js'
 import {createContentHost} from './shell/content.js'
 import {mountTooltips} from './shell/tooltips.js'
@@ -701,6 +702,7 @@ const customize = createCustomize({
 })
 
 const appearanceControls = createAppearanceControls({createAppearance, setLaunchpadEnabled, inputMode, motion})
+const backgroundEffects = createBackgroundEffects({motion, t, bindRadioKeys: appearanceControls.bindAppearanceRadioKeys})
 
 /* ---- collaboration suite: one panel, one confirm, one Related Items
    component shared by Notes, Activities, Events, People Data and Mail.
@@ -960,8 +962,14 @@ const profile = createProfile({
   releaseFocus: dialogFocus.releaseFocus,
   pinStore,
   proTips,
-  syncAppearanceControls: () => appearanceControls.syncAppearanceControls(),
-  bindAppearanceSection: () => appearanceControls.bindAppearanceSection(),
+  syncAppearanceControls: () => {
+    appearanceControls.syncAppearanceControls()
+    backgroundEffects.syncSettings()
+  },
+  bindAppearanceSection: () => {
+    appearanceControls.bindAppearanceSection()
+    backgroundEffects.bindSettings()
+  },
   applyDataI18n: () => localeControls.applyDataI18n(),
   languageControls: {
     getSelected: () => localeControls.getSelectedLanguage(),
