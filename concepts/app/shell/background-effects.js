@@ -37,6 +37,13 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
   }
   let accent = [0, 0, 1]
   let surface = [1, 1, 1]
+  let colorsDirty = true
+  function updateColors() {
+    if (!colorsDirty) return
+    colorsDirty = false
+    accent = rgb('var(--accent)')
+    surface = rgb('var(--surface)')
+  }
 
   const level = () => (root.dataset.motion === 'reduced' ? 'reduced' : root.dataset.motionLevel === 'expressive' ? 'expressive' : 'full')
   const contrastOff = () => matchMedia('(forced-colors: active)').matches || !!document.getElementById('high-contrast')?.checked
@@ -185,19 +192,24 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
       home?.classList.toggle('fx-filtered', false)
       return
     }
-    const {canvas, renderer} = layer(home, 'fx-home')
+    const entry = layer(home, 'fx-home')
+    const {canvas, renderer} = entry
     home.classList.toggle('fx-filtered', !!renderer)
     if (!renderer) return
     setHidden(canvas, false)
     const w = home.clientWidth
     const h = Math.max(1, Math.min(home.clientHeight, innerHeight))
     const crisp = state.effect === 'none' || state.effect === 'blur'
+    const gain = image ? (crisp ? 0.85 : 0.72) : state.effect === 'none' ? 0.9 : state.effect === 'blur' ? 0.85 : innerWidth < 640 ? 0.3 : 0.62
+    const key = `${w}|${h}|${state.effect}|${state.opacity}|${gain}|${image ? imageVersion : -1}|${accent}|${surface}|${clock}|${!!home.closest('.lp-view')}`
+    if (entry.key === key) return
+    entry.key = key
     renderer.resize(w, h)
     renderer.draw({
       x: 0, y: 0, w, h,
       orbs: homeOrbs(w, h, clock).filter(o => home.closest('.lp-view') || !(o.y > h * 0.8 && !o.small)),
       fx: state.effect,
-      gain: image ? (crisp ? 0.85 : 0.72) : state.effect === 'none' ? 0.9 : state.effect === 'blur' ? 0.85 : innerWidth < 640 ? 0.3 : 0.62,
+      gain,
       opacity: state.opacity,
       image, imageVersion,
       imageAlign: 0.5,
@@ -217,13 +229,20 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
       return
     }
     frame.classList.toggle('fx-on', true)
-    const {canvas, renderer} = layer(frame, 'fx-shell', true)
+    const entry = layer(frame, 'fx-shell', true)
+    const {canvas, renderer} = entry
     setHidden(canvas, false)
     if (!renderer) return
-    renderer.resize(frame.clientWidth, frame.clientHeight)
+    const fw = frame.clientWidth
+    const fh = frame.clientHeight
     const rtl = root.dir === 'rtl'
     const crisp = state.effect === 'none' || state.effect === 'blur'
-    for (const [place, rect] of Object.entries(regions(frame))) {
+    const entries = Object.entries(regions(frame))
+    const key = `${fw}|${fh}|${state.effect}|${state.opacity}|${image ? imageVersion : -1}|${accent}|${surface}|${clock}|${rtl}|${entries.map(([p, r]) => `${p}:${r.x},${r.y},${r.w},${r.h}`).join(';')}`
+    if (entry.key === key) return
+    entry.key = key
+    renderer.resize(fw, fh)
+    for (const [place, rect] of entries) {
       const scene = SHELL_SCENES[place]
       renderer.draw({
         ...rect,
@@ -247,14 +266,15 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
     const home = homeHost()
     const homeOn = on && state.places.launchpad
     // `data-fx` lists the painted places; shell.css reads it.
+    let nextFx = 'launchpad-off'
     if (state.master && !contrastOff()) {
       const flags = BACKGROUND_PLACES.filter(p => p !== 'launchpad' && state.places[p])
       if (!homeOn) flags.push('launchpad-off')
-      root.dataset.fx = flags.join(' ')
-    } else {
-      root.dataset.fx = 'launchpad-off'
+      nextFx = flags.join(' ')
     }
-    root.dataset.fxHome = homeOn && state.effect !== 'none' && state.effect !== 'blur' ? 'pattern' : ''
+    if (root.dataset.fx !== nextFx) root.dataset.fx = nextFx
+    const nextFxHome = homeOn && state.effect !== 'none' && state.effect !== 'blur' ? 'pattern' : ''
+    if (root.dataset.fxHome !== nextFxHome) root.dataset.fxHome = nextFxHome
     paintHome(home, homeOn)
     paintShell(home, on)
   }
@@ -360,6 +380,10 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
     }
     const {canvas, renderer} = previewLayer
     if (!renderer) return
+    const key = `${state.opacity}|${image ? imageVersion : -1}|${accent}|${surface}|${clock}|${canvases.map(c => `${c.dataset.fxPreview}:${c.clientWidth}x${c.clientHeight}`).join(',')}`
+    if (previewLayer.card === card && previewLayer.key === key) return
+    previewLayer.card = card
+    previewLayer.key = key
     for (const target of canvases) {
       const w = target.clientWidth
       const h = target.clientHeight
@@ -454,8 +478,7 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
     if (queued) return
     queued = requestAnimationFrame(() => {
       queued = 0
-      accent = rgb('var(--accent)')
-      surface = rgb('var(--surface)')
+      updateColors()
       paint()
       syncLogo()
       syncSettings()
@@ -467,7 +490,10 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
     resetLowPower()
     refresh()
   })
-  new MutationObserver(refresh).observe(root, {attributes: true, attributeFilter: ['class', 'style', 'lang', 'dir', 'data-theme', 'data-color-mode', 'data-motion', 'data-motion-level']})
+  new MutationObserver(() => {
+    colorsDirty = true
+    refresh()
+  }).observe(root, {attributes: true, attributeFilter: ['class', 'style', 'lang', 'dir', 'data-theme', 'data-color-mode', 'data-motion', 'data-motion-level']})
   new MutationObserver(records => {
     const card = settingsCard()
     if (records.some(r => !card?.contains(r.target))) refresh()
@@ -480,7 +506,10 @@ export function createBackgroundEffects({motion, t, storage = localStorage, bind
   })
   document.addEventListener('change', refresh)
   addEventListener('resize', refresh)
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh)
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    colorsDirty = true
+    refresh()
+  })
 
   loadImage()
   refresh()
