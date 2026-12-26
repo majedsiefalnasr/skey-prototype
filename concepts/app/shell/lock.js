@@ -85,6 +85,9 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
       <footer class="relative z-[1] flex w-full justify-center px-4 py-1 text-xs text-muted sm:py-4"></footer>
     </div>`
     const background = signInView?.querySelector('.lp-orbs')?.cloneNode(true)
+    // The copy takes the shapes only; background effects paints the lock screen itself.
+    background?.classList.remove('fx-filtered')
+    background?.querySelector('.fx-canvas')?.remove()
     if (background) find('[data-lock]').prepend(background)
     const language = signInView?.querySelector('.si-language')?.cloneNode(true)
     if (!language) return
@@ -104,7 +107,7 @@ export function createLock({t, locale, inputMode, pinStore, userName, signInView
     const form = find('form')
     const value = find('#lock-pin')?.value ?? ''
     const hadFocus = form.contains(document.activeElement)
-    form.innerHTML = `<img src="/logo-skey.png" alt="Skey ERP" class="h-10 w-auto">
+    form.innerHTML = `<img src="/logo-skey.png" alt="Skey ERP" class="h-[58px] w-auto" data-skey-logo>
       <h1 id="lock-title" class="mt-6 text-display font-semibold leading-8 text-balance">${text('Screen locked')}</h1>
       <p class="mt-2 text-base text-muted" data-lock-intro>${text('Enter your PIN to continue where you left off.')}</p>
       <p class="mt-4 w-full rounded-md border border-line bg-[var(--line-2)] px-2 py-1 text-sm"><b><bdi>${escapeHtml(userName)}</bdi></b></p>

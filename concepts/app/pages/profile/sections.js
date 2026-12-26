@@ -12,6 +12,7 @@
 import {PROFILE_SECTIONS} from './fields.js'
 import {LANGUAGES} from '../../core/locale.js'
 import {renderToggle} from '../../components/toggle.js'
+import {renderBackgroundEffectsFields} from './background-effects-card.js'
 
 // Exported so profile.js's refreshAccountAndSecurity (targeted re-render of
 // a single section after a dialog closes) can rebuild the exact same
@@ -429,7 +430,8 @@ function renderAppearanceSectionFields() {
     </div>
     <p class="text-xs text-muted [margin-block-start:var(--ds-space-100)]" role="status"><span data-motion-fallback data-i18n="Using Full motion for performance." hidden>Using Full motion for performance.</span></p>`,
       'appearance-group-motion'
-    )
+    ) +
+    renderCard('Background effects', renderBackgroundEffectsFields(), 'appearance-group-background')
   )
 }
 

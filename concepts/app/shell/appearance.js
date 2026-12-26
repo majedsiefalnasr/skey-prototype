@@ -545,6 +545,7 @@ export function createAppearanceControls({createAppearance, setLaunchpadEnabled,
     getDataListChartRefreshReady: () => dataListChartRefreshReady,
     setDataListChartRefreshReady: value => { dataListChartRefreshReady = value },
     bindAppearanceSection,
+    bindAppearanceRadioKeys,
     syncAppearanceControls,
   }
 }

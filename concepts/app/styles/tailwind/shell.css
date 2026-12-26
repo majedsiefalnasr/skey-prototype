@@ -1058,7 +1058,8 @@
     order: 7;
   }
   .appearance-group-input-style,
-  .appearance-group-motion {
+  .appearance-group-motion,
+  .appearance-group-background {
     order: 8;
   }
   .appearance-group-protips {
@@ -1244,7 +1245,8 @@
       [data-appearance-input-style],
       [data-appearance-input-mode],
       [data-appearance-motion],
-      [data-appearance-scale]
+      [data-appearance-scale],
+      [data-fx-effect]
     )[aria-checked='true']
     .theme-choice-radio {
     border-color: var(--accent);
@@ -1258,7 +1260,8 @@
       [data-appearance-input-style],
       [data-appearance-input-mode],
       [data-appearance-motion],
-      [data-appearance-scale]
+      [data-appearance-scale],
+      [data-fx-effect]
     )[aria-checked='true']
     .theme-choice-radio::after {
     content: '';
@@ -3121,9 +3124,6 @@
     margin-top: var(--ds-space-300);
     padding-block-start: var(--ds-space-300);
   }
-  body.density-compact .lp-logo {
-    height: 32px;
-  }
   body.density-compact .lp-title {
     margin-top: var(--ds-space-150);
     font-size: clamp(21px, 3vw, 27px);
@@ -3206,9 +3206,6 @@
   body.density-comfortable .lp-tile-ic {
     width: 44px;
     height: 44px;
-  }
-  body.density-comfortable .lp-logo {
-    height: 50px;
   }
   body.density-comfortable .lp-title {
     margin-top: var(--ds-space-400);
@@ -4813,9 +4810,6 @@
     .lp-view[data-mode='switcher'] .lp-hero {
       padding: var(--ds-space-250) var(--ds-space-200) 0;
     }
-    .lp-logo {
-      height: 32px;
-    }
     .lp-title,
     .lp-view[data-mode='switcher'] .lp-title {
       margin-top: var(--ds-space-150);
@@ -5413,3 +5407,34 @@ html[data-motion-level='expressive'] .ai-btn .ai-spot { opacity: 0.4; }
 :where(html[data-motion='reduced']) :is(:is(.customer-field, .rec-field) :is(input, select, textarea), .inv-grid td [data-field], .accent-custom-hex) {
   transition-duration: 0ms;
 }
+
+/* Background effects: one shader layer behind the shell and the Launchpad.
+   `data-fx` on <html> is written by shell/background-effects.js. */
+/* The frame stays out of its own stacking context, so the search panel inside it
+   can still sit above the page scrim. The canvas takes over the frame's surface. */
+.frame.fx-on { background-color: transparent; }
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.fx-shell { z-index: -1; background: var(--surface); }
+.fx-home { position: fixed; inset: 0 auto auto 0; width: 100vw; height: 100vh; z-index: 0; }
+.lp-orbs.fx-filtered .lp-orb { visibility: hidden; }
+html[data-fx~='launchpad-off'] .lp-orbs { visibility: hidden; }
+/* Only a docked side navigation shows the effect; the drawer and the flyout cover the page, so they stay solid. */
+@media (width >= theme(--breakpoint-md)) {
+  html[data-fx~='side'] :is(.side, .side:not(.collapsed) .nc3-panel, .nc2-rail:not(:hover):not(:focus-within)) { background: transparent !important; }
+}
+@media (width < theme(--breakpoint-md)) {
+  html[data-fx~='side'] :is(.side.collapsed, .side.collapsed .nc2-rail:not(:hover):not(:focus-within)) { background: transparent !important; }
+}
+/* Content surfaces stay solid so shapes never show through them. */
+html[data-fx] :is(.rec-card, .card, .popover, .mlist) { background-color: var(--surface); }
+html[data-fx-home='pattern'] .lp-quick-tabs { background: linear-gradient(var(--line-2), var(--line-2)), var(--bg) !important; }
+.fx-preview { display: block; width: 100%; height: 64px; border-radius: var(--ds-radius-medium); background: var(--bg); }
+
+/* Logo Dust: the particle canvases overlap the logo; cards clip them. */
+.fx-logo-host { position: relative; isolation: isolate; }
+.fx-logo-card { overflow: hidden; }
+/* The logo canvases are wider than a phone; they must not add a sideways scroll. */
+.lp-view:has(.fx-wave) { overflow-x: hidden; }
+.fx-logo-el { position: relative; z-index: 1; }
+.fx-wave { position: absolute; pointer-events: none; z-index: 0; }
+.fx-dust { position: absolute; pointer-events: none; z-index: 2; }
