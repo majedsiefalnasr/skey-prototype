@@ -227,7 +227,7 @@ A person authorised to decide on an **Approval stage**, directly or as a **Deleg
 _Avoid_: Signer, reviewer
 
 **Send back for correction**:
-Returning a **Request** to its requester to fix missing data or attachments before resubmitting.
+Returning a **Request** to its requester to fix missing or wrong data before resubmitting.
 _Avoid_: Return (reserved for POS sales returns)
 
 **Send back to previous stage**:
