@@ -11,6 +11,7 @@ async function openRequests(page, variant = 'modal') {
   await settle(page)
 }
 
+const ALL = ['modal', 'drawer', 'modal-2', 'drawer-2']
 const decisionDialog = page => page.locator('[role="dialog"][aria-labelledby="request-decision-title"]')
 
 const openFirstRow =async (page, id = 'REQ-1042') => {
@@ -20,14 +21,14 @@ const openFirstRow =async (page, id = 'REQ-1042') => {
   return dialog
 }
 
-for (const variant of ['modal', 'drawer']) {
+for (const variant of ALL) {
   test(`${variant}: renders at ADS width on desktop and fills viewport on 390px`, async ({page}) => {
     await openRequests(page, variant)
     const dialog = await openFirstRow(page)
     const box = await dialog.boundingBox()
     const {width, height} = page.viewportSize()
     if (width >= 1024) {
-      expect(Math.round(box.width)).toBe(variant === 'modal' ? 968 : 600)
+      expect(Math.round(box.width)).toBe(variant.startsWith('modal') ? 968 : 600)
     } else if (width < 480) {
       expect(Math.round(box.width)).toBe(width)
       expect(Math.round(box.height)).toBe(height)
@@ -74,15 +75,17 @@ for (const variant of ['modal', 'drawer']) {
 
   test(`${variant}: +N approvers overflow uses shared menu popover`, async ({page}) => {
     await openRequests(page, variant)
+    // On touch the +N is hidden behind the stack button, which the photos test covers.
+    test.skip(await isTouch(page), 'touch lists every approver from the stack')
     const dialog = await openFirstRow(page, 'REQ-1042')
     const moreApprovers = dialog.locator('[data-fk="approvers-more-2"]')
     await expect(moreApprovers).toBeVisible()
     await moreApprovers.click()
     const popover = moreApprovers.locator('xpath=following-sibling::div[contains(@class,"mlist")]')
     await expect(popover).toBeVisible()
-    // Only the people the stack has no room for: eight approvers, five faces.
+    // Only the people the faces have no room for: eight approvers, five faces or three stacked.
     const rows = popover.locator('[data-person]')
-    await expect(rows).toHaveCount(3)
+    await expect(rows).toHaveCount(variant.endsWith('-2') ? 5 : 3)
     const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
     await rows.first()[touch ? 'tap' : 'hover']()
     await expect(page.locator('#request-person-card')).toBeVisible()
@@ -221,7 +224,7 @@ const setScale = (page, value) => page.evaluate(value => {
   select.dispatchEvent(new Event('change', {bubbles: true}))
 }, value)
 
-for (const variant of ['modal', 'drawer']) {
+for (const variant of ALL) {
   test(`${variant}: the record and the person card follow the interface scale`, async ({page}) => {
     await openRequests(page, variant)
     await setScale(page, '125')
@@ -238,17 +241,21 @@ for (const variant of ['modal', 'drawer']) {
     expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
   })
 
-  test(`${variant}: a request on its own has no pager and Alt+Left stays on the page`, async ({page}) => {
+}
+
+for (const variant of ['modal', 'drawer', 'modal-2', 'drawer-2']) {
+  test(`${variant}: the record has no attachments, no pager and no Alt+arrow browsing`, async ({page}) => {
     await openRequests(page, variant)
-    await page.locator('#request-search').fill('REQ-1042')
+    // "All" holds several requests, so a pager would have something to page through.
+    await page.locator('.requests-view [data-view-switch] [data-value="all"]').click()
     const dialog = await openFirstRow(page)
+    const title = await dialog.locator('#request-title').innerText()
+    await expect(dialog).not.toContainText(/Attachments|المرفقات/)
+    await expect(dialog.locator('[data-view-file], [data-download]')).toHaveCount(0)
     await expect(dialog.locator('footer .pager')).toHaveCount(0)
-    const prevented = await dialog.evaluate(node => {
-      const event = new KeyboardEvent('keydown', {key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true})
-      node.dispatchEvent(event)
-      return event.defaultPrevented
-    })
-    expect(prevented).toBe(true)
+    await dialog.focus()
+    await page.keyboard.press('Alt+ArrowRight')
+    await expect(dialog.locator('#request-title')).toHaveText(title)
   })
 }
 
@@ -271,33 +278,7 @@ test('modal: dark mode and forced-colors render cleanly without overflow', async
   expect(overflow).toBe(false)
 })
 
-for (const variant of ['modal', 'drawer']) {
-  test(`${variant}: the app record pager in the footer moves between requests`, async ({page}) => {
-    await openRequests(page, variant)
-    // The default tab holds only the requests awaiting this viewer; "All" has several to page through.
-    await page.locator('.requests-view [data-view-switch] [data-value="all"]').click()
-    const dialog = await openFirstRow(page)
-    const pager = dialog.locator('footer .pager')
-    const title = dialog.locator('#request-title')
-    const first = await title.innerText()
-    const start = Number(await pager.locator('.pg-i').inputValue())
-    await pager.locator('.pg-i').fill('1')
-    await pager.locator('.pg-i').press('Enter')
-    await expect(pager.locator('.pg-p')).toBeDisabled()
-    await pager.locator('.pg-n').click()
-    await expect(pager.locator('.pg-i')).toHaveValue('2')
-    await pager.locator('.pg-l').click()
-    await expect(pager.locator('.pg-n')).toBeDisabled()
-    await pager.locator('.pg-i').fill(String(start))
-    await pager.locator('.pg-i').press('Enter')
-    await expect(title).toHaveText(first)
-    await pager.locator('.pg-i').fill('1')
-    await pager.locator('.pg-i').press('Enter')
-    await dialog.focus()
-    await page.keyboard.press('Alt+ArrowRight')
-    await expect(pager.locator('.pg-i')).toHaveValue('2')
-  })
-
+for (const variant of ALL) {
   test(`${variant}: the footer menu stays on screen at every interface scale`, async ({page}) => {
     await openRequests(page, variant)
     const dialog = await openFirstRow(page)
@@ -319,21 +300,6 @@ for (const variant of ['modal', 'drawer']) {
       expect(Math.abs(list.y + list.height - button.y), `gap at ${scale}`).toBeLessThan(24)
       await page.keyboard.press('Escape')
     }
-  })
-
-  test(`${variant}: an attachment can be viewed and downloaded`, async ({page}) => {
-    await openRequests(page, variant)
-    const dialog = await openFirstRow(page)
-    const view = dialog.locator('[data-view-file="school-invoice.pdf"]')
-    await view.click()
-    const preview = page.locator('[role="dialog"][aria-labelledby="request-preview-title"]')
-    await expect(preview).toBeVisible()
-    const [file] = await Promise.all([page.waitForEvent('download'), preview.locator('[data-fk="preview-download"]').click()])
-    expect(file.suggestedFilename()).toBe('school-invoice.pdf')
-    await page.keyboard.press('Escape')
-    await expect(preview).toBeHidden()
-    await expect(dialog).toBeVisible()
-    await expect(view).toBeFocused()
   })
 
   test(`${variant}: a dialog keeps the app font while it leaves`, async ({page}) => {
@@ -385,31 +351,36 @@ for (const variant of ['modal', 'drawer']) {
   test(`${variant}: compact density tightens the record`, async ({page}) => {
     await openRequests(page, variant)
     const dialog = await openFirstRow(page)
-    const stage = dialog.locator('ol > li').first()
-    const regular = (await stage.boundingBox()).height
+    const stage = dialog.locator('#request-panel-path ol > li').first()
+    // Compact also insets the dialog on a phone, so text wraps more: A2 and B2 measure the gap, not the height.
+    const measure = variant.endsWith('-2')
+      ? () => stage.locator(':scope > div').nth(1).evaluate(node => parseFloat(getComputedStyle(node).paddingBottom))
+      : async () => (await stage.boundingBox()).height
+    const regular = await measure()
     await page.evaluate(() => document.body.classList.add('density-compact'))
-    await expect.poll(async () => (await stage.boundingBox()).height).toBeLessThan(regular)
+    await expect.poll(measure).toBeLessThan(regular)
   })
 
-  test(`${variant}: the approver row shows the times and buzzes once, and the card is only about the person`, async ({page}, info) => {
+  // A2 and B2 have no approver rows; their tests are further down.
+  if (!variant.endsWith('-2')) test(`${variant}: the approver row shows the times and buzzes once, and the card is only about the person`, async ({page}, info) => {
     test.skip(info.project.name === 'mobile-rtl', 'asserts English labels')
     await openRequests(page, variant)
     const dialog = await openFirstRow(page)
     await dialog.locator('[data-stage-toggle="2"]').click()
-    const row = dialog.locator('#request-actions-2 li', {has: page.locator('[data-person="mona"]')})
+    const row = dialog.locator('#request-actions-2 li', {has: page.locator('[data-person="mona"]:visible')})
     await expect(row.locator('dl')).toBeHidden()
     await row.locator('[data-times="2-mona"]').click()
     await expect(row.locator('dt')).toHaveText(['Sent time', 'Waiting duration'])
     await expect(row.locator('dd').first()).toHaveText('2026-12-22 11:00')
     await row.locator('[data-buzz="mona"]').click()
     await expect(row.locator('[data-buzz="mona"]')).toBeDisabled()
-    await row.locator('[data-person="mona"]').click()
+    await row.locator('[data-person="mona"]:visible').click()
     const card = page.locator('#request-person-card')
     await expect(card).toContainText('Finance manager')
     await expect(card.locator('dt, button')).toHaveCount(0)
   })
 
-  test(`${variant}: an internal message is logged on the stage and opens in Mail`, async ({page}) => {
+  if (!variant.endsWith('-2')) test(`${variant}: an internal message is logged on the stage and opens in Mail`, async ({page}) => {
     await openRequests(page, variant)
     const dialog = await openFirstRow(page)
     const stage = dialog.locator('ol > li').first()
@@ -430,5 +401,354 @@ for (const variant of ['modal', 'drawer']) {
     await sent.locator('[data-open-mail]').click()
     await expect(dialog).toHaveCount(0)
     await expect(page.locator('.email-view')).toContainText('Please check the instalments.')
+  })
+}
+
+const stepOf = (dialog, i) => dialog.locator(`#request-panel-path [data-step="${i}"]`)
+const isTouch = page => page.evaluate(() => matchMedia('(pointer: coarse)').matches)
+const LONG_NOTE = /Check the instalments against the current salary\./
+/** A finger opens the whole list from the stack first; a pointer reaches the photo. */
+const pickFace = async (faces, id) => {
+  const person = faces.locator(`[data-person="${id}"]:visible`)
+  if (!(await person.count())) await faces.locator('[data-fk^="face-stack"]').click()
+  await person.click()
+}
+
+for (const variant of ['modal-2', 'drawer-2']) {
+  test(`${variant}: approver photos stand in for the stage icon, stacked, the rest behind +N`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    await expect(stepOf(dialog, 0).getByTestId('stage-faces').locator(':scope > [data-person]')).toHaveCount(1)
+    const faces = stepOf(dialog, 2).getByTestId('stage-faces')
+    if (await isTouch(page)) {
+        // A finger gets one stack button; it opens every approver, not the +N subset.
+        await faces.locator('[data-fk^="face-stack"]').click()
+        await expect(page.locator('.mlist.open [data-person]')).toHaveCount(8)
+        await page.keyboard.press('Escape')
+        return
+      }
+      const shown = faces.locator(':scope > [data-person]')
+    await expect(shown).toHaveCount(3)
+    await faces.scrollIntoViewIfNeeded()
+    const boxes = await shown.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))
+    expect(new Set(boxes.map(box => Math.round(box.x))).size).toBe(1)
+    // A pointer gets overlapped faces; a finger keeps each target whole.
+    const touch = await isTouch(page)
+    for (const [above, below] of [[boxes[0], boxes[1]], [boxes[1], boxes[2]]]) {
+      expect(below.y).toBeGreaterThan(above.y)
+      if (touch) expect(below.y).toBeGreaterThanOrEqual(above.bottom - 1)
+      else expect(below.y).toBeLessThan(above.bottom - 6)
+    }
+    await expect(faces.locator('[data-fk="approvers-more-2"]')).toContainText('+5')
+    // The people are no longer listed under the stage.
+    await expect(dialog.locator('#request-actions-0 [data-person], #request-actions-2 [data-person]')).toHaveCount(0)
+  })
+
+  test(`${variant}: the stage row shows only the stage name, people are in the photos`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-rtl', 'asserts English names')
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const title = i => stepOf(dialog, i).getByTestId('stage-title')
+    await expect(title(0)).toHaveText('HR review')
+    await expect(title(2)).toHaveText('Review committee')
+    await expect(title(3)).toHaveText('Finance review')
+  })
+
+  test(`${variant}: times sit behind an info button beside the expand button`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-rtl', 'asserts English labels')
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const step = stepOf(dialog, 0)
+    const more = step.locator('[data-fk="times-0"]')
+    const times = step.getByTestId('stage-times')
+    await expect(times).toBeHidden()
+    await more.click()
+    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    await expect(times.locator('dt')).toContainText(['Sent time', 'Approval time'])
+    // It opens under the stage row, in the flow, not over what follows.
+    const row = await step.getByTestId('stage-title').boundingBox()
+    const panel = await times.boundingBox()
+    expect(panel.y).toBeGreaterThanOrEqual(row.y + row.height)
+    expect(await times.evaluate(node => getComputedStyle(node).position)).toBe('static')
+    await more.click()
+    await expect(times).toBeHidden()
+  })
+
+  test(`${variant}: the card from a photo sends a message and a buzz`, async ({page}, info) => {
+        test.skip(info.project.name.startsWith('mobile'), 'on touch the card opens from the stack list, not a face')
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const face = stepOf(dialog, 2).getByTestId('stage-faces').locator('[data-person="mona"]:visible')
+    const card = page.locator('#request-person-card')
+    await face.click()
+    await card.locator('[data-buzz="mona"]').click()
+    await face.click()
+    await expect(card.locator('[data-buzz="mona"]')).toBeDisabled()
+    await card.locator('[data-message="mona"]').click()
+    const composer = page.locator('[role="dialog"][aria-labelledby="email-compose-title"]')
+    await composer.locator('#email-compose-body').fill('Please check the instalments.')
+    await composer.locator('.email-send').click()
+    await expect(composer).toHaveCount(0)
+    await dialog.locator('[data-stage-toggle="2"]').click()
+    await expect(dialog.locator('#request-actions-2 li', {hasText: 'Please check the instalments.'})).toBeVisible()
+  })
+
+  test(`${variant}: a card opened by hover or keyboard can be reached`, async ({page}) => {
+    await openRequests(page, variant)
+    test.skip(await isTouch(page), 'hover and Tab need a pointer and a keyboard')
+    const dialog = await openFirstRow(page)
+    const face = stepOf(dialog, 2).getByTestId('stage-faces').locator('[data-person="mona"]:visible')
+    const card = page.locator('#request-person-card')
+    // A pointer that lands before the drawer scrolls the face into view never reaches it.
+    await face.scrollIntoViewIfNeeded()
+    await face.hover()
+    await card.locator('[data-message="mona"]').hover()
+    // Past the grace period that lets the pointer cross the gap.
+    await page.waitForTimeout(400)
+    await expect(card).toBeVisible()
+    await page.mouse.move(2, 2)
+    await expect(card).toHaveCount(0)
+    await face.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    await expect(card.locator('[data-message="mona"]')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(card).toHaveCount(0)
+    await expect(face).toBeFocused()
+    await expect(dialog).toBeVisible()
+  })
+
+  test(`${variant}: the stage shows its latest note, the earlier ones sit under their actions`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-rtl', 'asserts English notes')
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const card = stepOf(dialog, 0).getByTestId('stage-note')
+    await expect(card).toHaveCount(1)
+    await expect(card).toContainText('Three instalments, please.')
+    await dialog.locator('[data-stage-toggle="0"]').click()
+    const tree = dialog.locator('#request-actions-0')
+    await expect(tree.getByTestId('action-note').filter({hasText: 'Add the school invoice number.'})).toBeVisible()
+    await expect(tree).not.toContainText('Three instalments, please.')
+  })
+
+  test(`${variant}: a note shows in two lines under its stage and expands`, async ({page}, info) => {
+    test.skip(info.project.name === 'mobile-rtl', 'asserts English notes')
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const note = stepOf(dialog, 1).getByTestId('stage-note')
+    const text = note.locator('[data-note-text]')
+    await expect(text).toContainText(LONG_NOTE)
+    await note.scrollIntoViewIfNeeded()
+    const lines = () => text.evaluate(node => Math.round(node.clientHeight / parseFloat(getComputedStyle(node).lineHeight)))
+    expect(await lines()).toBe(2)
+    const more = note.locator('[data-note-toggle]')
+    await expect(more).toHaveAttribute('aria-expanded', 'false')
+    if (!(await isTouch(page))) {
+      // The pointer may already rest where the note was drawn: enter it anew.
+      await page.mouse.move(2, 2)
+      await text.hover()
+      await expect(page.locator('.app-tooltip')).toContainText(LONG_NOTE)
+    }
+    await more.click()
+    await expect(more).toHaveAttribute('aria-expanded', 'true')
+    await expect.poll(lines).toBeGreaterThan(2)
+    // A short note has nothing to expand.
+    await expect(stepOf(dialog, 0).getByTestId('stage-note').first().locator('[data-note-toggle]')).toBeHidden()
+    // The tree keeps the action and leaves the note to its card.
+    await dialog.locator('[data-stage-toggle="1"]').click()
+    const tree = dialog.locator('#request-actions-1')
+    await expect(tree).toContainText('Returned to an earlier stage')
+    await expect(tree).not.toContainText('Check the instalments')
+  })
+
+  test(`${variant}: no text in the record runs over two lines`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const clamped = dialog.locator('[data-clamp]')
+    expect(await clamped.count()).toBeGreaterThan(5)
+    const over = await clamped.evaluateAll(nodes => nodes
+      .filter(node => node.clientHeight > parseFloat(getComputedStyle(node).lineHeight) * 2 + 2)
+      .map(node => node.textContent))
+    expect(over).toEqual([])
+  })
+}
+
+test('drawer-2: the request details fold without a side rail', async ({page}) => {
+  await openRequests(page, 'drawer-2')
+  const dialog = await openFirstRow(page)
+  const toggle = dialog.locator('[data-fk="info-toggle"]')
+  const body = dialog.locator('#request-info-body')
+  await expect(body).toBeVisible()
+  await expect(toggle.locator('use[href="#i-next"], use[href="#i-prev"]')).toHaveCount(0)
+  await toggle.click()
+  await expect(body).toBeHidden()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect((await toggle.boundingBox()).height).toBeLessThan(60)
+  await toggle.click()
+  await expect(body).toBeVisible()
+})
+
+for (const variant of ['modal-2', 'drawer-2']) {
+  test(`${variant}: the whole request details header folds it, title first in both states`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const toggle = dialog.locator('[data-fk="info-toggle"]')
+    const title = toggle.locator('[data-info-title]')
+    const mark = toggle.locator('[data-info-mark]')
+    const body = dialog.locator('#request-info-body')
+    const rtl = await page.evaluate(() => document.documentElement.dir === 'rtl')
+    const titleLeads = async () => ((await title.boundingBox()).x < (await mark.boundingBox()).x) !== rtl
+    const section = await toggle.locator('xpath=ancestor::section[1]').boundingBox()
+    expect((await toggle.boundingBox()).width).toBeGreaterThan(section.width * 0.95)
+    expect(await titleLeads()).toBe(true)
+    // Folded in place, the header is a card; open, the details have no border.
+    const inPlace = variant === 'drawer-2' || page.viewportSize().width < 768
+    const border = () => toggle.locator('xpath=ancestor::section[1]').evaluate(node => getComputedStyle(node).borderTopWidth)
+    expect(await border()).toBe('0px')
+    await title.click()
+    await expect(body).toBeHidden()
+    // A2's desktop rail stands on end; everywhere else the header keeps its order.
+    if (inPlace) {
+      expect(await titleLeads()).toBe(true)
+      expect(await border()).toBe('1px')
+    }
+    await title.click()
+    await expect(body).toBeVisible()
+    expect(await border()).toBe('0px')
+  })
+
+  test(`${variant}: the stage state sits with the row buttons, names take its place`, async ({page}, info) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const step = stepOf(dialog, 0)
+    const state = await step.getByTestId('stage-state').boundingBox()
+    const more = await step.locator('[data-fk="times-0"]').boundingBox()
+    expect(Math.abs(state.y + state.height / 2 - (more.y + more.height / 2))).toBeLessThan(6)
+    // The job title follows the name on its line.
+    const row = step.getByTestId('stage-names').locator('[data-fk^="name-"]')
+    const name = await row.locator('[data-person-name]').boundingBox()
+    const role = await row.locator('[data-person-role]').boundingBox()
+    expect(Math.abs(name.y + name.height / 2 - (role.y + role.height / 2))).toBeLessThan(4)
+    if (info.project.name === 'mobile-rtl') return
+    await expect(row).toContainText(/Hoda Mansour.*HR manager/)
+  })
+}
+
+for (const variant of ['modal-2', 'drawer-2']) {
+  test(`${variant}: stage names share lines, two at most, the rest counted in +N`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    const list = stepOf(dialog, 2).getByTestId('stage-names')
+    const names = list.locator('[data-fk^="name-"]:visible')
+    const more = list.locator('[data-fk="names-more-2"]')
+    await list.scrollIntoViewIfNeeded()
+    // Items are centred on their line, and the +N is taller than a name; 8 people are on this stage.
+    const lines = () => list.evaluate(node => new Set([...node.children].filter(item => !item.hidden).map(item => Math.round(item.offsetTop + item.offsetHeight / 2))).size)
+    const counted = async () => (await names.count()) + Number((await more.innerText()).replace('+', ''))
+    expect(await lines()).toBeLessThanOrEqual(2)
+    expect(await counted()).toBe(8)
+    // Less room shows fewer names and counts more.
+    const before = await names.count()
+    await list.evaluate(node => (node.style.maxWidth = '13rem'))
+    await expect.poll(() => names.count()).toBeLessThan(Math.max(before, 2) + 1)
+    await expect.poll(lines).toBeLessThanOrEqual(2)
+    await expect.poll(counted).toBe(8)
+    await list.evaluate(node => (node.style.maxWidth = ''))
+    await expect.poll(() => names.count()).toBe(before)
+    // The +N takes the person card's corner, not a circle.
+    for (const part of [more, more.locator(':scope > span').first()]) await expect(part).toHaveCSS('border-radius', '8px')
+    await more.click()
+    await expect(list.locator('.mlist.open [data-person]')).toHaveCount(8)
+  })
+}
+
+test('Prototype controls offer the four views and switch between them', async ({page}) => {
+  await openRequests(page)
+  const select = page.locator('#request-variant')
+  expect(await select.locator('option').evaluateAll(nodes => nodes.map(node => node.value))).toEqual(['modal', 'modal-2', 'drawer', 'drawer-2'])
+  await select.evaluate(node => {
+    node.value = 'modal-2'
+    node.dispatchEvent(new Event('change', {bubbles: true}))
+  })
+  const dialog = await openFirstRow(page)
+  await expect(dialog.locator('[data-fk="info-toggle"]')).toHaveCount(1)
+})
+
+for (const variant of ['modal-2', 'drawer-2']) {
+  test(`${variant}: a clipped title in the list keeps its full text, also after a search`, async ({page}) => {
+    await openRequests(page, variant)
+    const title = page.locator('[data-rows] [data-open="REQ-1042"]:visible [data-clamp]').first()
+    const narrowed = () => title.evaluate(node => {
+      node.style.maxWidth = '6ch'
+      return node.dataset.tip === node.textContent.trim()
+    })
+    await expect.poll(narrowed).toBe(true)
+    await page.locator('#request-search').fill('1042')
+    await expect.poll(narrowed).toBe(true)
+  })
+
+  test(`${variant}: the keyboard reaches Buzz for a person behind +N`, async ({page}) => {
+    await openRequests(page, variant)
+    test.skip(await isTouch(page), 'Tab needs a keyboard')
+    const dialog = await openFirstRow(page)
+    const more = dialog.locator('[data-fk="approvers-more-2"]')
+    await more.focus()
+    await page.keyboard.press('Enter')
+    const row = stepOf(dialog, 2).locator('.mlist.open [data-person]').first()
+    const id = await row.getAttribute('data-person')
+    await row.focus()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    const card = page.locator('#request-person-card')
+    await expect(card).toBeVisible()
+    await page.keyboard.press('Tab')
+    await expect(card.locator(`[data-message="${id}"]`)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(card.locator(`[data-buzz="${id}"]`)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(card).toHaveCount(0)
+    await expect(more).toBeFocused()
+  })
+
+  test(`${variant}: the card leaves the times to the info button`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    await stepOf(dialog, 0).getByTestId('stage-faces').locator('[data-person="hoda"]').click()
+    const card = page.locator('#request-person-card')
+    await expect(card).toBeVisible()
+    await expect(card).not.toContainText(/2026-\d\d-\d\d/)
+  })
+}
+
+test('modal-2: the request details column collapses to a rail and comes back', async ({page}) => {
+  await openRequests(page, 'modal-2')
+  const dialog = await openFirstRow(page)
+  const toggle = dialog.locator('[data-fk="info-toggle"]')
+  const column = dialog.getByTestId('request-info')
+  const path = dialog.locator('#request-panel-path')
+  const wide = page.viewportSize().width >= 768
+  const before = (await path.boundingBox()).width
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle).toBeFocused()
+  await expect(column.locator('dl')).toBeHidden()
+  if (wide) {
+    expect((await column.boundingBox()).width).toBeLessThan(60)
+    expect((await path.boundingBox()).width).toBeGreaterThan(before + 200)
+  }
+  // The choice holds for the next record.
+  await dialog.locator('[data-fk="close"]').click()
+  await openFirstRow(page)
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(column.locator('dl')).toBeVisible()
+})
+
+for (const variant of ['modal', 'drawer']) {
+  test(`${variant}: has no details rail`, async ({page}) => {
+    await openRequests(page, variant)
+    const dialog = await openFirstRow(page)
+    await expect(dialog.locator('[data-fk="info-toggle"]')).toHaveCount(0)
   })
 }
