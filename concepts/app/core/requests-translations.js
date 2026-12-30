@@ -179,7 +179,7 @@ export const REQUESTS_AR = {
   'Open for {time}': 'مفتوح منذ {time}',
   '{n} d': '{n} يوم',
   '{n} h': '{n} ساعة',
-  Times: 'الأوقات',
+  Info: 'معلومات',
   'Sent time': 'وقت الإرسال',
   'Approval time': 'وقت الموافقة',
   'Decision time': 'وقت القرار',
