@@ -1,6 +1,4 @@
-// PROTOTYPE: four throwaway takes on Employee Requests, one state.
-// A1 = modal, B1 = responsive drawer. A2 and B2 are their second takes (#283):
-// photos on the approval path, two-line text, note cards, and in A2 a details rail.
+// PROTOTYPE: B2 drawer take on Employee Requests (#283).
 
 import {uiLocale} from '../../core/locale.js'
 import {nextTab} from '../../core/tabs.js'
@@ -8,7 +6,7 @@ import {applyExpandCollapseMotion} from '../../components/collapsible/motion.js'
 import {pageHead} from '../../components/page-head.js'
 import {escapeHtml, icon, field, textarea, viewRow, searchBox, countTabs, emptyState, setFieldError, TABLE_CLASS, ROW_BUTTON_CLASS, VIEW_LIST_CLASS} from '../../components/collab/fields.js'
 import {PEOPLE, VIEWERS, TYPES, ACTIONS, HOST_SCREEN, DOC_STATUS, createSamples, markOpened, canBuzz, buzz, logMessage, approverTimes, CONTACT_LOG, stageState, isLate, isVisible, canSeeSalary, needsFinancialCorrection, actionsFor, awaits, apply, priorStages, transferTargets, stageVisits, emailOf, TODAY} from './model.js'
-import {CHIP_CLASS, selectInput, textInput} from '../../components/collab/fields.js'
+import {selectInput, textInput} from '../../components/collab/fields.js'
 
 const {t} = uiLocale
 const tr = (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, value), t(key))
@@ -71,7 +69,6 @@ const iconButton = ({label, iconName, attrs}) =>
   `<button type="button" class="ibtn touch:min-h-11 touch:min-w-11" aria-label="${esc(t(label))}" title="${esc(t(label))}" ${attrs}>${icon(iconName, 15)}</button>`
 // Groups are split by a rule and a heading, as in the Edit contact dialog.
 const DIVIDED = 'req-divided min-w-0'
-const section = (title, body) => `<section class="${DIVIDED}"><h4 class="mb-3! text-sm font-semibold">${esc(t(title))}</h4>${body}</section>`
 
 function ruleText(s) {
   if (s.skipped) return t(s.skipped)
@@ -127,7 +124,7 @@ const treeNode = (tone, iconName) => `<span class="absolute top-6 bottom-0 start
   <span class="badge ${tone} absolute top-0 start-0 grid! size-6 place-items-center rounded-full! p-0!" aria-hidden="true">${icon(iconName, 12)}</span>`
 
 /** One action, as it reads both under its stage and in the history. `data-line`
- *  marks the text that A2 and B2 keep to two lines. */
+ *  marks the text kept to two lines. */
 const eventNote = e => e.reason ? `<p class="mt-1 rounded-md bg-[var(--line-2)] px-2 py-1 text-body [overflow-wrap:anywhere]" dir="auto" data-line>${esc(local(e.reason))}</p>` : ''
 
 const eventItem = (r, e, context = '', note = eventNote(e)) => `<li class="relative min-w-0 ps-8 pb-4 last:pb-0 [.density-compact_&]:pb-2">
@@ -172,43 +169,27 @@ const personText = (a, extra = '') => `<span class="min-w-0"><span class="block 
 
 const PERSON_BUTTON = 'flex max-w-full cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-1 text-start hover:bg-[var(--line-2)] focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11'
 
-/** An approver row: who, then what can be done. Their times for this stage
- *  expand on request; the card on the name is only about the person. */
-function personRow(a, index, tools, times, expandedTimes) {
-  const note = a.delegateFor ? `<span class="block text-xs text-muted">${esc(tr('On behalf of {name}', {name: local(PEOPLE[a.delegateFor].name)}))}</span>` : ''
-  const facts = times.filter(([, value]) => value)
-  const key = `${index}-${a.id}`
-  const shut = !expandedTimes.has(key)
-  const toggle = facts.length ? `<button type="button" class="ibtn touch:min-h-11 touch:min-w-11" aria-label="${esc(t('Times'))}" title="${esc(t('Times'))}" aria-expanded="${!shut}" aria-controls="request-times-${key}" data-times="${key}" data-fk="times-${key}"><span class="inline-flex ${shut ? '' : 'rotate-180'}">${icon('i-caret', 12)}</span></button>` : ''
-  return `<li class="min-w-0 rounded-lg border border-line py-2 ps-2 pe-2 [.density-compact_&]:py-1">
-    <div class="flex min-w-0 items-center gap-2"><button type="button" class="${PERSON_BUTTON} min-w-0 [.density-compact_&]:py-0" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}${personText(a, note)}${a.decision ? `<span class="sr-only">${esc(t(DECISION[a.decision][1]))}</span>` : ''}</button><span class="ms-auto flex flex-none gap-1">${tools}${toggle}</span></div>
-    ${facts.length ? `<dl id="request-times-${key}" ${shut ? 'hidden' : ''} class="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line px-1 pt-3 pb-1 text-xs [.density-compact_&]:mt-1.5 [.density-compact_&]:gap-y-1.5 [.density-compact_&]:pt-1.5">${factItems(facts)}</dl>` : ''}
-  </li>`
-}
-
 const factItems = facts => facts.map(([label, value, iconName]) => `<div class="flex min-w-0 items-start gap-2"><span class="mt-0.5 flex-none text-muted" aria-hidden="true">${icon(iconName, 14)}</span><div class="min-w-0"><dt class="text-muted">${esc(t(label))}</dt><dd class="m-0 mt-0.5 font-medium text-ink"><bdi>${esc(value)}</bdi></dd></div></div>`).join('')
-
-const personRows = (rows, cls = '') => `<ul class="m-0 grid list-none gap-2 p-0 ${cls}">${rows}</ul>`
 
 /** A large group stacks its faces; the rest are in the list behind "+N". */
 const stackedPerson = (a, index, attrs = '', overlap = '-ms-1.5 first:ms-0 touch:ms-0') => `<button type="button" class="relative ${overlap} grid size-8 flex-none cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 hover:[z-index:1] focus-visible:[z-index:1] focus-visible:[outline:2px_solid_var(--focus)] touch:size-11" data-person="${a.id}" data-person-stage="${index}" ${attrs} aria-expanded="false" aria-label="${person(a.id)}${a.decision ? `, ${esc(t(DECISION[a.decision][1]))}` : ''}">${markedAvatar(a)}</button>`
 
-/** A2 and B2: the photo is beside the stage, so the row is the name, then the job title. */
+/** The photo is beside the stage, so the row is the name, then the job title. */
 const stageName = (a, index) => `<li class="min-w-0 max-w-full" data-name><button type="button" class="${PERSON_BUTTON}" data-person="${a.id}" data-person-stage="${index}" data-fk="name-${index}-${a.id}" aria-expanded="false"><span class="min-w-0"><span class="block text-body text-ink" data-line><span data-person-name>${person(a.id)}</span> <span class="text-xs text-muted" data-person-role>· ${esc(t(PEOPLE[a.id].role))}</span></span>${a.delegateFor ? `<span class="block text-xs text-muted">${esc(tr('On behalf of {name}', {name: local(PEOPLE[a.delegateFor].name)}))}</span>` : ''}</span></button></li>`
 
 /** On whose behalf, moved by whom, and when. */
-function approverNotes(a, times = true) {
+function approverNotes(a) {
   const note = (key, id) => `<span class="block text-xs text-muted" data-line>${esc(tr(key, {name: local(PEOPLE[id].name)}))}</span>`
-  return `${a.delegateFor ? note('Delegated by {name}', a.delegateFor) : ''}${a.reassignedBy ? note('Reassigned by {name}', a.reassignedBy) : ''}${times && a.at ? `<span class="block text-xs text-muted">${ltr(a.at)}</span>` : ''}`
+  return `${a.delegateFor ? note('Delegated by {name}', a.delegateFor) : ''}${a.reassignedBy ? note('Reassigned by {name}', a.reassignedBy) : ''}`
 }
 
-function approverRow(a, index, times) {
-  return `<li><button type="button" class="${PERSON_BUTTON} w-full gap-3! px-2! py-1.5! [.density-compact_&]:py-1!" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}<span class="min-w-0 flex-1">${personText(a, approverNotes(a, times))}</span>${a.decision ? badge(...DECISION[a.decision]) : ''}</button></li>`
+function approverRow(a, index) {
+  return `<li><button type="button" class="${PERSON_BUTTON} w-full gap-3! px-2! py-1.5! [.density-compact_&]:py-1!" data-person="${a.id}" data-person-stage="${index}" aria-expanded="false">${markedAvatar(a)}<span class="min-w-0 flex-1">${personText(a, approverNotes(a))}</span>${a.decision ? badge(...DECISION[a.decision]) : ''}</button></li>`
 }
 
 /** The people the faces have no room for. The circle is drawn inside the button,
  *  so the shared open-menu fill cannot square it off. */
-const moreApprovers = (rest, index, fk, place, times = true, label = 'Other approvers', shape = 'rounded-full!') => rest.length ? `<span class="menu relative ${place} inline-flex flex-none"><button type="button" class="group grid size-8 cursor-pointer place-items-center ${shape} border-0 bg-transparent! p-0! focus-visible:[outline:2px_solid_var(--focus)] touch:size-11" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t(label))}" data-fk="${fk}-${index}"><span class="grid size-8 flex-none place-items-center rounded-[inherit] border-2 border-surface bg-[var(--line-2)] text-xs font-semibold text-ink group-aria-expanded:bg-[var(--line)]">${ltr(`+${rest.length}`)}</span></button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t(label))}"><p class="px-2 py-1 text-xs font-semibold text-muted">${esc(t(label))}</p><ul class="m-0 grid list-none p-0">${rest.map(a => approverRow(a, index, times)).join('')}</ul></div></span>` : ''
+const moreApprovers = (rest, index, fk, place, label = 'Other approvers', shape = 'rounded-full!') => rest.length ? `<span class="menu relative ${place} inline-flex flex-none"><button type="button" class="group grid size-8 cursor-pointer place-items-center ${shape} border-0 bg-transparent! p-0! focus-visible:[outline:2px_solid_var(--focus)] touch:size-11" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t(label))}" data-fk="${fk}-${index}"><span class="grid size-8 flex-none place-items-center rounded-[inherit] border-2 border-surface bg-[var(--line-2)] text-xs font-semibold text-ink group-aria-expanded:bg-[var(--line)]">${ltr(`+${rest.length}`)}</span></button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t(label))}"><p class="px-2 py-1 text-xs font-semibold text-muted">${esc(t(label))}</p><ul class="m-0 grid list-none p-0">${rest.map(a => approverRow(a, index)).join('')}</ul></div></span>` : ''
 
 /** Names run along the line; those that do not fit in two are counted in the +N. */
 function fitNames(list) {
@@ -235,20 +216,14 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
   const doc = document
   const view = () => doc.querySelector('.requests-view')
   const control = id => doc.getElementById(id)
-  const VARIANTS = ['modal', 'drawer', 'modal-2', 'drawer-2']
-  const asked = new URLSearchParams(location.search).get('variant')
   const fresh = () => ({tab: 'awaiting', q: '', openId: null, queue: [], pending: null, target: '', editAmount: '', approvalTab: 'path', drafts: {}, expanded: new Set(), times: new Set(), notes: new Set(), infoShut: false})
   let samples = createSamples()
   let state = fresh()
-  let variant = VARIANTS.includes(asked) ? asked : 'modal'
   let autoAdvance = false
-  const isDrawer = () => variant.startsWith('drawer')
-  const isNext = () => variant.endsWith('-2')
   let leaveTimer = 0
 
-  /** A2 and B2 keep text to two lines; the shared tooltip shows what is clipped. */
+  /** Text keeps to two lines; the shared tooltip shows what is clipped. */
   function clampText(scope) {
-    if (!isNext()) return
     for (const node of scope.querySelectorAll('[data-line], dt, dd')) {
       node.classList.add('line-clamp-2', '[overflow-wrap:anywhere]')
       node.dataset.clamp = ''
@@ -314,19 +289,16 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     const panel = doc.createElement('div')
     panel.id = 'request-person-card'
     panel.className = 'fixed z-[200] m-0 w-72 max-w-[calc(100vw-16px)] rounded-lg border border-line bg-surface p-3 text-start text-ink shadow-shell'
-    // In A2 and B2 the card holds the two actions, so the pointer has to reach it.
-    if (!isNext()) panel.classList.add('pointer-events-none')
-    panel.setAttribute('role', isNext() ? 'dialog' : 'tooltip')
-    if (isNext()) panel.setAttribute('aria-label', local(PEOPLE[a.id].name))
+    panel.setAttribute('role', 'dialog')
+    panel.setAttribute('aria-label', local(PEOPLE[a.id].name))
     if ('showPopover' in panel) panel.popover = 'manual'
     // Inside the record, so its buttons are reachable there; the drawer is already scaled.
     if ((overlay.box.currentCSSZoom || 1) === 1) panel.style.zoom = 'var(--ui-scale, 1)'
     panel.dataset.popoverMotion = ''
-    panel.innerHTML = `<div class="flex items-center gap-3">${avatar(a.id, true)}<div class="min-w-0"><p class="font-semibold text-body" data-line>${person(a.id)}</p><p class="text-xs text-muted" data-line>${esc(t(role))} · ${esc(t(department))}</p>${isNext() ? approverNotes(a, false) : ''}</div></div>${isNext() ? cardTools(r, Number(anchor.dataset.personStage), a) : ''}`
+    panel.innerHTML = `<div class="flex items-center gap-3">${avatar(a.id, true)}<div class="min-w-0"><p class="font-semibold text-body" data-line>${person(a.id)}</p><p class="text-xs text-muted" data-line>${esc(t(role))} · ${esc(t(department))}</p>${approverNotes(a)}</div></div>${cardTools(r, Number(anchor.dataset.personStage), a)}`
     clampText(panel)
     // Right after the photo, so Tab goes from it into the card. A list keeps its own styles out.
-    if (isNext()) (anchor.closest('.menu') || anchor).after(panel)
-    else overlay.box.append(panel)
+    ;(anchor.closest('.menu') || anchor).after(panel)
     if ('showPopover' in panel) panel.showPopover()
     anchor.setAttribute('aria-expanded', 'true')
     anchor.setAttribute('aria-describedby', panel.id)
@@ -346,15 +318,6 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
       ['Waiting duration', span(times.waiting), 'i-clock'],
       ['Processing duration', span(times.processing), 'i-loader'],
     ]
-  }
-
-  const approverRows = (s, index, cls) => personRows(s.approvers.map(a => personRow(a, index, contactTools(record(), index, a), timesFor(record(), index, a), state.times)).join(''), cls)
-
-  /** The same two, beside a named approver. */
-  function contactTools(r, index, a) {
-    if (a.id === viewer) return ''
-    const nudge = canBuzz(r, viewer, index, a.id) || a.buzzedAt
-    return iconButton({label: 'Send message', iconName: 'i-mail', attrs: `data-message="${a.id}" data-stage="${index}" data-fk="message-${index}-${a.id}"`}) + (nudge ? iconButton({label: a.buzzedAt ? 'Buzz sent' : 'Buzz', iconName: 'i-bell', attrs: `data-buzz="${a.id}" data-stage="${index}" data-fk="buzz-${index}-${a.id}" ${a.buzzedAt ? 'disabled' : ''}`}) : '')
   }
 
   function cardTools(r, index, a) {
@@ -453,7 +416,6 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
 
   // A card with buttons waits a moment, so the pointer can cross the gap to it.
   const leaveCard = () => {
-    if (!isNext()) return hidePersonCard()
     clearTimeout(leaveTimer)
     leaveTimer = setTimeout(hidePersonCard, 200)
   }
@@ -471,13 +433,13 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
   doc.addEventListener('focusin', event => {
     const anchor = event.target.closest?.('[data-person]')
     if (anchor && overlay?.box.contains(anchor) && anchor.matches(':focus-visible')) showPersonCard(anchor)
-    else if (personCard && !personCard.contains(event.target) && (!cardPinned || (isNext() && event.target !== personAnchor))) hidePersonCard()
+    else if (personCard && !personCard.contains(event.target) && (!cardPinned || event.target !== personAnchor)) hidePersonCard()
   })
   doc.addEventListener('pointerdown', event => {
     if (personCard && !personCard.contains(event.target) && !event.target.closest?.('[data-person]')) hidePersonCard()
   }, true)
   doc.addEventListener('keydown', event => {
-    if (event.key === 'Tab' && personCard && isNext()) tabThroughCard(event)
+    if (event.key === 'Tab' && personCard) tabThroughCard(event)
     if (event.key === 'Escape' && personCard) {
       event.preventDefault()
       event.stopImmediatePropagation()
@@ -491,7 +453,6 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
   }, true)
   doc.addEventListener('scroll', () => { if (personCard) { if (cardPinned) positionPersonCard(); else hidePersonCard() } }, true)
   window.addEventListener('resize', hidePersonCard)
-  window.addEventListener('resize', () => unpinDialog())
 
   let active = false
   let bound = null
@@ -575,15 +536,6 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     reply: 'The request returns to the approver who asked.',
   }
 
-  /** A stage the request has reached opens to show what was done there. */
-  function stageHead(s, i, text, expandable) {
-    const name = `<h4 class="text-body font-semibold text-ink">${esc(t(s.name))}</h4>`
-    const status = badge(STAGE_STATE[stageState(record(), i)][0], text)
-    if (!expandable) return `<div class="flex flex-wrap items-center justify-between gap-2">${name}${status}</div>`
-    const open = state.expanded.has(i)
-    return `<button type="button" class="group flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md border-0 bg-transparent p-0 text-start text-ink focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11" data-stage-toggle="${i}" data-fk="stage-${i}" aria-expanded="${open}" aria-controls="request-actions-${i}">${name}<span class="inline-flex items-center gap-2">${status}<span class="inline-flex text-muted group-aria-expanded:rotate-180">${icon('i-caret', 12)}</span></span></button>`
-  }
-
   function stageSummary(events, visits) {
     if (events.length < 2) return ''
     const returns = visits.filter(v => ['returned', 'earlier'].includes(v.outcome)).length
@@ -594,12 +546,11 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     const late = waiting && s.slaHours && moment(now()) - moment(waiting.arrived) > s.slaHours * 3600000
     // The open wait is the tree's last node.
     const wait = waiting ? `<li class="relative min-w-0 ps-8">${treeNode('warn', 'i-clock')}<p class="flex min-h-6 flex-wrap items-center gap-2 text-xs text-muted">${esc(tr('Waiting for {time}', {time: duration(waiting.arrived, now())}))}${late ? badge('danger', 'Late') : ''}</p></li>` : ''
-    return `<div id="request-actions-${i}" ${state.expanded.has(i) ? '' : 'hidden'}>${!isNext() && s.approvers.length > 3 ? approverRows(s, i, 'mt-2') : ''}${eventList(events.map(e => eventItem(r, e, '', isNext() ? actionNote(r, e, i) : undefined)).join('') + wait, 'mt-3 border-t border-line pt-3')}</div>`
+    return `<div id="request-actions-${i}" ${state.expanded.has(i) ? '' : 'hidden'}>${eventList(events.map(e => eventItem(r, e, '', actionNote(r, e, i))).join('') + wait, 'mt-3 border-t border-line pt-3')}</div>`
   }
 
   function toggleStage(button) {
     hidePersonCard()
-    pinDialog()
     const index = Number(button.dataset.stageToggle)
     const open = button.getAttribute('aria-expanded') !== 'true'
     state.expanded[open ? 'add' : 'delete'](index)
@@ -611,12 +562,11 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
 
   function toggleTimes(button) {
     hidePersonCard()
-    pinDialog()
     const key = button.dataset.times
     const open = !state.times.has(key)
     state.times[open ? 'add' : 'delete'](key)
     button.setAttribute('aria-expanded', String(open))
-    // A caret turns over; the info icon of A2 and B2 stays upright.
+    // The info icon stays upright.
     button.querySelector(':scope > span')?.classList.toggle('rotate-180', open)
     const panel = doc.getElementById(button.getAttribute('aria-controls'))
     panel.hidden = !open
@@ -632,19 +582,21 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     return {visits, events, waiting, expandable: events.length > 0 || !!waiting}
   }
 
-  /** A2 and B2: each approver's times, opened from the info button under the stage row. */
+  /** B2: execution facts and the stage's latest note share one inline panel. */
   function stageTimes(r, s, i) {
-    const groups = s.skipped ? [] : s.approvers.map(a => [a, timesFor(r, i, a).filter(([, value]) => value), approverNotes(a, false)]).filter(([, facts, notes]) => facts.length || notes)
-    if (!groups.length) return {button: '', panel: ''}
+    const groups = s.skipped ? [] : s.approvers.map(a => [a, timesFor(r, i, a).filter(([, value]) => value), approverNotes(a)]).filter(([, facts, notes]) => facts.length || notes)
+    const note = latestNote(r, i)
+    if (!groups.length && !note) return {button: '', panel: ''}
     const key = `stage-${i}`
     const shut = !state.times.has(key)
+    const facts = groups.map(([a, items, notes]) => `<div class="min-w-0 py-2 [&+&]:border-t [&+&]:border-line"><p class="text-xs font-semibold text-ink" data-line>${person(a.id)}</p>${notes}${items.length ? `<dl class="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">${factItems(items)}</dl>` : ''}</div>`).join('')
     return {
-      button: `<button type="button" class="ibtn aria-expanded:bg-[var(--line-2)] touch:min-h-11 touch:min-w-11" aria-label="${esc(t('Times'))}" data-tip="${esc(t('Times'))}" aria-expanded="${!shut}" aria-controls="request-times-${key}" data-times="${key}" data-fk="times-${i}">${icon('i-info', 15)}</button>`,
-      panel: `<div id="request-times-${key}" ${shut ? 'hidden' : ''} class="mt-3 rounded-lg border border-line px-3 py-1" data-testid="stage-times">${groups.map(([a, facts, notes]) => `<div class="min-w-0 py-2 [&+&]:border-t [&+&]:border-line"><p class="text-xs font-semibold text-ink" data-line>${person(a.id)}</p>${notes}${facts.length ? `<dl class="m-0 mt-2 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">${factItems(facts)}</dl>` : ''}</div>`).join('')}</div>`
+      button: `<button type="button" class="ibtn aria-expanded:bg-[var(--line-2)] touch:min-h-11 touch:min-w-11" aria-label="${esc(t('Info'))}" data-tip="${esc(t('Info'))}" aria-expanded="${!shut}" aria-controls="request-times-${key}" data-times="${key}" data-fk="times-${i}">${icon('i-info', 15)}</button>`,
+      panel: `<div id="request-times-${key}" ${shut ? 'hidden' : ''} class="mt-3 rounded-lg border border-line px-3 py-1" data-testid="stage-info">${facts}${note ? noteCard(note) : ''}</div>`
     }
   }
 
-  /** A2 and B2: the stage shows its latest note; earlier ones stay with their action. */
+  /** B2 shows the latest note in its info panel; earlier ones stay with their action. */
   const latestNote = (r, i) => visibleHistory(r, viewer).findLast(e => e.stage === i && e.reason && !CONTACT_LOG.includes(e.action))
 
   /** A note, two lines until it is expanded. One action can sit in two stages' trees. */
@@ -658,12 +610,22 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     ? `<div class="mt-1 rounded-md bg-[var(--line-2)] py-1 ps-2 pe-1" data-testid="action-note">${noteText(r, e, i)}</div>`
     : ''
 
-  const noteCard = (r, e) => `<div class="mt-3 min-w-0 rounded-lg border border-line py-2 ps-3 pe-2 [.density-compact_&]:py-1" data-testid="stage-note">
-      <p class="text-xs text-muted" data-line>${person(e.actor)} · ${esc(t(e.action))} · ${ltr(e.at)}</p>
-      ${noteText(r, e, e.stage)}
+  const noteCard = e => {
+    const [tone, iconName] = EVENT_MARK[e.action] || ['gray', 'i-chat']
+    return `<div class="min-w-0 py-2 [&+&]:border-t [&+&]:border-line [.density-compact_&]:py-1" data-testid="stage-note">
+      <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted" data-testid="stage-note-head">
+        <span class="badge ${tone} grid! size-5 flex-none place-items-center rounded-full! p-0!" aria-hidden="true">${icon(iconName, 11)}</span>
+        <strong class="min-w-0 font-semibold text-ink" data-line>${person(e.actor)}</strong>
+        <span aria-hidden="true">·</span>
+        <span class="min-w-0" data-line>${esc(t(e.action))}</span>
+        ${e.internal ? badge('fix', 'Internal') : ''}
+        <span class="ms-auto whitespace-nowrap text-faint">${ltr(e.at)}</span>
+      </div>
+      <p class="mt-2 text-body text-ink [overflow-wrap:anywhere] [.density-compact_&]:mt-1" dir="auto" data-testid="stage-note-body">${esc(local(e.reason))}</p>
     </div>`
+  }
 
-  /** A2 and B2: photos stand where the stage icon was, and names sit under the stage. */
+  /** Photos stand where the stage icon was, and names sit under the stage. */
   function nextStage(r, i) {
     const s = r.stages[i]
     const [tone, iconName, text] = STAGE_STATE[stageState(r, i)]
@@ -674,15 +636,14 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
       ? `<span class="badge ${tone} grid! size-8 flex-none place-items-center rounded-full! p-0!" aria-hidden="true">${icon(iconName, 14)}</span>`
       : s.approvers.length > 1
         // Touch: one stack button lists every approver, so the faces don't have to be finger-sized.
-        ? `${s.approvers.slice(0, 3).map(a => stackedPerson(a, i, `data-fk="face-${i}-${a.id}"`, '-mt-3 first:mt-0 touch:hidden')).join('')}${moreApprovers(s.approvers.slice(3), i, 'approvers-more', '-mt-3 touch:hidden', false)}<span class="menu relative hidden touch:inline-flex"><button type="button" class="group inline-flex flex-col items-center gap-0! rounded-full! border-0 bg-transparent! p-0! [&>span+span]:-mt-3 focus-visible:[outline:2px_solid_var(--focus)]" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t('Approvers'))}" data-fk="face-stack-${i}">${s.approvers.slice(0, 3).map(a => markedAvatar(a)).join('')}</button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t('Approvers'))}"><p class="px-2 py-1 text-xs font-semibold text-muted">${esc(t('Approvers'))}</p><ul class="m-0 grid list-none p-0">${s.approvers.map(a => approverRow(a, i, false)).join('')}</ul></div></span>`
+        ? `${s.approvers.slice(0, 3).map(a => stackedPerson(a, i, `data-fk="face-${i}-${a.id}"`, '-mt-3 first:mt-0 touch:hidden')).join('')}${moreApprovers(s.approvers.slice(3), i, 'approvers-more', '-mt-3 touch:hidden')}<span class="menu relative hidden touch:inline-flex"><button type="button" class="group inline-flex flex-col items-center gap-0! rounded-full! border-0 bg-transparent! p-0! [&>span+span]:-mt-3 focus-visible:[outline:2px_solid_var(--focus)]" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t('Approvers'))}" data-fk="face-stack-${i}">${s.approvers.slice(0, 3).map(a => markedAvatar(a)).join('')}</button><div class="mlist w-80 max-w-[calc(100vw-24px)]" role="dialog" aria-label="${esc(t('Approvers'))}"><p class="px-2 py-1 text-xs font-semibold text-muted">${esc(t('Approvers'))}</p><ul class="m-0 grid list-none p-0">${s.approvers.map(a => approverRow(a, i)).join('')}</ul></div></span>`
         : `${s.approvers.slice(0, 3).map(a => stackedPerson(a, i, `data-fk="face-${i}-${a.id}"`, '-mt-3 first:mt-0 touch:mt-0')).join('')}`
     const times = stageTimes(r, s, i)
     const toggle = expandable ?`<button type="button" class="ibtn group touch:min-h-11 touch:min-w-11" data-stage-toggle="${i}" data-fk="stage-${i}" aria-expanded="${state.expanded.has(i)}" aria-controls="request-actions-${i}" aria-label="${esc(tr('Actions at {stage}', {stage: t(s.name)}))}"><span class="inline-flex group-aria-expanded:rotate-180">${icon('i-caret', 12)}</span></button>` : ''
     const approved = s.approvers.length > 3 ? tr('{n} of {total} approved', {n: s.approvers.filter(a => a.decision === 'approved').length, total: s.approvers.length}) : ''
     const about = [ruleText(s), approved].filter(Boolean).join(' · ')
-    const note = latestNote(r, i)
     // Up to the three whose faces are beside them; its +N lists everyone.
-    const others = s.approvers.length > 1 ? `<li data-names-more="${s.approvers.length}">${moreApprovers(s.approvers, i, 'names-more', '', false, 'Approvers', 'rounded-lg!')}</li>` : ''
+    const others = s.approvers.length > 1 ? `<li data-names-more="${s.approvers.length}">${moreApprovers(s.approvers, i, 'names-more', '', 'Approvers', 'rounded-lg!')}</li>` : ''
     const names = s.skipped ? '' : `<ul class="m-0 -ms-1 flex list-none flex-wrap items-center gap-x-3 p-0" data-testid="stage-names" data-name-list>${s.approvers.slice(0, 3).map(a => stageName(a, i)).join('')}${others}</ul>`
     return `<li class="flex min-w-0 gap-3" data-step="${i}">
       <div class="flex w-8 flex-none flex-col items-center gap-1 touch:w-11"><div class="flex flex-col items-center [&>button_.badge]:-top-0.5! [&>button_.badge]:bottom-auto! [&_.event-initial-avatar]:ring-2 [&_.event-initial-avatar]:ring-surface" data-testid="stage-faces">${faces}</div>${last ? '' : '<span class="min-h-4 w-0.5 flex-1 bg-line" aria-hidden="true"></span>'}</div>
@@ -692,40 +653,12 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
         ${about ? `<p class="mt-2 text-xs text-muted" data-line>${esc(about)}</p>` : ''}
         ${events.length < 2 ? '' : `<div class="mt-1">${stageSummary(events, visits)}</div>`}
         ${times.panel}
-        ${note ? noteCard(r, note) : ''}
         ${expandable ? stageActions(r, s, i, events, waiting) : ''}
       </div>
     </li>`
   }
 
-  function timeline(r) {
-    if (isNext()) return `<ol class="m-0 grid list-none p-0">${r.stages.map((_, i) => nextStage(r, i)).join('')}</ol>`
-    return `<ol class="m-0 grid list-none p-0">${r.stages
-      .map((s, i) => {
-        const [tone, iconName, text] = STAGE_STATE[stageState(r, i)]
-        const {visits, events, waiting, expandable} = stageStory(r, s, i)
-        const last = i === r.stages.length - 1
-        return `<li class="relative min-w-0 ps-8 ${last ? '' : 'pb-4 [.density-compact_&]:pb-2'}">
-          ${last ? '' : '<span class="absolute top-6 bottom-0 start-[11px] w-0.5 bg-line" aria-hidden="true"></span>'}
-          <span class="badge ${tone} absolute top-0 start-0 grid! size-6 place-items-center rounded-full! p-0!" aria-hidden="true">${icon(iconName, 12)}</span>
-          ${stageHead(s, i, text, expandable)}
-          ${ruleText(s) ? `<p class="text-xs text-muted">${esc(ruleText(s))}</p>` : ''}
-          ${stageSummary(events, visits)}
-          ${s.skipped ? '' : approverChips(s, i)}
-          ${expandable ? stageActions(r, s, i, events, waiting) : ''}
-        </li>`
-      })
-      .join('')}</ol>`
-  }
-
-  function approverChips(s, index, fkPrefix = 'approvers-more') {
-    if (s.approvers.length <= 3) return approverRows(s, index, 'mt-2')
-    const shown = 5
-    const rest = s.approvers.slice(shown)
-    const approved = tr('{n} of {total} approved', {n: s.approvers.filter(a => a.decision === 'approved').length, total: s.approvers.length})
-    const more = moreApprovers(rest, index, fkPrefix, '-ms-1.5 touch:ms-0')
-    return `<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="inline-flex flex-wrap items-center [li:has(>[data-stage-toggle][aria-expanded=true])_&]:hidden">${s.approvers.slice(0, shown).map(a => stackedPerson(a, index)).join('')}${more}</span><span class="text-xs text-muted">${esc(approved)}</span></div>`
-  }
+  const timeline = r => `<ol class="m-0 grid list-none p-0">${r.stages.map((_, i) => nextStage(r, i)).join('')}</ol>`
 
   function decisionHtml(r) {
     const action = state.pending
@@ -781,53 +714,32 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     return `<span class="ms-auto flex flex-wrap items-center justify-end gap-2">${note}${moreMenu(r)}${secondary.map(actionButton).join('')}${main}</span>`
   }
 
-  const documentInfo = r => section('Request details', detailsList(r, viewer))
-
   function approvalTabs(r) {
     return `<section class="rec-tabgroup ${DIVIDED}"><div class="rec-tabs sticky [top:var(--req-tabs-top,0px)] [z-index:2] flex gap-0.5 bg-surface [border-bottom:1px_solid_var(--line)] mb-3" role="tablist" aria-label="${esc(t('Approval stages'))}">${[['path', 'Approval path'], ['history', 'History']].map(([key, label]) => `<button type="button" class="rec-tab ${state.approvalTab === key ? 'on' : ''} [padding:var(--ds-space-075)_var(--ds-space-100)] [font-size:13px]! font-medium! text-muted! bg-transparent! border-0! [border-bottom:2px_solid_transparent]! [cursor:pointer] [&.on]:text-accent! [&.on]:[border-bottom-color:var(--accent)]! [&:hover:not(.on)]:text-ink! [&:hover:not(.on)]:bg-[var(--line-2)]! [&:focus-visible]:[outline:2px_solid_var(--focus)] [&:focus-visible]:[outline-offset:-2px] touch:min-h-11" role="tab" id="request-tab-${key}" aria-controls="request-panel-${key}" aria-selected="${state.approvalTab === key}" tabindex="${state.approvalTab === key ? 0 : -1}" data-approval-tab="${key}">${esc(t(label))}</button>`).join('')}</div><div class="rec-tabpanel" role="tabpanel" id="request-panel-path" aria-labelledby="request-tab-path" ${state.approvalTab === 'path' ? '' : 'hidden'}>${timeline(r)}</div><div class="rec-tabpanel" role="tabpanel" id="request-panel-history" aria-labelledby="request-tab-history" ${state.approvalTab === 'history' ? '' : 'hidden'}>${historyList(r, viewer)}</div></section>`
   }
-  const heading = r => `<div class="dhd flex flex-wrap items-start gap-2 ${isDrawer() ? 'req-head flex-none border-b border-line' : ''}"><div class="min-w-0 flex-[1_1_12rem]"><h3 id="request-title" class="${isDrawer() ? 'text-heading-md font-semibold' : ''}" dir="auto" data-line>${esc(local(r.title))}</h3><p class="${isDrawer() ? 'mt-0.5 text-xs text-muted' : 'dhd-subtitle'}" data-line>${ltr(r.id)} · ${person(r.requester)}</p><div class="mt-1 flex flex-wrap gap-1">${statusBadges(r)}</div></div><span class="ms-auto flex flex-none items-center gap-1">${iconButton({label: 'Close', iconName: 'i-x', attrs: 'data-close data-fk="close"'})}</span></div>`
+  const heading = r => `<div class="dhd flex flex-wrap items-start gap-2 req-head flex-none border-b border-line"><div class="min-w-0 flex-[1_1_12rem]"><h3 id="request-title" class="text-heading-md font-semibold" dir="auto" data-line>${esc(local(r.title))}</h3><p class="mt-0.5 text-xs text-muted" data-line>${ltr(r.id)} · ${person(r.requester)}</p><div class="mt-1 flex flex-wrap gap-1">${statusBadges(r)}</div></div><span class="ms-auto flex flex-none items-center gap-1">${iconButton({label: 'Close', iconName: 'i-x', attrs: 'data-close data-fk="close"'})}</span></div>`
 
   function recordHtml(r) {
-    const path = approvalTabs(r)
-    const info = documentInfo(r)
-    const body = isDrawer()
-      ? `<div class="dbody req-pane min-h-0 flex-1 overflow-auto" data-scroll>${isNext() ? infoColumn(r) : `${section('Approval path', currentStage(r))}${info}`}${path}</div>`
-      : `<div class="dbody flex min-h-0 flex-1 flex-col gap-5 overflow-auto req-pane md:grid ${isNext() && state.infoShut ? 'md:grid-cols-[minmax(0,1fr)_2.75rem]' : 'md:grid-cols-2'} md:overflow-hidden" data-request-layout data-scroll><div class="min-w-0 max-md:shrink-0 md:min-h-0 md:overflow-auto max-md:order-2 max-md:border-t max-md:border-line max-md:pt-4 md:border-e md:border-line md:pe-5" data-scroll>${path}</div><div class="min-w-0 max-md:shrink-0 md:min-h-0 md:overflow-auto" data-scroll data-testid="request-info">${isNext() ? infoColumn(r) : info}</div></div>`
-    const footer = `<footer class="dfoot ${isDrawer() ? 'flex-none bg-surface!' : ''} req-foot relative flex flex-wrap items-center gap-2">${footerHtml(r)}</footer>`
-    return `${heading(r)}${isDrawer() ? `${body}${footer}` : `<div class="dlg-inner flex min-h-0 flex-1 flex-col">${body}${footer}</div>`}`
+    const body = `<div class="dbody req-pane min-h-0 flex-1 overflow-auto" data-scroll>${infoColumn(r)}${approvalTabs(r)}</div>`
+    const footer = `<footer class="dfoot flex-none bg-surface! req-foot relative flex flex-wrap items-center gap-2">${footerHtml(r)}</footer>`
+    return `${heading(r)}${body}${footer}`
   }
 
-  function currentStage(r) {
-    const s = r.stages[r.current]
-    const [tone, , text] = STAGE_STATE[stageState(r, r.current)]
-    const chips = `<div class="flex flex-wrap gap-1 mb-3" aria-label="${esc(t('Approval stages'))}">${r.stages.map((stage, i) => `<span class="${CHIP_CLASS}" ${i === r.current ? 'aria-current="step"' : ''}>${icon(STAGE_STATE[stageState(r, i)][1], 12)}${i + 1}. ${esc(t(stage.name))}</span>`).join('')}</div>`
-    return `${chips}<div class="flex flex-wrap items-center justify-between gap-2"><strong>${esc(t(s.name))}</strong>${badge(tone, text)}</div><p class="text-xs text-muted">${esc(ruleText(s))}</p>${approverChips(s, r.current, 'current-approvers-more')}`
-  }
-
-  /** A2's details column folds to a rail, as the Geography hierarchy does; B2's folds in place. */
+  /** The request details fold in place; shut, the header is a card. */
   function infoColumn(r) {
     const shut = state.infoShut
-    const rail = shut && !isDrawer()
-    const down = `<span class="inline-flex ${isDrawer() ? '' : 'md:hidden'} ${shut ? '' : 'rotate-180'}">${icon('i-caret', 12)}</span>`
-    const chevron = isDrawer() ? down : `<span class="inline-flex max-md:hidden rtl:-scale-x-100">${icon(shut ? 'i-prev' : 'i-next', 15)}</span>${down}`
-    // Folded in place (B2, and A2 on a phone) the header is a card, as the A2 rail is.
-    const card = !shut ? '' : isDrawer() ? 'rounded-lg border border-line' : 'max-md:rounded-lg max-md:border max-md:border-line'
-    const inset = !shut ? '' : isDrawer() ? 'px-3' : 'max-md:px-3'
-    // One button for the whole header: title first, mark last. The A2 rail stands on end, mark on top.
-    return `<section class="min-w-0 ${isDrawer() ? 'mb-6' : ''} ${card} ${rail ? 'md:h-full' : ''}"><h4 class="text-sm font-semibold ${rail ? 'md:h-full' : ''} ${shut ? '' : 'mb-3'}"><button type="button" class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 bg-transparent p-0 ${inset} text-start text-ink hover:text-accent focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11 ${rail ? 'md:h-full md:flex-col md:justify-start md:border md:border-solid md:border-line md:py-3 md:hover:bg-[var(--line-2)]' : ''}" data-info-toggle data-fk="info-toggle" aria-controls="request-info-body" aria-expanded="${!shut}"><span class="${rail ? 'md:rotate-180 md:[writing-mode:vertical-rl]' : ''}" data-info-title>${esc(t('Request details'))}</span><span class="inline-flex w-8 flex-none justify-center text-muted ${rail ? 'md:order-first' : ''}" aria-hidden="true" data-info-mark>${chevron}</span></button></h4><div id="request-info-body" ${shut ? 'hidden' : ''}>${detailsList(r, viewer)}</div></section>`
+    // One button for the whole header: title first, mark last.
+    return `<section class="mb-6 min-w-0 ${shut ? 'rounded-lg border border-line' : ''}"><h4 class="text-sm font-semibold ${shut ? '' : 'mb-3'}"><button type="button" class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border-0 bg-transparent p-0 ${shut ? 'px-3' : ''} text-start text-ink hover:text-accent focus-visible:[outline:2px_solid_var(--focus)] touch:min-h-11" data-info-toggle data-fk="info-toggle" aria-controls="request-info-body" aria-expanded="${!shut}"><span data-info-title>${esc(t('Request details'))}</span><span class="inline-flex w-8 flex-none justify-center text-muted" aria-hidden="true" data-info-mark><span class="inline-flex ${shut ? '' : 'rotate-180'}">${icon('i-caret', 12)}</span></span></button></h4><div id="request-info-body" ${shut ? 'hidden' : ''}>${detailsList(r, viewer)}</div></section>`
   }
 
   function toggleInfo() {
     hidePersonCard()
-    pinDialog()
     state.infoShut = !state.infoShut
     render({focus: 'info-toggle'})
     applyExpandCollapseMotion(doc.getElementById('request-info-body'), !state.infoShut)
   }
 
   function toggleNote(button) {
-    pinDialog()
     const key = button.dataset.noteToggle
     const open = !state.notes.has(key)
     state.notes[open ? 'add' : 'delete'](key)
@@ -889,29 +801,20 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
   }
 
   function mountOverlay() {
-    if (overlay?.variant === variant) return overlay
-    removeOverlay()
+    if (overlay) return overlay
     const scrim = doc.createElement('div')
-    const box = doc.createElement(isDrawer() ? 'aside' : 'div')
+    const box = doc.createElement('aside')
     box.setAttribute('role', 'dialog')
     box.setAttribute('aria-modal', 'true')
     box.setAttribute('aria-labelledby', 'request-title')
     box.tabIndex = -1
-    if (isDrawer()) {
-      scrim.className = 'drscrim fixed inset-0 z-[119] [background:var(--scrim)] backdrop-blur-[4px]'
-      box.className = 'drawer-w-wide fixed inset-y-0 end-0 z-[120] flex flex-col bg-surface text-ink shadow-shell [zoom:var(--ui-scale,1)]'
-      // The scrim holds the panel, as the assistant drawer does, so both leave together.
-      scrim.append(box)
-      doc.body.append(scrim)
-      // On a phone the floating controls button would cover the footer actions.
-      doc.getElementById('kit-pill')?.classList.add('max-sm:invisible')
-    } else {
-      scrim.className = 'dscrim fixed inset-0 z-[120] flex items-center justify-center p-4 [background:var(--scrim)] backdrop-blur-[4px]'
-      box.className = 'dlg dlg-w-x-large rounded-xl overflow-hidden flex flex-col [max-height:90vh]'
-      box.dataset.tone = 'default'
-      scrim.append(box)
-      doc.body.append(scrim)
-    }
+    scrim.className = 'drscrim fixed inset-0 z-[119] [background:var(--scrim)] backdrop-blur-[4px]'
+    box.className = 'drawer-w-wide fixed inset-y-0 end-0 z-[120] flex flex-col bg-surface text-ink shadow-shell [zoom:var(--ui-scale,1)]'
+    // The scrim holds the panel, as the assistant drawer does, so both leave together.
+    scrim.append(box)
+    doc.body.append(scrim)
+    // On a phone the floating controls button would cover the footer actions.
+    doc.getElementById('kit-pill')?.classList.add('max-sm:invisible')
     const nodes = [scrim]
     nodes.forEach(listen)
     scrim.addEventListener('click', event => {
@@ -920,35 +823,11 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     box.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (box.querySelector('.mlist.open')) return
-      if (isDrawer()) {
-        event.preventDefault()
-        close()
-      }
+      event.preventDefault()
+      close()
     })
-    overlay = {variant, nodes, box, isNew: true}
+    overlay = {nodes, box, isNew: true}
     return overlay
-  }
-
-  /**
-   * The dialog is as tall as its content and centred. Once the reader opens
-   * something inside it, its top stays where it is and it grows downwards, so
-   * what they clicked does not move from under the pointer.
-   */
-  function pinDialog() {
-    if (isDrawer() || !overlay) return
-    const [scrim] = overlay.nodes
-    const {box} = overlay
-    const {top} = box.getBoundingClientRect()
-    // Already pinned, or filling a phone's screen.
-    if (scrim.style.alignItems || top < 1) return
-    scrim.style.alignItems = 'flex-start'
-    scrim.style.paddingTop = `${top}px`
-    box.style.maxHeight = `${Math.min(innerHeight * 0.9, innerHeight - top - 16) / (box.currentCSSZoom || 1)}px`
-  }
-
-  function unpinDialog() {
-    if (isDrawer() || !overlay) return
-    overlay.nodes[0].style.alignItems = overlay.nodes[0].style.paddingTop = overlay.box.style.maxHeight = ''
   }
 
   // A list row exists twice (table and phone card); focus the one on screen.
@@ -966,7 +845,6 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
       hidePersonCard()
       // Redrawing the same record keeps the reader where they were.
       const scrolled = current.recordId === r.id ? [...current.box.querySelectorAll('[data-scroll]')].map(node => node.scrollTop) : []
-      if (current.recordId !== r.id) unpinDialog()
       current.recordId = r.id
       current.box.innerHTML = recordHtml(r)
       current.box.querySelectorAll('[data-scroll]').forEach((node, i) => { node.scrollTop = scrolled[i] || 0 })
@@ -1097,7 +975,6 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
 
   function selectApprovalTab(tab) {
     hidePersonCard()
-    pinDialog()
     state.approvalTab = tab.dataset.approvalTab
     const list = tab.closest('[role="tablist"]')
     for (const button of list.querySelectorAll('[role="tab"]')) {
@@ -1127,10 +1004,7 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
   }
 
   doc.addEventListener('change', event => {
-    if (event.target.id === 'request-variant') {
-      variant = event.target.value
-      state.pending = null
-    } else if (event.target.id === 'request-auto-advance') {
+    if (event.target.id === 'request-auto-advance') {
       autoAdvance = event.target.checked
       return
     } else if (event.target.id === 'request-viewer' && VIEWERS.includes(event.target.value)) {
@@ -1160,13 +1034,10 @@ export function createRequests({toast, trapFocus, releaseFocus, mail}) {
     activate() {
       const root = view()
       if (!root) return
-      const requested = new URLSearchParams(location.search).get('variant')
-      if (VARIANTS.includes(requested)) variant = requested
       if (bound !== root) {
         bound = root
         listen(root)
       }
-      if (control('request-variant')) control('request-variant').value = variant
       if (control('request-viewer')) control('request-viewer').value = viewer
       if (control('request-auto-advance')) control('request-auto-advance').checked = autoAdvance
       active = true
